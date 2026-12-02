@@ -4,45 +4,94 @@ import { useColors } from '@/hooks/useColors';
 
 export default function NotFoundScreen() {
   const colors = useColors();
-  const { lang, placeholder } = useLocalSearchParams<{
+  const {
+    lang,
+    placeholder,
+    accountType,
+    approvalStatus,
+    professionalAccess,
+    licenseRequired,
+  } = useLocalSearchParams<{
     lang?: string;
     placeholder?: string;
+    accountType?: string;
+    approvalStatus?: string;
+    professionalAccess?: string;
+    licenseRequired?: string;
   }>();
   const isArabic = lang !== 'en';
   const isRegisterPlaceholder = placeholder === 'register';
   const isForgotPasswordPlaceholder = placeholder === 'forgot-password';
-  const isAccountTypePlaceholder = placeholder === 'account-type';
+  const isRegistrationContinuePlaceholder =
+    placeholder === 'registration-continue';
   const isPlaceholder =
     isRegisterPlaceholder ||
     isForgotPasswordPlaceholder ||
-    isAccountTypePlaceholder;
+    isRegistrationContinuePlaceholder;
+  const roleName = isArabic
+    ? accountType === 'merchant'
+      ? 'تاجر'
+      : accountType === 'pharmacist'
+        ? 'صيدلي'
+        : 'عميل عادي'
+    : accountType === 'merchant'
+      ? 'Merchant'
+      : accountType === 'pharmacist'
+        ? 'Pharmacist'
+        : 'Regular Customer';
+  const isPendingApproval = approvalStatus === 'pending_admin_approval';
+  const professionalAccessIsLocked =
+    professionalAccess === 'locked_pending_approval';
+  const registrationNotice = (() => {
+    if (accountType === 'merchant') {
+      return isArabic
+        ? isPendingApproval && professionalAccessIsLocked
+          ? 'الحساب بانتظار موافقة الإدارة. ستظل أسعار الجملة والميزات المهنية مقفلة حتى الموافقة.'
+          : 'يتطلب حساب التاجر موافقة الإدارة قبل إتاحة الميزات المهنية.'
+        : isPendingApproval && professionalAccessIsLocked
+          ? 'This account is pending admin approval. Wholesale pricing and professional features remain locked until approval.'
+          : 'Merchant features require admin approval before access.';
+    }
+    if (accountType === 'pharmacist') {
+      const licenseNote =
+        licenseRequired === 'true'
+          ? isArabic
+            ? ' والتحقق من الترخيص'
+            : ' and license verification'
+          : '';
+      return isArabic
+        ? `الحساب بانتظار موافقة الإدارة${licenseNote}. ستظل الميزات المهنية مقفلة حتى ذلك الحين.`
+        : `This account is pending admin approval${licenseNote}. Professional features remain locked until then.`;
+    }
+    return isArabic
+      ? 'تم تمرير اختيار حساب العميل العادي إلى الخطوة التالية.'
+      : 'The regular customer selection was passed to the next step.';
+  })();
   const title = isPlaceholder
     ? isArabic
-      ? isAccountTypePlaceholder
-        ? 'اختيار نوع الحساب سيتاح قريبًا'
+      ? isRegistrationContinuePlaceholder
+        ? 'الخطوة التالية للتسجيل ستتاح قريبًا'
         : isRegisterPlaceholder
           ? 'إنشاء الحساب سيتاح قريبًا'
           : 'استعادة كلمة المرور ستتاح قريبًا'
-      : isAccountTypePlaceholder
-        ? 'Account type selection is coming soon.'
+      : isRegistrationContinuePlaceholder
+        ? 'The next registration step is coming soon.'
         : isRegisterPlaceholder
           ? 'Registration will be available soon.'
           : 'Password recovery will be available soon.'
     : isArabic
       ? 'هذه الشاشة غير موجودة.'
       : "This screen doesn't exist.";
-  const description = isAccountTypePlaceholder
-    ? isArabic
-      ? 'ستتوفر خيارات العميل والتاجر والصيدلي ومندوب التوصيل لاحقًا. الحسابات المهنية تتطلب موافقة الإدارة.'
-      : 'Customer, merchant, pharmacist, and delivery-agent options will be added later. Professional accounts require admin approval.'
+  const description = isRegistrationContinuePlaceholder
+    ? `${isArabic ? 'نوع الحساب المحدد:' : 'Selected account type:'} ${roleName}. ${registrationNotice}`
     : '';
   const returnLabel = isPlaceholder
     ? isArabic
-      ? isAccountTypePlaceholder
-        ? 'العودة إلى التسجيل'
+      ? isRegistrationContinuePlaceholder
+        ? 'العودة إلى اختيار نوع الحساب'
         : 'العودة إلى تسجيل الدخول'
-      : isAccountTypePlaceholder
-        ? 'Back to registration'
+      : isRegistrationContinuePlaceholder
+        ? 'Back to account type'
         : 'Back to sign in'
     : isArabic
       ? 'العودة إلى الرئيسية'
@@ -81,9 +130,9 @@ export default function NotFoundScreen() {
           accessibilityRole="button"
           onPress={() => {
             if (isPlaceholder) {
-              if (isAccountTypePlaceholder) {
+              if (isRegistrationContinuePlaceholder) {
                 router.replace({
-                  pathname: '/register',
+                  pathname: '/account-type',
                   params: { lang: isArabic ? 'ar' : 'en' },
                 });
                 return;

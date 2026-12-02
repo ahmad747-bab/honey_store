@@ -1,0 +1,456 @@
+import { useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Href, router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+
+type AccountType = 'customer' | 'merchant' | 'pharmacist';
+
+type AccountOption = {
+  id: AccountType;
+  icon: 'account-outline' | 'storefront-outline' | 'medical-bag';
+  title: { ar: string; en: string };
+  description: { ar: string; en: string };
+};
+
+const accountOptions: AccountOption[] = [
+  {
+    id: 'customer',
+    icon: 'account-outline',
+    title: { ar: 'عميل عادي', en: 'Regular Customer' },
+    description: {
+      ar: 'للتسوق الشخصي، علب الهدايا الفاخرة، والعروض الموسمية للأفراد.',
+      en: 'Shop for yourself, explore premium gift boxes, and enjoy seasonal offers.',
+    },
+  },
+  {
+    id: 'merchant',
+    icon: 'storefront-outline',
+    title: { ar: 'تاجر (جملة)', en: 'Merchant (Wholesale)' },
+    description: {
+      ar: 'أسعار الجملة وطلبات الكميات الكبيرة بعد موافقة الإدارة.',
+      en: 'Wholesale pricing and bulk orders are available after admin approval.',
+    },
+  },
+  {
+    id: 'pharmacist',
+    icon: 'medical-bag',
+    title: { ar: 'صيدلي / صيدلية', en: 'Pharmacist / Pharmacy' },
+    description: {
+      ar: 'أسعار الصيدليات والمنتجات المتخصصة بعد تقديم ترخيص ساري وموافقة الإدارة.',
+      en: 'Pharmacy pricing and specialized products require a valid license and admin approval.',
+    },
+  },
+];
+
+function AccountOptionCard({
+  option,
+  isArabic,
+  selected,
+  onPress,
+  cardColor,
+  borderColor,
+  selectedBorderColor,
+  textColor,
+  mutedColor,
+  iconTileColor,
+  selectedColor,
+}: {
+  option: AccountOption;
+  isArabic: boolean;
+  selected: boolean;
+  onPress: () => void;
+  cardColor: string;
+  borderColor: string;
+  selectedBorderColor: string;
+  textColor: string;
+  mutedColor: string;
+  iconTileColor: string;
+  selectedColor: string;
+}) {
+  const label = isArabic ? option.title.ar : option.title.en;
+
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.optionCard,
+        {
+          backgroundColor: cardColor,
+          borderColor: selected ? selectedBorderColor : borderColor,
+          borderWidth: selected ? 2 : StyleSheet.hairlineWidth,
+          flexDirection: isArabic ? 'row' : 'row-reverse',
+          opacity: pressed ? 0.92 : 1,
+        },
+      ]}
+      testID={`account-type-${option.id}`}
+    >
+      <MaterialCommunityIcons
+        name={selected ? 'check-circle' : 'circle-outline'}
+        size={20}
+        color={selected ? selectedColor : borderColor}
+      />
+
+      <View
+        style={[
+          styles.optionCopy,
+          { alignItems: isArabic ? 'flex-end' : 'flex-start' },
+        ]}
+      >
+        <Text
+          style={[
+            styles.optionTitle,
+            {
+              color: textColor,
+              textAlign: isArabic ? 'right' : 'left',
+              writingDirection: isArabic ? 'rtl' : 'ltr',
+            },
+          ]}
+        >
+          {label}
+        </Text>
+        <Text
+          style={[
+            styles.optionDescription,
+            {
+              color: mutedColor,
+              textAlign: isArabic ? 'right' : 'left',
+              writingDirection: isArabic ? 'rtl' : 'ltr',
+            },
+          ]}
+        >
+          {isArabic ? option.description.ar : option.description.en}
+        </Text>
+      </View>
+
+      <View
+        style={[
+          styles.iconTile,
+          { backgroundColor: iconTileColor },
+        ]}
+      >
+        <MaterialCommunityIcons
+          name={option.icon}
+          size={23}
+          color={textColor}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+export default function AccountTypeScreen() {
+  const { lang } = useLocalSearchParams<{ lang?: string }>();
+  const isArabic = lang !== 'en';
+  const direction = isArabic ? 'rtl' : 'ltr';
+  const colors = useOnboardingColors();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDark = useColorScheme() === 'dark';
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
+  const buttonBottom = Math.max(bottomInset, 12) + 12;
+  const [selectedType, setSelectedType] =
+    useState<AccountType>('customer');
+  const primaryBackground = isDark ? colors.primary : colors.foreground;
+  const primaryForeground = isDark
+    ? colors.primaryForeground
+    : colors.card;
+
+  const continueToNextStep = () => {
+    const approvalStatus =
+      selectedType === 'customer'
+        ? 'not_required'
+        : 'pending_admin_approval';
+    const professionalAccess =
+      selectedType === 'customer' ? 'standard' : 'locked_pending_approval';
+    router.push(
+      `/register/continue?placeholder=registration-continue&accountType=${selectedType}&approvalStatus=${approvalStatus}&professionalAccess=${professionalAccess}&licenseRequired=${selectedType === 'pharmacist'}&lang=${isArabic ? 'ar' : 'en'}` as Href,
+    );
+  };
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <StatusBar hidden />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.page,
+          {
+            paddingTop: topInset,
+            paddingBottom: buttonBottom + 68,
+            paddingHorizontal: 20,
+          },
+        ]}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.header,
+            {
+              width: cardWidth,
+              flexDirection: isArabic ? 'row' : 'row-reverse',
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.stepBadge,
+              {
+                color: colors.foreground,
+                backgroundColor: colors.secondary,
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {isArabic ? 'الخطوة 2 من 2' : 'Step 2 of 2'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              isArabic ? 'العودة إلى التسجيل' : 'Back to registration'
+            }
+            onPress={() =>
+              router.replace({
+                pathname: '/register',
+                params: { lang: isArabic ? 'ar' : 'en' },
+              })
+            }
+            style={[
+              styles.backButton,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            testID="account-type-back"
+          >
+            <MaterialCommunityIcons
+              name={isArabic ? 'arrow-right' : 'arrow-left'}
+              size={20}
+              color={colors.foreground}
+            />
+          </Pressable>
+        </View>
+
+        <View style={styles.content}>
+          <Text
+            style={[
+              styles.title,
+              {
+                color: colors.foreground,
+                fontSize: Math.min(Math.max(width * 0.06, 23), 29),
+                textAlign: isArabic ? 'right' : 'left',
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {isArabic ? 'اختر نوع حسابك' : 'Choose your account type'}
+          </Text>
+          <Text
+            style={[
+              styles.subtitle,
+              {
+                color: colors.mutedForeground,
+                textAlign: isArabic ? 'right' : 'left',
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {isArabic
+              ? 'خصص تجربتك للتسوق والأسعار والشهادات بناءً على فئة حسابك'
+              : 'Tailor your shopping, pricing, and verification to your account type.'}
+          </Text>
+
+          <View
+            accessibilityRole="radiogroup"
+            style={[styles.options, { width: cardWidth }]}
+          >
+            {accountOptions.map((option) => (
+              <AccountOptionCard
+                key={option.id}
+                option={option}
+                isArabic={isArabic}
+                selected={selectedType === option.id}
+                onPress={() => setSelectedType(option.id)}
+                cardColor={colors.card}
+                borderColor={colors.border}
+                selectedBorderColor={colors.primary}
+                textColor={colors.foreground}
+                mutedColor={colors.mutedForeground}
+                iconTileColor={colors.secondary}
+                selectedColor={colors.primary}
+              />
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          isArabic
+            ? 'تأكيد نوع الحساب والمتابعة'
+            : 'Confirm account type and continue'
+        }
+        onPress={continueToNextStep}
+        style={({ pressed }) => [
+          styles.continueButton,
+          {
+            width: cardWidth,
+            bottom: buttonBottom,
+            backgroundColor: primaryBackground,
+            opacity: pressed ? 0.86 : 1,
+          },
+        ]}
+        testID="account-type-continue"
+      >
+        <View
+          style={[
+            styles.continueContent,
+            { flexDirection: isArabic ? 'row-reverse' : 'row' },
+          ]}
+        >
+          <Text
+            style={[
+              styles.continueLabel,
+              { color: primaryForeground, writingDirection: direction },
+            ]}
+          >
+            {isArabic
+              ? 'تأكيد نوع الحساب والمتابعة'
+              : 'Confirm account type and continue'}
+          </Text>
+          <MaterialCommunityIcons
+            name={isArabic ? 'arrow-left' : 'arrow-right'}
+            size={20}
+            color={primaryForeground}
+          />
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  page: {
+    flexGrow: 1,
+    alignItems: 'center',
+  },
+  header: {
+    minHeight: 42,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stepBadge: {
+    overflow: 'hidden',
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    fontFamily: 'Inter_500Medium',
+    fontSize: 12,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    paddingVertical: 22,
+  },
+  title: {
+    fontFamily: 'Inter_700Bold',
+    lineHeight: 35,
+  },
+  subtitle: {
+    maxWidth: 420,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 1,
+    marginBottom: 20,
+  },
+  options: {
+    alignSelf: 'center',
+    gap: 11,
+  },
+  optionCard: {
+    minHeight: 98,
+    borderRadius: 16,
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    shadowColor: '#4A2C1A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.035,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  optionCopy: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 3,
+  },
+  optionTitle: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  optionDescription: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 10,
+    lineHeight: 15,
+  },
+  iconTile: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  continueButton: {
+    position: 'absolute',
+    alignSelf: 'center',
+    minHeight: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  continueContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  continueLabel: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+});
