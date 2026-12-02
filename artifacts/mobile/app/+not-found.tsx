@@ -11,22 +11,39 @@ export default function NotFoundScreen() {
   const isArabic = lang !== 'en';
   const isRegisterPlaceholder = placeholder === 'register';
   const isForgotPasswordPlaceholder = placeholder === 'forgot-password';
-  const isPlaceholder = isRegisterPlaceholder || isForgotPasswordPlaceholder;
+  const isAccountTypePlaceholder = placeholder === 'account-type';
+  const isPlaceholder =
+    isRegisterPlaceholder ||
+    isForgotPasswordPlaceholder ||
+    isAccountTypePlaceholder;
   const title = isPlaceholder
     ? isArabic
-      ? isRegisterPlaceholder
-        ? 'إنشاء الحساب سيتاح قريبًا'
-        : 'استعادة كلمة المرور ستتاح قريبًا'
-      : isRegisterPlaceholder
-        ? 'Registration will be available soon.'
-        : 'Password recovery will be available soon.'
+      ? isAccountTypePlaceholder
+        ? 'اختيار نوع الحساب سيتاح قريبًا'
+        : isRegisterPlaceholder
+          ? 'إنشاء الحساب سيتاح قريبًا'
+          : 'استعادة كلمة المرور ستتاح قريبًا'
+      : isAccountTypePlaceholder
+        ? 'Account type selection is coming soon.'
+        : isRegisterPlaceholder
+          ? 'Registration will be available soon.'
+          : 'Password recovery will be available soon.'
     : isArabic
       ? 'هذه الشاشة غير موجودة.'
       : "This screen doesn't exist.";
+  const description = isAccountTypePlaceholder
+    ? isArabic
+      ? 'ستتوفر خيارات العميل والتاجر والصيدلي ومندوب التوصيل لاحقًا. الحسابات المهنية تتطلب موافقة الإدارة.'
+      : 'Customer, merchant, pharmacist, and delivery-agent options will be added later. Professional accounts require admin approval.'
+    : '';
   const returnLabel = isPlaceholder
     ? isArabic
-      ? 'العودة إلى تسجيل الدخول'
-      : 'Back to sign in'
+      ? isAccountTypePlaceholder
+        ? 'العودة إلى التسجيل'
+        : 'العودة إلى تسجيل الدخول'
+      : isAccountTypePlaceholder
+        ? 'Back to registration'
+        : 'Back to sign in'
     : isArabic
       ? 'العودة إلى الرئيسية'
       : 'Go to home screen';
@@ -46,11 +63,31 @@ export default function NotFoundScreen() {
         >
           {title}
         </Text>
+        {description ? (
+          <Text
+            style={[
+              styles.description,
+              {
+                color: colors.mutedForeground,
+                writingDirection: isArabic ? 'rtl' : 'ltr',
+              },
+            ]}
+          >
+            {description}
+          </Text>
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
           onPress={() => {
             if (isPlaceholder) {
+              if (isAccountTypePlaceholder) {
+                router.replace({
+                  pathname: '/register',
+                  params: { lang: isArabic ? 'ar' : 'en' },
+                });
+                return;
+              }
               router.replace({
                 pathname: '/login',
                 params: { lang: isArabic ? 'ar' : 'en' },
@@ -88,6 +125,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  description: {
+    maxWidth: 340,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 10,
   },
   link: {
     marginTop: 15,

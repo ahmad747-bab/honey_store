@@ -11,7 +11,7 @@ export default function SplashScreen() {
     return (
       <Redirect
         href={{
-          pathname: '/login',
+          pathname: '/register',
           params: { lang: lang === 'en' ? 'en' : 'ar' },
         }}
       />
