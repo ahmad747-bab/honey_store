@@ -11,7 +11,7 @@ export default function SplashScreen() {
     return (
       <Redirect
         href={{
-          pathname: '/account-type',
+          pathname: '/forgot-password',
           params: { lang: lang === 'en' ? 'en' : 'ar' },
         }}
       />

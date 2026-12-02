@@ -22,11 +22,13 @@ export default function NotFoundScreen() {
   const isArabic = lang !== 'en';
   const isRegisterPlaceholder = placeholder === 'register';
   const isForgotPasswordPlaceholder = placeholder === 'forgot-password';
+  const isOtpPlaceholder = placeholder === 'otp-verification';
   const isRegistrationContinuePlaceholder =
     placeholder === 'registration-continue';
   const isPlaceholder =
     isRegisterPlaceholder ||
     isForgotPasswordPlaceholder ||
+    isOtpPlaceholder ||
     isRegistrationContinuePlaceholder;
   const roleName = isArabic
     ? accountType === 'merchant'
@@ -71,28 +73,40 @@ export default function NotFoundScreen() {
     ? isArabic
       ? isRegistrationContinuePlaceholder
         ? 'الخطوة التالية للتسجيل ستتاح قريبًا'
-        : isRegisterPlaceholder
-          ? 'إنشاء الحساب سيتاح قريبًا'
-          : 'استعادة كلمة المرور ستتاح قريبًا'
+        : isOtpPlaceholder
+          ? 'التحقق برمز سيتاح قريبًا'
+          : isRegisterPlaceholder
+            ? 'إنشاء الحساب سيتاح قريبًا'
+            : 'استعادة كلمة المرور ستتاح قريبًا'
       : isRegistrationContinuePlaceholder
         ? 'The next registration step is coming soon.'
-        : isRegisterPlaceholder
-          ? 'Registration will be available soon.'
-          : 'Password recovery will be available soon.'
+        : isOtpPlaceholder
+          ? 'Code verification will be available soon.'
+          : isRegisterPlaceholder
+            ? 'Registration will be available soon.'
+            : 'Password recovery will be available soon.'
     : isArabic
       ? 'هذه الشاشة غير موجودة.'
       : "This screen doesn't exist.";
   const description = isRegistrationContinuePlaceholder
     ? `${isArabic ? 'نوع الحساب المحدد:' : 'Selected account type:'} ${roleName}. ${registrationNotice}`
-    : '';
+    : isOtpPlaceholder
+      ? isArabic
+        ? 'لم يتم إرسال أي رمز. استعادة كلمة المرور غير مفعّلة بعد.'
+        : 'No code was sent. Password recovery is not enabled yet.'
+      : '';
   const returnLabel = isPlaceholder
     ? isArabic
       ? isRegistrationContinuePlaceholder
         ? 'العودة إلى اختيار نوع الحساب'
-        : 'العودة إلى تسجيل الدخول'
+        : isOtpPlaceholder
+          ? 'العودة إلى استعادة كلمة المرور'
+          : 'العودة إلى تسجيل الدخول'
       : isRegistrationContinuePlaceholder
         ? 'Back to account type'
-        : 'Back to sign in'
+        : isOtpPlaceholder
+          ? 'Back to password recovery'
+          : 'Back to sign in'
     : isArabic
       ? 'العودة إلى الرئيسية'
       : 'Go to home screen';
@@ -137,6 +151,13 @@ export default function NotFoundScreen() {
                 });
                 return;
               }
+              if (isOtpPlaceholder) {
+                router.replace({
+                  pathname: '/forgot-password',
+                  params: { lang: isArabic ? 'ar' : 'en' },
+                });
+                return;
+              }
               router.replace({
                 pathname: '/login',
                 params: { lang: isArabic ? 'ar' : 'en' },
@@ -146,6 +167,7 @@ export default function NotFoundScreen() {
             router.replace('/');
           }}
           style={styles.link}
+          testID="not-found-return"
         >
           <Text
             style={[
