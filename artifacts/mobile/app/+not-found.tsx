@@ -1,23 +1,78 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 
 export default function NotFoundScreen() {
   const colors = useColors();
+  const { lang, placeholder } = useLocalSearchParams<{
+    lang?: string;
+    placeholder?: string;
+  }>();
+  const isArabic = lang !== 'en';
+  const isRegisterPlaceholder = placeholder === 'register';
+  const isForgotPasswordPlaceholder = placeholder === 'forgot-password';
+  const isPlaceholder = isRegisterPlaceholder || isForgotPasswordPlaceholder;
+  const title = isPlaceholder
+    ? isArabic
+      ? isRegisterPlaceholder
+        ? 'إنشاء الحساب سيتاح قريبًا'
+        : 'استعادة كلمة المرور ستتاح قريبًا'
+      : isRegisterPlaceholder
+        ? 'Registration will be available soon.'
+        : 'Password recovery will be available soon.'
+    : isArabic
+      ? 'هذه الشاشة غير موجودة.'
+      : "This screen doesn't exist.";
+  const returnLabel = isPlaceholder
+    ? isArabic
+      ? 'العودة إلى تسجيل الدخول'
+      : 'Back to sign in'
+    : isArabic
+      ? 'العودة إلى الرئيسية'
+      : 'Go to home screen';
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
+      <Stack.Screen options={{ title: isArabic ? 'هاني فلو' : 'HoneyFlow' }} />
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>
-          This screen doesn&apos;t exist.
+        <Text
+          style={[
+            styles.title,
+            {
+              color: colors.foreground,
+              writingDirection: isArabic ? 'rtl' : 'ltr',
+            },
+          ]}
+        >
+          {title}
         </Text>
 
-        <Link href="/" style={styles.link}>
-          <Text style={[styles.linkText, { color: colors.primary }]}>
-            Go to home screen!
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (isPlaceholder) {
+              router.replace({
+                pathname: '/login',
+                params: { lang: isArabic ? 'ar' : 'en' },
+              });
+              return;
+            }
+            router.replace('/');
+          }}
+          style={styles.link}
+        >
+          <Text
+            style={[
+              styles.linkText,
+              {
+                color: colors.primary,
+                writingDirection: isArabic ? 'rtl' : 'ltr',
+              },
+            ]}
+          >
+            {returnLabel}
           </Text>
-        </Link>
+        </Pressable>
       </View>
     </>
   );

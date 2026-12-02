@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { Href, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 
@@ -95,19 +95,12 @@ export default function WelcomeScreen() {
     ? colors.primaryForeground
     : colors.card;
 
-  const showUnavailableMessage = (feature: 'signIn' | 'register' | 'guest') => {
-    const messages = isArabic
-      ? {
-          signIn: 'تسجيل الدخول سيتاح قريبًا.',
-          register: 'إنشاء الحساب سيتاح قريبًا.',
-          guest: 'التصفح كضيف سيتاح قريبًا.',
-        }
-      : {
-          signIn: 'Sign in will be available soon.',
-          register: 'Account creation will be available soon.',
-          guest: 'Guest browsing will be available soon.',
-        };
-    setNotice(messages[feature]);
+  const showGuestUnavailableMessage = () => {
+    setNotice(
+      isArabic
+        ? 'التصفح كضيف سيتاح قريبًا.'
+        : 'Guest browsing will be available soon.',
+    );
   };
 
   return (
@@ -268,7 +261,12 @@ export default function WelcomeScreen() {
             backgroundColor={primaryBackground}
             foregroundColor={primaryForeground}
             borderColor={primaryBackground}
-            onPress={() => showUnavailableMessage('signIn')}
+            onPress={() =>
+              router.push({
+                pathname: '/login',
+                params: { lang: isArabic ? 'ar' : 'en' },
+              })
+            }
             testID="welcome-sign-in"
           />
           <WelcomeActionButton
@@ -279,7 +277,11 @@ export default function WelcomeScreen() {
             backgroundColor={colors.card}
             foregroundColor={colors.foreground}
             borderColor={colors.border}
-            onPress={() => showUnavailableMessage('register')}
+            onPress={() =>
+              router.push(
+                `/register?placeholder=register&lang=${isArabic ? 'ar' : 'en'}` as Href,
+              )
+            }
             testID="welcome-register"
           />
 
@@ -304,7 +306,7 @@ export default function WelcomeScreen() {
             backgroundColor={colors.secondary}
             foregroundColor={colors.foreground}
             borderColor={colors.border}
-            onPress={() => showUnavailableMessage('guest')}
+            onPress={showGuestUnavailableMessage}
             testID="welcome-guest"
           />
           <Text
