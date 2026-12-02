@@ -1,0 +1,1234 @@
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
+import {
+  FlatList,
+  Image,
+  ImageBackground,
+  Modal,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HoneyProductCard } from '@/components/HoneyProductCard';
+import {
+  guestHomePromotion,
+  honeyCategories,
+  sampleHoneyProducts,
+} from '@/lib/guestHomeCatalog';
+import type { HoneyCategoryId, HoneyProduct } from '@/lib/guestHomeCatalog';
+import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+
+type Locale = 'ar' | 'en';
+type HomeTab = 'home' | 'categories';
+type Overlay = 'settings' | 'professional' | 'product' | null;
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const allProducts = sampleHoneyProducts;
+
+export default function GuestHomeScreen() {
+  const { lang } = useLocalSearchParams<{ lang?: string }>();
+  const colors = useOnboardingColors();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDark = useColorScheme() === 'dark';
+  const [locale, setLocale] = useState<Locale>(lang === 'en' ? 'en' : 'ar');
+  const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] =
+    useState<HoneyCategoryId | null>(null);
+  const [selectedTab, setSelectedTab] = useState<HomeTab>('home');
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [selectedProduct, setSelectedProduct] =
+    useState<HoneyProduct | null>(null);
+  const listRef = useRef<FlatList<HoneyProduct>>(null);
+  const isArabic = locale === 'ar';
+  const direction = isArabic ? 'rtl' : 'ltr';
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const pageInsetLeft = Math.max(
+    20,
+    Math.round(width * (isArabic ? 0.12 : 0.065)),
+  );
+  const pageInsetRight = Math.max(
+    18,
+    Math.round(width * (isArabic ? 0.065 : 0.12)),
+  );
+  const primaryBackground = isDark ? colors.primary : colors.foreground;
+  const primaryForeground = isDark
+    ? colors.primaryForeground
+    : colors.card;
+
+  const visibleProducts = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase(
+      isArabic ? 'ar' : 'en',
+    );
+    return allProducts.filter((product) => {
+      if (product.availability !== 'available') return false;
+      if (!normalizedQuery && !selectedCategory && !product.featured) {
+        return false;
+      }
+      if (selectedCategory && product.categoryId !== selectedCategory) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      const searchableText = [
+        product.nameAr,
+        product.nameEn,
+        product.descriptionAr,
+        product.descriptionEn,
+        product.originAr,
+        product.originEn,
+      ]
+        .join(' ')
+        .toLocaleLowerCase();
+      return searchableText.includes(normalizedQuery);
+    });
+  }, [isArabic, query, selectedCategory]);
+
+  const localeName = (ar: string, en: string) => (isArabic ? ar : en);
+
+  const navigateToLogin = () => {
+    setOverlay(null);
+    router.push({
+      pathname: '/login',
+      params: { lang: locale },
+    });
+  };
+
+  const navigateToRegister = () => {
+    setOverlay(null);
+    router.push({
+      pathname: '/register',
+      params: { placeholder: 'register', lang: locale },
+    });
+  };
+
+  const closeOverlay = () => {
+    setOverlay(null);
+    setSelectedProduct(null);
+  };
+
+  const openProduct = (product: HoneyProduct) => {
+    setSelectedProduct(product);
+    setOverlay('product');
+  };
+
+  const selectCategory = (categoryId: HoneyCategoryId) => {
+    setSelectedCategory((current) =>
+      current === categoryId ? null : categoryId,
+    );
+    setSelectedTab('categories');
+    requestAnimationFrame(() =>
+      listRef.current?.scrollToOffset({ offset: 260, animated: true }),
+    );
+  };
+
+  const selectHomeTab = () => {
+    setSelectedTab('home');
+    setSelectedCategory(null);
+    setQuery('');
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+
+  const selectCategoriesTab = () => {
+    setSelectedTab('categories');
+    listRef.current?.scrollToOffset({ offset: 260, animated: true });
+  };
+
+  const displayWeight = (product: HoneyProduct) => {
+    if (isArabic) {
+      const unit =
+        product.weightUnit === 'g'
+          ? 'جم'
+          : product.weightUnit === 'kg'
+            ? 'كجم'
+            : 'مل';
+      return `${product.weight} ${unit}`;
+    }
+    return `${product.weight} ${product.weightUnit}`;
+  };
+
+  const displayPrice = (product: HoneyProduct) => {
+    if (product.retailPrice === null) {
+      return localeName('السعر عند الطلب', 'Price on request');
+    }
+    return isArabic
+      ? `${product.retailPrice} ر.س`
+      : `SAR ${product.retailPrice}`;
+  };
+
+  const listHeader = (
+    <View
+      style={[
+        styles.listHeader,
+        Platform.OS === 'web' && styles.webHeaderOffset,
+      ]}
+    >
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={navigateToLogin}
+          style={[
+            styles.loginPill,
+            { backgroundColor: colors.secondary, borderColor: colors.border },
+          ]}
+          testID="guest-login"
+        >
+          <MaterialCommunityIcons
+            name="login"
+            size={15}
+            color={colors.foreground}
+          />
+          <Text
+            style={[
+              styles.loginLabel,
+              {
+                color: colors.foreground,
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {localeName('تسجيل الدخول', 'Sign in')}
+          </Text>
+        </Pressable>
+
+        <View style={styles.brandCluster}>
+          <View style={styles.brandText}>
+            <Text style={[styles.brandName, { color: colors.foreground }]}>
+              HoneyFlow
+            </Text>
+            <Text
+              style={[
+                styles.guestIndicator,
+                {
+                  color: colors.mutedForeground,
+                  writingDirection: direction,
+                },
+              ]}
+            >
+              {localeName('وضع التصفح كضيف', 'Browsing as guest')}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={localeName('الإعدادات', 'Settings')}
+            onPress={() => setOverlay('settings')}
+            style={[
+              styles.settingsButton,
+              { backgroundColor: primaryBackground },
+            ]}
+            testID="guest-settings"
+          >
+            <MaterialCommunityIcons
+              name="flower"
+              size={21}
+              color={primaryForeground}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.searchShell,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            flexDirection: isArabic ? 'row-reverse' : 'row',
+          },
+        ]}
+      >
+        <MaterialCommunityIcons
+          name="magnify"
+          size={21}
+          color={colors.foreground}
+        />
+        <TextInput
+          accessibilityLabel={localeName('ابحث عن المنتجات', 'Search products')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onChangeText={setQuery}
+          placeholder={localeName(
+            'ابحث عن عسل السدر، الطلح، المانوكا…',
+            'Search Sidr, Talah, Manuka honey…',
+          )}
+          placeholderTextColor={colors.mutedForeground}
+          returnKeyType="search"
+          style={[
+            styles.searchInput,
+            {
+              color: colors.foreground,
+              textAlign: isArabic ? 'right' : 'left',
+              writingDirection: direction,
+            },
+          ]}
+          testID="guest-search"
+          value={query}
+        />
+      </View>
+
+      <View testID="guest-promotion">
+        <ImageBackground
+          imageStyle={styles.promotionImage}
+          resizeMode="cover"
+          source={guestHomePromotion.image}
+          style={styles.promotion}
+        >
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.promotionShade,
+              {
+                backgroundColor: isDark ? colors.background : colors.foreground,
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.promotionContent,
+              { alignItems: isArabic ? 'flex-end' : 'flex-start' },
+            ]}
+          >
+            <Text
+              style={[
+                styles.promotionBadge,
+                {
+                  color: primaryForeground,
+                  backgroundColor: colors.primary,
+                  writingDirection: direction,
+                },
+              ]}
+            >
+              {localeName(
+                guestHomePromotion.badgeAr,
+                guestHomePromotion.badgeEn,
+              )}
+            </Text>
+            <Text
+              numberOfLines={2}
+              style={[
+                styles.promotionTitle,
+                {
+                  color: colors.card,
+                  textAlign: isArabic ? 'right' : 'left',
+                  writingDirection: direction,
+                },
+              ]}
+            >
+              {localeName(
+                guestHomePromotion.titleAr,
+                guestHomePromotion.titleEn,
+              )}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.promotionDescription,
+                {
+                  color: colors.card,
+                  textAlign: isArabic ? 'right' : 'left',
+                  writingDirection: direction,
+                },
+              ]}
+            >
+              {localeName(
+                guestHomePromotion.descriptionAr,
+                guestHomePromotion.descriptionEn,
+              )}
+            </Text>
+          </View>
+        </ImageBackground>
+      </View>
+
+      <View style={styles.categoriesSection}>
+        <View
+          style={[
+            styles.sectionHeading,
+            { flexDirection: isArabic ? 'row-reverse' : 'row' },
+          ]}
+        >
+          <Text
+            style={[
+              styles.sectionTitle,
+              {
+                color: colors.foreground,
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {localeName('التصنيفات', 'Categories')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setSelectedCategory(null);
+              setSelectedTab('categories');
+            }}
+            style={[
+              styles.viewAll,
+              { flexDirection: isArabic ? 'row-reverse' : 'row' },
+            ]}
+            testID="guest-view-categories"
+          >
+            <Text
+              style={[
+                styles.viewAllLabel,
+                {
+                  color: colors.mutedForeground,
+                  writingDirection: direction,
+                },
+              ]}
+            >
+              {localeName('عرض الكل', 'View all')}
+            </Text>
+            <MaterialCommunityIcons
+              name={isArabic ? 'chevron-left' : 'chevron-right'}
+              size={16}
+              color={colors.mutedForeground}
+            />
+          </Pressable>
+        </View>
+
+        <View
+          style={[
+            styles.categoryRow,
+            { flexDirection: isArabic ? 'row-reverse' : 'row' },
+          ]}
+        >
+          {honeyCategories.map((category) => {
+            const selected = selectedCategory === category.id;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                key={category.id}
+                onPress={() => selectCategory(category.id)}
+                style={[
+                  styles.categoryCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: selected ? colors.primary : colors.border,
+                    borderWidth: selected ? 1.5 : StyleSheet.hairlineWidth,
+                  },
+                ]}
+                testID={`guest-category-${category.id}`}
+              >
+                <View
+                  style={[
+                    styles.categoryIconTile,
+                    { backgroundColor: colors.secondary },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={category.icon}
+                    size={20}
+                    color={colors.foreground}
+                  />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.categoryLabel,
+                    {
+                      color: colors.foreground,
+                      writingDirection: direction,
+                    },
+                  ]}
+                >
+                  {localeName(category.nameAr, category.nameEn)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.featuredHeading,
+          { flexDirection: isArabic ? 'row-reverse' : 'row' },
+        ]}
+      >
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: colors.foreground, writingDirection: direction },
+          ]}
+        >
+          {query.trim()
+            ? localeName('نتائج البحث', 'Search results')
+            : selectedCategory
+              ? localeName(
+                  honeyCategories.find(
+                    (category) => category.id === selectedCategory,
+                  )?.nameAr ?? 'المنتجات',
+                  honeyCategories.find(
+                    (category) => category.id === selectedCategory,
+                  )?.nameEn ?? 'Products',
+                )
+              : localeName('منتجات مميزة', 'Featured products')}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setOverlay('professional')}
+          testID="guest-professional-prices"
+        >
+          <Text
+            style={[
+              styles.professionalLink,
+              {
+            color: colors.foreground,
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {localeName(
+              'أسعار التجار والصيدليات',
+              'Merchant & pharmacy prices',
+            )}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const bottomTabs: Array<{
+    id: 'home' | 'categories' | 'cart' | 'account';
+    icon: IconName;
+    activeIcon: IconName;
+    labelAr: string;
+    labelEn: string;
+  }> = [
+    {
+      id: 'home' as const,
+      icon: 'home-variant-outline',
+      activeIcon: 'home',
+      labelAr: 'الرئيسية',
+      labelEn: 'Home',
+    },
+    {
+      id: 'categories' as const,
+      icon: 'view-grid-outline',
+      activeIcon: 'view-grid',
+      labelAr: 'التصنيفات',
+      labelEn: 'Categories',
+    },
+    {
+      id: 'cart' as const,
+      icon: 'shopping-outline',
+      activeIcon: 'shopping',
+      labelAr: 'السلة',
+      labelEn: 'Cart',
+    },
+    {
+      id: 'account' as const,
+      icon: 'account-outline',
+      activeIcon: 'account',
+      labelAr: 'حسابي',
+      labelEn: 'Account',
+    },
+  ];
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <StatusBar hidden />
+      <FlatList
+        ref={listRef}
+        columnWrapperStyle={[
+          styles.productRow,
+          { flexDirection: isArabic ? 'row-reverse' : 'row' },
+        ]}
+        contentContainerStyle={[
+          styles.listContent,
+          {
+            paddingTop: topInset,
+            paddingLeft: pageInsetLeft,
+            paddingRight: pageInsetRight,
+            paddingBottom: 18,
+          },
+        ]}
+        data={visibleProducts}
+        initialNumToRender={6}
+        ItemSeparatorComponent={() => <View style={styles.productRowGap} />}
+        keyExtractor={(product) => product.id}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <Text
+            style={[
+              styles.emptyMessage,
+              {
+                color: colors.mutedForeground,
+                writingDirection: direction,
+              },
+            ]}
+          >
+            {localeName(
+              'لا توجد منتجات مطابقة لبحثك.',
+              'No products match your search.',
+            )}
+          </Text>
+        }
+        ListHeaderComponent={listHeader}
+        numColumns={2}
+        renderItem={({ item }) => (
+          <HoneyProductCard
+            locale={locale}
+            onAddToCart={navigateToLogin}
+            onOpen={() => openProduct(item)}
+            product={item}
+          />
+        )}
+        showsVerticalScrollIndicator={false}
+        testID="guest-product-list"
+      />
+
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            paddingBottom: bottomInset,
+            flexDirection: isArabic ? 'row-reverse' : 'row',
+          },
+        ]}
+      >
+        {bottomTabs.map((tab) => {
+          const isAuthTab = tab.id === 'cart' || tab.id === 'account';
+          const active = !isAuthTab && tab.id === selectedTab;
+          const iconName: IconName = active ? tab.activeIcon : tab.icon;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              key={tab.id}
+              onPress={() => {
+                if (tab.id === 'home') {
+                  selectHomeTab();
+                } else if (tab.id === 'categories') {
+                  selectCategoriesTab();
+                } else {
+                  navigateToLogin();
+                }
+              }}
+              style={styles.tabButton}
+              testID={`guest-tab-${tab.id}`}
+            >
+              <MaterialCommunityIcons
+                name={iconName}
+                size={19}
+                color={active ? colors.primary : colors.mutedForeground}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  {
+                    color: active ? colors.primary : colors.mutedForeground,
+                    writingDirection: direction,
+                  },
+                ]}
+              >
+                {localeName(tab.labelAr, tab.labelEn)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={closeOverlay}
+        transparent
+        visible={overlay !== null}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={localeName('إغلاق', 'Close')}
+            onPress={closeOverlay}
+            style={[
+              StyleSheet.absoluteFill,
+              styles.modalScrim,
+              {
+                backgroundColor: isDark ? colors.background : colors.foreground,
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                paddingBottom: Math.max(bottomInset, 20),
+              },
+            ]}
+          >
+            {overlay === 'settings' ? (
+              <>
+                <View style={styles.modalHeader}>
+                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                    {localeName('الإعدادات', 'Settings')}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={closeOverlay}
+                    style={styles.modalClose}
+                    testID="guest-menu-close"
+                  >
+                    <MaterialCommunityIcons
+                      name="close"
+                      size={22}
+                      color={colors.foreground}
+                    />
+                  </Pressable>
+                </View>
+                <Text
+                  style={[
+                    styles.modalSectionLabel,
+                    { color: colors.mutedForeground, writingDirection: direction },
+                  ]}
+                >
+                  {localeName('اللغة', 'Language')}
+                </Text>
+                <View style={styles.languageRow}>
+                  {(['ar', 'en'] as const).map((language) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: locale === language }}
+                      key={language}
+                      onPress={() => setLocale(language)}
+                      style={[
+                        styles.languageChoice,
+                        {
+                          backgroundColor:
+                            locale === language
+                              ? colors.secondary
+                              : colors.background,
+                          borderColor:
+                            locale === language
+                              ? colors.primary
+                              : colors.border,
+                        },
+                      ]}
+                      testID={`guest-language-${language}`}
+                    >
+                      <Text
+                        style={[
+                          styles.languageLabel,
+                          {
+                            color: colors.foreground,
+                            writingDirection: language === 'ar' ? 'rtl' : 'ltr',
+                          },
+                        ]}
+                      >
+                        {language === 'ar' ? 'العربية' : 'English'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={navigateToRegister}
+                  style={[
+                    styles.modalAction,
+                    { backgroundColor: primaryBackground },
+                  ]}
+                  testID="guest-register"
+                >
+                  <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
+                    {localeName('إنشاء حساب جديد', 'Create an account')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={navigateToLogin}
+                  style={[
+                    styles.modalSecondaryAction,
+                    { borderColor: colors.border },
+                  ]}
+                  testID="guest-menu-login"
+                >
+                  <Text
+                    style={[
+                      styles.modalSecondaryLabel,
+                      { color: colors.foreground, writingDirection: direction },
+                    ]}
+                  >
+                    {localeName('تسجيل الدخول', 'Sign in')}
+                  </Text>
+                </Pressable>
+              </>
+            ) : overlay === 'professional' ? (
+              <>
+                <View style={styles.modalHeader}>
+                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                    {localeName(
+                      'أسعار التجار والصيدليات',
+                      'Merchant & pharmacy prices',
+                    )}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={closeOverlay}
+                    style={styles.modalClose}
+                    testID="guest-professional-close"
+                  >
+                    <MaterialCommunityIcons
+                      name="close"
+                      size={22}
+                      color={colors.foreground}
+                    />
+                  </Pressable>
+                </View>
+                <Text
+                  style={[
+                    styles.modalDescription,
+                    { color: colors.mutedForeground, writingDirection: direction },
+                  ]}
+                >
+                  {localeName(
+                    'تتطلب الأسعار المهنية حساب تاجر أو صيدلي معتمدًا. الأسعار المهنية غير متاحة للزوار.',
+                    'Professional pricing requires an approved Merchant or Pharmacist account. These prices are hidden from visitors.',
+                  )}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={navigateToLogin}
+                  style={[
+                    styles.modalAction,
+                    { backgroundColor: primaryBackground },
+                  ]}
+                  testID="guest-professional-login"
+                >
+                  <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
+                    {localeName('تسجيل الدخول', 'Sign in')}
+                  </Text>
+                </Pressable>
+              </>
+            ) : selectedProduct ? (
+              <>
+                <View style={styles.modalHeader}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.modalTitle,
+                      {
+                        color: colors.foreground,
+                        writingDirection: direction,
+                        flex: 1,
+                      },
+                    ]}
+                  >
+                    {localeName(selectedProduct.nameAr, selectedProduct.nameEn)}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={closeOverlay}
+                    style={styles.modalClose}
+                    testID="guest-product-close"
+                  >
+                    <MaterialCommunityIcons
+                      name="close"
+                      size={22}
+                      color={colors.foreground}
+                    />
+                  </Pressable>
+                </View>
+                <Image
+                  accessibilityLabel={localeName(
+                    selectedProduct.nameAr,
+                    selectedProduct.nameEn,
+                  )}
+                  resizeMode="cover"
+                  source={selectedProduct.image}
+                  style={styles.modalProductImage}
+                />
+                <Text
+                  style={[
+                    styles.modalDescription,
+                    { color: colors.mutedForeground, writingDirection: direction },
+                  ]}
+                >
+                  {localeName(
+                    selectedProduct.descriptionAr,
+                    selectedProduct.descriptionEn,
+                  )}
+                </Text>
+                <View
+                  style={[
+                    styles.productInfoRow,
+                    { flexDirection: isArabic ? 'row-reverse' : 'row' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.productInfo,
+                      { color: colors.mutedForeground, writingDirection: direction },
+                    ]}
+                  >
+                    {localeName('الوزن', 'Weight')}: {displayWeight(selectedProduct)}
+                  </Text>
+                  {selectedProduct.originAr || selectedProduct.originEn ? (
+                    <Text
+                      style={[
+                        styles.productInfo,
+                        { color: colors.mutedForeground, writingDirection: direction },
+                      ]}
+                    >
+                      {localeName('المنشأ', 'Origin')}:{' '}
+                      {localeName(
+                        selectedProduct.originAr ?? '',
+                        selectedProduct.originEn ?? '',
+                      )}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text
+                  style={[
+                    styles.modalPrice,
+                    { color: colors.foreground, writingDirection: direction },
+                  ]}
+                >
+                  {displayPrice(selectedProduct)}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={navigateToLogin}
+                  style={[
+                    styles.modalAction,
+                    { backgroundColor: primaryBackground },
+                  ]}
+                  testID="guest-product-add"
+                >
+                  <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
+                    {localeName('أضف إلى السلة', 'Add to cart')}
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  listContent: {
+    flexGrow: 1,
+  },
+  listHeader: {
+    width: '100%',
+  },
+  webHeaderOffset: {
+    marginTop: -60,
+  },
+  topBar: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  loginPill: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  loginLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 11,
+  },
+  brandCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  brandText: {
+    alignItems: 'flex-end',
+  },
+  brandName: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  guestIndicator: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 9,
+    lineHeight: 13,
+  },
+  settingsButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchShell: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: 13,
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 13,
+    marginTop: 13,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    paddingVertical: 0,
+  },
+  promotion: {
+    height: 160,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+    borderRadius: 22,
+    marginTop: 19,
+  },
+  promotionImage: {
+    borderRadius: 22,
+  },
+  promotionShade: {
+    opacity: 0.45,
+  },
+  promotionContent: {
+    paddingHorizontal: 15,
+    paddingBottom: 14,
+    gap: 3,
+  },
+  promotionBadge: {
+    overflow: 'hidden',
+    fontFamily: 'Inter_500Medium',
+    fontSize: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 11,
+    marginBottom: 4,
+  },
+  promotionTitle: {
+    width: '100%',
+    fontFamily: 'Inter_700Bold',
+    fontSize: 17,
+    lineHeight: 23,
+  },
+  promotionDescription: {
+    width: '100%',
+    fontFamily: 'Inter_400Regular',
+    fontSize: 10,
+    lineHeight: 15,
+  },
+  categoriesSection: {
+    marginTop: 18,
+  },
+  sectionHeading: {
+    minHeight: 28,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 17,
+    lineHeight: 25,
+  },
+  viewAll: {
+    alignItems: 'center',
+    gap: 1,
+  },
+  viewAllLabel: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 11,
+  },
+  categoryRow: {
+    gap: 8,
+    marginTop: 9,
+  },
+  categoryCard: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 83,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 15,
+    paddingHorizontal: 3,
+    paddingVertical: 7,
+  },
+  categoryIconTile: {
+    width: 39,
+    height: 39,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 5,
+  },
+  categoryLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 10,
+    lineHeight: 14,
+  },
+  featuredHeading: {
+    minHeight: 31,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    marginBottom: 16,
+  },
+  professionalLink: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 10,
+    textDecorationLine: 'underline',
+  },
+  productRow: {
+    gap: 11,
+  },
+  productRowGap: {
+    height: 12,
+  },
+  emptyMessage: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    textAlign: 'center',
+    paddingVertical: 32,
+  },
+  bottomBar: {
+    minHeight: 50,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 6,
+  },
+  tabButton: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  tabLabel: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 9,
+    lineHeight: 13,
+  },
+  modalRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  modalScrim: {
+    opacity: 0.46,
+  },
+  modalCard: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingTop: 22,
+    paddingHorizontal: 22,
+  },
+  modalHeader: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 18,
+    lineHeight: 25,
+  },
+  modalClose: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalSectionLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  languageRow: {
+    flexDirection: 'row',
+    gap: 9,
+    marginBottom: 16,
+  },
+  languageChoice: {
+    flex: 1,
+    minHeight: 42,
+    borderWidth: 1,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  languageLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 13,
+  },
+  modalDescription: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    lineHeight: 21,
+    marginBottom: 15,
+  },
+  modalAction: {
+    minHeight: 46,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 9,
+  },
+  modalActionLabel: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+  },
+  modalSecondaryAction: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 9,
+  },
+  modalSecondaryLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 13,
+  },
+  modalProductImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: 14,
+    marginBottom: 12,
+  },
+  productInfoRow: {
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 9,
+  },
+  productInfo: {
+    flex: 1,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 11,
+  },
+  modalPrice: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 17,
+    textAlign: 'right',
+    marginBottom: 5,
+  },
+});
