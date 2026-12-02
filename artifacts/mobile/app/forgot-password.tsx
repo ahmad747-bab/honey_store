@@ -86,7 +86,7 @@ export default function ForgotPasswordScreen() {
     );
 
     router.push(
-      `/otp-verification?placeholder=otp-verification&contactType=${isEmail ? 'email' : 'phone'}&lang=${isArabic ? 'ar' : 'en'}` as Href,
+      `/otp-verification?contactType=${isEmail ? 'email' : 'phone'}&lang=${isArabic ? 'ar' : 'en'}` as Href,
     );
   };
 

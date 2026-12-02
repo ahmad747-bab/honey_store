@@ -11,8 +11,11 @@ export default function SplashScreen() {
     return (
       <Redirect
         href={{
-          pathname: '/forgot-password',
-          params: { lang: lang === 'en' ? 'en' : 'ar' },
+          pathname: '/otp-verification',
+          params: {
+            lang: lang === 'en' ? 'en' : 'ar',
+            contactType: 'phone',
+          },
         }}
       />
     );
