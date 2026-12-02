@@ -5,7 +5,7 @@ export default function SplashScreen() {
   const { screen } = useLocalSearchParams<{ screen?: string }>();
 
   if (__DEV__ && screen !== 'splash') {
-    return <Redirect href="/onboarding" />;
+    return <Redirect href="/welcome" />;
   }
 
   return <HoneyFlowSplash locale="ar" />;
