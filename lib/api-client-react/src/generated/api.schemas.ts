@@ -232,6 +232,88 @@ export interface ApiError {
   field: string | null;
 }
 
+export type ProductAvailability = typeof ProductAvailability[keyof typeof ProductAvailability];
+
+
+export const ProductAvailability = {
+  available: 'available',
+  unavailable: 'unavailable',
+} as const;
+
+export type ProductWeightUnit = typeof ProductWeightUnit[keyof typeof ProductWeightUnit];
+
+
+export const ProductWeightUnit = {
+  g: 'g',
+  kg: 'kg',
+  ml: 'ml',
+} as const;
+
+export interface ProductCategorySummary {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export interface ProductCategory {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  /** @nullable */
+  iconKey: string | null;
+  sortOrder: number;
+}
+
+export interface ProductCategoriesResult {
+  items: ProductCategory[];
+}
+
+export interface ProductImage {
+  id: string;
+  /** Bundled asset key or an absolute public App Storage URL */
+  imageRef: string;
+  /** @nullable */
+  altAr: string | null;
+  /** @nullable */
+  altEn: string | null;
+  isPrimary: boolean;
+  sortOrder: number;
+}
+
+export interface CatalogProduct {
+  id: string;
+  slug: string;
+  category: ProductCategorySummary;
+  nameAr: string;
+  nameEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  weight: number;
+  weightUnit: ProductWeightUnit;
+  /** @nullable */
+  originAr: string | null;
+  /** @nullable */
+  originEn: string | null;
+  /** @nullable */
+  retailPrice: number | null;
+  availability: ProductAvailability;
+  featured: boolean;
+  popular: boolean;
+  images: ProductImage[];
+}
+
+export interface ProductPageResult {
+  items: CatalogProduct[];
+  /** @nullable */
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export interface ProductDetailResult {
+  product: CatalogProduct;
+}
+
 /**
  * Request validation failed
  */
@@ -261,4 +343,40 @@ export type RateLimitedResponse = ApiError;
  * Verification delivery is not configured for this environment
  */
 export type DeliveryUnavailableResponse = ApiError;
+
+export type ListProductsParams = {
+/**
+ * Search Arabic and English product or origin text
+ * @minLength 1
+ * @maxLength 120
+ */
+q?: string;
+/**
+ * Category slug
+ * @maxLength 100
+ * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+ */
+category?: string;
+availability?: ListProductsAvailability;
+featuredOnly?: boolean;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+limit?: number;
+/**
+ * Opaque cursor returned by the previous page
+ * @maxLength 256
+ */
+cursor?: string;
+};
+
+export type ListProductsAvailability = typeof ListProductsAvailability[keyof typeof ListProductsAvailability];
+
+
+export const ListProductsAvailability = {
+  available: 'available',
+  unavailable: 'unavailable',
+  all: 'all',
+} as const;
 

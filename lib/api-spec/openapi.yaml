@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: auth
     description: Registration, sessions, verification, and password recovery
+  - name: catalog
+    description: Public product categories and catalog browsing
 paths:
   /healthz:
     get:
@@ -26,6 +28,97 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /categories:
+    get:
+      operationId: listProductCategories
+      tags: [catalog]
+      summary: List active product categories
+      responses:
+        "200":
+          description: Active categories ordered for display
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductCategoriesResult"
+  /products:
+    get:
+      operationId: listProducts
+      tags: [catalog]
+      summary: Search and filter published products
+      parameters:
+        - name: q
+          in: query
+          description: Search Arabic and English product or origin text
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: category
+          in: query
+          description: Category slug
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            maxLength: 100
+        - name: availability
+          in: query
+          schema:
+            type: string
+            enum: [available, unavailable, all]
+            default: available
+        - name: featuredOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          description: Opaque cursor returned by the previous page
+          schema:
+            type: string
+            maxLength: 256
+      responses:
+        "200":
+          description: A cursor-paginated catalog page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductPageResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /products/{slug}:
+    get:
+      operationId: getProductBySlug
+      tags: [catalog]
+      summary: Get a published product and its images
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            maxLength: 140
+      responses:
+        "200":
+          description: Published product details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResult"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /auth/register:
     post:
       operationId: registerUser
@@ -529,4 +622,135 @@ components:
             - type: string
             - type: "null"
       required: [code, message, field]
-
+    ProductAvailability:
+      type: string
+      enum: [available, unavailable]
+    ProductWeightUnit:
+      type: string
+      enum: [g, kg, ml]
+    ProductCategorySummary:
+      type: object
+      properties:
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+      required: [slug, nameAr, nameEn]
+    ProductCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        iconKey:
+          type: [string, "null"]
+        sortOrder:
+          type: integer
+      required: [id, slug, nameAr, nameEn, iconKey, sortOrder]
+    ProductCategoriesResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductCategory"
+      required: [items]
+    ProductImage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        imageRef:
+          type: string
+          description: Bundled asset key or an absolute public App Storage URL
+        altAr:
+          type: [string, "null"]
+        altEn:
+          type: [string, "null"]
+        isPrimary:
+          type: boolean
+        sortOrder:
+          type: integer
+      required: [id, imageRef, altAr, altEn, isPrimary, sortOrder]
+    CatalogProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        category:
+          $ref: "#/components/schemas/ProductCategorySummary"
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        descriptionAr:
+          type: string
+        descriptionEn:
+          type: string
+        weight:
+          type: integer
+        weightUnit:
+          $ref: "#/components/schemas/ProductWeightUnit"
+        originAr:
+          type: [string, "null"]
+        originEn:
+          type: [string, "null"]
+        retailPrice:
+          type: [number, "null"]
+        availability:
+          $ref: "#/components/schemas/ProductAvailability"
+        featured:
+          type: boolean
+        popular:
+          type: boolean
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+      required:
+        - id
+        - slug
+        - category
+        - nameAr
+        - nameEn
+        - descriptionAr
+        - descriptionEn
+        - weight
+        - weightUnit
+        - originAr
+        - originEn
+        - retailPrice
+        - availability
+        - featured
+        - popular
+        - images
+    ProductPageResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogProduct"
+        nextCursor:
+          type: [string, "null"]
+        hasMore:
+          type: boolean
+      required: [items, nextCursor, hasMore]
+    ProductDetailResult:
+      type: object
+      properties:
+        product:
+          $ref: "#/components/schemas/CatalogProduct"
+      required: [product]

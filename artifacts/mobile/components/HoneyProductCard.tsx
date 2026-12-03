@@ -1,10 +1,11 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { HoneyProduct } from '@/lib/guestHomeCatalog';
+import type { CatalogProduct } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { resolveHoneyProductImage } from '@/lib/guestHomeCatalog';
 
 type HoneyProductCardProps = {
-  product: HoneyProduct;
+  product: CatalogProduct;
   locale: 'ar' | 'en';
   onOpen: () => void;
   onAddToCart: () => void;
@@ -20,6 +21,9 @@ export function HoneyProductCard({
   const isArabic = locale === 'ar';
   const name = isArabic ? product.nameAr : product.nameEn;
   const origin = isArabic ? product.originAr : product.originEn;
+  const mainImage = product.images[0];
+  const imageSource = resolveHoneyProductImage(mainImage?.imageRef);
+  const imageAlt = (isArabic ? mainImage?.altAr : mainImage?.altEn) ?? name;
   const weightUnit =
     product.weightUnit === 'g' && isArabic
       ? 'جم'
@@ -32,10 +36,7 @@ export function HoneyProductCard({
       : isArabic
         ? `${product.retailPrice} ر.س`
         : `SAR ${product.retailPrice}`;
-  const metaParts = [
-    `${product.weight} ${weightUnit}`,
-    origin,
-  ].filter(Boolean);
+  const metaParts = [`${product.weight} ${weightUnit}`, origin].filter(Boolean);
 
   return (
     <View
@@ -56,13 +57,45 @@ export function HoneyProductCard({
         testID={`product-details-${product.id}`}
       >
         <View style={styles.imageWrap}>
-          <Image
-            accessibilityLabel={name}
-            resizeMode="cover"
-            source={product.image}
-            style={styles.image}
-          />
-          {product.popular ? (
+          {imageSource ? (
+            <Image
+              accessibilityLabel={imageAlt}
+              resizeMode="cover"
+              source={imageSource}
+              style={styles.image}
+            />
+          ) : (
+            <View
+              style={[
+                styles.imageFallback,
+                { backgroundColor: colors.secondary },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="image-off-outline"
+                size={28}
+                color={colors.mutedForeground}
+              />
+            </View>
+          )}
+          {product.availability === 'unavailable' ? (
+            <View
+              style={[styles.popularBadge, { backgroundColor: colors.card }]}
+            >
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.popularText,
+                  {
+                    color: colors.mutedForeground,
+                    writingDirection: isArabic ? 'rtl' : 'ltr',
+                  },
+                ]}
+              >
+                {isArabic ? 'غير متوفر حاليًا' : 'Currently unavailable'}
+              </Text>
+            </View>
+          ) : product.popular ? (
             <View
               style={[
                 styles.popularBadge,
@@ -121,10 +154,17 @@ export function HoneyProductCard({
           accessibilityLabel={
             isArabic ? `أضف ${name} إلى السلة` : `Add ${name} to cart`
           }
+          accessibilityState={{
+            disabled: product.availability !== 'available',
+          }}
+          disabled={product.availability !== 'available'}
           onPress={onAddToCart}
           style={[
             styles.cartButton,
-            { backgroundColor: colors.foreground },
+            {
+              backgroundColor: colors.foreground,
+              opacity: product.availability === 'available' ? 1 : 0.45,
+            },
           ]}
           testID={`product-add-${product.id}`}
         >
@@ -148,10 +188,7 @@ export function HoneyProductCard({
           </Text>
         ) : (
           <Text
-            style={[
-              styles.priceUnavailable,
-              { color: colors.mutedForeground },
-            ]}
+            style={[styles.priceUnavailable, { color: colors.mutedForeground }]}
           >
             {isArabic ? 'السعر عند الطلب' : 'Price on request'}
           </Text>
@@ -184,6 +221,11 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  imageFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   popularBadge: {
     position: 'absolute',

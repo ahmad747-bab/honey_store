@@ -18,6 +18,129 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary List active product categories
+ */
+export const ListProductCategoriesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "iconKey": zod.string().nullable(),
+  "sortOrder": zod.int()
+}))
+})
+
+
+/**
+ * @summary Search and filter published products
+ */
+export const listProductsQueryQMax = 120;
+
+export const listProductsQueryCategoryMax = 100;
+
+
+export const listProductsQueryCategoryRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const listProductsQueryAvailabilityDefault = `available`;
+export const listProductsQueryFeaturedOnlyDefault = false;
+export const listProductsQueryLimitDefault = 20;
+export const listProductsQueryLimitMax = 50;
+
+export const listProductsQueryCursorMax = 256;
+
+
+
+export const ListProductsQueryParams = zod.object({
+  "q": zod.coerce.string().min(1).max(listProductsQueryQMax).optional().describe('Search Arabic and English product or origin text'),
+  "category": zod.coerce.string().max(listProductsQueryCategoryMax).regex(listProductsQueryCategoryRegExp).optional().describe('Category slug'),
+  "availability": zod.enum(['available', 'unavailable', 'all']).default(listProductsQueryAvailabilityDefault),
+  "featuredOnly": zod.coerce.boolean().default(listProductsQueryFeaturedOnlyDefault),
+  "limit": zod.coerce.number().int().min(1).max(listProductsQueryLimitMax).default(listProductsQueryLimitDefault),
+  "cursor": zod.coerce.string().max(listProductsQueryCursorMax).optional().describe('Opaque cursor returned by the previous page')
+})
+
+export const ListProductsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "category": zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "originAr": zod.string().nullable(),
+  "originEn": zod.string().nullable(),
+  "retailPrice": zod.number().nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "featured": zod.boolean(),
+  "popular": zod.boolean(),
+  "images": zod.array(zod.object({
+  "id": zod.uuid(),
+  "imageRef": zod.string().describe('Bundled asset key or an absolute public App Storage URL'),
+  "altAr": zod.string().nullable(),
+  "altEn": zod.string().nullable(),
+  "isPrimary": zod.boolean(),
+  "sortOrder": zod.int()
+}))
+})),
+  "nextCursor": zod.string().nullable(),
+  "hasMore": zod.boolean()
+})
+
+
+/**
+ * @summary Get a published product and its images
+ */
+export const getProductBySlugPathSlugMax = 140;
+
+
+export const getProductBySlugPathSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const GetProductBySlugParams = zod.object({
+  "slug": zod.coerce.string().max(getProductBySlugPathSlugMax).regex(getProductBySlugPathSlugRegExp)
+})
+
+export const GetProductBySlugResponse = zod.object({
+  "product": zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "category": zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "originAr": zod.string().nullable(),
+  "originEn": zod.string().nullable(),
+  "retailPrice": zod.number().nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "featured": zod.boolean(),
+  "popular": zod.boolean(),
+  "images": zod.array(zod.object({
+  "id": zod.uuid(),
+  "imageRef": zod.string().describe('Bundled asset key or an absolute public App Storage URL'),
+  "altAr": zod.string().nullable(),
+  "altEn": zod.string().nullable(),
+  "isPrimary": zod.boolean(),
+  "sortOrder": zod.int()
+}))
+})
+})
+
+
+/**
  * @summary Register a customer or professional account
  */
 export const registerUserBodyFullNameMin = 2;

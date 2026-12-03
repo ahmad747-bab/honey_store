@@ -1,35 +1,21 @@
 import type { ImageSourcePropType } from 'react-native';
 
-export type HoneyCategoryId = 'sidr' | 'talah' | 'flowers' | 'manuka';
-
-export type HoneyCategory = {
-  id: HoneyCategoryId;
-  nameAr: string;
-  nameEn: string;
-  icon:
-    | 'flower'
-    | 'pine-tree'
-    | 'flower-tulip-outline'
-    | 'plus-box-outline';
+// Bundled keys keep the current product photos available without storing image
+// bytes in PostgreSQL. Public HTTPS URLs can be supplied by future object storage.
+const bundledProductImages: Record<string, ImageSourcePropType> = {
+  'asset:product-sidr-doani': require('../assets/images/product-sidr-douani.jpg'),
+  'asset:product-talah-hail': require('../assets/images/product-talah-hail.jpg'),
 };
 
-export type HoneyProduct = {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  image: ImageSourcePropType;
-  descriptionAr: string;
-  descriptionEn: string;
-  categoryId: HoneyCategoryId;
-  weight: number;
-  weightUnit: 'g' | 'kg' | 'ml';
-  originAr: string | null;
-  originEn: string | null;
-  retailPrice: number | null;
-  availability: 'available' | 'unavailable' | 'draft';
-  featured: boolean;
-  popular?: boolean;
-};
+export function resolveHoneyProductImage(
+  imageRef?: string | null,
+): ImageSourcePropType | null {
+  if (!imageRef) return null;
+  const bundledImage = bundledProductImages[imageRef];
+  if (bundledImage) return bundledImage;
+  if (/^https?:\/\//i.test(imageRef)) return { uri: imageRef };
+  return null;
+}
 
 export const guestHomePromotion = {
   image: require('../assets/images/welcome-honey-pour.jpg'),
@@ -40,57 +26,3 @@ export const guestHomePromotion = {
   descriptionAr: 'قطاف حديث مفحوص مخبريًا · شحن مبرد لجميع المدن',
   descriptionEn: 'Lab-tested harvest · chilled delivery nationwide',
 };
-
-export const honeyCategories: HoneyCategory[] = [
-  { id: 'sidr', nameAr: 'السدر', nameEn: 'Sidr', icon: 'flower' },
-  { id: 'talah', nameAr: 'الطلح', nameEn: 'Talah', icon: 'pine-tree' },
-  {
-    id: 'flowers',
-    nameAr: 'الزهور',
-    nameEn: 'Flowers',
-    icon: 'flower-tulip-outline',
-  },
-  {
-    id: 'manuka',
-    nameAr: 'المانوكا',
-    nameEn: 'Manuka',
-    icon: 'plus-box-outline',
-  },
-];
-
-// Temporary seed records. Replace this source with the shared catalog API when it is available.
-export const sampleHoneyProducts: HoneyProduct[] = [
-  {
-    id: 'sidr-doani-500g',
-    nameAr: 'عسل سدر دوعني',
-    nameEn: 'Doani Sidr Honey',
-    image: require('../assets/images/product-sidr-douani.jpg'),
-    descriptionAr: 'عسل سدر طبيعي من دوعن، مختار بعناية.',
-    descriptionEn: 'Carefully selected natural Sidr honey from Doan.',
-    categoryId: 'sidr',
-    weight: 500,
-    weightUnit: 'g',
-    originAr: 'دوعن · حضرموت',
-    originEn: 'Doan · Hadhramaut',
-    retailPrice: 185,
-    availability: 'available',
-    featured: true,
-    popular: true,
-  },
-  {
-    id: 'talah-hail-500g',
-    nameAr: 'عسل طلح حائل',
-    nameEn: 'Hail Talah Honey',
-    image: require('../assets/images/product-talah-hail.jpg'),
-    descriptionAr: 'عسل طلح طبيعي من منطقة حائل.',
-    descriptionEn: 'Natural Talah honey harvested in Hail.',
-    categoryId: 'talah',
-    weight: 500,
-    weightUnit: 'g',
-    originAr: 'حائل',
-    originEn: 'Hail',
-    retailPrice: 145,
-    availability: 'available',
-    featured: true,
-  },
-];

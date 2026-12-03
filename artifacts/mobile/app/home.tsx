@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 import {
   FlatList,
   Image,
@@ -20,15 +26,20 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useGetCurrentUser,
+  useGetProductBySlug,
+  useListProductCategories,
+  useListProducts,
   useLogoutUser,
+} from '@workspace/api-client-react';
+import type {
+  CatalogProduct,
+  ProductCategory,
 } from '@workspace/api-client-react';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import {
   guestHomePromotion,
-  honeyCategories,
-  sampleHoneyProducts,
+  resolveHoneyProductImage,
 } from '@/lib/guestHomeCatalog';
-import type { HoneyCategoryId, HoneyProduct } from '@/lib/guestHomeCatalog';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -37,7 +48,27 @@ type HomeTab = 'home' | 'categories';
 type Overlay = 'settings' | 'professional' | 'product' | null;
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const allProducts = sampleHoneyProducts;
+type CatalogPageSnapshot = {
+  cursor: string | null;
+  items: CatalogProduct[];
+  nextCursor: string | null;
+  hasMore: boolean;
+};
+
+type CatalogPageState = {
+  filterKey: string;
+  cursor: string | undefined;
+  pages: CatalogPageSnapshot[];
+};
+
+const categoryIcons: Record<string, IconName> = {
+  sidr: 'flower',
+  talah: 'pine-tree',
+  flowers: 'flower-tulip-outline',
+  manuka: 'plus-box-outline',
+};
+
+const catalogPageSize = 20;
 
 export default function GuestHomeScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
@@ -47,6 +78,9 @@ export default function GuestHomeScreen() {
   const isDark = useColorScheme() === 'dark';
   const { accessToken, isSessionReady, saveSession } = useAuth();
   const queryClient = useQueryClient();
+  const categoriesQuery = useListProductCategories({
+    query: { staleTime: 60_000, retry: 1 },
+  });
   const currentUserQuery = useGetCurrentUser({
     query: {
       enabled: isSessionReady && Boolean(accessToken),
@@ -56,13 +90,22 @@ export default function GuestHomeScreen() {
   const logoutMutation = useLogoutUser();
   const [locale, setLocale] = useState<Locale>(lang === 'en' ? 'en' : 'ar');
   const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] =
-    useState<HoneyCategoryId | null>(null);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [availabilityFilter, setAvailabilityFilter] = useState<
+    'available' | 'all'
+  >('available');
   const [selectedTab, setSelectedTab] = useState<HomeTab>('home');
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [selectedProduct, setSelectedProduct] =
-    useState<HoneyProduct | null>(null);
-  const listRef = useRef<FlatList<HoneyProduct>>(null);
+  const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(
+    null,
+  );
+  const [catalogPageState, setCatalogPageState] = useState<CatalogPageState>({
+    filterKey: '',
+    cursor: undefined,
+    pages: [],
+  });
+  const listRef = useRef<FlatList<CatalogProduct>>(null);
   const isArabic = locale === 'ar';
   const currentUser = currentUserQuery.data?.user;
   const direction = isArabic ? 'rtl' : 'ltr';
@@ -77,41 +120,85 @@ export default function GuestHomeScreen() {
     Math.round(width * (isArabic ? 0.065 : 0.12)),
   );
   const primaryBackground = isDark ? colors.primary : colors.foreground;
-  const primaryForeground = isDark
-    ? colors.primaryForeground
-    : colors.card;
+  const primaryForeground = isDark ? colors.primaryForeground : colors.card;
+  const catalogFilterKey = JSON.stringify([
+    debouncedQuery,
+    selectedCategory,
+    availabilityFilter,
+  ]);
+  const currentCatalogState =
+    catalogPageState.filterKey === catalogFilterKey ? catalogPageState : null;
+  const productCursor = currentCatalogState?.cursor;
+  const productsQuery = useListProducts(
+    {
+      q: debouncedQuery || undefined,
+      category: selectedCategory ?? undefined,
+      availability: availabilityFilter,
+      featuredOnly: !debouncedQuery && !selectedCategory,
+      limit: catalogPageSize,
+      cursor: productCursor,
+    },
+    {
+      query: {
+        staleTime: 30_000,
+        retry: 1,
+        refetchOnWindowFocus: false,
+      },
+    },
+  );
+  const productDetailQuery = useGetProductBySlug(selectedProduct?.slug ?? '', {
+    query: {
+      enabled: overlay === 'product' && Boolean(selectedProduct),
+      staleTime: 60_000,
+      retry: false,
+    },
+  });
+  const visibleProducts = useMemo(
+    () => currentCatalogState?.pages.flatMap((page) => page.items) ?? [],
+    [currentCatalogState],
+  );
+  const lastCatalogPage = currentCatalogState?.pages.at(-1);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => clearTimeout(timeout);
+  }, [query]);
+
+  useEffect(() => {
+    if (!productsQuery.data) return;
+    const pageCursor = productCursor ?? null;
+    const snapshot: CatalogPageSnapshot = {
+      cursor: pageCursor,
+      items: productsQuery.data.items,
+      nextCursor: productsQuery.data.nextCursor,
+      hasMore: productsQuery.data.hasMore,
+    };
+
+    setCatalogPageState((previous) => {
+      const current =
+        previous.filterKey === catalogFilterKey
+          ? previous
+          : {
+              filterKey: catalogFilterKey,
+              cursor: productCursor,
+              pages: [],
+            };
+      const existingPageIndex = current.pages.findIndex(
+        (page) => page.cursor === pageCursor,
+      );
+      if (existingPageIndex < 0) {
+        return { ...current, pages: [...current.pages, snapshot] };
+      }
+      const pages = [...current.pages];
+      pages[existingPageIndex] = snapshot;
+      return { ...current, pages };
+    });
+  }, [catalogFilterKey, productCursor, productsQuery.data]);
 
   useEffect(() => {
     const error = currentUserQuery.error as { status?: number } | null;
     if (error?.status === 401) void saveSession(null);
   }, [currentUserQuery.error, saveSession]);
-
-  const visibleProducts = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase(
-      isArabic ? 'ar' : 'en',
-    );
-    return allProducts.filter((product) => {
-      if (product.availability !== 'available') return false;
-      if (!normalizedQuery && !selectedCategory && !product.featured) {
-        return false;
-      }
-      if (selectedCategory && product.categoryId !== selectedCategory) {
-        return false;
-      }
-      if (!normalizedQuery) return true;
-      const searchableText = [
-        product.nameAr,
-        product.nameEn,
-        product.descriptionAr,
-        product.descriptionEn,
-        product.originAr,
-        product.originEn,
-      ]
-        .join(' ')
-        .toLocaleLowerCase();
-      return searchableText.includes(normalizedQuery);
-    });
-  }, [isArabic, query, selectedCategory]);
 
   const localeName = (ar: string, en: string) => (isArabic ? ar : en);
 
@@ -152,14 +239,14 @@ export default function GuestHomeScreen() {
     setSelectedProduct(null);
   };
 
-  const openProduct = (product: HoneyProduct) => {
+  const openProduct = (product: CatalogProduct) => {
     setSelectedProduct(product);
     setOverlay('product');
   };
 
-  const selectCategory = (categoryId: HoneyCategoryId) => {
+  const selectCategory = (categorySlug: string) => {
     setSelectedCategory((current) =>
-      current === categoryId ? null : categoryId,
+      current === categorySlug ? null : categorySlug,
     );
     setSelectedTab('categories');
     requestAnimationFrame(() =>
@@ -179,7 +266,7 @@ export default function GuestHomeScreen() {
     listRef.current?.scrollToOffset({ offset: 260, animated: true });
   };
 
-  const displayWeight = (product: HoneyProduct) => {
+  const displayWeight = (product: CatalogProduct) => {
     if (isArabic) {
       const unit =
         product.weightUnit === 'g'
@@ -192,13 +279,27 @@ export default function GuestHomeScreen() {
     return `${product.weight} ${product.weightUnit}`;
   };
 
-  const displayPrice = (product: HoneyProduct) => {
+  const displayPrice = (product: CatalogProduct) => {
     if (product.retailPrice === null) {
       return localeName('السعر عند الطلب', 'Price on request');
     }
     return isArabic
       ? `${product.retailPrice} ر.س`
       : `SAR ${product.retailPrice}`;
+  };
+
+  const categories: ProductCategory[] = categoriesQuery.data?.items ?? [];
+  const detailProduct = productDetailQuery.data?.product;
+  const detailImageSource = resolveHoneyProductImage(
+    detailProduct?.images[0]?.imageRef,
+  );
+  const loadMoreProducts = () => {
+    if (!lastCatalogPage?.nextCursor) return;
+    setCatalogPageState((previous) => ({
+      filterKey: catalogFilterKey,
+      cursor: lastCatalogPage.nextCursor ?? undefined,
+      pages: previous.filterKey === catalogFilterKey ? previous.pages : [],
+    }));
   };
 
   const listHeader = (
@@ -255,7 +356,10 @@ export default function GuestHomeScreen() {
             >
               {currentUser
                 ? currentUser.status === 'pending_approval'
-                  ? localeName('بانتظار اعتماد الحساب', 'Account awaiting approval')
+                  ? localeName(
+                      'بانتظار اعتماد الحساب',
+                      'Account awaiting approval',
+                    )
                   : currentUser.fullName
                 : localeName('وضع التصفح كضيف', 'Browsing as guest')}
             </Text>
@@ -447,14 +551,14 @@ export default function GuestHomeScreen() {
             { flexDirection: isArabic ? 'row-reverse' : 'row' },
           ]}
         >
-          {honeyCategories.map((category) => {
-            const selected = selectedCategory === category.id;
+          {categories.map((category) => {
+            const selected = selectedCategory === category.slug;
             return (
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 key={category.id}
-                onPress={() => selectCategory(category.id)}
+                onPress={() => selectCategory(category.slug)}
                 style={[
                   styles.categoryCard,
                   {
@@ -463,7 +567,7 @@ export default function GuestHomeScreen() {
                     borderWidth: selected ? 1.5 : StyleSheet.hairlineWidth,
                   },
                 ]}
-                testID={`guest-category-${category.id}`}
+                testID={`guest-category-${category.slug}`}
               >
                 <View
                   style={[
@@ -472,7 +576,7 @@ export default function GuestHomeScreen() {
                   ]}
                 >
                   <MaterialCommunityIcons
-                    name={category.icon}
+                    name={categoryIcons[category.slug] ?? 'flower'}
                     size={20}
                     color={colors.foreground}
                   />
@@ -493,6 +597,44 @@ export default function GuestHomeScreen() {
             );
           })}
         </View>
+        {categoriesQuery.isLoading ? (
+          <Text
+            style={[
+              styles.inlineStatus,
+              { color: colors.mutedForeground, writingDirection: direction },
+            ]}
+          >
+            {localeName('جارٍ تحميل التصنيفات…', 'Loading categories…')}
+          </Text>
+        ) : categoriesQuery.isError ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void categoriesQuery.refetch()}
+            style={styles.inlineRetry}
+            testID="guest-category-retry"
+          >
+            <Text
+              style={[
+                styles.inlineStatus,
+                { color: colors.primary, writingDirection: direction },
+              ]}
+            >
+              {localeName(
+                'تعذر تحميل التصنيفات · أعد المحاولة',
+                'Could not load categories · Retry',
+              )}
+            </Text>
+          </Pressable>
+        ) : categories.length === 0 ? (
+          <Text
+            style={[
+              styles.inlineStatus,
+              { color: colors.mutedForeground, writingDirection: direction },
+            ]}
+          >
+            {localeName('لا توجد تصنيفات حاليًا.', 'No categories yet.')}
+          </Text>
+        ) : null}
       </View>
 
       <View
@@ -511,11 +653,11 @@ export default function GuestHomeScreen() {
             ? localeName('نتائج البحث', 'Search results')
             : selectedCategory
               ? localeName(
-                  honeyCategories.find(
-                    (category) => category.id === selectedCategory,
+                  categories.find(
+                    (category) => category.slug === selectedCategory,
                   )?.nameAr ?? 'المنتجات',
-                  honeyCategories.find(
-                    (category) => category.id === selectedCategory,
+                  categories.find(
+                    (category) => category.slug === selectedCategory,
                   )?.nameEn ?? 'Products',
                 )
               : localeName('منتجات مميزة', 'Featured products')}
@@ -529,7 +671,7 @@ export default function GuestHomeScreen() {
             style={[
               styles.professionalLink,
               {
-            color: colors.foreground,
+                color: colors.foreground,
                 writingDirection: direction,
               },
             ]}
@@ -538,6 +680,53 @@ export default function GuestHomeScreen() {
               'أسعار التجار والصيدليات',
               'Merchant & pharmacy prices',
             )}
+          </Text>
+        </Pressable>
+      </View>
+      <View
+        style={[
+          styles.availabilityFilterRow,
+          { alignItems: isArabic ? 'flex-end' : 'flex-start' },
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{
+            selected: availabilityFilter === 'available',
+          }}
+          onPress={() =>
+            setAvailabilityFilter((current) =>
+              current === 'available' ? 'all' : 'available',
+            )
+          }
+          style={[
+            styles.availabilityFilter,
+            {
+              backgroundColor: colors.secondary,
+              borderColor: colors.border,
+              flexDirection: isArabic ? 'row-reverse' : 'row',
+            },
+          ]}
+          testID="guest-availability-filter"
+        >
+          <MaterialCommunityIcons
+            name={
+              availabilityFilter === 'available'
+                ? 'check-circle'
+                : 'filter-variant'
+            }
+            size={14}
+            color={colors.foreground}
+          />
+          <Text
+            style={[
+              styles.availabilityFilterLabel,
+              { color: colors.foreground, writingDirection: direction },
+            ]}
+          >
+            {availabilityFilter === 'available'
+              ? localeName('المتوفر فقط', 'Available only')
+              : localeName('كل حالات التوفر', 'All availability')}
           </Text>
         </Pressable>
       </View>
@@ -604,22 +793,133 @@ export default function GuestHomeScreen() {
         ItemSeparatorComponent={() => <View style={styles.productRowGap} />}
         keyExtractor={(product) => product.id}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={
-          <Text
-            style={[
-              styles.emptyMessage,
-              {
-                color: colors.mutedForeground,
-                writingDirection: direction,
-              },
-            ]}
-          >
-            {localeName(
-              'لا توجد منتجات مطابقة لبحثك.',
-              'No products match your search.',
-            )}
-          </Text>
-        }
+        ListEmptyComponent={() => {
+          const loading =
+            productsQuery.isLoading ||
+            (!currentCatalogState && !productsQuery.isError);
+          const message = loading
+            ? localeName('جارٍ تحميل المنتجات…', 'Loading products…')
+            : productsQuery.isError
+              ? localeName(
+                  'تعذر تحميل المنتجات. أعد المحاولة.',
+                  'Could not load products. Please retry.',
+                )
+              : localeName(
+                  'لا توجد منتجات مطابقة لبحثك.',
+                  'No products match your search.',
+                );
+          return (
+            <View style={styles.emptyState}>
+              <Text
+                style={[
+                  styles.emptyMessage,
+                  {
+                    color: productsQuery.isError
+                      ? colors.primary
+                      : colors.mutedForeground,
+                    writingDirection: direction,
+                  },
+                ]}
+              >
+                {message}
+              </Text>
+              {productsQuery.isError ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void productsQuery.refetch()}
+                  style={[
+                    styles.paginationButton,
+                    {
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  testID="guest-products-retry"
+                >
+                  <Text
+                    style={[
+                      styles.paginationLabel,
+                      { color: colors.foreground, writingDirection: direction },
+                    ]}
+                  >
+                    {localeName('إعادة المحاولة', 'Try again')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        }}
+        ListFooterComponent={() => {
+          if (productsQuery.isError && visibleProducts.length > 0) {
+            return (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void productsQuery.refetch()}
+                style={[
+                  styles.paginationButton,
+                  {
+                    backgroundColor: colors.secondary,
+                    borderColor: colors.border,
+                  },
+                ]}
+                testID="guest-products-retry-more"
+              >
+                <Text
+                  style={[
+                    styles.paginationLabel,
+                    { color: colors.foreground, writingDirection: direction },
+                  ]}
+                >
+                  {localeName(
+                    'تعذر تحميل المزيد · أعد المحاولة',
+                    'Could not load more · Retry',
+                  )}
+                </Text>
+              </Pressable>
+            );
+          }
+          if (productsQuery.isFetching && visibleProducts.length > 0) {
+            return (
+              <Text
+                style={[
+                  styles.inlineStatus,
+                  {
+                    color: colors.mutedForeground,
+                    writingDirection: direction,
+                  },
+                ]}
+              >
+                {localeName('جارٍ تحميل المزيد…', 'Loading more…')}
+              </Text>
+            );
+          }
+          if (!lastCatalogPage?.hasMore) return null;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              disabled={productsQuery.isFetching}
+              onPress={loadMoreProducts}
+              style={[
+                styles.paginationButton,
+                {
+                  backgroundColor: colors.secondary,
+                  borderColor: colors.border,
+                  opacity: productsQuery.isFetching ? 0.6 : 1,
+                },
+              ]}
+              testID="guest-products-load-more"
+            >
+              <Text
+                style={[
+                  styles.paginationLabel,
+                  { color: colors.foreground, writingDirection: direction },
+                ]}
+              >
+                {localeName('عرض المزيد', 'Load more')}
+              </Text>
+            </Pressable>
+          );
+        }}
         ListHeaderComponent={listHeader}
         numColumns={2}
         renderItem={({ item }) => (
@@ -719,7 +1019,9 @@ export default function GuestHomeScreen() {
             {overlay === 'settings' ? (
               <>
                 <View style={styles.modalHeader}>
-                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                  <Text
+                    style={[styles.modalTitle, { color: colors.foreground }]}
+                  >
                     {localeName('الإعدادات', 'Settings')}
                   </Text>
                   <Pressable
@@ -738,7 +1040,10 @@ export default function GuestHomeScreen() {
                 <Text
                   style={[
                     styles.modalSectionLabel,
-                    { color: colors.mutedForeground, writingDirection: direction },
+                    {
+                      color: colors.mutedForeground,
+                      writingDirection: direction,
+                    },
                   ]}
                 >
                   {localeName('اللغة', 'Language')}
@@ -788,7 +1093,12 @@ export default function GuestHomeScreen() {
                   ]}
                   testID="guest-register"
                 >
-                  <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
+                  <Text
+                    style={[
+                      styles.modalActionLabel,
+                      { color: primaryForeground },
+                    ]}
+                  >
                     {localeName('إنشاء حساب جديد', 'Create an account')}
                   </Text>
                 </Pressable>
@@ -814,7 +1124,9 @@ export default function GuestHomeScreen() {
             ) : overlay === 'professional' ? (
               <>
                 <View style={styles.modalHeader}>
-                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                  <Text
+                    style={[styles.modalTitle, { color: colors.foreground }]}
+                  >
                     {localeName(
                       'أسعار التجار والصيدليات',
                       'Merchant & pharmacy prices',
@@ -836,7 +1148,10 @@ export default function GuestHomeScreen() {
                 <Text
                   style={[
                     styles.modalDescription,
-                    { color: colors.mutedForeground, writingDirection: direction },
+                    {
+                      color: colors.mutedForeground,
+                      writingDirection: direction,
+                    },
                   ]}
                 >
                   {localeName(
@@ -853,7 +1168,12 @@ export default function GuestHomeScreen() {
                   ]}
                   testID="guest-professional-login"
                 >
-                  <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
+                  <Text
+                    style={[
+                      styles.modalActionLabel,
+                      { color: primaryForeground },
+                    ]}
+                  >
                     {localeName('تسجيل الدخول', 'Sign in')}
                   </Text>
                 </Pressable>
@@ -887,76 +1207,202 @@ export default function GuestHomeScreen() {
                     />
                   </Pressable>
                 </View>
-                <Image
-                  accessibilityLabel={localeName(
-                    selectedProduct.nameAr,
-                    selectedProduct.nameEn,
-                  )}
-                  resizeMode="cover"
-                  source={selectedProduct.image}
-                  style={styles.modalProductImage}
-                />
-                <Text
-                  style={[
-                    styles.modalDescription,
-                    { color: colors.mutedForeground, writingDirection: direction },
-                  ]}
-                >
-                  {localeName(
-                    selectedProduct.descriptionAr,
-                    selectedProduct.descriptionEn,
-                  )}
-                </Text>
-                <View
-                  style={[
-                    styles.productInfoRow,
-                    { flexDirection: isArabic ? 'row-reverse' : 'row' },
-                  ]}
-                >
+                {productDetailQuery.isLoading ? (
                   <Text
                     style={[
-                      styles.productInfo,
-                      { color: colors.mutedForeground, writingDirection: direction },
+                      styles.detailStatus,
+                      {
+                        color: colors.mutedForeground,
+                        writingDirection: direction,
+                      },
                     ]}
                   >
-                    {localeName('الوزن', 'Weight')}: {displayWeight(selectedProduct)}
+                    {localeName(
+                      'جارٍ تحميل تفاصيل المنتج…',
+                      'Loading product details…',
+                    )}
                   </Text>
-                  {selectedProduct.originAr || selectedProduct.originEn ? (
+                ) : productDetailQuery.isError ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void productDetailQuery.refetch()}
+                    style={[
+                      styles.paginationButton,
+                      {
+                        backgroundColor: colors.secondary,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                    testID="guest-product-details-retry"
+                  >
+                    <Text
+                      style={[
+                        styles.paginationLabel,
+                        {
+                          color: colors.foreground,
+                          writingDirection: direction,
+                        },
+                      ]}
+                    >
+                      {localeName(
+                        'تعذر تحميل التفاصيل · أعد المحاولة',
+                        'Could not load details · Retry',
+                      )}
+                    </Text>
+                  </Pressable>
+                ) : detailProduct ? (
+                  <>
+                    {detailImageSource ? (
+                      <Image
+                        accessibilityLabel={
+                          (isArabic
+                            ? detailProduct.images[0]?.altAr
+                            : detailProduct.images[0]?.altEn) ??
+                          localeName(detailProduct.nameAr, detailProduct.nameEn)
+                        }
+                        resizeMode="cover"
+                        source={detailImageSource}
+                        style={styles.modalProductImage}
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          styles.modalProductImage,
+                          styles.productImageFallback,
+                          { backgroundColor: colors.secondary },
+                        ]}
+                      >
+                        <MaterialCommunityIcons
+                          name="image-off-outline"
+                          size={32}
+                          color={colors.mutedForeground}
+                        />
+                      </View>
+                    )}
+                    <Text
+                      style={[
+                        styles.modalDescription,
+                        {
+                          color: colors.mutedForeground,
+                          writingDirection: direction,
+                        },
+                      ]}
+                    >
+                      {localeName(
+                        detailProduct.descriptionAr,
+                        detailProduct.descriptionEn,
+                      )}
+                    </Text>
+                    <View
+                      style={[
+                        styles.productInfoRow,
+                        { flexDirection: isArabic ? 'row-reverse' : 'row' },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.productInfo,
+                          {
+                            color: colors.mutedForeground,
+                            writingDirection: direction,
+                          },
+                        ]}
+                      >
+                        {localeName('الوزن', 'Weight')}:{' '}
+                        {displayWeight(detailProduct)}
+                      </Text>
+                      {detailProduct.originAr || detailProduct.originEn ? (
+                        <Text
+                          style={[
+                            styles.productInfo,
+                            {
+                              color: colors.mutedForeground,
+                              writingDirection: direction,
+                            },
+                          ]}
+                        >
+                          {localeName('المنشأ', 'Origin')}:{' '}
+                          {localeName(
+                            detailProduct.originAr ?? '',
+                            detailProduct.originEn ?? '',
+                          )}
+                        </Text>
+                      ) : null}
+                    </View>
                     <Text
                       style={[
                         styles.productInfo,
-                        { color: colors.mutedForeground, writingDirection: direction },
+                        {
+                          color:
+                            detailProduct.availability === 'available'
+                              ? colors.primary
+                              : colors.mutedForeground,
+                          writingDirection: direction,
+                        },
                       ]}
                     >
-                      {localeName('المنشأ', 'Origin')}:{' '}
-                      {localeName(
-                        selectedProduct.originAr ?? '',
-                        selectedProduct.originEn ?? '',
-                      )}
+                      {detailProduct.availability === 'available'
+                        ? localeName('متوفر', 'Available')
+                        : localeName(
+                            'غير متوفر حاليًا',
+                            'Currently unavailable',
+                          )}
                     </Text>
-                  ) : null}
-                </View>
-                <Text
-                  style={[
-                    styles.modalPrice,
-                    { color: colors.foreground, writingDirection: direction },
-                  ]}
-                >
-                  {displayPrice(selectedProduct)}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={navigateToLogin}
-                  style={[
-                    styles.modalAction,
-                    { backgroundColor: primaryBackground },
-                  ]}
-                  testID="guest-product-add"
-                >
-                  <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
-                    {localeName('أضف إلى السلة', 'Add to cart')}
+                    <Text
+                      style={[
+                        styles.modalPrice,
+                        {
+                          color: colors.foreground,
+                          writingDirection: direction,
+                        },
+                      ]}
+                    >
+                      {displayPrice(detailProduct)}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={detailProduct.availability !== 'available'}
+                      onPress={navigateToLogin}
+                      style={[
+                        styles.modalAction,
+                        {
+                          backgroundColor: primaryBackground,
+                          opacity:
+                            detailProduct.availability === 'available'
+                              ? 1
+                              : 0.55,
+                        },
+                      ]}
+                      testID="guest-product-add"
+                    >
+                      <Text
+                        style={[
+                          styles.modalActionLabel,
+                          { color: primaryForeground },
+                        ]}
+                      >
+                        {detailProduct.availability === 'available'
+                          ? localeName('أضف إلى السلة', 'Add to cart')
+                          : localeName('غير متوفر', 'Unavailable')}
+                      </Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <Text
+                    style={[
+                      styles.detailStatus,
+                      {
+                        color: colors.mutedForeground,
+                        writingDirection: direction,
+                      },
+                    ]}
+                  >
+                    {localeName(
+                      'تفاصيل المنتج غير متاحة.',
+                      'Product details are unavailable.',
+                    )}
                   </Text>
-                </Pressable>
+                )}
               </>
             ) : null}
           </View>
@@ -1102,11 +1548,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   categoryRow: {
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 9,
   },
   categoryCard: {
     flex: 1,
+    flexBasis: '22%',
     minWidth: 0,
     minHeight: 83,
     alignItems: 'center',
@@ -1133,7 +1581,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 18,
-    marginBottom: 16,
+    marginBottom: 8,
+  },
+  availabilityFilterRow: {
+    minHeight: 30,
+    marginBottom: 10,
+  },
+  availabilityFilter: {
+    minHeight: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
+  },
+  availabilityFilterLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 10,
+  },
+  inlineStatus: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 11,
+    lineHeight: 17,
+    textAlign: 'center',
+    marginTop: 9,
+    marginBottom: 3,
+  },
+  inlineRetry: {
+    alignSelf: 'center',
   },
   professionalLink: {
     fontFamily: 'Inter_400Regular',
@@ -1151,6 +1627,30 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     paddingVertical: 32,
+  },
+  emptyState: {
+    alignItems: 'center',
+  },
+  paginationButton: {
+    minHeight: 36,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 15,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 18,
+    marginTop: 8,
+    marginBottom: 14,
+  },
+  paginationLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  detailStatus: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    textAlign: 'center',
+    paddingVertical: 24,
   },
   bottomBar: {
     minHeight: 50,
@@ -1258,6 +1758,10 @@ const styles = StyleSheet.create({
     height: 180,
     borderRadius: 14,
     marginBottom: 12,
+  },
+  productImageFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   productInfoRow: {
     justifyContent: 'space-between',
