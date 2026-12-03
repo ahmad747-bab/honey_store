@@ -132,12 +132,16 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         slug: string;
         nameAr: string;
         nameEn: string;
+        descriptionAr: string | null;
         imageRef: string | null;
+        productCount: number;
       }>;
     }>(response);
     const category = result.items.find((item) => item.slug === categorySlug);
     assert.ok(category);
+    assert.equal(category.descriptionAr, null);
     assert.equal(category.imageRef, null);
+    assert.equal(category.productCount, 2);
   });
 
   await t.test("searches Arabic and English catalog text", async () => {
@@ -247,11 +251,14 @@ test("public catalog supports categories, filters, cursor pages, and details", a
       product: {
         slug: string;
         isSample: boolean;
+        retailPrice: number | null;
         images: Array<{ imageRef: string; altAr: string | null }>;
       };
     }>(detail);
     assert.equal(result.product.slug, availableSlug);
     assert.equal(result.product.isSample, true);
+    assert.equal(typeof result.product.retailPrice, "number");
+    assert.equal("professionalPrice" in result.product, false);
     assert.equal(
       result.product.images[0].imageRef,
       "https://images.example.test/honey.jpg",

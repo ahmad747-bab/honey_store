@@ -8,36 +8,61 @@ import {
 import { and, eq } from "drizzle-orm";
 import { logger } from "../lib/logger";
 
-const categorySeeds = [
+type CategorySeed = {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  iconKey: string;
+  sortOrder: number;
+  legacyNameAr?: string;
+  legacyNameEn?: string;
+};
+
+const categorySeeds: CategorySeed[] = [
   {
     slug: "sidr",
-    nameAr: "السدر",
-    nameEn: "Sidr",
+    nameAr: "عسل السدر",
+    nameEn: "Sidr Honey",
     iconKey: "flower",
     sortOrder: 0,
+    legacyNameAr: "السدر",
+    legacyNameEn: "Sidr",
   },
   {
     slug: "talah",
-    nameAr: "الطلح",
-    nameEn: "Talah",
+    nameAr: "عسل الطلح",
+    nameEn: "Talah Honey",
     iconKey: "pine-tree",
     sortOrder: 1,
+    legacyNameAr: "الطلح",
+    legacyNameEn: "Talah",
   },
   {
     slug: "flowers",
-    nameAr: "الزهور",
-    nameEn: "Flowers",
+    nameAr: "عسل الزهور",
+    nameEn: "Flower Honey",
     iconKey: "flower-tulip-outline",
     sortOrder: 2,
+    legacyNameAr: "الزهور",
+    legacyNameEn: "Flowers",
   },
   {
     slug: "manuka",
-    nameAr: "المانوكا",
-    nameEn: "Manuka",
+    nameAr: "عسل المانوكا",
+    nameEn: "Manuka Honey",
     iconKey: "plus-box-outline",
     sortOrder: 3,
+    legacyNameAr: "المانوكا",
+    legacyNameEn: "Manuka",
   },
-] as const;
+  {
+    slug: "natural-hive",
+    nameAr: "منتجات الخلية الطبيعية والعكبر النقي",
+    nameEn: "Natural Hive Products & Pure Propolis",
+    iconKey: "hexagon-outline",
+    sortOrder: 4,
+  },
+];
 
 const productSeeds = [
   {
@@ -95,9 +120,29 @@ const productSeeds = [
 try {
   await db.transaction(async (tx) => {
     for (const category of categorySeeds) {
+      if (category.legacyNameAr && category.legacyNameEn) {
+        await tx
+          .update(productCategories)
+          .set({ nameAr: category.nameAr, nameEn: category.nameEn })
+          .where(
+            and(
+              eq(productCategories.slug, category.slug),
+              eq(productCategories.nameAr, category.legacyNameAr),
+              eq(productCategories.nameEn, category.legacyNameEn),
+            ),
+          );
+      }
+
       await tx
         .insert(productCategories)
-        .values({ ...category, isActive: true })
+        .values({
+          slug: category.slug,
+          nameAr: category.nameAr,
+          nameEn: category.nameEn,
+          iconKey: category.iconKey,
+          isActive: true,
+          sortOrder: category.sortOrder,
+        })
         .onConflictDoNothing({ target: productCategories.slug });
     }
 

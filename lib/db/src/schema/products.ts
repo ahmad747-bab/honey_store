@@ -47,6 +47,8 @@ export const productCategories = pgTable(
     slug: varchar("slug", { length: 100 }).notNull(),
     nameAr: varchar("name_ar", { length: 160 }).notNull(),
     nameEn: varchar("name_en", { length: 160 }).notNull(),
+    descriptionAr: text("description_ar"),
+    descriptionEn: text("description_en"),
     iconKey: varchar("icon_key", { length: 80 }),
     imageRef: text("image_ref"),
     imageAltAr: varchar("image_alt_ar", { length: 240 }),

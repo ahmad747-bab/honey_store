@@ -261,6 +261,10 @@ export interface ProductCategory {
   nameAr: string;
   nameEn: string;
   /** @nullable */
+  descriptionAr: string | null;
+  /** @nullable */
+  descriptionEn: string | null;
+  /** @nullable */
   iconKey: string | null;
   /**
      * Null until a category image is uploaded; otherwise a public App Storage URL
@@ -272,6 +276,7 @@ export interface ProductCategory {
   /** @nullable */
   imageAltEn: string | null;
   sortOrder: number;
+  productCount: number;
 }
 
 export interface ProductCategoriesResult {

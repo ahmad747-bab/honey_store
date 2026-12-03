@@ -34,6 +34,7 @@ import type {
   CatalogProduct,
   ProductCategory,
 } from '@workspace/api-client-react';
+import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import {
   guestHomePromotion,
@@ -63,7 +64,11 @@ type CatalogPageState = {
 const catalogPageSize = 20;
 
 export default function GuestHomeScreen() {
-  const { lang } = useLocalSearchParams<{ lang?: string }>();
+  const { lang, categoryId, categorySlug } = useLocalSearchParams<{
+    lang?: string;
+    categoryId?: string;
+    categorySlug?: string;
+  }>();
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -73,6 +78,11 @@ export default function GuestHomeScreen() {
   const categoriesQuery = useListProductCategories({
     query: { staleTime: 60_000, retry: 1 },
   });
+  const categories: ProductCategory[] = categoriesQuery.data?.items ?? [];
+  const routedCategorySlug =
+    categories.find((category) => category.id === categoryId)?.slug ??
+    categorySlug ??
+    null;
   const currentUserQuery = useGetCurrentUser({
     query: {
       enabled: isSessionReady && Boolean(accessToken),
@@ -83,7 +93,9 @@ export default function GuestHomeScreen() {
   const [locale, setLocale] = useState<Locale>(lang === 'en' ? 'en' : 'ar');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    routedCategorySlug,
+  );
   const [availabilityFilter, setAvailabilityFilter] = useState<
     'available' | 'all'
   >('available');
@@ -157,6 +169,10 @@ export default function GuestHomeScreen() {
   }, [query]);
 
   useEffect(() => {
+    setLocale(lang === 'en' ? 'en' : 'ar');
+  }, [lang]);
+
+  useEffect(() => {
     if (!productsQuery.data) return;
     const pageCursor = productCursor ?? null;
     const snapshot: CatalogPageSnapshot = {
@@ -192,6 +208,11 @@ export default function GuestHomeScreen() {
     if (error?.status === 401) void saveSession(null);
   }, [currentUserQuery.error, saveSession]);
 
+  useEffect(() => {
+    setSelectedCategory(routedCategorySlug);
+    setSelectedTab(routedCategorySlug ? 'categories' : 'home');
+  }, [routedCategorySlug]);
+
   const localeName = (ar: string, en: string) => (isArabic ? ar : en);
 
   const navigateToLogin = () => {
@@ -206,6 +227,13 @@ export default function GuestHomeScreen() {
     setOverlay(null);
     router.push({
       pathname: '/register',
+      params: { lang: locale },
+    });
+  };
+
+  const navigateToCategories = () => {
+    router.push({
+      pathname: '/categories',
       params: { lang: locale },
     });
   };
@@ -253,11 +281,6 @@ export default function GuestHomeScreen() {
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
-  const selectCategoriesTab = () => {
-    setSelectedTab('categories');
-    listRef.current?.scrollToOffset({ offset: 260, animated: true });
-  };
-
   const displayWeight = (product: CatalogProduct) => {
     if (isArabic) {
       const unit =
@@ -280,7 +303,6 @@ export default function GuestHomeScreen() {
       : `SAR ${product.retailPrice}`;
   };
 
-  const categories: ProductCategory[] = categoriesQuery.data?.items ?? [];
   const detailProduct = productDetailQuery.data?.product;
   const detailImageSource = resolveCatalogImage(
     detailProduct?.images[0]?.imageRef,
@@ -501,10 +523,7 @@ export default function GuestHomeScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              setSelectedCategory(null);
-              setSelectedTab('categories');
-            }}
+            onPress={navigateToCategories}
             style={[
               styles.viewAll,
               { flexDirection: isArabic ? 'row-reverse' : 'row' },
@@ -733,43 +752,6 @@ export default function GuestHomeScreen() {
     </View>
   );
 
-  const bottomTabs: Array<{
-    id: 'home' | 'categories' | 'cart' | 'account';
-    icon: IconName;
-    activeIcon: IconName;
-    labelAr: string;
-    labelEn: string;
-  }> = [
-    {
-      id: 'home' as const,
-      icon: 'home-variant-outline',
-      activeIcon: 'home',
-      labelAr: 'الرئيسية',
-      labelEn: 'Home',
-    },
-    {
-      id: 'categories' as const,
-      icon: 'view-grid-outline',
-      activeIcon: 'view-grid',
-      labelAr: 'التصنيفات',
-      labelEn: 'Categories',
-    },
-    {
-      id: 'cart' as const,
-      icon: 'shopping-outline',
-      activeIcon: 'shopping',
-      labelAr: 'السلة',
-      labelEn: 'Cart',
-    },
-    {
-      id: 'account' as const,
-      icon: 'account-outline',
-      activeIcon: 'account',
-      labelAr: 'حسابي',
-      labelEn: 'Account',
-    },
-  ];
-
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar hidden />
@@ -934,58 +916,16 @@ export default function GuestHomeScreen() {
         testID="guest-product-list"
       />
 
-      <View
-        style={[
-          styles.bottomBar,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            paddingBottom: bottomInset,
-            flexDirection: isArabic ? 'row-reverse' : 'row',
-          },
-        ]}
-      >
-        {bottomTabs.map((tab) => {
-          const isAuthTab = tab.id === 'cart' || tab.id === 'account';
-          const active = !isAuthTab && tab.id === selectedTab;
-          const iconName: IconName = active ? tab.activeIcon : tab.icon;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              key={tab.id}
-              onPress={() => {
-                if (tab.id === 'home') {
-                  selectHomeTab();
-                } else if (tab.id === 'categories') {
-                  selectCategoriesTab();
-                } else {
-                  navigateToLogin();
-                }
-              }}
-              style={styles.tabButton}
-              testID={`guest-tab-${tab.id}`}
-            >
-              <MaterialCommunityIcons
-                name={iconName}
-                size={19}
-                color={active ? colors.primary : colors.mutedForeground}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  {
-                    color: active ? colors.primary : colors.mutedForeground,
-                    writingDirection: direction,
-                  },
-                ]}
-              >
-                {localeName(tab.labelAr, tab.labelEn)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <GuestBottomNavigation
+        activeTab={selectedTab}
+        bottomInset={bottomInset}
+        locale={locale}
+        onNavigate={(tab) => {
+          if (tab === 'home') selectHomeTab();
+          else if (tab === 'categories') navigateToCategories();
+          else navigateToLogin();
+        }}
+      />
 
       <Modal
         animationType="fade"
@@ -1680,23 +1620,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_500Medium',
     fontSize: 10,
     marginTop: 10,
-  },
-  bottomBar: {
-    minHeight: 50,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 6,
-  },
-  tabButton: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  tabLabel: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 9,
-    lineHeight: 13,
   },
   modalRoot: {
     flex: 1,

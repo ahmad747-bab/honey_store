@@ -650,6 +650,10 @@ components:
           type: string
         nameEn:
           type: string
+        descriptionAr:
+          type: [string, "null"]
+        descriptionEn:
+          type: [string, "null"]
         iconKey:
           type: [string, "null"]
         imageRef:
@@ -661,17 +665,22 @@ components:
           type: [string, "null"]
         sortOrder:
           type: integer
+        productCount:
+          type: integer
       required:
         [
           id,
           slug,
           nameAr,
           nameEn,
+          descriptionAr,
+          descriptionEn,
           iconKey,
           imageRef,
           imageAltAr,
           imageAltEn,
           sortOrder,
+          productCount,
         ]
     ProductCategoriesResult:
       type: object

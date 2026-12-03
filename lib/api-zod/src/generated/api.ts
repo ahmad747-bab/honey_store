@@ -26,11 +26,14 @@ export const ListProductCategoriesResponse = zod.object({
   "slug": zod.string(),
   "nameAr": zod.string(),
   "nameEn": zod.string(),
+  "descriptionAr": zod.string().nullable(),
+  "descriptionEn": zod.string().nullable(),
   "iconKey": zod.string().nullable(),
   "imageRef": zod.string().nullable().describe('Null until a category image is uploaded; otherwise a public App Storage URL'),
   "imageAltAr": zod.string().nullable(),
   "imageAltEn": zod.string().nullable(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.int(),
+  "productCount": zod.int()
 }))
 })
 

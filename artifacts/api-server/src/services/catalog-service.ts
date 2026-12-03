@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, ilike, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 import type {
   CatalogProduct,
   ProductPageResult,
@@ -144,14 +144,37 @@ export async function listCatalogCategories(): Promise<{
       slug: productCategories.slug,
       nameAr: productCategories.nameAr,
       nameEn: productCategories.nameEn,
+      descriptionAr: productCategories.descriptionAr,
+      descriptionEn: productCategories.descriptionEn,
       iconKey: productCategories.iconKey,
       imageRef: productCategories.imageRef,
       imageAltAr: productCategories.imageAltAr,
       imageAltEn: productCategories.imageAltEn,
       sortOrder: productCategories.sortOrder,
+      productCount: sql<number>`count(${products.id})::int`,
     })
     .from(productCategories)
+    .leftJoin(
+      products,
+      and(
+        eq(products.categoryId, productCategories.id),
+        eq(products.status, "published"),
+      ),
+    )
     .where(eq(productCategories.isActive, true))
+    .groupBy(
+      productCategories.id,
+      productCategories.slug,
+      productCategories.nameAr,
+      productCategories.nameEn,
+      productCategories.descriptionAr,
+      productCategories.descriptionEn,
+      productCategories.iconKey,
+      productCategories.imageRef,
+      productCategories.imageAltAr,
+      productCategories.imageAltEn,
+      productCategories.sortOrder,
+    )
     .orderBy(asc(productCategories.sortOrder), asc(productCategories.id));
   return { items: rows };
 }
