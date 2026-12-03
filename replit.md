@@ -1,15 +1,19 @@
-# [Project name]
+# HoneyFlow
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+HoneyFlow is a honey marketplace app for customers and professional buyers.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/mobile run dev` — run the Expo mobile app
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run test` — test authentication against the development database
+- Required env: `DATABASE_URL`, `SESSION_SECRET`, `PORT`
+- Optional delivery env: `HONEYFLOW_EMAIL_WEBHOOK_URL`, `HONEYFLOW_EMAIL_WEBHOOK_TOKEN`, `HONEYFLOW_SMS_WEBHOOK_URL`, `HONEYFLOW_SMS_WEBHOOK_TOKEN`
+- Optional mobile env: `EXPO_PUBLIC_API_URL` (falls back to `EXPO_PUBLIC_DOMAIN` in Replit preview)
 
 ## Stack
 
@@ -22,23 +26,38 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/mobile/app/` — Expo Router screens
+- `artifacts/mobile/providers/AuthProvider.tsx` — registration flow, session state, and mobile API setup
+- `artifacts/api-server/src/routes/auth.ts` — authentication HTTP endpoints
+- `artifacts/api-server/src/services/auth-service.ts` — authentication and verification logic
+- `artifacts/api-server/src/lib/auth/` — password hashing, code delivery, identifiers, and rate limits
+- `lib/db/src/schema/auth.ts` — PostgreSQL schema source of truth
+- `lib/api-spec/openapi.yaml` — API contract source of truth
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Keep Drizzle as the existing database layer; apply schema pushes only to development.
+- Generate API hooks and validation schemas from OpenAPI; do not edit generated files directly.
+- Store opaque bearer tokens and verification codes as HMAC digests; hash passwords with scrypt.
+- Public registration is limited to customers, merchants, and pharmacists. Professional access requires approval.
+- Use development-only OTP responses until a real email/SMS provider is configured.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+The current app includes Arabic/English honey browsing, sign-in, registration,
+account-type selection, phone OTP verification, and password recovery. Product
+orders, payments, delivery, and administration remain future modules.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Preserve the existing Stitch screen designs when connecting backend behavior.
+- Do not add future modules unless the user requests them.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Auth endpoints are mounted below `/api`; use the OpenAPI spec before changing generated clients.
+- Production OTP endpoints require provider configuration and otherwise return `503`.
+- `pnpm --filter @workspace/db run push` is for the development database only.
 
 ## Pointers
 

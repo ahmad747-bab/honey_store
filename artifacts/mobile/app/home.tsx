@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import {
   FlatList,
   Image,
@@ -15,8 +15,13 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  useGetCurrentUser,
+  useLogoutUser,
+} from '@workspace/api-client-react';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import {
   guestHomePromotion,
@@ -25,6 +30,7 @@ import {
 } from '@/lib/guestHomeCatalog';
 import type { HoneyCategoryId, HoneyProduct } from '@/lib/guestHomeCatalog';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useAuth } from '@/providers/AuthProvider';
 
 type Locale = 'ar' | 'en';
 type HomeTab = 'home' | 'categories';
@@ -39,6 +45,15 @@ export default function GuestHomeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
+  const { accessToken, isSessionReady, saveSession } = useAuth();
+  const queryClient = useQueryClient();
+  const currentUserQuery = useGetCurrentUser({
+    query: {
+      enabled: isSessionReady && Boolean(accessToken),
+      retry: false,
+    },
+  });
+  const logoutMutation = useLogoutUser();
   const [locale, setLocale] = useState<Locale>(lang === 'en' ? 'en' : 'ar');
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] =
@@ -49,6 +64,7 @@ export default function GuestHomeScreen() {
     useState<HoneyProduct | null>(null);
   const listRef = useRef<FlatList<HoneyProduct>>(null);
   const isArabic = locale === 'ar';
+  const currentUser = currentUserQuery.data?.user;
   const direction = isArabic ? 'rtl' : 'ltr';
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -64,6 +80,11 @@ export default function GuestHomeScreen() {
   const primaryForeground = isDark
     ? colors.primaryForeground
     : colors.card;
+
+  useEffect(() => {
+    const error = currentUserQuery.error as { status?: number } | null;
+    if (error?.status === 401) void saveSession(null);
+  }, [currentUserQuery.error, saveSession]);
 
   const visibleProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase(
@@ -106,8 +127,24 @@ export default function GuestHomeScreen() {
     setOverlay(null);
     router.push({
       pathname: '/register',
-      params: { placeholder: 'register', lang: locale },
+      params: { lang: locale },
     });
+  };
+
+  const logout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+    } catch {
+      // Remove the local credential even when the server cannot be reached.
+    } finally {
+      await saveSession(null);
+      queryClient.clear();
+      setOverlay(null);
+      router.replace({
+        pathname: '/home',
+        params: { lang: locale },
+      });
+    }
   };
 
   const closeOverlay = () => {
@@ -174,7 +211,8 @@ export default function GuestHomeScreen() {
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
-          onPress={navigateToLogin}
+          disabled={logoutMutation.isPending}
+          onPress={currentUser ? logout : navigateToLogin}
           style={[
             styles.loginPill,
             { backgroundColor: colors.secondary, borderColor: colors.border },
@@ -195,7 +233,9 @@ export default function GuestHomeScreen() {
               },
             ]}
           >
-            {localeName('تسجيل الدخول', 'Sign in')}
+            {currentUser
+              ? localeName('تسجيل الخروج', 'Sign out')
+              : localeName('تسجيل الدخول', 'Sign in')}
           </Text>
         </Pressable>
 
@@ -213,7 +253,11 @@ export default function GuestHomeScreen() {
                 },
               ]}
             >
-              {localeName('وضع التصفح كضيف', 'Browsing as guest')}
+              {currentUser
+                ? currentUser.status === 'pending_approval'
+                  ? localeName('بانتظار اعتماد الحساب', 'Account awaiting approval')
+                  : currentUser.fullName
+                : localeName('وضع التصفح كضيف', 'Browsing as guest')}
             </Text>
           </View>
           <Pressable

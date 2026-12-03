@@ -11,9 +11,12 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useRegisterUser } from '@workspace/api-client-react';
+import { getAuthErrorMessage } from '@/lib/authErrorMessage';
+import { useAuth } from '@/providers/AuthProvider';
 
 type AccountType = 'customer' | 'merchant' | 'pharmacist';
 
@@ -161,27 +164,65 @@ export default function AccountTypeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
+  const {
+    registrationDraft,
+    setRegistrationDraft,
+    setPendingVerification,
+  } = useAuth();
+  const registerMutation = useRegisterUser();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
   const buttonBottom = Math.max(bottomInset, 12) + 12;
   const [selectedType, setSelectedType] =
     useState<AccountType>('customer');
+  const [feedback, setFeedback] = useState('');
   const primaryBackground = isDark ? colors.primary : colors.foreground;
   const primaryForeground = isDark
     ? colors.primaryForeground
     : colors.card;
 
-  const continueToNextStep = () => {
-    const approvalStatus =
-      selectedType === 'customer'
-        ? 'not_required'
-        : 'pending_admin_approval';
-    const professionalAccess =
-      selectedType === 'customer' ? 'standard' : 'locked_pending_approval';
-    router.push(
-      `/register/continue?placeholder=registration-continue&accountType=${selectedType}&approvalStatus=${approvalStatus}&professionalAccess=${professionalAccess}&licenseRequired=${selectedType === 'pharmacist'}&lang=${isArabic ? 'ar' : 'en'}` as Href,
-    );
+  const continueToNextStep = async () => {
+    if (!registrationDraft) {
+      setFeedback(
+        isArabic
+          ? 'أكمل بيانات التسجيل أولًا.'
+          : 'Complete the registration details first.',
+      );
+      router.replace({
+        pathname: '/register',
+        params: { lang: isArabic ? 'ar' : 'en' },
+      });
+      return;
+    }
+
+    setFeedback('');
+    try {
+      const result = await registerMutation.mutateAsync({
+        data: { ...registrationDraft, accountType: selectedType },
+      });
+      setRegistrationDraft(null);
+      setPendingVerification({
+        contact: registrationDraft.phone,
+        channel: 'phone',
+        purpose: 'registration',
+        delivery: result.verification,
+      });
+      router.replace({
+        pathname: '/otp-verification',
+        params: { contactType: 'phone', lang: isArabic ? 'ar' : 'en' },
+      });
+    } catch (error) {
+      setFeedback(
+        getAuthErrorMessage(
+          error,
+          isArabic,
+          isArabic
+            ? 'تعذر إنشاء الحساب. حاول مجددًا.'
+            : 'Could not create your account. Try again.',
+        ),
+      );
+    }
   };
 
   return (
@@ -307,13 +348,14 @@ export default function AccountTypeScreen() {
             : 'Confirm account type and continue'
         }
         onPress={continueToNextStep}
+        disabled={registerMutation.isPending}
         style={({ pressed }) => [
           styles.continueButton,
           {
             width: cardWidth,
             bottom: buttonBottom,
             backgroundColor: primaryBackground,
-            opacity: pressed ? 0.86 : 1,
+            opacity: pressed || registerMutation.isPending ? 0.72 : 1,
           },
         ]}
         testID="account-type-continue"
@@ -330,9 +372,13 @@ export default function AccountTypeScreen() {
               { color: primaryForeground, writingDirection: direction },
             ]}
           >
-            {isArabic
-              ? 'تأكيد نوع الحساب والمتابعة'
-              : 'Confirm account type and continue'}
+            {registerMutation.isPending
+              ? isArabic
+                ? 'جارٍ إنشاء الحساب…'
+                : 'Creating account…'
+              : isArabic
+                ? 'تأكيد نوع الحساب والمتابعة'
+                : 'Confirm account type and continue'}
           </Text>
           <MaterialCommunityIcons
             name={isArabic ? 'arrow-left' : 'arrow-right'}
@@ -341,6 +387,22 @@ export default function AccountTypeScreen() {
           />
         </View>
       </Pressable>
+      {feedback ? (
+        <Text
+          accessibilityRole="alert"
+          style={[
+            styles.feedback,
+            {
+              color: colors.destructive,
+              bottom: buttonBottom + 54,
+              width: cardWidth,
+              writingDirection: direction,
+            },
+          ]}
+        >
+          {feedback}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -451,6 +513,14 @@ const styles = StyleSheet.create({
   continueLabel: {
     fontFamily: 'Inter_700Bold',
     fontSize: 14,
+    textAlign: 'center',
+  },
+  feedback: {
+    position: 'absolute',
+    alignSelf: 'center',
+    fontFamily: 'Inter_400Regular',
+    fontSize: 11,
+    lineHeight: 16,
     textAlign: 'center',
   },
 });

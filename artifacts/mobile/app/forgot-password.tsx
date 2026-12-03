@@ -11,14 +11,13 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import {
-  clearPendingRecoveryContact,
-  setPendingRecoveryContact,
-} from '@/lib/passwordRecovery';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useRequestPasswordReset } from '@workspace/api-client-react';
+import { getAuthErrorMessage } from '@/lib/authErrorMessage';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function ForgotPasswordScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
@@ -28,6 +27,8 @@ export default function ForgotPasswordScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
+  const { setPendingVerification, setResetToken } = useAuth();
+  const recoveryMutation = useRequestPasswordReset();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
@@ -40,14 +41,15 @@ export default function ForgotPasswordScreen() {
     : colors.card;
 
   const backToLogin = () => {
-    clearPendingRecoveryContact();
+    setPendingVerification(null);
+    setResetToken(null);
     router.replace({
       pathname: '/login',
       params: { lang: isArabic ? 'ar' : 'en' },
     });
   };
 
-  const submitContact = () => {
+  const submitContact = async () => {
     const normalizedContact = contact.trim();
     if (!normalizedContact) {
       setFeedback(
@@ -74,20 +76,47 @@ export default function ForgotPasswordScreen() {
       return;
     }
 
-    setPendingRecoveryContact({
-      value: normalizedContact,
-      type: isEmail ? 'email' : 'phone',
-    });
+    const channel = isEmail ? 'email' : 'phone';
     setFeedbackIsError(false);
-    setFeedback(
-      isArabic
-        ? 'تم التحقق من البيانات محليًا. لم يُرسل رمز؛ شاشة التحقق غير متاحة بعد.'
-        : 'The details passed local validation. No code was sent; verification is not available yet.',
-    );
-
-    router.push(
-      `/otp-verification?contactType=${isEmail ? 'email' : 'phone'}&lang=${isArabic ? 'ar' : 'en'}` as Href,
-    );
+    setFeedback('');
+    try {
+      const result = await recoveryMutation.mutateAsync({
+        data: { contact: normalizedContact, channel },
+      });
+      setPendingVerification({
+        contact: normalizedContact,
+        channel,
+        purpose: 'password_reset',
+        delivery: result.verification,
+      });
+      setResetToken(null);
+      if (result.verification?.deliveryMode === 'development') {
+        setFeedback(
+          isArabic
+            ? `رمز التطوير: ${result.verification.developmentCode}. لم تُرسل رسالة فعلية.`
+            : `Development code: ${result.verification.developmentCode}. No message was sent.`,
+        );
+      } else {
+        setFeedback(
+          isArabic
+            ? 'إذا كان الحساب موجودًا، فتحقق من الرسالة التي أُرسلت إلى وسيلة الاتصال.'
+            : 'If the account exists, check the message sent to that contact.',
+        );
+      }
+      router.push({
+        pathname: '/otp-verification',
+        params: { contactType: channel, lang: isArabic ? 'ar' : 'en' },
+      });
+    } catch (error) {
+      setFeedback(
+        getAuthErrorMessage(
+          error,
+          isArabic,
+          isArabic ? 'تعذر طلب رمز الاستعادة.' : 'Could not request a recovery code.',
+        ),
+      );
+      setFeedbackIsError(true);
+    }
   };
 
   return (
@@ -221,7 +250,6 @@ export default function ForgotPasswordScreen() {
                   setContact(value);
                   setFeedback('');
                   setFeedbackIsError(false);
-                  clearPendingRecoveryContact();
                 }}
                 onSubmitEditing={submitContact}
                 placeholder={
@@ -260,8 +288,8 @@ export default function ForgotPasswordScreen() {
               ]}
             >
               {isArabic
-                ? 'سيصلك رمز التحقق عبر رسالة نصية أو بريد إلكتروني.'
-                : 'A verification code can be sent by text or email once recovery is enabled.'}
+                ? 'يُرسل الرمز إلى وسيلة اتصال موثقة في حسابك.'
+                : 'A code is sent only to a verified contact on your account.'}
             </Text>
 
             {feedback ? (
@@ -284,11 +312,12 @@ export default function ForgotPasswordScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={submitContact}
+              disabled={recoveryMutation.isPending}
               style={({ pressed }) => [
                 styles.submitButton,
                 {
                   backgroundColor: primaryBackground,
-                  opacity: pressed ? 0.86 : 1,
+                  opacity: pressed || recoveryMutation.isPending ? 0.72 : 1,
                 },
               ]}
               testID="forgot-password-submit"
@@ -308,7 +337,13 @@ export default function ForgotPasswordScreen() {
                     },
                   ]}
                 >
-                  {isArabic ? 'إرسال رمز التحقق' : 'Continue'}
+                  {recoveryMutation.isPending
+                    ? isArabic
+                      ? 'جارٍ إرسال الطلب…'
+                      : 'Submitting…'
+                    : isArabic
+                      ? 'إرسال رمز التحقق'
+                      : 'Continue'}
                 </Text>
                 <MaterialCommunityIcons
                   name="send"

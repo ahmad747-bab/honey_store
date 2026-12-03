@@ -2,6 +2,11 @@ import app from "./app";
 import { logger } from "./lib/logger";
 
 const rawPort = process.env["PORT"];
+if (!process.env["SESSION_SECRET"]) {
+  throw new Error(
+    "SESSION_SECRET must be configured before the API server starts.",
+  );
+}
 
 if (!rawPort) {
   throw new Error(

@@ -1,0 +1,134 @@
+import { Router, type IRouter, type Request } from "express";
+import {
+  CompletePasswordResetBody,
+  CompletePasswordResetResponse,
+  GetCurrentUserResponse,
+  LoginUserBody,
+  LoginUserResponse,
+  LogoutUserResponse,
+  RegisterUserBody,
+  RegisterUserResponse,
+  RequestPasswordResetBody,
+  RequestPasswordResetResponse,
+  ResendVerificationBody,
+  ResendVerificationResponse,
+  VerifyCodeBody,
+  VerifyCodeResponse,
+} from "@workspace/api-zod";
+import type {
+  LoginRequest,
+  PasswordRecoveryRequest,
+  PasswordResetRequest,
+  RegistrationRequest,
+  ResendVerificationRequest,
+  VerifyCodeRequest,
+} from "@workspace/api-zod";
+import { authenticate, type AuthContext } from "../middlewares/authenticate";
+import { validatedBody, validateBody } from "../middlewares/validate-body";
+import {
+  completePasswordReset,
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  requestPasswordReset,
+  resendVerification,
+  revokeSession,
+  verifyCode,
+  type RequestMetadata,
+} from "../services/auth-service";
+
+const router: IRouter = Router();
+
+function requestMetadata(req: Request): RequestMetadata {
+  return {
+    ip: req.ip ?? req.socket.remoteAddress ?? "unknown",
+    userAgent: req.get("user-agent") ?? undefined,
+  };
+}
+
+router.post(
+  "/auth/register",
+  validateBody(RegisterUserBody),
+  async (req, res) => {
+    const result = await registerUser(
+      validatedBody<RegistrationRequest>(res),
+      requestMetadata(req),
+    );
+    res.status(201).json(RegisterUserResponse.parse(result));
+  },
+);
+
+router.post(
+  "/auth/login",
+  validateBody(LoginUserBody),
+  async (req, res) => {
+    const result = await loginUser(
+      validatedBody<LoginRequest>(res),
+      requestMetadata(req),
+    );
+    res.json(LoginUserResponse.parse(result));
+  },
+);
+
+router.get("/auth/me", authenticate, async (_req, res) => {
+  const auth = res.locals.auth as AuthContext;
+  const result = await getCurrentUser(auth.userId);
+  res.json(GetCurrentUserResponse.parse(result));
+});
+
+router.post("/auth/logout", authenticate, async (_req, res) => {
+  const auth = res.locals.auth as AuthContext;
+  await revokeSession(auth.sessionId);
+  const response = LogoutUserResponse.parse(undefined);
+  res.status(204).json(response);
+});
+
+router.post(
+  "/auth/verification/resend",
+  validateBody(ResendVerificationBody),
+  async (req, res) => {
+    const result = await resendVerification(
+      validatedBody<ResendVerificationRequest>(res),
+      requestMetadata(req),
+    );
+    res.status(202).json(ResendVerificationResponse.parse(result));
+  },
+);
+
+router.post(
+  "/auth/verification/verify",
+  validateBody(VerifyCodeBody),
+  async (req, res) => {
+    const result = await verifyCode(
+      validatedBody<VerifyCodeRequest>(res),
+      requestMetadata(req),
+    );
+    res.json(VerifyCodeResponse.parse(result));
+  },
+);
+
+router.post(
+  "/auth/password-reset/request",
+  validateBody(RequestPasswordResetBody),
+  async (req, res) => {
+    const result = await requestPasswordReset(
+      validatedBody<PasswordRecoveryRequest>(res),
+      requestMetadata(req),
+    );
+    res.status(202).json(RequestPasswordResetResponse.parse(result));
+  },
+);
+
+router.post(
+  "/auth/password-reset/complete",
+  validateBody(CompletePasswordResetBody),
+  async (req, res) => {
+    const result = await completePasswordReset(
+      validatedBody<PasswordResetRequest>(res),
+      requestMetadata(req),
+    );
+    res.json(CompletePasswordResetResponse.parse(result));
+  },
+);
+
+export default router;

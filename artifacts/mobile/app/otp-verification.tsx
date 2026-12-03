@@ -12,15 +12,19 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { getPendingRecoveryContact } from '@/lib/passwordRecovery';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import {
+  useResendVerification,
+  useVerifyCode as useVerifyCodeMutation,
+} from '@workspace/api-client-react';
+import { getAuthErrorMessage } from '@/lib/authErrorMessage';
+import { useAuth } from '@/providers/AuthProvider';
 
 const OTP_LENGTH = 4;
 const RESEND_DELAY_SECONDS = 45;
-const DEVELOPMENT_SIMULATION_CODE = '4827';
 
 function normalizeDigits(value: string) {
   const westernDigits = value
@@ -69,15 +73,23 @@ export default function OtpVerificationScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
+  const {
+    pendingVerification,
+    saveSession,
+    clearAuthFlow,
+    setPendingVerification,
+    setResetToken,
+  } = useAuth();
+  const verifyMutation = useVerifyCodeMutation();
+  const resendMutation = useResendVerification();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.68, 320), 420, width - 32);
   const boxSize = Math.max(50, Math.min(66, (cardWidth - 48 - 36) / 4));
-  const storedContact = getPendingRecoveryContact();
   const resolvedContactType =
-    storedContact?.type ?? (contactType === 'email' ? 'email' : 'phone');
-  const displayedContact = storedContact
-    ? maskContact(storedContact.value, storedContact.type)
+    pendingVerification?.channel ?? (contactType === 'email' ? 'email' : 'phone');
+  const displayedContact = pendingVerification
+    ? maskContact(pendingVerification.contact, pendingVerification.channel)
     : resolvedContactType === 'phone'
       ? '•• ••• ••••'
       : '••••••@••••.com';
@@ -106,6 +118,13 @@ export default function OtpVerificationScreen() {
   }, [secondsRemaining]);
 
   const backToForgotPassword = () => {
+    if (pendingVerification?.purpose === 'registration') {
+      router.replace({
+        pathname: '/login',
+        params: { lang: isArabic ? 'ar' : 'en' },
+      });
+      return;
+    }
     router.replace({
       pathname: '/forgot-password',
       params: { lang: isArabic ? 'ar' : 'en' },
@@ -141,7 +160,7 @@ export default function OtpVerificationScreen() {
     }
   };
 
-  const verifyCode = () => {
+  const verifyCode = async () => {
     const code = digits.join('');
     if (code.length !== OTP_LENGTH) {
       setFeedback(
@@ -153,40 +172,88 @@ export default function OtpVerificationScreen() {
       return;
     }
 
-    if (!__DEV__) {
+    if (!pendingVerification) {
       setFeedback(
         isArabic
-          ? 'التحقق الفعلي غير مفعّل. لم يتم التحقق من الرمز.'
-          : 'Live verification is not enabled. The code was not verified.',
-      );
-      setFeedbackType('info');
-      return;
-    }
-
-    if (code !== DEVELOPMENT_SIMULATION_CODE) {
-      setFeedback(
-        isArabic
-          ? 'الرمز غير صحيح في محاكاة التطوير.'
-          : 'That code is not valid in the development simulation.',
+          ? 'ابدأ طلب التسجيل أو الاستعادة للحصول على رمز تحقق.'
+          : 'Start registration or password recovery to request a code.',
       );
       setFeedbackType('error');
       return;
     }
 
-    router.push(
-      `/reset-password?placeholder=password-reset&verification=simulated&contactType=${resolvedContactType}&lang=${isArabic ? 'ar' : 'en'}` as Href,
-    );
+    try {
+      const outcome = await verifyMutation.mutateAsync({
+        data: {
+          contact: pendingVerification.contact,
+          channel: pendingVerification.channel,
+          purpose: pendingVerification.purpose,
+          code,
+        },
+      });
+      if (outcome.purpose === 'registration' && outcome.session) {
+        await saveSession(outcome.session.accessToken);
+        clearAuthFlow();
+        router.replace({
+          pathname: '/home',
+          params: { lang: isArabic ? 'ar' : 'en' },
+        });
+        return;
+      }
+      if (outcome.purpose === 'password_reset' && outcome.resetToken) {
+        setResetToken(outcome.resetToken);
+        setPendingVerification(null);
+        router.replace({
+          pathname: '/reset-password',
+          params: { lang: isArabic ? 'ar' : 'en' },
+        });
+      }
+    } catch (error) {
+      setFeedback(
+        getAuthErrorMessage(
+          error,
+          isArabic,
+          isArabic ? 'تعذر التحقق من الرمز.' : 'Could not verify the code.',
+        ),
+      );
+      setFeedbackType('error');
+    }
   };
 
-  const resendCode = () => {
-    if (secondsRemaining > 0) return;
-    setSecondsRemaining(RESEND_DELAY_SECONDS);
-    setFeedback(
-      isArabic
-        ? 'أُعيد ضبط المؤقت للمعاينة فقط؛ لم يتم إرسال رمز.'
-        : 'The preview timer restarted; no code was sent.',
-    );
-    setFeedbackType('info');
+  const resendCode = async () => {
+    if (secondsRemaining > 0 || !pendingVerification) return;
+    try {
+      const result = await resendMutation.mutateAsync({
+        data: {
+          contact: pendingVerification.contact,
+          channel: pendingVerification.channel,
+          purpose: pendingVerification.purpose,
+        },
+      });
+      setPendingVerification({
+        ...pendingVerification,
+        delivery: result.verification,
+      });
+      setSecondsRemaining(RESEND_DELAY_SECONDS);
+      const developmentCode = result.verification?.developmentCode;
+      setFeedback(
+        developmentCode && __DEV__
+          ? isArabic
+            ? `رمز التطوير الجديد: ${developmentCode}. لم تُرسل رسالة فعلية.`
+            : `New development code: ${developmentCode}. No message was sent.`
+          : result.message,
+      );
+      setFeedbackType('info');
+    } catch (error) {
+      setFeedback(
+        getAuthErrorMessage(
+          error,
+          isArabic,
+          isArabic ? 'تعذر إعادة إرسال الرمز.' : 'Could not resend the code.',
+        ),
+      );
+      setFeedbackType('error');
+    }
   };
 
   return (
@@ -289,6 +356,21 @@ export default function OtpVerificationScreen() {
                 ? `أدخل رمز التحقق المكوّن من 4 أرقام لـ\n${displayedContact}`
                 : `Enter the 4-digit code for\n${displayedContact}`}
             </Text>
+            {__DEV__ && pendingVerification?.delivery?.developmentCode ? (
+              <Text
+                style={[
+                  styles.developmentCode,
+                  {
+                    color: colors.primary,
+                    writingDirection: direction,
+                  },
+                ]}
+              >
+                {isArabic
+                  ? `رمز التطوير: ${pendingVerification.delivery.developmentCode} · لم تُرسل رسالة`
+                  : `Development code: ${pendingVerification.delivery.developmentCode} · no message sent`}
+              </Text>
+            ) : null}
 
             <View
               accessibilityLabel={
@@ -357,7 +439,7 @@ export default function OtpVerificationScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: secondsRemaining > 0 }}
-              disabled={secondsRemaining > 0}
+              disabled={secondsRemaining > 0 || resendMutation.isPending}
               onPress={resendCode}
               style={styles.resendButton}
               testID="otp-resend"
@@ -375,12 +457,12 @@ export default function OtpVerificationScreen() {
                 ]}
               >
                 {secondsRemaining > 0
-                  ? isArabic
-                    ? `محاكاة إعادة الإرسال خلال ${formatTime(secondsRemaining)}`
-                    : `Resend simulation in ${formatTime(secondsRemaining)}`
+                    ? isArabic
+                    ? `إعادة إرسال الرمز خلال ${formatTime(secondsRemaining)}`
+                    : `Resend code in ${formatTime(secondsRemaining)}`
                   : isArabic
-                    ? 'إعادة إرسال تجريبية'
-                    : 'Resend (simulation)'}
+                    ? 'إعادة إرسال الرمز'
+                    : 'Resend code'}
               </Text>
             </Pressable>
 
@@ -407,11 +489,12 @@ export default function OtpVerificationScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={verifyCode}
+              disabled={verifyMutation.isPending}
               style={({ pressed }) => [
                 styles.verifyButton,
                 {
                   backgroundColor: primaryBackground,
-                  opacity: pressed ? 0.86 : 1,
+                  opacity: pressed || verifyMutation.isPending ? 0.72 : 1,
                 },
               ]}
               testID="otp-verify"
@@ -435,7 +518,13 @@ export default function OtpVerificationScreen() {
                     },
                   ]}
                 >
-                  {isArabic ? 'تأكيد الرمز' : 'Verify code'}
+                  {verifyMutation.isPending
+                    ? isArabic
+                      ? 'جارٍ التحقق…'
+                      : 'Verifying…'
+                    : isArabic
+                      ? 'تأكيد الرمز'
+                      : 'Verify code'}
                 </Text>
               </View>
             </Pressable>
@@ -457,9 +546,13 @@ export default function OtpVerificationScreen() {
               },
             ]}
           >
-            {isArabic
-              ? 'تعديل رقم الجوال أو البريد'
-              : 'Edit phone number or email'}
+            {pendingVerification?.purpose === 'registration'
+              ? isArabic
+                ? 'العودة إلى تسجيل الدخول'
+                : 'Back to sign in'
+              : isArabic
+                ? 'تعديل رقم الجوال أو البريد'
+                : 'Edit phone number or email'}
           </Text>
         </Pressable>
       </KeyboardAwareScrollViewCompat>
@@ -536,6 +629,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4,
     marginBottom: 21,
+  },
+  developmentCode: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+    marginTop: -14,
+    marginBottom: 12,
   },
   codeRow: {
     width: '100%',

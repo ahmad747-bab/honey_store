@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Registration, sessions, verification, and password recovery
 paths:
   /healthz:
     get:
@@ -24,7 +26,233 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a customer or professional account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationRequest"
+      responses:
+        "201":
+          description: Account created and verification requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistrationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/DeliveryUnavailable"
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Sign in with email or phone and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Return the current authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUserResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: Revoke the current session
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Session revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/verification/resend:
+    post:
+      operationId: resendVerification
+      tags: [auth]
+      summary: Resend a registration or password recovery code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendVerificationRequest"
+      responses:
+        "202":
+          description: Verification request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/DeliveryUnavailable"
+  /auth/verification/verify:
+    post:
+      operationId: verifyCode
+      tags: [auth]
+      summary: Verify a one-time code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeRequest"
+      responses:
+        "200":
+          description: Code verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationOutcome"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "410":
+          description: Code expired, already used, or attempt limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /auth/password-reset/request:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Request a password reset code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordRecoveryRequest"
+      responses:
+        "202":
+          description: Request accepted without revealing whether an account exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/DeliveryUnavailable"
+  /auth/password-reset/complete:
+    post:
+      operationId: completePasswordReset
+      tags: [auth]
+      summary: Set a new password with a verified reset token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "200":
+          description: Password changed and prior sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "410":
+          description: Reset token expired, used, or invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque session token
+  responses:
+    BadRequest:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Conflict:
+      description: Email or phone is already registered
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Forbidden:
+      description: Account is not eligible for this operation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    RateLimited:
+      description: Too many requests in the current time window
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    DeliveryUnavailable:
+      description: Verification delivery is not configured for this environment
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +261,272 @@ components:
           type: string
       required:
         - status
+    AccountType:
+      type: string
+      enum: [customer, merchant, pharmacist, delivery_agent, admin]
+    RegistrationAccountType:
+      type: string
+      enum: [customer, merchant, pharmacist]
+    AccountStatus:
+      type: string
+      enum: [pending_verification, pending_approval, active, suspended]
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, rejected]
+    VerificationPurpose:
+      type: string
+      enum: [registration, password_reset]
+    VerificationChannel:
+      type: string
+      enum: [email, phone]
+    PublicUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        city:
+          type: string
+        accountType:
+          $ref: "#/components/schemas/AccountType"
+        status:
+          $ref: "#/components/schemas/AccountStatus"
+        approvalStatus:
+          oneOf:
+            - $ref: "#/components/schemas/ApprovalStatus"
+            - type: "null"
+        emailVerified:
+          type: boolean
+        phoneVerified:
+          type: boolean
+        professionalAccess:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fullName
+        - email
+        - phone
+        - city
+        - accountType
+        - status
+        - approvalStatus
+        - emailVerified
+        - phoneVerified
+        - professionalAccess
+        - createdAt
+    RegistrationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 160
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 24
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        city:
+          type: string
+          minLength: 2
+          maxLength: 120
+        address:
+          type: string
+          maxLength: 1000
+        accountType:
+          $ref: "#/components/schemas/RegistrationAccountType"
+        acceptedTerms:
+          type: boolean
+          const: true
+      required:
+        - fullName
+        - email
+        - phone
+        - password
+        - city
+        - accountType
+        - acceptedTerms
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        identifier:
+          type: string
+          minLength: 3
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required: [identifier, password]
+    PasswordRecoveryRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        contact:
+          type: string
+          minLength: 3
+          maxLength: 254
+        channel:
+          $ref: "#/components/schemas/VerificationChannel"
+      required: [contact, channel]
+    ResendVerificationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        contact:
+          type: string
+          minLength: 3
+          maxLength: 254
+        channel:
+          $ref: "#/components/schemas/VerificationChannel"
+        purpose:
+          $ref: "#/components/schemas/VerificationPurpose"
+      required: [contact, channel, purpose]
+    VerifyCodeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        contact:
+          type: string
+          minLength: 3
+          maxLength: 254
+        channel:
+          $ref: "#/components/schemas/VerificationChannel"
+        purpose:
+          $ref: "#/components/schemas/VerificationPurpose"
+        code:
+          type: string
+          pattern: "^[0-9]{4}$"
+      required: [contact, channel, purpose, code]
+    PasswordResetRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        resetToken:
+          type: string
+          minLength: 32
+          maxLength: 200
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+      required: [resetToken, password]
+    VerificationDelivery:
+      type: object
+      properties:
+        channel:
+          $ref: "#/components/schemas/VerificationChannel"
+        maskedDestination:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        deliveryMode:
+          type: string
+          enum: [sent, development]
+        developmentCode:
+          type: string
+          pattern: "^[0-9]{4}$"
+      required: [channel, maskedDestination, expiresAt, deliveryMode]
+    SessionData:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresAt:
+          type: string
+          format: date-time
+      required: [accessToken, tokenType, expiresAt]
+    RegistrationResult:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        verification:
+          $ref: "#/components/schemas/VerificationDelivery"
+      required: [user, verification]
+    SessionResult:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        session:
+          $ref: "#/components/schemas/SessionData"
+      required: [user, session]
+    CurrentUserResult:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+      required: [user]
+    VerificationResult:
+      type: object
+      properties:
+        message:
+          type: string
+        verification:
+          oneOf:
+            - $ref: "#/components/schemas/VerificationDelivery"
+            - type: "null"
+      required: [message, verification]
+    VerificationOutcome:
+      type: object
+      properties:
+        purpose:
+          $ref: "#/components/schemas/VerificationPurpose"
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/PublicUser"
+            - type: "null"
+        session:
+          oneOf:
+            - $ref: "#/components/schemas/SessionData"
+            - type: "null"
+        resetToken:
+          oneOf:
+            - type: string
+            - type: "null"
+      required: [purpose, user, session, resetToken]
+    SuccessResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success, message]
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        field:
+          oneOf:
+            - type: string
+            - type: "null"
+      required: [code, message, field]
 

@@ -11,10 +11,13 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useLoginUser } from '@workspace/api-client-react';
+import { getAuthErrorMessage } from '@/lib/authErrorMessage';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function LoginScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
@@ -24,6 +27,8 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
+  const { saveSession, clearAuthFlow } = useAuth();
+  const loginMutation = useLoginUser();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
@@ -36,15 +41,14 @@ export default function LoginScreen() {
     ? colors.primaryForeground
     : colors.card;
 
-  const placeholderRoute = (pathname: '/register' | '/forgot-password') => {
-    const placeholder =
-      pathname === '/register' ? 'register' : 'forgot-password';
-    router.push(
-      `${pathname}?placeholder=${placeholder}&lang=${isArabic ? 'ar' : 'en'}` as Href,
-    );
+  const navigateTo = (pathname: '/register' | '/forgot-password') => {
+    router.push({
+      pathname,
+      params: { lang: isArabic ? 'ar' : 'en' },
+    });
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const trimmedContact = contact.trim();
     if (!trimmedContact || !password) {
       setFeedback(
@@ -66,19 +70,32 @@ export default function LoginScreen() {
       return;
     }
 
-    setFeedback(
-      isArabic
-        ? 'تم التحقق من الحقول محليًا. تسجيل الدخول الفعلي غير متاح بعد.'
-        : 'Fields validated locally. Live sign-in is not available yet.',
-    );
+    try {
+      const result = await loginMutation.mutateAsync({
+        data: { identifier: trimmedContact, password },
+      });
+      await saveSession(result.session.accessToken);
+      clearAuthFlow();
+      router.replace({
+        pathname: '/home',
+        params: { lang: isArabic ? 'ar' : 'en' },
+      });
+    } catch (error) {
+      setFeedback(
+        getAuthErrorMessage(
+          error,
+          isArabic,
+          isArabic ? 'تعذر تسجيل الدخول. حاول مجددًا.' : 'Sign in failed. Try again.',
+        ),
+      );
+    }
   };
 
   const handleGuest = () => {
-    setFeedback(
-      isArabic
-        ? 'تصفح المتجر كضيف سيتاح عند إضافة شاشة المتجر.'
-        : 'Guest browsing will be available when the store screen is added.',
-    );
+    router.replace({
+      pathname: '/home',
+      params: { lang: isArabic ? 'ar' : 'en' },
+    });
   };
 
   return (
@@ -252,7 +269,7 @@ export default function LoginScreen() {
               <View style={styles.passwordLabels}>
                 <Pressable
                   accessibilityRole="link"
-                  onPress={() => placeholderRoute('/forgot-password')}
+                  onPress={() => navigateTo('/forgot-password')}
                   testID="login-forgot-password"
                 >
                   <Text
@@ -347,11 +364,12 @@ export default function LoginScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={handleLogin}
+                disabled={loginMutation.isPending}
               style={({ pressed }) => [
                 styles.submitButton,
                 {
                   backgroundColor: primaryBackground,
-                  opacity: pressed ? 0.86 : 1,
+                    opacity: pressed || loginMutation.isPending ? 0.7 : 1,
                 },
               ]}
               testID="login-submit"
@@ -362,7 +380,13 @@ export default function LoginScreen() {
                   { color: primaryForeground, writingDirection: direction },
                 ]}
               >
-                {isArabic ? 'تسجيل الدخول' : 'Sign in'}
+                {loginMutation.isPending
+                  ? isArabic
+                    ? 'جارٍ تسجيل الدخول…'
+                    : 'Signing in…'
+                  : isArabic
+                    ? 'تسجيل الدخول'
+                    : 'Sign in'}
               </Text>
             </Pressable>
 
@@ -405,7 +429,7 @@ export default function LoginScreen() {
           </Text>
           <Pressable
             accessibilityRole="link"
-            onPress={() => placeholderRoute('/register')}
+            onPress={() => navigateTo('/register')}
             testID="login-register"
           >
             <Text

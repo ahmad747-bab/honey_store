@@ -12,10 +12,11 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useAuth } from '@/providers/AuthProvider';
 
 const syrianCities = [
   { ar: 'دمشق', en: 'Damascus' },
@@ -44,15 +45,18 @@ export default function RegisterScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
+  const { registrationDraft, setRegistrationDraft } = useAuth();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [city, setCity] = useState('');
-  const [password, setPassword] = useState('');
-  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [fullName, setFullName] = useState(registrationDraft?.fullName ?? '');
+  const [phone, setPhone] = useState(registrationDraft?.phone ?? '');
+  const [email, setEmail] = useState(registrationDraft?.email ?? '');
+  const [city, setCity] = useState(registrationDraft?.city ?? '');
+  const [password, setPassword] = useState(registrationDraft?.password ?? '');
+  const [termsAccepted, setTermsAccepted] = useState(
+    registrationDraft?.acceptedTerms ?? false,
+  );
   const [citiesOpen, setCitiesOpen] = useState(false);
   const [errorField, setErrorField] = useState<RegisterField | null>(null);
   const [feedback, setFeedback] = useState('');
@@ -121,9 +125,18 @@ export default function RegisterScreen() {
       return;
     }
 
-    router.push(
-      `/account-type?placeholder=account-type&lang=${isArabic ? 'ar' : 'en'}` as Href,
-    );
+    setRegistrationDraft({
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      city,
+      password,
+      acceptedTerms: true,
+    });
+    router.push({
+      pathname: '/account-type',
+      params: { lang: isArabic ? 'ar' : 'en' },
+    });
   };
 
   const fieldShell = (field: RegisterField) => ({
