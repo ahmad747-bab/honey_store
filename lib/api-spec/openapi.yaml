@@ -652,9 +652,27 @@ components:
           type: string
         iconKey:
           type: [string, "null"]
+        imageRef:
+          type: [string, "null"]
+          description: Null until a category image is uploaded; otherwise a public App Storage URL
+        imageAltAr:
+          type: [string, "null"]
+        imageAltEn:
+          type: [string, "null"]
         sortOrder:
           type: integer
-      required: [id, slug, nameAr, nameEn, iconKey, sortOrder]
+      required:
+        [
+          id,
+          slug,
+          nameAr,
+          nameEn,
+          iconKey,
+          imageRef,
+          imageAltAr,
+          imageAltEn,
+          sortOrder,
+        ]
     ProductCategoriesResult:
       type: object
       properties:
@@ -699,6 +717,8 @@ components:
           type: string
         descriptionEn:
           type: string
+        isSample:
+          type: boolean
         weight:
           type: integer
         weightUnit:
@@ -727,6 +747,7 @@ components:
         - nameEn
         - descriptionAr
         - descriptionEn
+        - isSample
         - weight
         - weightUnit
         - originAr

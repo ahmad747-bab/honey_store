@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { CatalogProduct } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-import { resolveHoneyProductImage } from '@/lib/guestHomeCatalog';
+import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
 
 type HoneyProductCardProps = {
   product: CatalogProduct;
@@ -23,7 +23,7 @@ export function HoneyProductCard({
   const description = isArabic ? product.descriptionAr : product.descriptionEn;
   const origin = isArabic ? product.originAr : product.originEn;
   const mainImage = product.images[0];
-  const imageSource = resolveHoneyProductImage(mainImage?.imageRef);
+  const imageSource = resolveCatalogImage(mainImage?.imageRef);
   const imageAlt = (isArabic ? mainImage?.altAr : mainImage?.altEn) ?? name;
   const weightUnit =
     product.weightUnit === 'g' && isArabic
@@ -73,8 +73,8 @@ export function HoneyProductCard({
               ]}
             >
               <MaterialCommunityIcons
-                name="image-off-outline"
-                size={28}
+                name="hexagon-outline"
+                size={32}
                 color={colors.mutedForeground}
               />
             </View>
@@ -94,6 +94,26 @@ export function HoneyProductCard({
                 ]}
               >
                 {isArabic ? 'غير متوفر حاليًا' : 'Currently unavailable'}
+              </Text>
+            </View>
+          ) : product.isSample ? (
+            <View
+              style={[
+                styles.popularBadge,
+                { backgroundColor: colors.secondary },
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.popularText,
+                  {
+                    color: colors.foreground,
+                    writingDirection: isArabic ? 'rtl' : 'ltr',
+                  },
+                ]}
+              >
+                {isArabic ? 'عينة' : 'Sample'}
               </Text>
             </View>
           ) : product.popular ? (

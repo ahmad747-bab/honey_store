@@ -13,5 +13,14 @@ export interface ProductCategory {
   nameEn: string;
   /** @nullable */
   iconKey: string | null;
+  /**
+     * Null until a category image is uploaded; otherwise a public App Storage URL
+     * @nullable
+     */
+  imageRef: string | null;
+  /** @nullable */
+  imageAltAr: string | null;
+  /** @nullable */
+  imageAltEn: string | null;
   sortOrder: number;
 }

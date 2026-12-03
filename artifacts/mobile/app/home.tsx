@@ -8,7 +8,6 @@ import {
 import {
   FlatList,
   Image,
-  ImageBackground,
   Modal,
   Platform,
   Pressable,
@@ -38,7 +37,7 @@ import type {
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import {
   guestHomePromotion,
-  resolveHoneyProductImage,
+  resolveCatalogImage,
 } from '@/lib/guestHomeCatalog';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
@@ -59,13 +58,6 @@ type CatalogPageState = {
   filterKey: string;
   cursor: string | undefined;
   pages: CatalogPageSnapshot[];
-};
-
-const categoryIcons: Record<string, IconName> = {
-  sidr: 'flower',
-  talah: 'pine-tree',
-  flowers: 'flower-tulip-outline',
-  manuka: 'plus-box-outline',
 };
 
 const catalogPageSize = 20;
@@ -290,7 +282,7 @@ export default function GuestHomeScreen() {
 
   const categories: ProductCategory[] = categoriesQuery.data?.items ?? [];
   const detailProduct = productDetailQuery.data?.product;
-  const detailImageSource = resolveHoneyProductImage(
+  const detailImageSource = resolveCatalogImage(
     detailProduct?.images[0]?.imageRef,
   );
   const loadMoreProducts = () => {
@@ -423,21 +415,14 @@ export default function GuestHomeScreen() {
       </View>
 
       <View testID="guest-promotion">
-        <ImageBackground
-          imageStyle={styles.promotionImage}
-          resizeMode="cover"
-          source={guestHomePromotion.image}
-          style={styles.promotion}
+        <View
+          style={[styles.promotion, { backgroundColor: colors.foreground }]}
         >
-          <View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              styles.promotionShade,
-              {
-                backgroundColor: isDark ? colors.background : colors.foreground,
-              },
-            ]}
+          <MaterialCommunityIcons
+            name="hexagon-outline"
+            size={124}
+            color={colors.card}
+            style={styles.promotionPattern}
           />
           <View
             style={[
@@ -493,7 +478,7 @@ export default function GuestHomeScreen() {
               )}
             </Text>
           </View>
-        </ImageBackground>
+        </View>
       </View>
 
       <View style={styles.categoriesSection}>
@@ -553,6 +538,7 @@ export default function GuestHomeScreen() {
         >
           {categories.map((category) => {
             const selected = selectedCategory === category.slug;
+            const categoryImage = resolveCatalogImage(category.imageRef);
             return (
               <Pressable
                 accessibilityRole="button"
@@ -575,11 +561,25 @@ export default function GuestHomeScreen() {
                     { backgroundColor: colors.secondary },
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name={categoryIcons[category.slug] ?? 'flower'}
-                    size={20}
-                    color={colors.foreground}
-                  />
+                  {categoryImage ? (
+                    <Image
+                      accessibilityLabel={
+                        localeName(
+                          category.imageAltAr ?? category.nameAr,
+                          category.imageAltEn ?? category.nameEn,
+                        ) ?? undefined
+                      }
+                      resizeMode="cover"
+                      source={categoryImage}
+                      style={styles.categoryImage}
+                    />
+                  ) : (
+                    <MaterialCommunityIcons
+                      name={(category.iconKey as IconName | null) ?? 'flower'}
+                      size={20}
+                      color={colors.foreground}
+                    />
+                  )}
                 </View>
                 <Text
                   numberOfLines={1}
@@ -1273,12 +1273,27 @@ export default function GuestHomeScreen() {
                         ]}
                       >
                         <MaterialCommunityIcons
-                          name="image-off-outline"
+                          name="hexagon-outline"
                           size={32}
                           color={colors.mutedForeground}
                         />
                       </View>
                     )}
+                    {detailProduct.isSample ? (
+                      <Text
+                        style={[
+                          styles.sampleDataNotice,
+                          {
+                            alignSelf: isArabic ? 'flex-end' : 'flex-start',
+                            backgroundColor: colors.secondary,
+                            color: colors.foreground,
+                            writingDirection: direction,
+                          },
+                        ]}
+                      >
+                        {localeName('بيانات تجريبية', 'Sample data')}
+                      </Text>
+                    ) : null}
                     <Text
                       style={[
                         styles.modalDescription,
@@ -1494,11 +1509,11 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     marginTop: 19,
   },
-  promotionImage: {
-    borderRadius: 22,
-  },
-  promotionShade: {
-    opacity: 0.45,
+  promotionPattern: {
+    position: 'absolute',
+    right: -24,
+    top: -38,
+    opacity: 0.12,
   },
   promotionContent: {
     paddingHorizontal: 15,
@@ -1570,6 +1585,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 5,
+  },
+  categoryImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
   },
   categoryLabel: {
     fontFamily: 'Inter_500Medium',
@@ -1651,6 +1671,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     paddingVertical: 24,
+  },
+  sampleDataNotice: {
+    overflow: 'hidden',
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    fontFamily: 'Inter_500Medium',
+    fontSize: 10,
+    marginTop: 10,
   },
   bottomBar: {
     minHeight: 50,

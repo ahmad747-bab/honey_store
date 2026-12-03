@@ -55,6 +55,7 @@ before(async () => {
       availability: "available" as const,
       status: "published" as const,
       featured: true,
+      isSample: true,
       sortOrder: 10,
     },
     {
@@ -64,6 +65,7 @@ before(async () => {
       availability: "unavailable" as const,
       status: "published" as const,
       featured: false,
+      isSample: false,
       sortOrder: 20,
     },
     {
@@ -73,6 +75,7 @@ before(async () => {
       availability: "available" as const,
       status: "draft" as const,
       featured: true,
+      isSample: false,
       sortOrder: 30,
     },
   ];
@@ -125,9 +128,16 @@ test("public catalog supports categories, filters, cursor pages, and details", a
     const response = await request("/categories");
     assert.equal(response.status, 200);
     const result = await readJson<{
-      items: Array<{ slug: string; nameAr: string; nameEn: string }>;
+      items: Array<{
+        slug: string;
+        nameAr: string;
+        nameEn: string;
+        imageRef: string | null;
+      }>;
     }>(response);
-    assert.ok(result.items.some((item) => item.slug === categorySlug));
+    const category = result.items.find((item) => item.slug === categorySlug);
+    assert.ok(category);
+    assert.equal(category.imageRef, null);
   });
 
   await t.test("searches Arabic and English catalog text", async () => {
@@ -236,10 +246,12 @@ test("public catalog supports categories, filters, cursor pages, and details", a
     const result = await readJson<{
       product: {
         slug: string;
+        isSample: boolean;
         images: Array<{ imageRef: string; altAr: string | null }>;
       };
     }>(detail);
     assert.equal(result.product.slug, availableSlug);
+    assert.equal(result.product.isSample, true);
     assert.equal(
       result.product.images[0].imageRef,
       "https://images.example.test/honey.jpg",

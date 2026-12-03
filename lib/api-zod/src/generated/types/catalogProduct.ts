@@ -18,6 +18,7 @@ export interface CatalogProduct {
   nameEn: string;
   descriptionAr: string;
   descriptionEn: string;
+  isSample: boolean;
   weight: number;
   weightUnit: ProductWeightUnit;
   /** @nullable */

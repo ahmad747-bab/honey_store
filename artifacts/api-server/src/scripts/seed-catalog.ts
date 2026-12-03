@@ -5,6 +5,7 @@ import {
   productImages,
   products,
 } from "@workspace/db";
+import { and, eq } from "drizzle-orm";
 import { logger } from "../lib/logger";
 
 const categorySeeds = [
@@ -44,8 +45,11 @@ const productSeeds = [
     categorySlug: "sidr",
     nameAr: "عسل سدر دوعني",
     nameEn: "Doani Sidr Honey",
-    descriptionAr: "عسل سدر طبيعي من دوعن، مختار بعناية.",
-    descriptionEn: "Carefully selected natural Sidr honey from Doan.",
+    legacyDescriptionAr: "عسل سدر طبيعي من دوعن، مختار بعناية.",
+    legacyDescriptionEn: "Carefully selected natural Sidr honey from Doan.",
+    descriptionAr: "وصف تجريبي مؤقت — الوصف النهائي قيد الإعداد.",
+    descriptionEn: "Sample description — final copy is pending.",
+    isSample: true,
     weight: 500,
     weightUnit: "g" as const,
     originAr: "دوعن · حضرموت",
@@ -56,17 +60,21 @@ const productSeeds = [
     featured: true,
     popular: true,
     sortOrder: 0,
-    imageRef: "asset:product-sidr-doani",
-    altAr: "عبوة عسل سدر دوعني",
-    altEn: "Jar of Doani Sidr honey",
+    imageRef: "placeholder:product:sidr-doani-500g",
+    legacyImageRef: "asset:product-sidr-doani",
+    altAr: "صورة منتج تجريبية مؤقتة",
+    altEn: "Temporary sample product image",
   },
   {
     slug: "talah-hail-500g",
     categorySlug: "talah",
     nameAr: "عسل طلح حائل",
     nameEn: "Hail Talah Honey",
-    descriptionAr: "عسل طلح طبيعي من منطقة حائل.",
-    descriptionEn: "Natural Talah honey harvested in Hail.",
+    legacyDescriptionAr: "عسل طلح طبيعي من منطقة حائل.",
+    legacyDescriptionEn: "Natural Talah honey harvested in Hail.",
+    descriptionAr: "وصف تجريبي مؤقت — الوصف النهائي قيد الإعداد.",
+    descriptionEn: "Sample description — final copy is pending.",
+    isSample: true,
     weight: 500,
     weightUnit: "g" as const,
     originAr: "حائل",
@@ -77,9 +85,10 @@ const productSeeds = [
     featured: true,
     popular: false,
     sortOrder: 1,
-    imageRef: "asset:product-talah-hail",
-    altAr: "عبوة عسل طلح حائل",
-    altEn: "Jar of Hail Talah honey",
+    imageRef: "placeholder:product:talah-hail-500g",
+    legacyImageRef: "asset:product-talah-hail",
+    altAr: "صورة منتج تجريبية مؤقتة",
+    altEn: "Temporary sample product image",
   },
 ] as const;
 
@@ -89,16 +98,7 @@ try {
       await tx
         .insert(productCategories)
         .values({ ...category, isActive: true })
-        .onConflictDoUpdate({
-          target: productCategories.slug,
-          set: {
-            nameAr: category.nameAr,
-            nameEn: category.nameEn,
-            iconKey: category.iconKey,
-            isActive: true,
-            sortOrder: category.sortOrder,
-          },
-        });
+        .onConflictDoNothing({ target: productCategories.slug });
     }
 
     const categoryRows = await tx
@@ -116,7 +116,22 @@ try {
         );
       }
 
-      const [product] = await tx
+      await tx
+        .update(products)
+        .set({
+          descriptionAr: seed.descriptionAr,
+          descriptionEn: seed.descriptionEn,
+          isSample: true,
+        })
+        .where(
+          and(
+            eq(products.slug, seed.slug),
+            eq(products.descriptionAr, seed.legacyDescriptionAr),
+            eq(products.descriptionEn, seed.legacyDescriptionEn),
+          ),
+        );
+
+      await tx
         .insert(products)
         .values({
           slug: seed.slug,
@@ -125,6 +140,7 @@ try {
           nameEn: seed.nameEn,
           descriptionAr: seed.descriptionAr,
           descriptionEn: seed.descriptionEn,
+          isSample: seed.isSample,
           weight: seed.weight,
           weightUnit: seed.weightUnit,
           originAr: seed.originAr,
@@ -136,47 +152,48 @@ try {
           popular: seed.popular,
           sortOrder: seed.sortOrder,
         })
-        .onConflictDoUpdate({
-          target: products.slug,
-          set: {
-            categoryId,
-            nameAr: seed.nameAr,
-            nameEn: seed.nameEn,
-            descriptionAr: seed.descriptionAr,
-            descriptionEn: seed.descriptionEn,
-            weight: seed.weight,
-            weightUnit: seed.weightUnit,
-            originAr: seed.originAr,
-            originEn: seed.originEn,
-            retailPrice: seed.retailPrice,
-            availability: seed.availability,
-            status: seed.status,
-            featured: seed.featured,
-            popular: seed.popular,
-            sortOrder: seed.sortOrder,
-          },
-        })
-        .returning({ id: products.id });
+        .onConflictDoNothing({ target: products.slug });
+
+      const [product] = await tx
+        .select({ id: products.id })
+        .from(products)
+        .where(eq(products.slug, seed.slug))
+        .limit(1);
+      if (!product) {
+        throw new Error(`Seed product "${seed.slug}" was not created.`);
+      }
 
       await tx
-        .insert(productImages)
-        .values({
-          productId: product.id,
+        .update(productImages)
+        .set({
           imageRef: seed.imageRef,
           altAr: seed.altAr,
           altEn: seed.altEn,
           isPrimary: true,
           sortOrder: 0,
         })
-        .onConflictDoUpdate({
-          target: [productImages.productId, productImages.imageRef],
-          set: {
-            altAr: seed.altAr,
-            altEn: seed.altEn,
-            isPrimary: true,
-            sortOrder: 0,
-          },
+        .where(
+          and(
+            eq(productImages.productId, product.id),
+            eq(productImages.imageRef, seed.legacyImageRef),
+          ),
+        );
+
+      const [existingImage] = await tx
+        .select({ id: productImages.id })
+        .from(productImages)
+        .where(eq(productImages.productId, product.id))
+        .limit(1);
+      if (!existingImage) {
+        await tx.insert(productImages).values({
+          productId: product.id,
+          imageRef: seed.imageRef,
+          altAr: seed.altAr,
+          altEn: seed.altEn,
+          isPrimary: true,
+          sortOrder: 0,
         });
+      }
     }
   });
   logger.info(

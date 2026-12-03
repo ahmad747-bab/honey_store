@@ -27,6 +27,9 @@ export const ListProductCategoriesResponse = zod.object({
   "nameAr": zod.string(),
   "nameEn": zod.string(),
   "iconKey": zod.string().nullable(),
+  "imageRef": zod.string().nullable().describe('Null until a category image is uploaded; otherwise a public App Storage URL'),
+  "imageAltAr": zod.string().nullable(),
+  "imageAltEn": zod.string().nullable(),
   "sortOrder": zod.int()
 }))
 })
@@ -72,6 +75,7 @@ export const ListProductsResponse = zod.object({
   "nameEn": zod.string(),
   "descriptionAr": zod.string(),
   "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
   "weight": zod.int(),
   "weightUnit": zod.enum(['g', 'kg', 'ml']),
   "originAr": zod.string().nullable(),
@@ -120,6 +124,7 @@ export const GetProductBySlugResponse = zod.object({
   "nameEn": zod.string(),
   "descriptionAr": zod.string(),
   "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
   "weight": zod.int(),
   "weightUnit": zod.enum(['g', 'kg', 'ml']),
   "originAr": zod.string().nullable(),

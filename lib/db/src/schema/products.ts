@@ -48,6 +48,9 @@ export const productCategories = pgTable(
     nameAr: varchar("name_ar", { length: 160 }).notNull(),
     nameEn: varchar("name_en", { length: 160 }).notNull(),
     iconKey: varchar("icon_key", { length: 80 }),
+    imageRef: text("image_ref"),
+    imageAltAr: varchar("image_alt_ar", { length: 240 }),
+    imageAltEn: varchar("image_alt_en", { length: 240 }),
     isActive: boolean("is_active").default(true).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdBy: uuid("created_by").references(() => users.id, {
@@ -81,6 +84,7 @@ export const products = pgTable(
     nameEn: varchar("name_en", { length: 180 }).notNull(),
     descriptionAr: text("description_ar").notNull(),
     descriptionEn: text("description_en").notNull(),
+    isSample: boolean("is_sample").default(false).notNull(),
     weight: integer("weight").notNull(),
     weightUnit: productWeightUnitEnum("weight_unit").notNull(),
     originAr: varchar("origin_ar", { length: 180 }),

@@ -98,6 +98,7 @@ function toCatalogProduct(
     nameEn: string;
     descriptionAr: string;
     descriptionEn: string;
+    isSample: boolean;
     weight: number;
     weightUnit: "g" | "kg" | "ml";
     originAr: string | null;
@@ -121,6 +122,7 @@ function toCatalogProduct(
     nameEn: row.nameEn,
     descriptionAr: row.descriptionAr,
     descriptionEn: row.descriptionEn,
+    isSample: row.isSample,
     weight: row.weight,
     weightUnit: row.weightUnit,
     originAr: row.originAr,
@@ -143,6 +145,9 @@ export async function listCatalogCategories(): Promise<{
       nameAr: productCategories.nameAr,
       nameEn: productCategories.nameEn,
       iconKey: productCategories.iconKey,
+      imageRef: productCategories.imageRef,
+      imageAltAr: productCategories.imageAltAr,
+      imageAltEn: productCategories.imageAltEn,
       sortOrder: productCategories.sortOrder,
     })
     .from(productCategories)
@@ -205,6 +210,7 @@ export async function listCatalogProducts(
       nameEn: products.nameEn,
       descriptionAr: products.descriptionAr,
       descriptionEn: products.descriptionEn,
+      isSample: products.isSample,
       weight: products.weight,
       weightUnit: products.weightUnit,
       originAr: products.originAr,
@@ -253,6 +259,7 @@ export async function getCatalogProduct(
       nameEn: products.nameEn,
       descriptionAr: products.descriptionAr,
       descriptionEn: products.descriptionEn,
+      isSample: products.isSample,
       weight: products.weight,
       weightUnit: products.weightUnit,
       originAr: products.originAr,
