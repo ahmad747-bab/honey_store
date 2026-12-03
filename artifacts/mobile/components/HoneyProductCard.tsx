@@ -20,6 +20,7 @@ export function HoneyProductCard({
   const colors = useOnboardingColors();
   const isArabic = locale === 'ar';
   const name = isArabic ? product.nameAr : product.nameEn;
+  const description = isArabic ? product.descriptionAr : product.descriptionEn;
   const origin = isArabic ? product.originAr : product.originEn;
   const mainImage = product.images[0];
   const imageSource = resolveHoneyProductImage(mainImage?.imageRef);
@@ -141,6 +142,18 @@ export function HoneyProductCard({
         >
           {metaParts.join(' · ')}
         </Text>
+        <Text
+          numberOfLines={2}
+          style={[
+            styles.description,
+            {
+              color: colors.mutedForeground,
+              writingDirection: isArabic ? 'rtl' : 'ltr',
+            },
+          ]}
+        >
+          {description}
+        </Text>
       </Pressable>
 
       <View
@@ -253,6 +266,14 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     textAlign: 'center',
     marginTop: 1,
+  },
+  description: {
+    minHeight: 26,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 9,
+    lineHeight: 13,
+    textAlign: 'center',
+    marginTop: 3,
   },
   footer: {
     minHeight: 34,
