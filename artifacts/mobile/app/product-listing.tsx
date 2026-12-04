@@ -237,7 +237,8 @@ export default function ProductListingScreen() {
       params: {
         lang: locale,
         categoryId: selectedCategory?.id ?? categoryId,
-        categorySlug: selectedCategorySlug ?? undefined,
+        categorySlug: product.category.slug || selectedCategorySlug || undefined,
+        productId: product.id,
         productSlug: product.slug,
       },
     });

@@ -6,6 +6,7 @@ import {
   type ComponentProps,
 } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Modal,
@@ -24,11 +25,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  getGetCartQueryKey,
+  getGetWishlistQueryKey,
+  useAddCartItem,
+  useAddWishlistItem,
   useGetCurrentUser,
   useGetProductBySlug,
+  useGetWishlist,
   useListProductCategories,
   useListProducts,
   useLogoutUser,
+  useRemoveWishlistItem,
 } from '@workspace/api-client-react';
 import type {
   CatalogProduct,
@@ -36,6 +43,7 @@ import type {
 } from '@workspace/api-client-react';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
+import { ProductDetailView } from '@/components/ProductDetailView';
 import {
   getCatalogPricePresentation,
   guestHomePromotion,
@@ -65,10 +73,11 @@ type CatalogPageState = {
 const catalogPageSize = 20;
 
 export default function GuestHomeScreen() {
-  const { lang, categoryId, categorySlug, productSlug } = useLocalSearchParams<{
+  const { lang, categoryId, categorySlug, productId, productSlug } = useLocalSearchParams<{
     lang?: string;
     categoryId?: string;
     categorySlug?: string;
+    productId?: string;
     productSlug?: string;
   }>();
   const colors = useOnboardingColors();
@@ -104,6 +113,9 @@ export default function GuestHomeScreen() {
   const [selectedTab, setSelectedTab] = useState<HomeTab>('home');
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(
+    null,
+  );
+  const [productActionNotice, setProductActionNotice] = useState<string | null>(
     null,
   );
   const [catalogPageState, setCatalogPageState] = useState<CatalogPageState>({
@@ -160,6 +172,35 @@ export default function GuestHomeScreen() {
           overlay === 'product' && Boolean(productSlug || selectedProduct),
         staleTime: 60_000,
         retry: false,
+      },
+    },
+  );
+  const wishlistQuery = useGetWishlist({
+    query: {
+      enabled:
+        overlay === 'product' && isSessionReady && Boolean(accessToken),
+      staleTime: 30_000,
+      retry: false,
+    },
+  });
+  const addCartMutation = useAddCartItem();
+  const addWishlistMutation = useAddWishlistItem();
+  const removeWishlistMutation = useRemoveWishlistItem();
+  const relatedProductsQuery = useListProducts(
+    {
+      category: productDetailQuery.data?.product.category.slug,
+      availability: 'all',
+      featuredOnly: false,
+      sortBy: 'catalog',
+      limit: 10,
+    },
+    {
+      query: {
+        enabled:
+          overlay === 'product' &&
+          Boolean(productDetailQuery.data?.product.category.slug),
+        staleTime: 30_000,
+        retry: 1,
       },
     },
   );
@@ -267,10 +308,12 @@ export default function GuestHomeScreen() {
   const closeOverlay = () => {
     setOverlay(null);
     setSelectedProduct(null);
+    setProductActionNotice(null);
     if (productSlug && router.canGoBack()) router.back();
   };
 
   const openProduct = (product: CatalogProduct) => {
+    setProductActionNotice(null);
     setSelectedProduct(product);
     setOverlay('product');
   };
@@ -317,6 +360,113 @@ export default function GuestHomeScreen() {
   const detailImageSource = resolveCatalogImage(
     detailProduct?.images[0]?.imageRef,
   );
+  const detailProductIdMismatch = Boolean(
+    productId && detailProduct && detailProduct.id !== productId,
+  );
+  const relatedProducts =
+    detailProductIdMismatch || !detailProduct
+      ? []
+      : (relatedProductsQuery.data?.items ?? []).filter(
+          (product) => product.id !== detailProduct.id,
+        );
+  const isProductWishlisted = Boolean(
+    detailProduct &&
+      wishlistQuery.data?.productIds.includes(detailProduct.id),
+  );
+  const professionalAccountPending =
+    (currentUser?.accountType === 'merchant' ||
+      currentUser?.accountType === 'pharmacist') &&
+    currentUser.professionalAccess !== true;
+  const handleProductCart = async (
+    product: CatalogProduct,
+    quantity: number,
+  ) => {
+    if (!accessToken || !isSessionReady) {
+      navigateToLogin();
+      return;
+    }
+    try {
+      const result = await addCartMutation.mutateAsync({
+        data: { productId: product.id, quantity: Math.max(1, quantity) },
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getGetCartQueryKey(),
+      });
+      setProductActionNotice(
+        localeName(
+          `أُضيف المنتج إلى السلة · ${result.itemCount} قطعة`,
+          `Added to cart · ${result.itemCount} item${result.itemCount === 1 ? '' : 's'}`,
+        ),
+      );
+    } catch (error) {
+      const apiError = error as { status?: number; data?: { code?: string } };
+      if (apiError.status === 401) {
+        navigateToLogin();
+        return;
+      }
+      setProductActionNotice(
+        localeName(
+          apiError.data?.code === 'PRICE_UNAVAILABLE'
+            ? 'السعر غير متاح لهذا الحساب حاليًا.'
+            : 'تعذر إضافة المنتج. تحقق من التوفر وحاول مرة أخرى.',
+          apiError.data?.code === 'PRICE_UNAVAILABLE'
+            ? 'A price is not available for this account.'
+            : 'Could not add this product. Check availability and retry.',
+        ),
+      );
+    }
+  };
+  const toggleProductWishlist = async () => {
+    if (!detailProduct) return;
+    if (!accessToken || !isSessionReady) {
+      navigateToLogin();
+      return;
+    }
+    try {
+      if (isProductWishlisted) {
+        await removeWishlistMutation.mutateAsync({
+          params: { productId: detailProduct.id },
+        });
+      } else {
+        await addWishlistMutation.mutateAsync({
+          data: { productId: detailProduct.id },
+        });
+      }
+      await queryClient.invalidateQueries({
+        queryKey: getGetWishlistQueryKey(),
+      });
+      setProductActionNotice(
+        localeName(
+          isProductWishlisted ? 'أُزيل من المفضلة.' : 'أُضيف إلى المفضلة.',
+          isProductWishlisted ? 'Removed from wishlist.' : 'Added to wishlist.',
+        ),
+      );
+    } catch (error) {
+      const apiError = error as { status?: number };
+      if (apiError.status === 401) {
+        navigateToLogin();
+        return;
+      }
+      setProductActionNotice(
+        localeName(
+          'تعذر تحديث المفضلة. أعد المحاولة.',
+          'Could not update the wishlist. Please retry.',
+        ),
+      );
+    }
+  };
+  const openRelatedProduct = (product: CatalogProduct) => {
+    setProductActionNotice(null);
+    router.push({
+      pathname: '/home',
+      params: {
+        lang: locale,
+        categorySlug: product.category.slug,
+        productId: product.id,
+        productSlug: product.slug,
+      },
+    });
+  };
   const loadMoreProducts = () => {
     if (!lastCatalogPage?.nextCursor) return;
     setCatalogPageState((previous) => ({
@@ -942,7 +1092,7 @@ export default function GuestHomeScreen() {
         animationType="fade"
         onRequestClose={closeOverlay}
         transparent
-        visible={overlay !== null}
+        visible={overlay !== null && overlay !== 'product'}
       >
         <View style={styles.modalRoot}>
           <Pressable
@@ -1380,6 +1530,140 @@ export default function GuestHomeScreen() {
           </View>
         </View>
       </Modal>
+      <Modal
+        animationType="fade"
+        onRequestClose={closeOverlay}
+        statusBarTranslucent
+        visible={overlay === 'product'}
+      >
+        <View
+          style={[
+            styles.productDetailFullScreen,
+            { backgroundColor: colors.background },
+          ]}
+          testID="product-detail-screen"
+        >
+          {productDetailQuery.isLoading ? (
+            <View
+              style={[
+                styles.productDetailState,
+                { paddingTop: topInset + 24 },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={localeName('العودة', 'Back')}
+                onPress={closeOverlay}
+                style={styles.productDetailBack}
+                testID="product-detail-loading-back"
+              >
+                <MaterialCommunityIcons
+                  name={isArabic ? 'arrow-right' : 'arrow-left'}
+                  size={22}
+                  color={colors.foreground}
+                />
+              </Pressable>
+              <ActivityIndicator color={colors.primary} size="large" />
+              <Text
+                style={[
+                  styles.detailStatus,
+                  { color: colors.mutedForeground, writingDirection: direction },
+                ]}
+              >
+                {localeName(
+                  'جارٍ تحميل تفاصيل المنتج…',
+                  'Loading product details…',
+                )}
+              </Text>
+            </View>
+          ) : productDetailQuery.isError ||
+            !detailProduct ||
+            detailProductIdMismatch ? (
+            <View
+              style={[
+                styles.productDetailState,
+                { paddingTop: topInset + 24 },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={localeName('العودة', 'Back')}
+                onPress={closeOverlay}
+                style={styles.productDetailBack}
+                testID="product-detail-error-back"
+              >
+                <MaterialCommunityIcons
+                  name={isArabic ? 'arrow-right' : 'arrow-left'}
+                  size={22}
+                  color={colors.foreground}
+                />
+              </Pressable>
+              <Text
+                style={[
+                  styles.detailStatus,
+                  { color: colors.mutedForeground, writingDirection: direction },
+                ]}
+              >
+                {detailProductIdMismatch
+                  ? localeName(
+                      'تعذّر مطابقة المنتج المطلوب.',
+                      'The requested product could not be matched.',
+                    )
+                  : localeName(
+                      'تعذر تحميل تفاصيل المنتج.',
+                      'Could not load product details.',
+                    )}
+              </Text>
+              {!detailProductIdMismatch ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={productDetailQuery.isFetching}
+                  onPress={() => void productDetailQuery.refetch()}
+                  style={[
+                    styles.paginationButton,
+                    {
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
+                      opacity: productDetailQuery.isFetching ? 0.6 : 1,
+                    },
+                  ]}
+                  testID="product-detail-retry"
+                >
+                  <Text
+                    style={[
+                      styles.paginationLabel,
+                      { color: colors.foreground, writingDirection: direction },
+                    ]}
+                  >
+                    {localeName('إعادة المحاولة', 'Retry')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : (
+            <ProductDetailView
+              key={detailProduct.id}
+              cartLoading={addCartMutation.isPending}
+              isWishlisted={isProductWishlisted}
+              locale={locale}
+              onAddToCart={handleProductCart}
+              onBack={closeOverlay}
+              onOpenRelated={openRelatedProduct}
+              onToggleFavorite={toggleProductWishlist}
+              professionalAccess={currentUser?.professionalAccess === true}
+              professionalPending={professionalAccountPending}
+              product={detailProduct}
+              relatedLoading={relatedProductsQuery.isLoading}
+              relatedProducts={relatedProducts}
+              statusNotice={productActionNotice}
+              wishlistLoading={
+                addWishlistMutation.isPending ||
+                removeWishlistMutation.isPending
+              }
+            />
+          )}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1387,6 +1671,26 @@ export default function GuestHomeScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  productDetailFullScreen: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    minHeight: 0,
+  },
+  productDetailState: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    gap: 18,
+  },
+  productDetailBack: {
+    alignSelf: 'flex-start',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   listContent: {
     flexGrow: 1,

@@ -14,6 +14,8 @@ tags:
     description: Registration, sessions, verification, and password recovery
   - name: catalog
     description: Public product categories and catalog browsing
+  - name: commerce
+    description: Authenticated cart and wishlist actions
 paths:
   /healthz:
     get:
@@ -125,6 +127,144 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /cart:
+    get:
+      operationId: getCart
+      tags: [commerce]
+      summary: Get the authenticated user's cart
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Cart items and item count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /cart/items:
+    post:
+      operationId: addCartItem
+      tags: [commerce]
+      summary: Add a product quantity to the authenticated user's cart
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+      responses:
+        "200":
+          description: Cart item quantity updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartMutationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Product is no longer published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Product is unavailable or has no valid authorized price
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: removeCartItem
+      tags: [commerce]
+      summary: Remove a product from the authenticated user's cart
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Cart item removed if present
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /wishlist:
+    get:
+      operationId: getWishlist
+      tags: [commerce]
+      summary: Get product IDs in the authenticated user's wishlist
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Wishlist product IDs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /wishlist/items:
+    post:
+      operationId: addWishlistItem
+      tags: [commerce]
+      summary: Add a product to the authenticated user's wishlist
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddWishlistItemRequest"
+      responses:
+        "200":
+          description: Product is in the wishlist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistMutationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Product is not published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: removeWishlistItem
+      tags: [commerce]
+      summary: Remove a product from the authenticated user's wishlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Wishlist item removed if present
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /auth/register:
     post:
       operationId: registerUser
@@ -796,3 +936,78 @@ components:
         product:
           $ref: "#/components/schemas/CatalogProduct"
       required: [product]
+    CartEntry:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        availability:
+          $ref: "#/components/schemas/ProductAvailability"
+      required: [productId, slug, nameAr, nameEn, quantity, availability]
+    CartResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartEntry"
+        itemCount:
+          type: integer
+          minimum: 0
+      required: [items, itemCount]
+    AddCartItemRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required: [productId, quantity]
+      additionalProperties: false
+    CartMutationResult:
+      type: object
+      properties:
+        item:
+          $ref: "#/components/schemas/CartEntry"
+        itemCount:
+          type: integer
+          minimum: 0
+      required: [item, itemCount]
+    WishlistResult:
+      type: object
+      properties:
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [productIds]
+    AddWishlistItemRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+      required: [productId]
+      additionalProperties: false
+    WishlistMutationResult:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        favorited:
+          type: boolean
+      required: [productId, favorited]

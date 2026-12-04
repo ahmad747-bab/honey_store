@@ -336,6 +336,47 @@ export interface ProductDetailResult {
   product: CatalogProduct;
 }
 
+export interface CartEntry {
+  productId: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  /** @minimum 1 */
+  quantity: number;
+  availability: ProductAvailability;
+}
+
+export interface CartResult {
+  items: CartEntry[];
+  /** @minimum 0 */
+  itemCount: number;
+}
+
+export interface AddCartItemRequest {
+  productId: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface CartMutationResult {
+  item: CartEntry;
+  /** @minimum 0 */
+  itemCount: number;
+}
+
+export interface WishlistResult {
+  productIds: string[];
+}
+
+export interface AddWishlistItemRequest {
+  productId: string;
+}
+
+export interface WishlistMutationResult {
+  productId: string;
+  favorited: boolean;
+}
+
 /**
  * Request validation failed
  */
@@ -410,4 +451,12 @@ export const ListProductsSortBy = {
   catalog: 'catalog',
   popular: 'popular',
 } as const;
+
+export type RemoveCartItemParams = {
+productId: string;
+};
+
+export type RemoveWishlistItemParams = {
+productId: string;
+};
 

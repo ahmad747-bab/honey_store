@@ -158,6 +158,97 @@ export const GetProductBySlugResponse = zod.object({
 
 
 /**
+ * @summary Get the authenticated user's cart
+ */
+
+export const getCartResponseItemCountMin = 0;
+
+
+
+export const GetCartResponse = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "quantity": zod.int().min(1),
+  "availability": zod.enum(['available', 'unavailable'])
+})),
+  "itemCount": zod.int().min(getCartResponseItemCountMin)
+})
+
+
+/**
+ * @summary Add a product quantity to the authenticated user's cart
+ */
+
+
+
+export const AddCartItemBody = zod.object({
+  "productId": zod.uuid(),
+  "quantity": zod.int().min(1)
+})
+
+
+export const addCartItemResponseItemCountMin = 0;
+
+
+
+export const AddCartItemResponse = zod.object({
+  "item": zod.object({
+  "productId": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "quantity": zod.int().min(1),
+  "availability": zod.enum(['available', 'unavailable'])
+}),
+  "itemCount": zod.int().min(addCartItemResponseItemCountMin)
+})
+
+
+/**
+ * @summary Remove a product from the authenticated user's cart
+ */
+export const RemoveCartItemQueryParams = zod.object({
+  "productId": zod.uuid()
+})
+
+export const RemoveCartItemResponse = zod.void()
+
+
+/**
+ * @summary Get product IDs in the authenticated user's wishlist
+ */
+export const GetWishlistResponse = zod.object({
+  "productIds": zod.array(zod.uuid())
+})
+
+
+/**
+ * @summary Add a product to the authenticated user's wishlist
+ */
+export const AddWishlistItemBody = zod.object({
+  "productId": zod.uuid()
+})
+
+export const AddWishlistItemResponse = zod.object({
+  "productId": zod.uuid(),
+  "favorited": zod.boolean()
+})
+
+
+/**
+ * @summary Remove a product from the authenticated user's wishlist
+ */
+export const RemoveWishlistItemQueryParams = zod.object({
+  "productId": zod.uuid()
+})
+
+export const RemoveWishlistItemResponse = zod.void()
+
+
+/**
  * @summary Register a customer or professional account
  */
 export const registerUserBodyFullNameMin = 2;

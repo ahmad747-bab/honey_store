@@ -16,6 +16,7 @@ import {
 import app from "../app";
 
 const runId = randomBytes(5).toString("hex");
+const testIp = `198.20.${Number.parseInt(runId.slice(0, 2), 16)}.${Number.parseInt(runId.slice(2, 4), 16)}`;
 const categorySlug = `test-${runId}`;
 const authTestPrefix = `hf-catalog-auth-${runId}`;
 const server = app.listen(0);
@@ -36,6 +37,7 @@ async function request(
   return fetch(`${baseUrl}${path}`, {
     method: options.method ?? "GET",
     headers: {
+      "x-forwarded-for": testIp,
       ...(options.body === undefined
         ? {}
         : { "content-type": "application/json" }),
