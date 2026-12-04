@@ -1,8 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { CatalogProduct } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
+import {
+  getCatalogPricePresentation,
+  resolveCatalogImage,
+} from '@/lib/guestHomeCatalog';
 
 type HoneyProductCardProps = {
   product: CatalogProduct;
@@ -21,11 +25,18 @@ export function HoneyProductCard({
 }: HoneyProductCardProps) {
   const colors = useOnboardingColors();
   const isArabic = locale === 'ar';
-  const name = isArabic ? product.nameAr : product.nameEn;
-  const description = isArabic ? product.descriptionAr : product.descriptionEn;
-  const origin = isArabic ? product.originAr : product.originEn;
+  const localizedName = isArabic ? product.nameAr : product.nameEn;
+  const name = localizedName.trim()
+    ? localizedName.trim()
+    : isArabic
+      ? product.category.nameAr
+      : product.category.nameEn;
+  const description = (isArabic ? product.descriptionAr : product.descriptionEn).trim();
+  const localizedOrigin = isArabic ? product.originAr : product.originEn;
+  const origin = localizedOrigin?.trim() ?? '';
   const mainImage = product.images[0];
   const imageSource = resolveCatalogImage(mainImage?.imageRef);
+  const [imageFailed, setImageFailed] = useState(false);
   const imageAlt = (isArabic ? mainImage?.altAr : mainImage?.altEn) ?? name;
   const weightUnit =
     product.weightUnit === 'g' && isArabic
@@ -33,18 +44,19 @@ export function HoneyProductCard({
       : product.weightUnit === 'kg' && isArabic
         ? 'كجم'
         : product.weightUnit;
-  const usesProfessionalPrice =
-    professionalAccess || product.professionalPrice !== undefined;
-  const price = usesProfessionalPrice
-    ? (product.professionalPrice ?? null)
-    : product.retailPrice;
-  const priceLabel =
-    price === null
-      ? null
-      : isArabic
-        ? `${price} ر.س`
-        : `SAR ${price}`;
-  const metaParts = [`${product.weight} ${weightUnit}`, origin].filter(Boolean);
+  const pricePresentation = getCatalogPricePresentation(
+    product,
+    locale,
+    professionalAccess,
+  );
+  const metaParts = [
+    product.weight > 0 ? `${product.weight} ${weightUnit}` : null,
+    origin,
+  ].filter((part): part is string => Boolean(part));
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [mainImage?.imageRef]);
 
   return (
     <View
@@ -65,9 +77,10 @@ export function HoneyProductCard({
         testID={`product-details-${product.id}`}
       >
         <View style={styles.imageWrap}>
-          {imageSource ? (
+          {imageSource && !imageFailed ? (
             <Image
               accessibilityLabel={imageAlt}
+              onError={() => setImageFailed(true)}
               resizeMode="cover"
               source={imageSource}
               style={styles.image}
@@ -169,18 +182,20 @@ export function HoneyProductCard({
         >
           {metaParts.join(' · ')}
         </Text>
-        <Text
-          numberOfLines={2}
-          style={[
-            styles.description,
-            {
-              color: colors.mutedForeground,
-              writingDirection: isArabic ? 'rtl' : 'ltr',
-            },
-          ]}
-        >
-          {description}
-        </Text>
+        {description ? (
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.description,
+              {
+                color: colors.mutedForeground,
+                writingDirection: isArabic ? 'rtl' : 'ltr',
+              },
+            ]}
+          >
+            {description}
+          </Text>
+        ) : null}
       </Pressable>
 
       <View
@@ -214,31 +229,19 @@ export function HoneyProductCard({
             color={colors.card}
           />
         </Pressable>
-        {priceLabel ? (
-          <Text
-            style={[
-              styles.price,
-              {
-                color: colors.foreground,
-                writingDirection: isArabic ? 'rtl' : 'ltr',
-              },
-            ]}
-          >
-            {priceLabel}
-          </Text>
-        ) : (
-          <Text
-            style={[styles.priceUnavailable, { color: colors.mutedForeground }]}
-          >
-            {usesProfessionalPrice
-              ? isArabic
-                ? 'السعر المهني غير متاح'
-                : 'Professional price unavailable'
-              : isArabic
-                ? 'السعر عند الطلب'
-                : 'Price on request'}
-          </Text>
-        )}
+        <Text
+          style={[
+            pricePresentation.available ? styles.price : styles.priceUnavailable,
+            {
+              color: pricePresentation.available
+                ? colors.foreground
+                : colors.mutedForeground,
+              writingDirection: isArabic ? 'rtl' : 'ltr',
+            },
+          ]}
+        >
+          {pricePresentation.label}
+        </Text>
       </View>
     </View>
   );

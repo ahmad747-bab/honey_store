@@ -354,7 +354,7 @@ test("public catalog supports categories, filters, cursor pages, and details", a
     }>(detail);
     assert.equal(result.product.slug, availableSlug);
     assert.equal(result.product.isSample, true);
-    assert.equal(typeof result.product.retailPrice, "number");
+    assert.equal(result.product.retailPrice, null);
     assert.equal("professionalPrice" in result.product, false);
     assert.equal(
       result.product.images[0].imageRef,
@@ -370,73 +370,165 @@ test("public catalog supports categories, filters, cursor pages, and details", a
   });
 
   await t.test(
+    "returns missing display fields so cards can use safe fallbacks",
+    async () => {
+      const slug = `hf-test-${runId}-missing-display`;
+      const [product] = await db
+        .insert(products)
+        .values({
+          slug,
+          categoryId,
+          nameAr: `منتج اختبار ${runId}`,
+          nameEn: `Test product ${runId}`,
+          descriptionAr: "",
+          descriptionEn: "   ",
+          isSample: false,
+          weight: 0,
+          weightUnit: "g",
+          originAr: null,
+          originEn: null,
+          retailPrice: null,
+          professionalPrice: null,
+          availability: "available",
+          status: "published",
+          featured: false,
+          popular: false,
+          sortOrder: 40,
+        })
+        .returning({ id: products.id });
+
+      try {
+        const response = await request(`/products/${slug}`);
+        assert.equal(response.status, 200);
+        const result = await readJson<{
+          product: {
+            nameAr: string;
+            descriptionAr: string;
+            descriptionEn: string;
+            weight: number;
+            retailPrice: number | null;
+            images: unknown[];
+          };
+        }>(response);
+        assert.equal(result.product.nameAr, `منتج اختبار ${runId}`);
+        assert.equal(result.product.descriptionAr, "");
+        assert.equal(result.product.descriptionEn, "   ");
+        assert.equal(result.product.weight, 0);
+        assert.equal(result.product.retailPrice, null);
+        assert.deepEqual(result.product.images, []);
+      } finally {
+        await db.delete(products).where(eq(products.id, product.id));
+      }
+    },
+  );
+
+  await t.test(
     "returns professional prices only to approved professional accounts",
     async () => {
-      const guestList = await request(
-        `/products?category=${categorySlug}&availability=all`,
-      );
-      const guest = await readJson<{
-        items: Array<{ slug: string; professionalPrice?: unknown }>;
-      }>(guestList);
-      const guestProduct = guest.items.find(
-        (product) => product.slug === availableSlug,
-      );
-      assert.ok(guestProduct);
-      assert.equal("professionalPrice" in guestProduct, false);
-
-      const professional = await createProfessionalSession();
-      const pendingResponse = await request(`/products/${availableSlug}`, {
-        token: professional.token,
+      const [completeProduct] = await db
+        .insert(products)
+        .values({
+          slug: `hf-test-${runId}-complete`,
+          categoryId,
+          nameAr: `عسل اختبار مكتمل ${runId}`,
+          nameEn: `Complete test honey ${runId}`,
+          descriptionAr: `وصف اختبار مكتمل ${runId}`,
+          descriptionEn: `Complete test description ${runId}`,
+          isSample: false,
+          weight: 250,
+          weightUnit: "g",
+          originAr: null,
+          originEn: null,
+          retailPrice: 89.5,
+          professionalPrice: 64.25,
+          availability: "available",
+          status: "published",
+          featured: false,
+          popular: false,
+          sortOrder: 40,
+        })
+        .returning({ id: products.id, slug: products.slug });
+      await db.insert(productImages).values({
+        productId: completeProduct.id,
+        imageRef: "https://images.example.test/complete-honey.jpg",
+        altAr: "صورة اختبار",
+        altEn: "Test image",
+        isPrimary: true,
+        sortOrder: 0,
       });
-      const pending = await readJson<{
-        product: { professionalPrice?: unknown };
-      }>(pendingResponse);
-      assert.equal(pendingResponse.status, 200);
-      assert.equal("professionalPrice" in pending.product, false);
 
-      await db
-        .update(accountApprovals)
-        .set({ status: "rejected", reviewedAt: new Date() })
-        .where(eq(accountApprovals.userId, professional.userId));
-      const rejectedResponse = await request(`/products/${availableSlug}`, {
-        token: professional.token,
-      });
-      const rejected = await readJson<{
-        product: { professionalPrice?: unknown };
-      }>(rejectedResponse);
-      assert.equal(rejectedResponse.status, 200);
-      assert.equal("professionalPrice" in rejected.product, false);
+      try {
+        const sampleDetailResponse = await request(`/products/${availableSlug}`);
+        const sampleDetail = await readJson<{
+          product: {
+            retailPrice: number | null;
+            professionalPrice?: unknown;
+          };
+        }>(sampleDetailResponse);
+        assert.equal(sampleDetail.product.retailPrice, null);
+        assert.equal("professionalPrice" in sampleDetail.product, false);
 
-      await db
-        .update(accountApprovals)
-        .set({ status: "approved", reviewedAt: new Date() })
-        .where(eq(accountApprovals.userId, professional.userId));
-      await db
-        .update(users)
-        .set({ status: "active" })
-        .where(eq(users.id, professional.userId));
+        const guestResponse = await request(`/products/${completeProduct.slug}`);
+        const guest = await readJson<{
+          product: {
+            retailPrice: number | null;
+            professionalPrice?: unknown;
+            images: unknown[];
+          };
+        }>(guestResponse);
+        assert.equal(guestResponse.status, 200);
+        assert.equal(guest.product.retailPrice, 89.5);
+        assert.equal("professionalPrice" in guest.product, false);
+        assert.equal(guest.product.images.length, 1);
 
-      const approvedResponse = await request(
-        `/products?category=${categorySlug}&availability=all`,
-        { token: professional.token },
-      );
-      const approved = await readJson<{
-        items: Array<{ slug: string; professionalPrice?: number | null }>;
-      }>(approvedResponse);
-      const approvedProduct = approved.items.find(
-        (product) => product.slug === availableSlug,
-      );
-      assert.ok(approvedProduct);
-      assert.equal(approvedProduct.professionalPrice, 48.25);
+        const professional = await createProfessionalSession();
+        const pendingResponse = await request(
+          `/products/${completeProduct.slug}`,
+          { token: professional.token },
+        );
+        const pending = await readJson<{
+          product: { professionalPrice?: unknown };
+        }>(pendingResponse);
+        assert.equal(pendingResponse.status, 200);
+        assert.equal("professionalPrice" in pending.product, false);
 
-      const approvedDetailResponse = await request(
-        `/products/${availableSlug}`,
-        { token: professional.token },
-      );
-      const approvedDetail = await readJson<{
-        product: { professionalPrice?: number | null };
-      }>(approvedDetailResponse);
-      assert.equal(approvedDetail.product.professionalPrice, 48.25);
+        await db
+          .update(accountApprovals)
+          .set({ status: "rejected", reviewedAt: new Date() })
+          .where(eq(accountApprovals.userId, professional.userId));
+        const rejectedResponse = await request(
+          `/products/${completeProduct.slug}`,
+          { token: professional.token },
+        );
+        const rejected = await readJson<{
+          product: { professionalPrice?: unknown };
+        }>(rejectedResponse);
+        assert.equal(rejectedResponse.status, 200);
+        assert.equal("professionalPrice" in rejected.product, false);
+
+        await db
+          .update(accountApprovals)
+          .set({ status: "approved", reviewedAt: new Date() })
+          .where(eq(accountApprovals.userId, professional.userId));
+        await db
+          .update(users)
+          .set({ status: "active" })
+          .where(eq(users.id, professional.userId));
+
+        const approvedResponse = await request(
+          `/products/${completeProduct.slug}`,
+          { token: professional.token },
+        );
+        const approved = await readJson<{
+          product: { professionalPrice?: number | null };
+        }>(approvedResponse);
+        assert.equal(approvedResponse.status, 200);
+        assert.equal(approved.product.professionalPrice, 64.25);
+      } finally {
+        await db
+          .delete(products)
+          .where(eq(products.id, completeProduct.id));
+      }
     },
   );
 });

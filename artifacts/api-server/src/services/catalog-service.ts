@@ -154,8 +154,8 @@ function toCatalogProduct(
     weightUnit: row.weightUnit,
     originAr: row.originAr,
     originEn: row.originEn,
-    retailPrice: row.retailPrice,
-    ...(includeProfessionalPrice
+    retailPrice: row.isSample ? null : row.retailPrice,
+    ...(includeProfessionalPrice && !row.isSample
       ? { professionalPrice: row.professionalPrice }
       : {}),
     availability: row.availability,

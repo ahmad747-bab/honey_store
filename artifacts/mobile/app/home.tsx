@@ -37,6 +37,7 @@ import type {
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import {
+  getCatalogPricePresentation,
   guestHomePromotion,
   resolveCatalogImage,
 } from '@/lib/guestHomeCatalog';
@@ -305,24 +306,11 @@ export default function GuestHomeScreen() {
   };
 
   const displayPrice = (product: CatalogProduct) => {
-    const usesProfessionalPrice =
-      currentUser?.professionalAccess === true ||
-      product.professionalPrice !== undefined;
-    const price = usesProfessionalPrice
-      ? (product.professionalPrice ?? null)
-      : product.retailPrice;
-    if (price === null) {
-      if (usesProfessionalPrice) {
-        return localeName(
-          'السعر المهني غير متاح',
-          'Professional price unavailable',
-        );
-      }
-      return localeName('السعر عند الطلب', 'Price on request');
-    }
-    return isArabic
-      ? `${price} ر.س`
-      : `SAR ${price}`;
+    return getCatalogPricePresentation(
+      product,
+      locale,
+      currentUser?.professionalAccess === true,
+    ).label;
   };
 
   const detailProduct = productDetailQuery.data?.product;
