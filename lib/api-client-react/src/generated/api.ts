@@ -31,8 +31,13 @@ import type {
   BadRequestResponse,
   CartMutationResult,
   CartResult,
+  CheckoutSummary,
   ConflictResponse,
+  CreateDeliveryAddressRequest,
+  CreateOrderRequest,
   CurrentUserResult,
+  DeliveryAddress,
+  DeliveryAddressList,
   DeliveryUnavailableResponse,
   ForbiddenResponse,
   GetProductFilterOptionsParams,
@@ -41,6 +46,7 @@ import type {
   HealthStatus,
   ListProductsParams,
   LoginRequest,
+  OrderDetails,
   PasswordRecoveryRequest,
   PasswordResetRequest,
   ProductCategoriesResult,
@@ -60,6 +66,7 @@ import type {
   SuccessResult,
   UnauthorizedResponse,
   UpdateCartItemRequest,
+  UpdateDeliveryAddressRequest,
   VerificationOutcome,
   VerificationResult,
   VerifyCodeRequest,
@@ -1484,6 +1491,722 @@ export const useMergeGuestCart = <TError = ErrorType<BadRequestResponse | Unauth
         TContext
       > => {
       return useMutation(getMergeGuestCartMutationOptions(options), queryClient);
+    }
+
+export const getGetDeliveryAddressesUrl = () => {
+
+
+
+
+  return `/api/addresses`
+}
+
+/**
+ * @summary List the authenticated user's saved delivery addresses
+ */
+export const getDeliveryAddresses = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAddressList> => {
+
+  return customFetch<DeliveryAddressList>(getGetDeliveryAddressesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeliveryAddressesQueryKey = () => {
+    return [
+    `/api/addresses`
+    ] as const;
+    }
+
+
+export const getGetDeliveryAddressesQueryOptions = <TData = Awaited<ReturnType<typeof getDeliveryAddresses>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAddresses>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeliveryAddressesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliveryAddresses>>> = ({ signal }) => getDeliveryAddresses({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAddresses>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeliveryAddressesQueryResult = NonNullable<Awaited<ReturnType<typeof getDeliveryAddresses>>>
+export type GetDeliveryAddressesQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useGetDeliveryAddresses<TData = Awaited<ReturnType<typeof getDeliveryAddresses>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAddresses>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryAddresses>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryAddresses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryAddresses<TData = Awaited<ReturnType<typeof getDeliveryAddresses>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAddresses>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryAddresses>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryAddresses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryAddresses<TData = Awaited<ReturnType<typeof getDeliveryAddresses>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAddresses>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the authenticated user's saved delivery addresses
+ */
+
+export function useGetDeliveryAddresses<TData = Awaited<ReturnType<typeof getDeliveryAddresses>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAddresses>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeliveryAddressesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDeliveryAddressUrl = () => {
+
+
+
+
+  return `/api/addresses`
+}
+
+/**
+ * @summary Save a delivery address for the authenticated user
+ */
+export const createDeliveryAddress = async (createDeliveryAddressRequest: CreateDeliveryAddressRequest, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAddress> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeliveryAddress>(getCreateDeliveryAddressUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createDeliveryAddressRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateDeliveryAddressMutationKey = () => ['createDeliveryAddress'] as const;
+
+export const getCreateDeliveryAddressMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliveryAddress>>, TError,CreateDeliveryAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeliveryAddress>>, TError,CreateDeliveryAddressMutationVariables, TContext> => {
+
+const mutationKey = getCreateDeliveryAddressMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeliveryAddress>>, CreateDeliveryAddressMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeliveryAddress(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeliveryAddressMutationResult = NonNullable<Awaited<ReturnType<typeof createDeliveryAddress>>>
+    export type CreateDeliveryAddressMutationBody = BodyType<CreateDeliveryAddressRequest>
+    export type CreateDeliveryAddressMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type CreateDeliveryAddressMutationVariables = {data: BodyType<CreateDeliveryAddressRequest>}
+
+    /**
+ * @summary Save a delivery address for the authenticated user
+ */
+export const useCreateDeliveryAddress = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliveryAddress>>, TError,CreateDeliveryAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDeliveryAddress>>,
+        TError,
+        CreateDeliveryAddressMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDeliveryAddressMutationOptions(options), queryClient);
+    }
+
+export const getUpdateDeliveryAddressUrl = (addressId: string,) => {
+
+
+
+
+  return `/api/addresses/${addressId}`
+}
+
+/**
+ * @summary Update a delivery address owned by the authenticated user
+ */
+export const updateDeliveryAddress = async (addressId: string,
+    updateDeliveryAddressRequest: UpdateDeliveryAddressRequest, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAddress> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeliveryAddress>(getUpdateDeliveryAddressUrl(addressId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateDeliveryAddressRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateDeliveryAddressMutationKey = () => ['updateDeliveryAddress'] as const;
+
+export const getUpdateDeliveryAddressMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryAddress>>, TError,UpdateDeliveryAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryAddress>>, TError,UpdateDeliveryAddressMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDeliveryAddressMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeliveryAddress>>, UpdateDeliveryAddressMutationVariables> = (props) => {
+          const {addressId,data} = props ?? {};
+
+          return  updateDeliveryAddress(addressId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeliveryAddressMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeliveryAddress>>>
+    export type UpdateDeliveryAddressMutationBody = BodyType<UpdateDeliveryAddressRequest>
+    export type UpdateDeliveryAddressMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type UpdateDeliveryAddressMutationVariables = {addressId: string;data: BodyType<UpdateDeliveryAddressRequest>}
+
+    /**
+ * @summary Update a delivery address owned by the authenticated user
+ */
+export const useUpdateDeliveryAddress = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryAddress>>, TError,UpdateDeliveryAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeliveryAddress>>,
+        TError,
+        UpdateDeliveryAddressMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDeliveryAddressMutationOptions(options), queryClient);
+    }
+
+export const getDeleteDeliveryAddressUrl = (addressId: string,) => {
+
+
+
+
+  return `/api/addresses/${addressId}`
+}
+
+/**
+ * @summary Delete a delivery address owned by the authenticated user
+ */
+export const deleteDeliveryAddress = async (addressId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDeliveryAddressUrl(addressId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDeliveryAddressMutationKey = () => ['deleteDeliveryAddress'] as const;
+
+export const getDeleteDeliveryAddressMutationOptions = <TError = ErrorType<UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliveryAddress>>, TError,DeleteDeliveryAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDeliveryAddress>>, TError,DeleteDeliveryAddressMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDeliveryAddressMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeliveryAddress>>, DeleteDeliveryAddressMutationVariables> = (props) => {
+          const {addressId} = props ?? {};
+
+          return  deleteDeliveryAddress(addressId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDeliveryAddressMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDeliveryAddress>>>
+
+    export type DeleteDeliveryAddressMutationError = ErrorType<UnauthorizedResponse | ApiError>
+    export type DeleteDeliveryAddressMutationVariables = {addressId: string}
+
+    /**
+ * @summary Delete a delivery address owned by the authenticated user
+ */
+export const useDeleteDeliveryAddress = <TError = ErrorType<UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliveryAddress>>, TError,DeleteDeliveryAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDeliveryAddress>>,
+        TError,
+        DeleteDeliveryAddressMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDeliveryAddressMutationOptions(options), queryClient);
+    }
+
+export const getGetCheckoutSummaryUrl = () => {
+
+
+
+
+  return `/api/checkout`
+}
+
+/**
+ * @summary Get the authenticated user's checkout data and blocking requirements
+ */
+export const getCheckoutSummary = async ( options?: Parameters<typeof customFetch>[1]): Promise<CheckoutSummary> => {
+
+  return customFetch<CheckoutSummary>(getGetCheckoutSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCheckoutSummaryQueryKey = () => {
+    return [
+    `/api/checkout`
+    ] as const;
+    }
+
+
+export const getGetCheckoutSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCheckoutSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCheckoutSummary>>> = ({ signal }) => getCheckoutSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCheckoutSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getCheckoutSummary>>>
+export type GetCheckoutSummaryQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCheckoutSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getCheckoutSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCheckoutSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getCheckoutSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the authenticated user's checkout data and blocking requirements
+ */
+
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCheckoutSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOrderUrl = () => {
+
+
+
+
+  return `/api/orders`
+}
+
+/**
+ * @summary Create an order using authoritative prices and inventory
+ */
+export const createOrder = async (createOrderRequest: CreateOrderRequest, options?: Parameters<typeof customFetch>[1]): Promise<OrderDetails> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OrderDetails>(getCreateOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createOrderRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateOrderMutationKey = () => ['createOrder'] as const;
+
+export const getCreateOrderMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrder>>, TError,CreateOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrder>>, TError,CreateOrderMutationVariables, TContext> => {
+
+const mutationKey = getCreateOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrder>>, CreateOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createOrder>>>
+    export type CreateOrderMutationBody = BodyType<CreateOrderRequest>
+    export type CreateOrderMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type CreateOrderMutationVariables = {data: BodyType<CreateOrderRequest>}
+
+    /**
+ * @summary Create an order using authoritative prices and inventory
+ */
+export const useCreateOrder = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrder>>, TError,CreateOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOrder>>,
+        TError,
+        CreateOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOrderMutationOptions(options), queryClient);
+    }
+
+export const getGetOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/orders/${orderId}`
+}
+
+/**
+ * @summary Get an order owned by the authenticated user
+ */
+export const getOrder = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<OrderDetails> => {
+
+  return customFetch<OrderDetails>(getGetOrderUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderQueryKey = (orderId: string,) => {
+    return [
+    `/api/orders/${orderId}`
+    ] as const;
+    }
+
+
+export const getGetOrderQueryOptions = <TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrder>>> = ({ signal }) => getOrder(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getOrder>>>
+export type GetOrderQueryError = ErrorType<UnauthorizedResponse | ApiError>
+
+
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get an order owned by the authenticated user
+ */
+
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancelOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/orders/${orderId}/cancel`
+}
+
+/**
+ * @summary Cancel an unpaid order and release its reserved stock
+ */
+export const cancelOrder = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<OrderDetails> => {
+
+  return customFetch<OrderDetails>(getCancelOrderUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelOrderMutationKey = () => ['cancelOrder'] as const;
+
+export const getCancelOrderMutationOptions = <TError = ErrorType<UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelOrder>>, TError,CancelOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelOrder>>, TError,CancelOrderMutationVariables, TContext> => {
+
+const mutationKey = getCancelOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelOrder>>, CancelOrderMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  cancelOrder(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelOrderMutationResult = NonNullable<Awaited<ReturnType<typeof cancelOrder>>>
+
+    export type CancelOrderMutationError = ErrorType<UnauthorizedResponse | ApiError>
+    export type CancelOrderMutationVariables = {orderId: string}
+
+    /**
+ * @summary Cancel an unpaid order and release its reserved stock
+ */
+export const useCancelOrder = <TError = ErrorType<UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelOrder>>, TError,CancelOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelOrder>>,
+        TError,
+        CancelOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelOrderMutationOptions(options), queryClient);
     }
 
 export const getGetWishlistUrl = () => {

@@ -515,6 +515,362 @@ export const MergeGuestCartResponse = zod.object({
 
 
 /**
+ * @summary List the authenticated user's saved delivery addresses
+ */
+export const GetDeliveryAddressesResponse = zod.object({
+  "addresses": zod.array(zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable(),
+  "isDefault": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Save a delivery address for the authenticated user
+ */
+export const createDeliveryAddressBodyRecipientNameMin = 2;
+export const createDeliveryAddressBodyRecipientNameMax = 160;
+
+export const createDeliveryAddressBodyPhoneMin = 9;
+export const createDeliveryAddressBodyPhoneMax = 20;
+
+export const createDeliveryAddressBodyAreaMin = 2;
+export const createDeliveryAddressBodyAreaMax = 160;
+
+export const createDeliveryAddressBodyStreetMin = 2;
+export const createDeliveryAddressBodyStreetMax = 240;
+
+export const createDeliveryAddressBodyDetailsMax = 500;
+
+export const createDeliveryAddressBodyIsDefaultDefault = false;
+
+export const CreateDeliveryAddressBody = zod.object({
+  "recipientName": zod.string().min(createDeliveryAddressBodyRecipientNameMin).max(createDeliveryAddressBodyRecipientNameMax),
+  "phone": zod.string().min(createDeliveryAddressBodyPhoneMin).max(createDeliveryAddressBodyPhoneMax),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "area": zod.string().min(createDeliveryAddressBodyAreaMin).max(createDeliveryAddressBodyAreaMax),
+  "street": zod.string().min(createDeliveryAddressBodyStreetMin).max(createDeliveryAddressBodyStreetMax),
+  "details": zod.string().max(createDeliveryAddressBodyDetailsMax).nullish(),
+  "isDefault": zod.boolean().default(createDeliveryAddressBodyIsDefaultDefault)
+})
+
+export const CreateDeliveryAddressResponse = zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable(),
+  "isDefault": zod.boolean()
+})
+
+
+/**
+ * @summary Update a delivery address owned by the authenticated user
+ */
+export const UpdateDeliveryAddressParams = zod.object({
+  "addressId": zod.uuid()
+})
+
+export const updateDeliveryAddressBodyRecipientNameMin = 2;
+export const updateDeliveryAddressBodyRecipientNameMax = 160;
+
+export const updateDeliveryAddressBodyPhoneMin = 9;
+export const updateDeliveryAddressBodyPhoneMax = 20;
+
+export const updateDeliveryAddressBodyAreaMin = 2;
+export const updateDeliveryAddressBodyAreaMax = 160;
+
+export const updateDeliveryAddressBodyStreetMin = 2;
+export const updateDeliveryAddressBodyStreetMax = 240;
+
+export const updateDeliveryAddressBodyDetailsMax = 500;
+
+
+
+export const UpdateDeliveryAddressBody = zod.object({
+  "recipientName": zod.string().min(updateDeliveryAddressBodyRecipientNameMin).max(updateDeliveryAddressBodyRecipientNameMax).optional(),
+  "phone": zod.string().min(updateDeliveryAddressBodyPhoneMin).max(updateDeliveryAddressBodyPhoneMax).optional(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']).optional(),
+  "area": zod.string().min(updateDeliveryAddressBodyAreaMin).max(updateDeliveryAddressBodyAreaMax).optional(),
+  "street": zod.string().min(updateDeliveryAddressBodyStreetMin).max(updateDeliveryAddressBodyStreetMax).optional(),
+  "details": zod.string().max(updateDeliveryAddressBodyDetailsMax).nullish(),
+  "isDefault": zod.boolean().optional()
+})
+
+export const UpdateDeliveryAddressResponse = zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable(),
+  "isDefault": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a delivery address owned by the authenticated user
+ */
+export const DeleteDeliveryAddressParams = zod.object({
+  "addressId": zod.uuid()
+})
+
+export const DeleteDeliveryAddressResponse = zod.void()
+
+
+/**
+ * @summary Get the authenticated user's checkout data and blocking requirements
+ */
+
+export const getCheckoutSummaryResponseCartItemCountMin = 0;
+
+
+
+export const GetCheckoutSummaryResponse = zod.object({
+  "cart": zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
+  "imageRef": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "quantity": zod.int().min(1),
+  "availability": zod.enum(['available', 'unavailable']),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable(),
+  "priceChanged": zod.boolean(),
+  "canIncrease": zod.boolean(),
+  "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
+})),
+  "itemCount": zod.int().min(getCheckoutSummaryResponseCartItemCountMin),
+  "currencyCode": zod.enum(['SYP']),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable(),
+  "checkoutAvailable": zod.boolean()
+}),
+  "addresses": zod.array(zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable(),
+  "isDefault": zod.boolean()
+})),
+  "deliveryMethods": zod.array(zod.object({
+  "code": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string().nullable(),
+  "descriptionEn": zod.string().nullable(),
+  "feeSyp": zod.string(),
+  "currencyCode": zod.enum(['SYP'])
+})),
+  "paymentMethods": zod.array(zod.object({
+  "code": zod.enum(['cash_on_delivery']),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string().nullable(),
+  "descriptionEn": zod.string().nullable()
+})),
+  "blockers": zod.array(zod.enum(['EMPTY_CART', 'ACCOUNT_INACTIVE', 'NO_ADDRESS', 'NO_DELIVERY_METHOD', 'NO_PAYMENT_METHOD', 'SAMPLE_PRODUCT', 'PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE'])),
+  "checkoutAvailable": zod.boolean()
+})
+
+
+/**
+ * @summary Create an order using authoritative prices and inventory
+ */
+export const createOrderBodyDeliveryMethodCodeMax = 64;
+
+export const createOrderBodyIdempotencyKeyMin = 12;
+export const createOrderBodyIdempotencyKeyMax = 120;
+
+export const createOrderBodyAcceptPriceChangesDefault = false;
+
+export const CreateOrderBody = zod.object({
+  "addressId": zod.uuid(),
+  "deliveryMethodCode": zod.string().min(1).max(createOrderBodyDeliveryMethodCodeMax),
+  "paymentMethodCode": zod.enum(['cash_on_delivery']),
+  "idempotencyKey": zod.string().min(createOrderBodyIdempotencyKeyMin).max(createOrderBodyIdempotencyKeyMax),
+  "acceptPriceChanges": zod.boolean().default(createOrderBodyAcceptPriceChangesDefault)
+})
+
+
+
+
+export const CreateOrderResponse = zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "status": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'failed', 'refunded']),
+  "paymentMethodCode": zod.enum(['cash_on_delivery']),
+  "paymentMethodNameAr": zod.string(),
+  "paymentMethodNameEn": zod.string(),
+  "deliveryMethodCode": zod.string(),
+  "deliveryMethodNameAr": zod.string(),
+  "deliveryMethodNameEn": zod.string(),
+  "address": zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable()
+}),
+  "itemCount": zod.int(),
+  "subtotalSyp": zod.string(),
+  "deliveryFeeSyp": zod.string(),
+  "discountSyp": zod.string(),
+  "totalSyp": zod.string(),
+  "currencyCode": zod.enum(['SYP']),
+  "items": zod.array(zod.object({
+  "productId": zod.uuid().nullable(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "imageRef": zod.string().nullable(),
+  "unitPriceSyp": zod.string(),
+  "quantity": zod.int().min(1),
+  "lineTotalSyp": zod.string()
+})),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get an order owned by the authenticated user
+ */
+export const GetOrderParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+
+
+
+export const GetOrderResponse = zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "status": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'failed', 'refunded']),
+  "paymentMethodCode": zod.enum(['cash_on_delivery']),
+  "paymentMethodNameAr": zod.string(),
+  "paymentMethodNameEn": zod.string(),
+  "deliveryMethodCode": zod.string(),
+  "deliveryMethodNameAr": zod.string(),
+  "deliveryMethodNameEn": zod.string(),
+  "address": zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable()
+}),
+  "itemCount": zod.int(),
+  "subtotalSyp": zod.string(),
+  "deliveryFeeSyp": zod.string(),
+  "discountSyp": zod.string(),
+  "totalSyp": zod.string(),
+  "currencyCode": zod.enum(['SYP']),
+  "items": zod.array(zod.object({
+  "productId": zod.uuid().nullable(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "imageRef": zod.string().nullable(),
+  "unitPriceSyp": zod.string(),
+  "quantity": zod.int().min(1),
+  "lineTotalSyp": zod.string()
+})),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Cancel an unpaid order and release its reserved stock
+ */
+export const CancelOrderParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+
+
+
+export const CancelOrderResponse = zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "status": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'failed', 'refunded']),
+  "paymentMethodCode": zod.enum(['cash_on_delivery']),
+  "paymentMethodNameAr": zod.string(),
+  "paymentMethodNameEn": zod.string(),
+  "deliveryMethodCode": zod.string(),
+  "deliveryMethodNameAr": zod.string(),
+  "deliveryMethodNameEn": zod.string(),
+  "address": zod.object({
+  "id": zod.uuid(),
+  "recipientName": zod.string(),
+  "phone": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "details": zod.string().nullable()
+}),
+  "itemCount": zod.int(),
+  "subtotalSyp": zod.string(),
+  "deliveryFeeSyp": zod.string(),
+  "discountSyp": zod.string(),
+  "totalSyp": zod.string(),
+  "currencyCode": zod.enum(['SYP']),
+  "items": zod.array(zod.object({
+  "productId": zod.uuid().nullable(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "imageRef": zod.string().nullable(),
+  "unitPriceSyp": zod.string(),
+  "quantity": zod.int().min(1),
+  "lineTotalSyp": zod.string()
+})),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get product IDs in the authenticated user's wishlist
  */
 export const GetWishlistResponse = zod.object({

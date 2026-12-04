@@ -429,6 +429,222 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /addresses:
+    get:
+      operationId: getDeliveryAddresses
+      tags: [checkout]
+      summary: List the authenticated user's saved delivery addresses
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Addresses owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAddressList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createDeliveryAddress
+      tags: [checkout]
+      summary: Save a delivery address for the authenticated user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDeliveryAddressRequest"
+      responses:
+        "201":
+          description: Saved delivery address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAddress"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /addresses/{addressId}:
+    patch:
+      operationId: updateDeliveryAddress
+      tags: [checkout]
+      summary: Update a delivery address owned by the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDeliveryAddressRequest"
+      responses:
+        "200":
+          description: Updated delivery address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAddress"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Address not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteDeliveryAddress
+      tags: [checkout]
+      summary: Delete a delivery address owned by the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: addressId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Address deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Address not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /checkout:
+    get:
+      operationId: getCheckoutSummary
+      tags: [checkout]
+      summary: Get the authenticated user's checkout data and blocking requirements
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current cart, saved addresses, configured methods, and checkout blockers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [checkout]
+      summary: Create an order using authoritative prices and inventory
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Persisted order and item snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetails"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Address or configured checkout method not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Cart, currency, stock, delivery, payment, or order idempotency validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      tags: [checkout]
+      summary: Get an order owned by the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetails"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /orders/{orderId}/cancel:
+    post:
+      operationId: cancelOrder
+      tags: [checkout]
+      summary: Cancel an unpaid order and release its reserved stock
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Cancelled order with inventory released
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetails"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Order is not eligible for cancellation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /wishlist:
     get:
       operationId: getWishlist
@@ -1430,3 +1646,277 @@ components:
         favorited:
           type: boolean
       required: [productId, favorited]
+    AddressCityCode:
+      type: string
+      enum: [damascus, aleppo, idlib, daraa, homs, hama, latakia, tartus, deir_ez_zor, raqqa, hasakah, quneitra, as_suwayda, rif_dimashq]
+    DeliveryAddress:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipientName:
+          type: string
+        phone:
+          type: string
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        cityAr:
+          type: string
+        cityEn:
+          type: string
+        area:
+          type: string
+        street:
+          type: string
+        details:
+          type: [string, "null"]
+        isDefault:
+          type: boolean
+      required: [id, recipientName, phone, cityCode, cityAr, cityEn, area, street, details, isDefault]
+    DeliveryAddressList:
+      type: object
+      properties:
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryAddress"
+      required: [addresses]
+    CreateDeliveryAddressRequest:
+      type: object
+      properties:
+        recipientName:
+          type: string
+          minLength: 2
+          maxLength: 160
+        phone:
+          type: string
+          minLength: 9
+          maxLength: 20
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        area:
+          type: string
+          minLength: 2
+          maxLength: 160
+        street:
+          type: string
+          minLength: 2
+          maxLength: 240
+        details:
+          type: [string, "null"]
+          maxLength: 500
+        isDefault:
+          type: boolean
+          default: false
+      required: [recipientName, phone, cityCode, area, street]
+      additionalProperties: false
+    UpdateDeliveryAddressRequest:
+      type: object
+      properties:
+        recipientName:
+          type: string
+          minLength: 2
+          maxLength: 160
+        phone:
+          type: string
+          minLength: 9
+          maxLength: 20
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        area:
+          type: string
+          minLength: 2
+          maxLength: 160
+        street:
+          type: string
+          minLength: 2
+          maxLength: 240
+        details:
+          type: [string, "null"]
+          maxLength: 500
+        isDefault:
+          type: boolean
+      additionalProperties: false
+    DeliveryMethod:
+      type: object
+      properties:
+        code:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        descriptionAr:
+          type: [string, "null"]
+        descriptionEn:
+          type: [string, "null"]
+        feeSyp:
+          type: string
+        currencyCode:
+          type: string
+          enum: [SYP]
+      required: [code, nameAr, nameEn, descriptionAr, descriptionEn, feeSyp, currencyCode]
+    PaymentMethod:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [cash_on_delivery]
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        descriptionAr:
+          type: [string, "null"]
+        descriptionEn:
+          type: [string, "null"]
+      required: [code, nameAr, nameEn, descriptionAr, descriptionEn]
+    OrderAddressSnapshot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipientName:
+          type: string
+        phone:
+          type: string
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        cityAr:
+          type: string
+        cityEn:
+          type: string
+        area:
+          type: string
+        street:
+          type: string
+        details:
+          type: [string, "null"]
+      required: [id, recipientName, phone, cityCode, cityAr, cityEn, area, street, details]
+    CheckoutBlocker:
+      type: string
+      enum: [EMPTY_CART, ACCOUNT_INACTIVE, NO_ADDRESS, NO_DELIVERY_METHOD, NO_PAYMENT_METHOD, SAMPLE_PRODUCT, PRICE_UNVERIFIED, PRICE_UNAVAILABLE, PRICE_CHANGED, STOCK_UNKNOWN, OUT_OF_STOCK, INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE]
+    CheckoutSummary:
+      type: object
+      properties:
+        cart:
+          $ref: "#/components/schemas/CartResult"
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryAddress"
+        deliveryMethods:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryMethod"
+        paymentMethods:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentMethod"
+        blockers:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckoutBlocker"
+        checkoutAvailable:
+          type: boolean
+      required: [cart, addresses, deliveryMethods, paymentMethods, blockers, checkoutAvailable]
+    CreateOrderRequest:
+      type: object
+      properties:
+        addressId:
+          type: string
+          format: uuid
+        deliveryMethodCode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        paymentMethodCode:
+          type: string
+          enum: [cash_on_delivery]
+        idempotencyKey:
+          type: string
+          minLength: 12
+          maxLength: 120
+        acceptPriceChanges:
+          type: boolean
+          default: false
+      required: [addressId, deliveryMethodCode, paymentMethodCode, idempotencyKey]
+      additionalProperties: false
+    OrderStatus:
+      type: string
+      enum: [pending_confirmation, cancelled, fulfilled]
+    OrderPaymentStatus:
+      type: string
+      enum: [unpaid, paid, failed, refunded]
+    OrderItem:
+      type: object
+      properties:
+        productId:
+          type: [string, "null"]
+          format: uuid
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        imageRef:
+          type: [string, "null"]
+        unitPriceSyp:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        lineTotalSyp:
+          type: string
+      required: [productId, slug, nameAr, nameEn, imageRef, unitPriceSyp, quantity, lineTotalSyp]
+    OrderDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        paymentStatus:
+          $ref: "#/components/schemas/OrderPaymentStatus"
+        paymentMethodCode:
+          type: string
+          enum: [cash_on_delivery]
+        paymentMethodNameAr:
+          type: string
+        paymentMethodNameEn:
+          type: string
+        deliveryMethodCode:
+          type: string
+        deliveryMethodNameAr:
+          type: string
+        deliveryMethodNameEn:
+          type: string
+        address:
+          $ref: "#/components/schemas/OrderAddressSnapshot"
+        itemCount:
+          type: integer
+        subtotalSyp:
+          type: string
+        deliveryFeeSyp:
+          type: string
+        discountSyp:
+          type: string
+        totalSyp:
+          type: string
+        currencyCode:
+          type: string
+          enum: [SYP]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, address, itemCount, subtotalSyp, deliveryFeeSyp, discountSyp, totalSyp, currencyCode, items, createdAt]

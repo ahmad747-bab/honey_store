@@ -1,0 +1,178 @@
+import { Router, type IRouter, type Response } from "express";
+import {
+  CancelOrderResponse,
+  CancelOrderParams,
+  CreateDeliveryAddressBody,
+  CreateDeliveryAddressResponse,
+  CreateOrderBody,
+  CreateOrderResponse,
+  DeleteDeliveryAddressParams,
+  GetCheckoutSummaryResponse,
+  GetDeliveryAddressesResponse,
+  GetOrderParams,
+  GetOrderResponse,
+  UpdateDeliveryAddressBody,
+  UpdateDeliveryAddressParams,
+  UpdateDeliveryAddressResponse,
+} from "@workspace/api-zod";
+import { authenticate, type AuthContext } from "../middlewares/authenticate";
+import { validatedBody, validateBody } from "../middlewares/validate-body";
+import { getCurrentUser } from "../services/auth-service";
+import {
+  cancelOrder,
+  CheckoutActionError,
+  createDeliveryAddress,
+  createOrder,
+  deleteDeliveryAddress,
+  getCheckoutSummary,
+  getOrder,
+  listDeliveryAddresses,
+  updateDeliveryAddress,
+} from "../services/checkout-service";
+
+const router: IRouter = Router();
+
+function authUserId(res: { locals: Record<string, unknown> }): string {
+  return (res.locals.auth as AuthContext).userId;
+}
+
+function sendCheckoutError(res: Response, error: unknown) {
+  if (!(error instanceof CheckoutActionError)) throw error;
+  res.status(error.status).json({
+    code: error.code,
+    message: error.message,
+    field: null,
+  });
+}
+
+router.get("/addresses", authenticate, async (_req, res) => {
+  const result = { addresses: await listDeliveryAddresses(authUserId(res)) };
+  res.json(GetDeliveryAddressesResponse.parse(result));
+});
+
+router.post(
+  "/addresses",
+  authenticate,
+  validateBody(CreateDeliveryAddressBody),
+  async (_req, res) => {
+    try {
+      const address = await createDeliveryAddress(
+        authUserId(res),
+        validatedBody(res),
+      );
+      res.status(201).json(CreateDeliveryAddressResponse.parse(address));
+    } catch (error) {
+      sendCheckoutError(res, error);
+    }
+  },
+);
+
+router.patch(
+  "/addresses/:addressId",
+  authenticate,
+  validateBody(UpdateDeliveryAddressBody),
+  async (req, res) => {
+    const parsed = UpdateDeliveryAddressParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({
+        code: "VALIDATION_ERROR",
+        message: parsed.error.issues[0]?.message ?? "Invalid address ID.",
+        field: "addressId",
+      });
+      return;
+    }
+    try {
+      const address = await updateDeliveryAddress(
+        authUserId(res),
+        parsed.data.addressId,
+        validatedBody(res),
+      );
+      res.json(UpdateDeliveryAddressResponse.parse(address));
+    } catch (error) {
+      sendCheckoutError(res, error);
+    }
+  },
+);
+
+router.delete("/addresses/:addressId", authenticate, async (req, res) => {
+  const parsed = DeleteDeliveryAddressParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid address ID.",
+      field: "addressId",
+    });
+    return;
+  }
+  try {
+    await deleteDeliveryAddress(authUserId(res), parsed.data.addressId);
+    res.status(204).end();
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
+});
+
+router.get("/checkout", authenticate, async (_req, res) => {
+  const { user } = await getCurrentUser(authUserId(res));
+  const summary = await getCheckoutSummary(
+    user.id,
+    user.professionalAccess,
+    user.status === "active",
+  );
+  res.json(GetCheckoutSummaryResponse.parse(summary));
+});
+
+router.post(
+  "/orders",
+  authenticate,
+  validateBody(CreateOrderBody),
+  async (_req, res) => {
+    try {
+      const order = await createOrder(
+        authUserId(res),
+        validatedBody(res),
+      );
+      res.status(201).json(CreateOrderResponse.parse(order));
+    } catch (error) {
+      sendCheckoutError(res, error);
+    }
+  },
+);
+
+router.get("/orders/:orderId", authenticate, async (req, res) => {
+  const parsed = GetOrderParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid order ID.",
+      field: "orderId",
+    });
+    return;
+  }
+  try {
+    const order = await getOrder(authUserId(res), parsed.data.orderId);
+    res.json(GetOrderResponse.parse(order));
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
+});
+
+router.post("/orders/:orderId/cancel", authenticate, async (req, res) => {
+  const parsed = CancelOrderParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid order ID.",
+      field: "orderId",
+    });
+    return;
+  }
+  try {
+    const order = await cancelOrder(authUserId(res), parsed.data.orderId);
+    res.json(CancelOrderResponse.parse(order));
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
+});
+
+export default router;

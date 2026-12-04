@@ -513,6 +513,273 @@ export interface WishlistMutationResult {
   favorited: boolean;
 }
 
+export type AddressCityCode = typeof AddressCityCode[keyof typeof AddressCityCode];
+
+
+export const AddressCityCode = {
+  damascus: 'damascus',
+  aleppo: 'aleppo',
+  idlib: 'idlib',
+  daraa: 'daraa',
+  homs: 'homs',
+  hama: 'hama',
+  latakia: 'latakia',
+  tartus: 'tartus',
+  deir_ez_zor: 'deir_ez_zor',
+  raqqa: 'raqqa',
+  hasakah: 'hasakah',
+  quneitra: 'quneitra',
+  as_suwayda: 'as_suwayda',
+  rif_dimashq: 'rif_dimashq',
+} as const;
+
+export interface DeliveryAddress {
+  id: string;
+  recipientName: string;
+  phone: string;
+  cityCode: AddressCityCode;
+  cityAr: string;
+  cityEn: string;
+  area: string;
+  street: string;
+  /** @nullable */
+  details: string | null;
+  isDefault: boolean;
+}
+
+export interface DeliveryAddressList {
+  addresses: DeliveryAddress[];
+}
+
+export interface CreateDeliveryAddressRequest {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  recipientName: string;
+  /**
+     * @minLength 9
+     * @maxLength 20
+     */
+  phone: string;
+  cityCode: AddressCityCode;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  area: string;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  street: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  details?: string | null;
+  isDefault?: boolean;
+}
+
+export interface UpdateDeliveryAddressRequest {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  recipientName?: string;
+  /**
+     * @minLength 9
+     * @maxLength 20
+     */
+  phone?: string;
+  cityCode?: AddressCityCode;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  area?: string;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  street?: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  details?: string | null;
+  isDefault?: boolean;
+}
+
+export type DeliveryMethodCurrencyCode = typeof DeliveryMethodCurrencyCode[keyof typeof DeliveryMethodCurrencyCode];
+
+
+export const DeliveryMethodCurrencyCode = {
+  SYP: 'SYP',
+} as const;
+
+export interface DeliveryMethod {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  /** @nullable */
+  descriptionAr: string | null;
+  /** @nullable */
+  descriptionEn: string | null;
+  feeSyp: string;
+  currencyCode: DeliveryMethodCurrencyCode;
+}
+
+export type PaymentMethodCode = typeof PaymentMethodCode[keyof typeof PaymentMethodCode];
+
+
+export const PaymentMethodCode = {
+  cash_on_delivery: 'cash_on_delivery',
+} as const;
+
+export interface PaymentMethod {
+  code: PaymentMethodCode;
+  nameAr: string;
+  nameEn: string;
+  /** @nullable */
+  descriptionAr: string | null;
+  /** @nullable */
+  descriptionEn: string | null;
+}
+
+export interface OrderAddressSnapshot {
+  id: string;
+  recipientName: string;
+  phone: string;
+  cityCode: AddressCityCode;
+  cityAr: string;
+  cityEn: string;
+  area: string;
+  street: string;
+  /** @nullable */
+  details: string | null;
+}
+
+export type CheckoutBlocker = typeof CheckoutBlocker[keyof typeof CheckoutBlocker];
+
+
+export const CheckoutBlocker = {
+  EMPTY_CART: 'EMPTY_CART',
+  ACCOUNT_INACTIVE: 'ACCOUNT_INACTIVE',
+  NO_ADDRESS: 'NO_ADDRESS',
+  NO_DELIVERY_METHOD: 'NO_DELIVERY_METHOD',
+  NO_PAYMENT_METHOD: 'NO_PAYMENT_METHOD',
+  SAMPLE_PRODUCT: 'SAMPLE_PRODUCT',
+  PRICE_UNVERIFIED: 'PRICE_UNVERIFIED',
+  PRICE_UNAVAILABLE: 'PRICE_UNAVAILABLE',
+  PRICE_CHANGED: 'PRICE_CHANGED',
+  STOCK_UNKNOWN: 'STOCK_UNKNOWN',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
+  INSUFFICIENT_STOCK: 'INSUFFICIENT_STOCK',
+  PRODUCT_UNAVAILABLE: 'PRODUCT_UNAVAILABLE',
+} as const;
+
+export interface CheckoutSummary {
+  cart: CartResult;
+  addresses: DeliveryAddress[];
+  deliveryMethods: DeliveryMethod[];
+  paymentMethods: PaymentMethod[];
+  blockers: CheckoutBlocker[];
+  checkoutAvailable: boolean;
+}
+
+export type CreateOrderRequestPaymentMethodCode = typeof CreateOrderRequestPaymentMethodCode[keyof typeof CreateOrderRequestPaymentMethodCode];
+
+
+export const CreateOrderRequestPaymentMethodCode = {
+  cash_on_delivery: 'cash_on_delivery',
+} as const;
+
+export interface CreateOrderRequest {
+  addressId: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  deliveryMethodCode: string;
+  paymentMethodCode: CreateOrderRequestPaymentMethodCode;
+  /**
+     * @minLength 12
+     * @maxLength 120
+     */
+  idempotencyKey: string;
+  acceptPriceChanges?: boolean;
+}
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending_confirmation: 'pending_confirmation',
+  cancelled: 'cancelled',
+  fulfilled: 'fulfilled',
+} as const;
+
+export type OrderPaymentStatus = typeof OrderPaymentStatus[keyof typeof OrderPaymentStatus];
+
+
+export const OrderPaymentStatus = {
+  unpaid: 'unpaid',
+  paid: 'paid',
+  failed: 'failed',
+  refunded: 'refunded',
+} as const;
+
+export interface OrderItem {
+  /** @nullable */
+  productId: string | null;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  /** @nullable */
+  imageRef: string | null;
+  unitPriceSyp: string;
+  /** @minimum 1 */
+  quantity: number;
+  lineTotalSyp: string;
+}
+
+export type OrderDetailsPaymentMethodCode = typeof OrderDetailsPaymentMethodCode[keyof typeof OrderDetailsPaymentMethodCode];
+
+
+export const OrderDetailsPaymentMethodCode = {
+  cash_on_delivery: 'cash_on_delivery',
+} as const;
+
+export type OrderDetailsCurrencyCode = typeof OrderDetailsCurrencyCode[keyof typeof OrderDetailsCurrencyCode];
+
+
+export const OrderDetailsCurrencyCode = {
+  SYP: 'SYP',
+} as const;
+
+export interface OrderDetails {
+  id: string;
+  reference: string;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  paymentMethodCode: OrderDetailsPaymentMethodCode;
+  paymentMethodNameAr: string;
+  paymentMethodNameEn: string;
+  deliveryMethodCode: string;
+  deliveryMethodNameAr: string;
+  deliveryMethodNameEn: string;
+  address: OrderAddressSnapshot;
+  itemCount: number;
+  subtotalSyp: string;
+  deliveryFeeSyp: string;
+  discountSyp: string;
+  totalSyp: string;
+  currencyCode: OrderDetailsCurrencyCode;
+  items: OrderItem[];
+  createdAt: string;
+}
+
 /**
  * Request validation failed
  */

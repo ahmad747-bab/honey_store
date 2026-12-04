@@ -30,6 +30,7 @@ export type CartScreenViewProps = {
   onDecrease: (productId: string) => void;
   onRemove: (productId: string) => void;
   onNavigate: (tab: GuestNavigationTab) => void;
+  onCheckout: () => void;
 };
 
 const copy = {
@@ -46,10 +47,9 @@ const copy = {
     subtotal: 'المجموع الفرعي',
     delivery: 'رسوم التوصيل',
     pending: 'تُحدد لاحقًا',
-    checkoutUnavailable: 'إتمام الطلب والدفع غير متاحين حاليًا',
-    checkoutNote: 'رسوم التوصيل والإجمالي النهائي قيد التحديد. لن يتم إنشاء طلب من هذه الشاشة.',
+    checkoutUnavailable: 'تأكيد الطلب ينتظر اكتمال بياناته',
+    checkoutNote: 'يمكنك مراجعة العنوان والبيانات؛ لن ينشأ طلب قبل التحقق من السعر والمخزون والتوصيل والدفع.',
     checkoutButton: 'المتابعة لإتمام الطلب',
-    checkoutLater: 'تُتاح المتابعة بعد إعداد شاشة الطلب',
     priceChanged: 'تغيّر السعر. راجع السعر المحدّث قبل المتابعة.',
     PRICE_UNVERIFIED: 'تعذّر التحقق من عملة السعر؛ السعر غير معروض.',
     PRICE_UNAVAILABLE: 'السعر غير متاح حاليًا.',
@@ -76,10 +76,9 @@ const copy = {
     subtotal: 'Subtotal',
     delivery: 'Delivery fee',
     pending: 'To be determined',
-    checkoutUnavailable: 'Checkout and payment are not available yet',
-    checkoutNote: 'Delivery fees and the final total are still being determined. This screen will not create an order.',
+    checkoutUnavailable: 'Order confirmation is waiting on verified details',
+    checkoutNote: 'Review the address and details; no order is created until price, stock, delivery, and payment are verified.',
     checkoutButton: 'Continue to checkout',
-    checkoutLater: 'Available after the checkout flow is built',
     priceChanged: 'The price changed. Review the updated price before proceeding.',
     PRICE_UNVERIFIED: 'The price currency could not be verified; no price is shown.',
     PRICE_UNAVAILABLE: 'Price is currently unavailable.',
@@ -106,6 +105,7 @@ export function CartScreenView({
   onDecrease,
   onRemove,
   onNavigate,
+  onCheckout,
 }: CartScreenViewProps) {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -497,14 +497,13 @@ export function CartScreenView({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            accessibilityLabel={`${text.checkoutButton}. ${text.checkoutLater}`}
-            disabled
+            accessibilityLabel={text.checkoutButton}
+            onPress={onCheckout}
             style={[
               styles.primaryButton,
-              { backgroundColor: colors.foreground, opacity: 0.48 },
+              { backgroundColor: colors.foreground },
             ]}
-            testID="cart-checkout-unavailable"
+            testID="cart-checkout"
           >
             <Text style={[styles.primaryButtonText, { color: colors.card }]}>
               {text.checkoutButton}

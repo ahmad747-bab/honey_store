@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   getGetCartQueryKey,
+  getGetCheckoutSummaryQueryKey,
   useAddCartItem,
   useGetCart,
   useMergeGuestCart,
@@ -253,6 +254,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setGuestPreview(emptyCart());
         await queryClient.invalidateQueries({
           queryKey: getGetCartQueryKey(),
+        });
+        await queryClient.invalidateQueries({
+          queryKey: getGetCheckoutSummaryQueryKey(),
         });
       })
       .catch(() => {

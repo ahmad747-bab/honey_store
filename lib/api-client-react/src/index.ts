@@ -5,7 +5,9 @@ export type { AuthTokenGetter } from "./custom-fetch";
 export {
   HONEYFLOW_CURRENCY,
   formatSypAmount,
+  findSyrianCity,
   parseSypMinorUnits,
+  SYRIAN_CITIES,
   sypMinorUnitsToAmount,
 } from "@workspace/api-zod";
-export type { HoneyFlowLocale } from "@workspace/api-zod";
+export type { HoneyFlowLocale, SyrianCityCode } from "@workspace/api-zod";

@@ -33,7 +33,7 @@ export class CommerceActionError extends Error {
   }
 }
 
-type CartProductRow = {
+export type CartProductRow = {
   productId: string;
   slug: string;
   nameAr: string;
@@ -52,7 +52,7 @@ type CartProductRow = {
   categoryActive: boolean;
 };
 
-function currentPriceText(
+export function currentPriceText(
   row: CartProductRow,
   professionalAccess: boolean,
   retailOnly = false,

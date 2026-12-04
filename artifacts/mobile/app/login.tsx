@@ -20,7 +20,10 @@ import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
 
 export default function LoginScreen() {
-  const { lang } = useLocalSearchParams<{ lang?: string }>();
+  const { lang, returnTo } = useLocalSearchParams<{
+    lang?: string;
+    returnTo?: string;
+  }>();
   const isArabic = lang !== 'en';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
@@ -77,7 +80,7 @@ export default function LoginScreen() {
       await saveSession(result.session.accessToken);
       clearAuthFlow();
       router.replace({
-        pathname: '/home',
+        pathname: returnTo === 'checkout' ? '/checkout' : '/home',
         params: { lang: isArabic ? 'ar' : 'en' },
       });
     } catch (error) {

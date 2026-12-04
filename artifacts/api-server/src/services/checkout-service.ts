@@ -1,0 +1,810 @@
+import { randomUUID } from "node:crypto";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import type {
+  CheckoutSummary,
+  CreateDeliveryAddressRequest,
+  CreateOrderRequest,
+  DeliveryAddress as ApiDeliveryAddress,
+  OrderDetails,
+  UpdateDeliveryAddressRequest,
+} from "@workspace/api-zod";
+import {
+  findSyrianCity,
+  HONEYFLOW_CURRENCY,
+  parseSypMinorUnits,
+  sypMinorUnitsToAmount,
+} from "@workspace/api-zod";
+import {
+  accountApprovals,
+  cartItems,
+  db,
+  deliveryAddresses,
+  deliveryMethods,
+  orderItems,
+  orders,
+  paymentMethods,
+  productCategories,
+  productImages,
+  products,
+  users,
+} from "@workspace/db";
+import {
+  currentPriceText,
+  getUserCart,
+  type CartProductRow,
+} from "./commerce-service";
+
+export class CheckoutActionError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "CheckoutActionError";
+  }
+}
+
+function cityLabel(cityCode: string) {
+  const city = findSyrianCity(cityCode);
+  if (!city) {
+    throw new Error(`Unsupported delivery city code: ${cityCode}`);
+  }
+  return city;
+}
+
+function toApiAddress(row: typeof deliveryAddresses.$inferSelect): ApiDeliveryAddress {
+  const city = cityLabel(row.cityCode);
+  return {
+    id: row.id,
+    recipientName: row.recipientName,
+    phone: row.phone,
+    cityCode: row.cityCode,
+    cityAr: city.ar,
+    cityEn: city.en,
+    area: row.area,
+    street: row.street,
+    details: row.details,
+    isDefault: row.isDefault,
+  };
+}
+
+function normalizePhone(value: string): string {
+  const normalized = value.replace(/[\s()-]/g, "");
+  if (!/^\+?[1-9]\d{8,14}$/.test(normalized)) {
+    throw new CheckoutActionError(
+      "INVALID_ADDRESS_PHONE",
+      400,
+      "Enter a valid contact phone number.",
+    );
+  }
+  return normalized;
+}
+
+function normalizeText(value: string, field: string): string {
+  const normalized = value.trim();
+  if (!normalized) {
+    throw new CheckoutActionError(
+      "INVALID_ADDRESS",
+      400,
+      `The ${field} field is required.`,
+    );
+  }
+  return normalized;
+}
+
+export async function listDeliveryAddresses(
+  userId: string,
+): Promise<ApiDeliveryAddress[]> {
+  const rows = await db
+    .select()
+    .from(deliveryAddresses)
+    .where(eq(deliveryAddresses.userId, userId))
+    .orderBy(desc(deliveryAddresses.isDefault), desc(deliveryAddresses.createdAt));
+  return rows.map(toApiAddress);
+}
+
+export async function createDeliveryAddress(
+  userId: string,
+  input: CreateDeliveryAddressRequest,
+): Promise<ApiDeliveryAddress> {
+  const city = findSyrianCity(input.cityCode);
+  if (!city) {
+    throw new CheckoutActionError(
+      "INVALID_ADDRESS_CITY",
+      400,
+      "Select a supported Syrian city.",
+    );
+  }
+
+  const recipientName = normalizeText(input.recipientName, "recipient name");
+  const phone = normalizePhone(input.phone);
+  const area = normalizeText(input.area, "area");
+  const street = normalizeText(input.street, "street");
+  const details = input.details?.trim() || null;
+
+  const [address] = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    const existing = await tx
+      .select({ id: deliveryAddresses.id })
+      .from(deliveryAddresses)
+      .where(eq(deliveryAddresses.userId, userId))
+      .for("update");
+    const isDefault = input.isDefault === true || existing.length === 0;
+    if (isDefault) {
+      await tx
+        .update(deliveryAddresses)
+        .set({ isDefault: false, updatedAt: new Date() })
+        .where(eq(deliveryAddresses.userId, userId));
+    }
+    return tx
+      .insert(deliveryAddresses)
+      .values({
+        userId,
+        recipientName,
+        phone,
+        cityCode: input.cityCode,
+        area,
+        street,
+        details,
+        isDefault,
+      })
+      .returning();
+  });
+  return toApiAddress(address);
+}
+
+export async function updateDeliveryAddress(
+  userId: string,
+  addressId: string,
+  input: UpdateDeliveryAddressRequest,
+): Promise<ApiDeliveryAddress> {
+  if (Object.keys(input).length === 0) {
+    throw new CheckoutActionError(
+      "INVALID_ADDRESS",
+      400,
+      "Provide at least one address field to update.",
+    );
+  }
+  const [address] = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    const [current] = await tx
+      .select()
+      .from(deliveryAddresses)
+      .where(
+        and(
+          eq(deliveryAddresses.id, addressId),
+          eq(deliveryAddresses.userId, userId),
+        ),
+      )
+      .for("update");
+    if (!current) {
+      throw new CheckoutActionError(
+        "ADDRESS_NOT_FOUND",
+        404,
+        "The delivery address was not found.",
+      );
+    }
+
+    if (input.cityCode && !findSyrianCity(input.cityCode)) {
+      throw new CheckoutActionError(
+        "INVALID_ADDRESS_CITY",
+        400,
+        "Select a supported Syrian city.",
+      );
+    }
+    let nextIsDefault = input.isDefault ?? current.isDefault;
+    if (nextIsDefault) {
+      await tx
+        .update(deliveryAddresses)
+        .set({ isDefault: false, updatedAt: new Date() })
+        .where(eq(deliveryAddresses.userId, userId));
+    } else if (current.isDefault) {
+      const [next] = await tx
+        .select({ id: deliveryAddresses.id })
+        .from(deliveryAddresses)
+        .where(
+          and(
+            eq(deliveryAddresses.userId, userId),
+            sql`${deliveryAddresses.id} <> ${addressId}::uuid`,
+          ),
+        )
+        .orderBy(asc(deliveryAddresses.createdAt), asc(deliveryAddresses.id))
+        .limit(1);
+      if (next) {
+        await tx
+          .update(deliveryAddresses)
+          .set({ isDefault: true, updatedAt: new Date() })
+          .where(eq(deliveryAddresses.id, next.id));
+      } else {
+        nextIsDefault = true;
+      }
+    }
+
+    const [updated] = await tx
+      .update(deliveryAddresses)
+      .set({
+        ...(input.recipientName === undefined
+          ? {}
+          : { recipientName: normalizeText(input.recipientName, "recipient name") }),
+        ...(input.phone === undefined ? {} : { phone: normalizePhone(input.phone) }),
+        ...(input.cityCode === undefined ? {} : { cityCode: input.cityCode }),
+        ...(input.area === undefined ? {} : { area: normalizeText(input.area, "area") }),
+        ...(input.street === undefined
+          ? {}
+          : { street: normalizeText(input.street, "street") }),
+        ...(input.details === undefined
+          ? {}
+          : { details: input.details?.trim() || null }),
+        isDefault: nextIsDefault,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(deliveryAddresses.id, addressId),
+          eq(deliveryAddresses.userId, userId),
+        ),
+      )
+      .returning();
+    return [updated];
+  });
+  return toApiAddress(address);
+}
+
+export async function deleteDeliveryAddress(
+  userId: string,
+  addressId: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    const [deleted] = await tx
+      .delete(deliveryAddresses)
+      .where(
+        and(
+          eq(deliveryAddresses.id, addressId),
+          eq(deliveryAddresses.userId, userId),
+        ),
+      )
+      .returning({ id: deliveryAddresses.id, isDefault: deliveryAddresses.isDefault });
+    if (!deleted) {
+      throw new CheckoutActionError(
+        "ADDRESS_NOT_FOUND",
+        404,
+        "The delivery address was not found.",
+      );
+    }
+    if (deleted.isDefault) {
+      const [next] = await tx
+        .select({ id: deliveryAddresses.id })
+        .from(deliveryAddresses)
+        .where(eq(deliveryAddresses.userId, userId))
+        .orderBy(asc(deliveryAddresses.createdAt), asc(deliveryAddresses.id))
+        .limit(1);
+      if (next) {
+        await tx
+          .update(deliveryAddresses)
+          .set({ isDefault: true, updatedAt: new Date() })
+          .where(eq(deliveryAddresses.id, next.id));
+      }
+    }
+  });
+}
+
+export async function getCheckoutSummary(
+  userId: string,
+  professionalAccess: boolean,
+  accountActive = true,
+): Promise<CheckoutSummary> {
+  const [cart, addresses, deliveryRows, paymentRows] = await Promise.all([
+    getUserCart(userId, professionalAccess),
+    listDeliveryAddresses(userId),
+    db
+      .select()
+      .from(deliveryMethods)
+      .where(
+        and(
+          eq(deliveryMethods.isActive, true),
+          eq(deliveryMethods.currencyCode, HONEYFLOW_CURRENCY.code),
+        ),
+      )
+      .orderBy(asc(deliveryMethods.sortOrder), asc(deliveryMethods.id)),
+    db
+      .select()
+      .from(paymentMethods)
+      .where(
+        and(
+          eq(paymentMethods.isActive, true),
+          eq(paymentMethods.code, "cash_on_delivery"),
+        ),
+      )
+      .orderBy(asc(paymentMethods.sortOrder), asc(paymentMethods.id)),
+  ]);
+
+  const blockers = new Set<CheckoutSummary["blockers"][number]>();
+  if (!accountActive) blockers.add("ACCOUNT_INACTIVE");
+  if (cart.items.length === 0) blockers.add("EMPTY_CART");
+  if (addresses.length === 0) blockers.add("NO_ADDRESS");
+  if (deliveryRows.length === 0) blockers.add("NO_DELIVERY_METHOD");
+  if (paymentRows.length === 0) blockers.add("NO_PAYMENT_METHOD");
+
+  for (const item of cart.items) {
+    if (item.isSample) blockers.add("SAMPLE_PRODUCT");
+    if (item.priceChanged || item.issueCodes.includes("PRICE_CHANGED")) {
+      blockers.add("PRICE_CHANGED");
+    }
+    for (const code of item.issueCodes) {
+      if (
+        code === "PRICE_UNVERIFIED" ||
+        code === "PRICE_UNAVAILABLE" ||
+        code === "STOCK_UNKNOWN" ||
+        code === "OUT_OF_STOCK" ||
+        code === "INSUFFICIENT_STOCK" ||
+        code === "PRODUCT_UNAVAILABLE"
+      ) {
+        blockers.add(code);
+      }
+    }
+  }
+
+  return {
+    cart,
+    addresses,
+    deliveryMethods: deliveryRows.map((method) => ({
+      code: method.code,
+      nameAr: method.nameAr,
+      nameEn: method.nameEn,
+      descriptionAr: method.descriptionAr,
+      descriptionEn: method.descriptionEn,
+      feeSyp: method.feeSyp,
+      currencyCode: HONEYFLOW_CURRENCY.code,
+    })),
+    paymentMethods: paymentRows.map((method) => ({
+      code: method.code,
+      nameAr: method.nameAr,
+      nameEn: method.nameEn,
+      descriptionAr: method.descriptionAr,
+      descriptionEn: method.descriptionEn,
+    })),
+    blockers: [...blockers],
+    checkoutAvailable: blockers.size === 0,
+  };
+}
+
+async function readOrderDetails(
+  userId: string,
+  orderId: string,
+): Promise<OrderDetails> {
+  const [order] = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+    .limit(1);
+  if (!order) {
+    throw new CheckoutActionError("ORDER_NOT_FOUND", 404, "Order not found.");
+  }
+  const items = await db
+    .select()
+    .from(orderItems)
+    .where(eq(orderItems.orderId, order.id))
+    .orderBy(asc(orderItems.createdAt), asc(orderItems.id));
+  const city = cityLabel(order.cityCode);
+  return {
+    id: order.id,
+    reference: order.reference,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    paymentMethodCode: order.paymentMethodCode,
+    paymentMethodNameAr: order.paymentMethodNameAr,
+    paymentMethodNameEn: order.paymentMethodNameEn,
+    deliveryMethodCode: order.deliveryMethodCode,
+    deliveryMethodNameAr: order.deliveryMethodNameAr,
+    deliveryMethodNameEn: order.deliveryMethodNameEn,
+    address: {
+      id: order.addressSnapshotId,
+      recipientName: order.recipientName,
+      phone: order.recipientPhone,
+      cityCode: order.cityCode,
+      cityAr: city.ar,
+      cityEn: city.en,
+      area: order.area,
+      street: order.street,
+      details: order.addressDetails,
+    },
+    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+    subtotalSyp: order.subtotalSyp,
+    deliveryFeeSyp: order.deliveryFeeSyp,
+    discountSyp: order.discountSyp,
+    totalSyp: order.totalSyp,
+    currencyCode: HONEYFLOW_CURRENCY.code,
+    items: items.map((item) => ({
+      productId: item.productId,
+      slug: item.slug,
+      nameAr: item.nameAr,
+      nameEn: item.nameEn,
+      imageRef: item.imageRef,
+      unitPriceSyp: item.unitPriceSyp,
+      quantity: item.quantity,
+      lineTotalSyp: item.lineTotalSyp,
+    })),
+    createdAt: order.createdAt,
+  };
+}
+
+export async function getOrder(
+  userId: string,
+  orderId: string,
+): Promise<OrderDetails> {
+  return readOrderDetails(userId, orderId);
+}
+
+function orderConflict(code: string, message: string) {
+  return new CheckoutActionError(code, 409, message);
+}
+
+export async function createOrder(
+  userId: string,
+  input: CreateOrderRequest,
+): Promise<OrderDetails> {
+  const orderId = await db.transaction(async (tx) => {
+    const [account] = await tx
+      .select({
+        id: users.id,
+        accountType: users.accountType,
+        status: users.status,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    if (!account) {
+      throw new CheckoutActionError("UNAUTHENTICATED", 401, "Sign in to continue.");
+    }
+    if (account.status !== "active") {
+      throw new CheckoutActionError(
+        "ACCOUNT_INACTIVE",
+        403,
+        "This account is not currently authorized to place orders.",
+      );
+    }
+
+    const [existingOrder] = await tx
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.userId, userId),
+          eq(orders.idempotencyKey, input.idempotencyKey),
+        ),
+      )
+      .limit(1);
+    if (existingOrder) return existingOrder.id;
+
+    const [address] = await tx
+      .select()
+      .from(deliveryAddresses)
+      .where(
+        and(
+          eq(deliveryAddresses.id, input.addressId),
+          eq(deliveryAddresses.userId, userId),
+        ),
+      )
+      .for("update");
+    if (!address) {
+      throw new CheckoutActionError(
+        "ADDRESS_NOT_FOUND",
+        404,
+        "Select a saved delivery address.",
+      );
+    }
+
+    const [delivery] = await tx
+      .select()
+      .from(deliveryMethods)
+      .where(
+        and(
+          eq(deliveryMethods.code, input.deliveryMethodCode),
+          eq(deliveryMethods.isActive, true),
+          eq(deliveryMethods.currencyCode, HONEYFLOW_CURRENCY.code),
+        ),
+      )
+      .limit(1);
+    if (!delivery) {
+      throw orderConflict(
+        "DELIVERY_METHOD_UNAVAILABLE",
+        "The selected delivery method is not configured.",
+      );
+    }
+
+    const [payment] = await tx
+      .select()
+      .from(paymentMethods)
+      .where(
+        and(
+          eq(paymentMethods.code, input.paymentMethodCode),
+          eq(paymentMethods.isActive, true),
+        ),
+      )
+      .limit(1);
+    if (!payment) {
+      throw orderConflict(
+        "PAYMENT_METHOD_UNAVAILABLE",
+        "The selected payment method is not configured.",
+      );
+    }
+
+    const approvals =
+      account.accountType === "merchant" || account.accountType === "pharmacist"
+        ? await tx
+            .select({ status: accountApprovals.status })
+            .from(accountApprovals)
+            .where(eq(accountApprovals.userId, userId))
+            .limit(1)
+        : [];
+    const professionalAccess =
+      account.status === "active" && approvals[0]?.status === "approved";
+
+    const cartRows = await tx
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.userId, userId))
+      .orderBy(asc(cartItems.createdAt), asc(cartItems.id))
+      .for("update");
+    if (cartRows.length === 0) {
+      throw orderConflict("EMPTY_CART", "Add products before confirming an order.");
+    }
+
+    const currentItems: Array<{
+      productId: string;
+      slug: string;
+      nameAr: string;
+      nameEn: string;
+      quantity: number;
+      unitPriceSyp: string;
+      lineTotalSyp: string;
+      imageRef: string | null;
+    }> = [];
+    let subtotalMinor = 0n;
+
+    for (const cartItem of cartRows) {
+      const [product] = await tx
+        .select({
+          id: products.id,
+          categoryId: products.categoryId,
+          slug: products.slug,
+          nameAr: products.nameAr,
+          nameEn: products.nameEn,
+          descriptionAr: products.descriptionAr,
+          descriptionEn: products.descriptionEn,
+          weight: products.weight,
+          weightUnit: products.weightUnit,
+          isSample: products.isSample,
+          priceCurrency: products.priceCurrency,
+          retailPriceSyp: sql<string | null>`${products.retailPrice}::text`,
+          professionalPriceSyp: sql<string | null>`${products.professionalPrice}::text`,
+          stockQuantity: products.stockQuantity,
+          availability: products.availability,
+          status: products.status,
+        })
+        .from(products)
+        .where(eq(products.id, cartItem.productId))
+        .for("update");
+      if (!product) {
+        throw orderConflict("PRODUCT_UNAVAILABLE", "A product in the cart is unavailable.");
+      }
+      const [category] = await tx
+        .select({ isActive: productCategories.isActive })
+        .from(productCategories)
+        .where(eq(productCategories.id, product.categoryId))
+        .limit(1);
+      const row: CartProductRow = {
+        productId: product.id,
+        slug: product.slug,
+        nameAr: product.nameAr,
+        nameEn: product.nameEn,
+        descriptionAr: product.descriptionAr,
+        descriptionEn: product.descriptionEn,
+        weight: product.weight,
+        weightUnit: product.weightUnit,
+        isSample: product.isSample,
+        priceCurrency: product.priceCurrency,
+        retailPriceSyp: product.retailPriceSyp,
+        professionalPriceSyp: product.professionalPriceSyp,
+        stockQuantity: product.stockQuantity,
+        productAvailability: product.availability,
+        productStatus: product.status,
+        categoryActive: category?.isActive === true,
+      };
+
+      if (product.isSample) {
+        throw orderConflict("SAMPLE_PRODUCT", "Sample products cannot be ordered.");
+      }
+      if (
+        product.status !== "published" ||
+        !category?.isActive ||
+        product.availability !== "available"
+      ) {
+        throw orderConflict("PRODUCT_UNAVAILABLE", "A product in the cart is unavailable.");
+      }
+      if (product.priceCurrency !== HONEYFLOW_CURRENCY.code) {
+        throw orderConflict("PRICE_UNVERIFIED", "A product price currency is not verified.");
+      }
+      if (product.stockQuantity === null) {
+        throw orderConflict("STOCK_UNKNOWN", "A product's available stock is not confirmed.");
+      }
+      if (product.stockQuantity < cartItem.quantity) {
+        throw orderConflict("INSUFFICIENT_STOCK", "A product no longer has enough stock.");
+      }
+      const visiblePrice = currentPriceText(row, professionalAccess);
+      const unitMinor =
+        visiblePrice === null ? null : parseSypMinorUnits(visiblePrice);
+      if (unitMinor === null || unitMinor <= 0n) {
+        throw orderConflict("PRICE_UNAVAILABLE", "A valid SYP product price is unavailable.");
+      }
+      const snapshotMinor =
+        cartItem.unitPriceSnapshotSyp === null
+          ? null
+          : parseSypMinorUnits(cartItem.unitPriceSnapshotSyp);
+      if (snapshotMinor !== unitMinor && !input.acceptPriceChanges) {
+        throw orderConflict(
+          "PRICE_CHANGED",
+          "A product price changed. Review and accept the current price.",
+        );
+      }
+
+      const lineMinor = unitMinor * BigInt(cartItem.quantity);
+      subtotalMinor += lineMinor;
+      const [image] = await tx
+        .select({ imageRef: productImages.imageRef })
+        .from(productImages)
+        .where(
+          and(
+            eq(productImages.productId, product.id),
+            eq(productImages.isPrimary, true),
+          ),
+        )
+        .orderBy(asc(productImages.sortOrder), asc(productImages.id))
+        .limit(1);
+
+      await tx
+        .update(products)
+        .set({
+          stockQuantity: product.stockQuantity - cartItem.quantity,
+          updatedAt: new Date(),
+        })
+        .where(eq(products.id, product.id));
+
+      currentItems.push({
+        productId: product.id,
+        slug: product.slug,
+        nameAr: product.nameAr,
+        nameEn: product.nameEn,
+        quantity: cartItem.quantity,
+        unitPriceSyp: sypMinorUnitsToAmount(unitMinor),
+        lineTotalSyp: sypMinorUnitsToAmount(lineMinor),
+        imageRef: image?.imageRef ?? null,
+      });
+    }
+
+    const deliveryFeeMinor = parseSypMinorUnits(delivery.feeSyp);
+    if (deliveryFeeMinor === null || deliveryFeeMinor < 0n) {
+      throw orderConflict("DELIVERY_METHOD_UNAVAILABLE", "The delivery fee is invalid.");
+    }
+    const totalMinor = subtotalMinor + deliveryFeeMinor;
+    const reference = `HF-${randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase()}`;
+    const [createdOrder] = await tx
+      .insert(orders)
+      .values({
+        reference,
+        userId,
+        addressId: address.id,
+        addressSnapshotId: address.id,
+        idempotencyKey: input.idempotencyKey,
+        status: "pending_confirmation",
+        paymentStatus: "unpaid",
+        paymentMethodCode: payment.code,
+        paymentMethodNameAr: payment.nameAr,
+        paymentMethodNameEn: payment.nameEn,
+        deliveryMethodCode: delivery.code,
+        deliveryMethodNameAr: delivery.nameAr,
+        deliveryMethodNameEn: delivery.nameEn,
+        recipientName: address.recipientName,
+        recipientPhone: address.phone,
+        cityCode: address.cityCode,
+        area: address.area,
+        street: address.street,
+        addressDetails: address.details,
+        subtotalSyp: sypMinorUnitsToAmount(subtotalMinor),
+        deliveryFeeSyp: sypMinorUnitsToAmount(deliveryFeeMinor),
+        discountSyp: "0.00",
+        totalSyp: sypMinorUnitsToAmount(totalMinor),
+        currencyCode: HONEYFLOW_CURRENCY.code,
+      })
+      .returning({ id: orders.id });
+    if (!createdOrder) throw new Error("Order was not persisted.");
+
+    await tx.insert(orderItems).values(
+      currentItems.map(({ productId, slug, nameAr, nameEn, quantity, unitPriceSyp, lineTotalSyp, imageRef }) => ({
+        orderId: createdOrder.id,
+        productId,
+        slug,
+        nameAr,
+        nameEn,
+        imageRef,
+        unitPriceSyp,
+        quantity,
+        lineTotalSyp,
+      })),
+    );
+    await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+    return createdOrder.id;
+  });
+
+  return readOrderDetails(userId, orderId);
+}
+
+export async function cancelOrder(
+  userId: string,
+  orderId: string,
+): Promise<OrderDetails> {
+  await db.transaction(async (tx) => {
+    const [order] = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+      .for("update");
+    if (!order) {
+      throw new CheckoutActionError("ORDER_NOT_FOUND", 404, "Order not found.");
+    }
+    if (order.status === "cancelled") return;
+    if (order.status !== "pending_confirmation" || order.paymentStatus !== "unpaid") {
+      throw orderConflict("ORDER_NOT_CANCELLABLE", "This order can no longer be cancelled.");
+    }
+
+    const items = await tx
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id))
+      .orderBy(asc(orderItems.id));
+    for (const item of items) {
+      if (!item.productId) continue;
+      const [product] = await tx
+        .select({ stockQuantity: products.stockQuantity })
+        .from(products)
+        .where(eq(products.id, item.productId))
+        .for("update");
+      if (!product || product.stockQuantity === null) {
+        throw orderConflict(
+          "STOCK_UNKNOWN",
+          "Inventory could not be safely restored for this order.",
+        );
+      }
+      await tx
+        .update(products)
+        .set({
+          stockQuantity: product.stockQuantity + item.quantity,
+          updatedAt: new Date(),
+        })
+        .where(eq(products.id, item.productId));
+    }
+    await tx
+      .update(orders)
+      .set({
+        status: "cancelled",
+        cancelledAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(orders.id, order.id));
+  });
+  return readOrderDetails(userId, orderId);
+}
