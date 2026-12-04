@@ -7,6 +7,7 @@ import {
   useAddWishlistItem,
   useClearRecentSearches,
   useGetCurrentUser,
+  useGetProductFilterOptions,
   useGetWishlist,
   useListProductCategories,
   useListProducts,
@@ -19,8 +20,10 @@ import type { CatalogProduct, ProductCategory } from '@workspace/api-client-reac
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, Modal } from 'react-native';
+import CatalogFiltersView from '@/components/CatalogFiltersView';
 import { SearchScreenView, type RecentSearchItem } from '@/components/SearchScreenView';
+import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
 
 const guestRecentSearchesKey = 'honeyflow.search.recent.v1';
@@ -32,6 +35,7 @@ type SearchPage = {
   items: CatalogProduct[];
   nextCursor: string | null;
   hasMore: boolean;
+  totalCount: number;
 };
 
 type SearchPageState = {
@@ -88,6 +92,7 @@ export default function SearchScreen() {
     ? {
         tooShort: 'أدخل حرفين على الأقل للبحث.',
         categoriesError: 'تعذر تحميل التصنيفات، ويمكنك البحث مباشرة.',
+        filtersError: 'تعذر تحميل خيارات التصفية. أعد المحاولة.',
         historyError: 'تعذر تحديث عمليات البحث الأخيرة.',
         guestHistoryError: 'تعذر حفظ عمليات البحث على هذا الجهاز.',
         searchError: 'تعذر تحميل نتائج البحث. حاول مرة أخرى.',
@@ -98,6 +103,7 @@ export default function SearchScreen() {
     : {
         tooShort: 'Enter at least two characters to search.',
         categoriesError: 'Categories could not load; you can still search.',
+        filtersError: 'Filter options could not load. Please retry.',
         historyError: 'Recent searches could not be updated.',
         guestHistoryError: 'Recent searches could not be saved on this device.',
         searchError: 'Search results could not be loaded. Try again.',
@@ -110,9 +116,14 @@ export default function SearchScreen() {
   const initialQuery = typeof q === 'string' ? cleanSearchTerm(q) : '';
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(
-    typeof routedCategorySlug === 'string' ? routedCategorySlug : null,
-  );
+  const normalizedQuery = cleanSearchTerm(query);
+  const filters = useCatalogFilters({
+    query: normalizedQuery,
+    initialCategory:
+      typeof routedCategorySlug === 'string' ? routedCategorySlug : null,
+    locale,
+  });
+  const selectedCategorySlug = filters.applied.category;
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [guestRecentTerms, setGuestRecentTerms] = useState<string[]>([]);
   const [guestHistoryReady, setGuestHistoryReady] = useState(false);
@@ -136,6 +147,23 @@ export default function SearchScreen() {
     query: { staleTime: 60_000, retry: 1 },
   });
   const categories: ProductCategory[] = categoriesQuery.data?.items ?? [];
+  const filterOptionsCategory = filters.isOpen
+    ? filters.draft.category
+    : selectedCategorySlug;
+  const filterOptionsQuery = useGetProductFilterOptions(
+    {
+      q: debouncedQuery.length >= 2 ? debouncedQuery : undefined,
+      category: filterOptionsCategory ?? undefined,
+    },
+    {
+      query: {
+        enabled: filters.isOpen,
+        staleTime: 60_000,
+        retry: 1,
+        refetchOnWindowFocus: false,
+      },
+    },
+  );
   const currentUserQuery = useGetCurrentUser({
     query: {
       enabled: isSessionReady && Boolean(accessToken),
@@ -164,7 +192,6 @@ export default function SearchScreen() {
   const addWishlistMutation = useAddWishlistItem();
   const removeWishlistMutation = useRemoveWishlistItem();
 
-  const normalizedQuery = cleanSearchTerm(query);
   const searchEnabled = normalizedQuery.length >= 2;
   const isDebouncing = searchEnabled && normalizedQuery !== debouncedQuery;
 
@@ -288,10 +315,9 @@ export default function SearchScreen() {
   }, [currentUserQuery.error, queryClient, saveSession]);
 
   const pageFilterKey = JSON.stringify([
+    locale,
     searchEnabled ? debouncedQuery : '',
-    selectedCategorySlug,
-    searchEnabled ? 'catalog' : 'popular',
-    'available',
+    filters.appliedParams,
   ]);
   const activePageState =
     pageState.filterKey === pageFilterKey ? pageState : null;
@@ -299,9 +325,8 @@ export default function SearchScreen() {
   const productsQuery = useListProducts(
     {
       q: searchEnabled ? debouncedQuery || undefined : undefined,
-      category: selectedCategorySlug ?? undefined,
-      availability: 'available',
-      sortBy: 'catalog',
+      ...filters.appliedParams,
+      locale,
       limit: pageSize,
       cursor,
     },
@@ -323,6 +348,7 @@ export default function SearchScreen() {
       items: productsQuery.data.items,
       nextCursor: productsQuery.data.nextCursor,
       hasMore: productsQuery.data.hasMore,
+      totalCount: productsQuery.data.totalCount,
     };
     setPageState((previous) => {
       const current =
@@ -349,6 +375,10 @@ export default function SearchScreen() {
         ? (productsQuery.data?.items ?? [])
         : [];
   const currentLastPage = cachedPages.at(-1);
+  const resultCount =
+    activePageState?.pages[0]?.totalCount ??
+    productsQuery.data?.totalCount ??
+    null;
   const hasMore =
     currentLastPage?.hasMore ?? productsQuery.data?.hasMore ?? false;
   const nextCursor =
@@ -392,21 +422,21 @@ export default function SearchScreen() {
         return;
       }
       setActionNotice(null);
-      setSelectedCategorySlug(null);
+      filters.updateApplied({ category: null });
       setQuery(term);
       setDebouncedQuery(term);
       recordSearchTerm(term);
       Keyboard.dismiss();
     },
-    [copy.tooShort, recordSearchTerm],
+    [copy.tooShort, filters.updateApplied, recordSearchTerm],
   );
 
   const clearSearch = useCallback(() => {
     setQuery('');
     setDebouncedQuery('');
-    setSelectedCategorySlug(null);
+    filters.updateApplied({ category: null });
     setActionNotice(null);
-  }, []);
+  }, [filters.updateApplied]);
 
   const selectCategory = useCallback(
     (category: ProductCategory) => {
@@ -414,14 +444,14 @@ export default function SearchScreen() {
         (isArabic ? category.nameAr : category.nameEn).trim() ||
         (isArabic ? category.nameEn : category.nameAr).trim();
       if (localized.length < 2) return;
-      setSelectedCategorySlug(category.slug);
+      filters.updateApplied({ category: category.slug });
       setQuery(localized);
       setDebouncedQuery(cleanSearchTerm(localized));
       setActionNotice(null);
       recordSearchTerm(localized);
       Keyboard.dismiss();
     },
-    [isArabic, recordSearchTerm],
+    [filters.updateApplied, isArabic, recordSearchTerm],
   );
 
   const removeRecentSearch = useCallback(
@@ -548,17 +578,7 @@ export default function SearchScreen() {
     ],
   );
 
-  const openFilters = useCallback(() => {
-    router.push({
-      pathname: '/product-listing',
-      params: {
-        lang: locale,
-        q: normalizedQuery || undefined,
-        categorySlug: selectedCategorySlug ?? undefined,
-        openFilters: 'true',
-      },
-    });
-  }, [locale, normalizedQuery, selectedCategorySlug]);
+  const openFilters = filters.open;
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -597,6 +617,7 @@ export default function SearchScreen() {
   );
 
   return (
+    <>
     <SearchScreenView
       statusNotice={
         actionNotice ??
@@ -631,7 +652,7 @@ export default function SearchScreen() {
       onOpenProduct={openProduct}
       onQueryChange={(value) => {
         setQuery(value);
-        setSelectedCategorySlug(null);
+        filters.updateApplied({ category: null });
         setActionNotice(null);
       }}
       onRemoveRecentSearch={removeRecentSearch}
@@ -653,7 +674,38 @@ export default function SearchScreen() {
       searchResults={
         searchEnabled && !isDebouncing ? currentProducts : []
       }
+      resultCount={isDebouncing ? null : resultCount}
       wishlistIds={wishlistedProductIds}
     />
+    <Modal
+      animationType="slide"
+      onRequestClose={filters.close}
+      presentationStyle="fullScreen"
+      visible={filters.isOpen}
+    >
+      <CatalogFiltersView
+        categories={categories}
+        draft={filters.draft}
+        isLoadingOptions={
+          categoriesQuery.isLoading || filterOptionsQuery.isLoading
+        }
+        locale={locale}
+        onApply={filters.apply}
+        onChange={filters.changeDraft}
+        onClose={filters.close}
+        onReset={filters.resetDraft}
+        optionsError={
+          categoriesQuery.isError || filterOptionsQuery.isError
+            ? copy.filtersError
+            : null
+        }
+        packageSizes={filterOptionsQuery.data?.packageSizes ?? []}
+        priceRange={filterOptionsQuery.data?.priceRange ?? null}
+        query={normalizedQuery}
+        selectedFilterCount={filters.selectedFilterCount}
+        validationError={filters.validationError}
+      />
+    </Modal>
+    </>
   );
 }

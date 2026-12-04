@@ -1,4 +1,20 @@
-import { and, asc, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  isNotNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type {
   CatalogProduct,
   ProductPageResult,
@@ -6,19 +22,35 @@ import type {
 } from "@workspace/api-zod";
 import { db, productCategories, productImages, products } from "@workspace/db";
 
-export type CatalogSort = "catalog" | "popular";
+export type CatalogSort =
+  | "catalog"
+  | "popular"
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "name_asc"
+  | "relevance";
 export type CatalogCursor = {
   sortBy: CatalogSort;
-  sortOrder: number;
   id: string;
+  sortOrder?: number;
   popular?: boolean;
+  createdAt?: string;
+  price?: number | null;
+  name?: string;
+  relevanceRank?: number;
 };
 export type CatalogFilters = {
   q?: string;
   category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  weight?: number;
+  weightUnit?: "g" | "kg" | "ml";
   availability: "available" | "unavailable" | "all";
   featuredOnly: boolean;
   sortBy: CatalogSort;
+  locale: "ar" | "en";
   limit: number;
   cursor?: CatalogCursor;
 };
@@ -26,6 +58,16 @@ export type CatalogFilters = {
 function encodeCursor(cursor: CatalogCursor): string {
   return Buffer.from(JSON.stringify(cursor)).toString("base64url");
 }
+
+const catalogSorts: CatalogSort[] = [
+  "catalog",
+  "popular",
+  "newest",
+  "price_asc",
+  "price_desc",
+  "name_asc",
+  "relevance",
+];
 
 export function decodeCatalogCursor(value: string): CatalogCursor | null {
   try {
@@ -35,10 +77,7 @@ export function decodeCatalogCursor(value: string): CatalogCursor | null {
     if (
       typeof parsed !== "object" ||
       parsed === null ||
-      !("sortOrder" in parsed) ||
       !("id" in parsed) ||
-      typeof parsed.sortOrder !== "number" ||
-      !Number.isInteger(parsed.sortOrder) ||
       typeof parsed.id !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         parsed.id,
@@ -46,25 +85,55 @@ export function decodeCatalogCursor(value: string): CatalogCursor | null {
     ) {
       return null;
     }
-    const sortBy =
-      "sortBy" in parsed && parsed.sortBy === "popular" ? "popular" : "catalog";
     if (
-      ("sortBy" in parsed &&
-        parsed.sortBy !== "catalog" &&
-        parsed.sortBy !== "popular") ||
-      (sortBy === "popular" &&
-        (!("popular" in parsed) || typeof parsed.popular !== "boolean"))
-    ) {
-      return null;
+      !("sortBy" in parsed) ||
+      typeof parsed.sortBy !== "string" ||
+      !catalogSorts.includes(parsed.sortBy as CatalogSort)
+    ) return null;
+    const sortBy = parsed.sortBy as CatalogSort;
+    const sortOrder =
+      "sortOrder" in parsed &&
+      typeof parsed.sortOrder === "number" &&
+      Number.isInteger(parsed.sortOrder)
+        ? parsed.sortOrder
+        : undefined;
+    const base = { sortBy, id: parsed.id };
+    switch (sortBy) {
+      case "catalog":
+        return sortOrder === undefined ? null : { ...base, sortOrder };
+      case "popular":
+        return sortOrder === undefined ||
+          !("popular" in parsed) ||
+          typeof parsed.popular !== "boolean"
+          ? null
+          : { ...base, sortOrder, popular: parsed.popular };
+      case "newest":
+        return !("createdAt" in parsed) ||
+          typeof parsed.createdAt !== "string" ||
+          !Number.isFinite(Date.parse(parsed.createdAt))
+          ? null
+          : { ...base, createdAt: parsed.createdAt };
+      case "price_asc":
+      case "price_desc":
+        return !("price" in parsed) ||
+          (parsed.price !== null &&
+            (typeof parsed.price !== "number" || !Number.isFinite(parsed.price)))
+          ? null
+          : { ...base, price: parsed.price as number | null };
+      case "name_asc":
+        return !("name" in parsed) || typeof parsed.name !== "string"
+          ? null
+          : { ...base, name: parsed.name };
+      case "relevance":
+        return sortOrder === undefined ||
+          !("relevanceRank" in parsed) ||
+          typeof parsed.relevanceRank !== "number" ||
+          !Number.isInteger(parsed.relevanceRank) ||
+          parsed.relevanceRank < 0 ||
+          parsed.relevanceRank > 3
+          ? null
+          : { ...base, sortOrder, relevanceRank: parsed.relevanceRank };
     }
-    return {
-      sortBy,
-      sortOrder: parsed.sortOrder,
-      id: parsed.id,
-      ...(sortBy === "popular" && "popular" in parsed
-        ? { popular: parsed.popular as boolean }
-        : {}),
-    };
   } catch {
     return null;
   }
@@ -209,11 +278,30 @@ export async function listCatalogCategories(): Promise<{
   return { items: rows };
 }
 
-export async function listCatalogProducts(
-  filters: CatalogFilters,
-  includeProfessionalPrice = false,
-): Promise<ProductPageResult> {
-  const conditions = [
+function visiblePriceExpression(includeProfessionalPrice: boolean) {
+  const priceColumn = includeProfessionalPrice
+    ? products.professionalPrice
+    : products.retailPrice;
+  return sql<number | null>`case when ${products.isSample} then null else ${priceColumn} end`.mapWith(
+    (value) => (value === null ? null : Number(value)),
+  );
+}
+
+function buildCatalogConditions(
+  filters: Pick<
+    CatalogFilters,
+    | "q"
+    | "category"
+    | "availability"
+    | "featuredOnly"
+    | "minPrice"
+    | "maxPrice"
+    | "weight"
+    | "weightUnit"
+  >,
+  visiblePrice: SQL,
+): SQL[] {
+  const conditions: SQL[] = [
     eq(products.status, "published"),
     eq(productCategories.isActive, true),
   ];
@@ -241,27 +329,236 @@ export async function listCatalogProducts(
       )!,
     );
   }
-  const listConditions = [...conditions];
-  if (filters.cursor) {
-    const sameSortOrderAfterCursor = or(
-      gt(products.sortOrder, filters.cursor.sortOrder),
-      and(
-        eq(products.sortOrder, filters.cursor.sortOrder),
-        gt(products.id, filters.cursor.id),
-      ),
-    )!;
-    if (filters.sortBy === "popular" && filters.cursor.popular !== undefined) {
-      listConditions.push(
-        filters.cursor.popular
-          ? or(
-              eq(products.popular, false),
-              and(eq(products.popular, true), sameSortOrderAfterCursor),
-            )!
-          : and(eq(products.popular, false), sameSortOrderAfterCursor)!,
-      );
-    } else {
-      listConditions.push(sameSortOrderAfterCursor);
+  if (filters.minPrice !== undefined) {
+    conditions.push(gte(visiblePrice, filters.minPrice));
+  }
+  if (filters.maxPrice !== undefined) {
+    conditions.push(lte(visiblePrice, filters.maxPrice));
+  }
+  if (filters.weight !== undefined && filters.weightUnit) {
+    conditions.push(
+      eq(products.weight, filters.weight),
+      eq(products.weightUnit, filters.weightUnit),
+    );
+  }
+  return conditions;
+}
+
+function relevanceRankExpression(query: string) {
+  const term = query.trim().toLocaleLowerCase();
+  return sql<number>`case
+    when lower(${products.nameAr}) = ${term}
+      or lower(${products.nameEn}) = ${term} then 0
+    when position(${term} in lower(${products.nameAr})) = 1
+      or position(${term} in lower(${products.nameEn})) = 1 then 1
+    when lower(${productCategories.nameAr}) = ${term}
+      or lower(${productCategories.nameEn}) = ${term} then 2
+    when position(${term} in lower(${productCategories.nameAr})) = 1
+      or position(${term} in lower(${productCategories.nameEn})) = 1 then 3
+    else 4
+  end`;
+}
+
+export async function getCatalogFilterOptions(
+  filters: Pick<CatalogFilters, "q" | "category">,
+  includeProfessionalPrice = false,
+) {
+  const visiblePrice = visiblePriceExpression(includeProfessionalPrice);
+  const conditions = buildCatalogConditions(
+    {
+      ...filters,
+      availability: "all",
+      featuredOnly: false,
+    },
+    visiblePrice,
+  );
+  const [packageSizes, [priceRange]] = await Promise.all([
+    db
+      .selectDistinct({
+        weight: products.weight,
+        weightUnit: products.weightUnit,
+      })
+      .from(products)
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
+      .where(and(...conditions))
+      .orderBy(asc(products.weightUnit), asc(products.weight)),
+    db
+      .select({
+        min: sql<number | null>`min(${visiblePrice})`.mapWith((value) =>
+          value === null ? null : Number(value),
+        ),
+        max: sql<number | null>`max(${visiblePrice})`.mapWith((value) =>
+          value === null ? null : Number(value),
+        ),
+      })
+      .from(products)
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
+      .where(and(...conditions, isNotNull(visiblePrice))),
+  ]);
+
+  const minPrice = priceRange?.min ?? null;
+  const maxPrice = priceRange?.max ?? null;
+  return {
+    packageSizes: packageSizes
+      .filter((size) => size.weight > 0)
+      .sort((left, right) => {
+        const normalizedLeft =
+          left.weightUnit === "kg" ? left.weight * 1000 : left.weight;
+        const normalizedRight =
+          right.weightUnit === "kg" ? right.weight * 1000 : right.weight;
+        if (left.weightUnit === "ml" || right.weightUnit === "ml") {
+          if (left.weightUnit !== right.weightUnit) {
+            return left.weightUnit === "ml" ? 1 : -1;
+          }
+        }
+        return normalizedLeft - normalizedRight;
+      }),
+    priceRange:
+      minPrice === null || maxPrice === null ? null : { min: minPrice, max: maxPrice },
+  };
+}
+
+function cursorCondition(
+  filters: CatalogFilters,
+  visiblePrice: SQL,
+  nameSortValue: SQL,
+  relevanceRank: SQL,
+): SQL | null {
+  const cursor = filters.cursor;
+  if (!cursor) return null;
+  const afterId = gt(products.id, cursor.id);
+  switch (filters.sortBy) {
+    case "catalog": {
+      if (cursor.sortOrder === undefined) return null;
+      return or(
+        gt(products.sortOrder, cursor.sortOrder),
+        and(eq(products.sortOrder, cursor.sortOrder), afterId),
+      )!;
     }
+    case "popular": {
+      if (cursor.sortOrder === undefined || cursor.popular === undefined) {
+        return null;
+      }
+      const sameSortOrderAfterCursor = or(
+        gt(products.sortOrder, cursor.sortOrder),
+        and(eq(products.sortOrder, cursor.sortOrder), afterId),
+      )!;
+      return cursor.popular
+        ? or(
+            eq(products.popular, false),
+            and(eq(products.popular, true), sameSortOrderAfterCursor),
+          )!
+        : and(eq(products.popular, false), sameSortOrderAfterCursor)!;
+    }
+    case "newest": {
+      if (!cursor.createdAt) return null;
+      const createdAt = new Date(cursor.createdAt);
+      return or(
+        lt(products.createdAt, createdAt),
+        and(eq(products.createdAt, createdAt), afterId),
+      )!;
+    }
+    case "price_asc":
+    case "price_desc": {
+      if (!("price" in cursor)) return null;
+      if (cursor.price === null) {
+        return and(isNull(visiblePrice), afterId)!;
+      }
+      const comparison =
+        filters.sortBy === "price_asc"
+          ? gt(visiblePrice, cursor.price)
+          : lt(visiblePrice, cursor.price);
+      return or(
+        comparison,
+        isNull(visiblePrice),
+        and(eq(visiblePrice, cursor.price), afterId),
+      )!;
+    }
+    case "name_asc": {
+      if (cursor.name === undefined) return null;
+      return or(
+        gt(nameSortValue, cursor.name),
+        and(eq(nameSortValue, cursor.name), afterId),
+      )!;
+    }
+    case "relevance": {
+      if (
+        cursor.relevanceRank === undefined ||
+        cursor.sortOrder === undefined
+      ) return null;
+      return or(
+        gt(relevanceRank, cursor.relevanceRank),
+        and(
+          eq(relevanceRank, cursor.relevanceRank),
+          gt(products.sortOrder, cursor.sortOrder),
+        ),
+        and(
+          eq(relevanceRank, cursor.relevanceRank),
+          eq(products.sortOrder, cursor.sortOrder),
+          afterId,
+        ),
+      )!;
+    }
+  }
+}
+
+export async function listCatalogProducts(
+  filters: CatalogFilters,
+  includeProfessionalPrice = false,
+): Promise<ProductPageResult> {
+  const visiblePrice = visiblePriceExpression(includeProfessionalPrice);
+  const nameSortValue =
+    filters.locale === "ar"
+      ? sql<string>`lower(${products.nameAr})`
+      : sql<string>`lower(${products.nameEn})`;
+  const relevanceRank = relevanceRankExpression(filters.q ?? "");
+  const conditions = buildCatalogConditions(filters, visiblePrice);
+  const listConditions = [...conditions];
+  const afterCursor = cursorCondition(
+    filters,
+    visiblePrice,
+    nameSortValue,
+    relevanceRank,
+  );
+  if (afterCursor) listConditions.push(afterCursor);
+
+  let orderBy: SQL[];
+  switch (filters.sortBy) {
+    case "popular":
+      orderBy = [
+        desc(products.popular),
+        asc(products.sortOrder),
+        asc(products.id),
+      ];
+      break;
+    case "newest":
+      orderBy = [desc(products.createdAt), asc(products.id)];
+      break;
+    case "price_asc":
+      orderBy = [sql`${visiblePrice} asc nulls last`, asc(products.id)];
+      break;
+    case "price_desc":
+      orderBy = [sql`${visiblePrice} desc nulls last`, asc(products.id)];
+      break;
+    case "name_asc":
+      orderBy = [asc(nameSortValue), asc(products.id)];
+      break;
+    case "relevance":
+      orderBy = [
+        asc(relevanceRank),
+        asc(products.sortOrder),
+        asc(products.id),
+      ];
+      break;
+    case "catalog":
+      orderBy = [asc(products.sortOrder), asc(products.id)];
+      break;
   }
 
   const [countRows, rows] = await Promise.all([
@@ -295,6 +592,10 @@ export async function listCatalogProducts(
       featured: products.featured,
       popular: products.popular,
       sortOrder: products.sortOrder,
+       createdAt: products.createdAt,
+       visiblePrice,
+       nameSortValue,
+       relevanceRank,
       })
       .from(products)
       .innerJoin(
@@ -302,11 +603,7 @@ export async function listCatalogProducts(
         eq(products.categoryId, productCategories.id),
       )
       .where(and(...listConditions))
-      .orderBy(
-        ...(filters.sortBy === "popular"
-          ? [desc(products.popular), asc(products.sortOrder), asc(products.id)]
-          : [asc(products.sortOrder), asc(products.id)]),
-      )
+      .orderBy(...orderBy)
       .limit(filters.limit + 1),
   ]);
 
@@ -321,20 +618,39 @@ export async function listCatalogProducts(
     ),
   );
   const lastRow = pageRows.at(-1);
+  const nextCursor: CatalogCursor | null =
+    hasMore && lastRow
+      ? (() => {
+          const base = { sortBy: filters.sortBy, id: lastRow.id };
+          switch (filters.sortBy) {
+            case "catalog":
+              return { ...base, sortOrder: lastRow.sortOrder };
+            case "popular":
+              return {
+                ...base,
+                sortOrder: lastRow.sortOrder,
+                popular: lastRow.popular,
+              };
+            case "newest":
+              return { ...base, createdAt: lastRow.createdAt.toISOString() };
+            case "price_asc":
+            case "price_desc":
+              return { ...base, price: lastRow.visiblePrice };
+            case "name_asc":
+              return { ...base, name: lastRow.nameSortValue };
+            case "relevance":
+              return {
+                ...base,
+                sortOrder: lastRow.sortOrder,
+                relevanceRank: lastRow.relevanceRank,
+              };
+          }
+        })()
+      : null;
 
   return {
     items,
-    nextCursor:
-      hasMore && lastRow
-        ? encodeCursor({
-            sortBy: filters.sortBy,
-            sortOrder: lastRow.sortOrder,
-            id: lastRow.id,
-            ...(filters.sortBy === "popular"
-              ? { popular: lastRow.popular }
-              : {}),
-          })
-        : null,
+    nextCursor: nextCursor ? encodeCursor(nextCursor) : null,
     hasMore,
     totalCount: countRows[0]?.totalCount ?? 0,
   };

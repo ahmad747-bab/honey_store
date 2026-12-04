@@ -137,6 +137,43 @@ export const products = pgTable(
       table.featured,
       table.sortOrder,
     ),
+    index("honeyflow_products_retail_price_idx").on(
+      table.status,
+      table.availability,
+      table.retailPrice,
+      table.id,
+    ),
+    index("honeyflow_products_professional_price_idx").on(
+      table.status,
+      table.availability,
+      table.professionalPrice,
+      table.id,
+    ),
+    index("honeyflow_products_weight_idx").on(
+      table.status,
+      table.availability,
+      table.weightUnit,
+      table.weight,
+      table.id,
+    ),
+    index("honeyflow_products_created_at_idx").on(
+      table.status,
+      table.availability,
+      table.createdAt,
+      table.id,
+    ),
+    index("honeyflow_products_name_ar_idx").on(
+      table.status,
+      table.availability,
+      table.nameAr,
+      table.id,
+    ),
+    index("honeyflow_products_name_en_idx").on(
+      table.status,
+      table.availability,
+      table.nameEn,
+      table.id,
+    ),
   ],
 );
 

@@ -3,6 +3,8 @@ import type { RequestHandler } from "express";
 import {
   GetProductBySlugParams,
   GetProductBySlugResponse,
+  GetProductFilterOptionsQueryParams,
+  GetProductFilterOptionsResponse,
   ListProductCategoriesResponse,
   ListProductsQueryParams,
   ListProductsResponse,
@@ -12,6 +14,7 @@ import { getCurrentUser } from "../services/auth-service";
 import type { CatalogFilters } from "../services/catalog-service";
 import {
   decodeCatalogCursor,
+  getCatalogFilterOptions,
   getCatalogProduct,
   listCatalogCategories,
   listCatalogProducts,
@@ -50,6 +53,40 @@ function sendValidationError(
 router.get("/categories", async (_req, res) => {
   const result = await listCatalogCategories();
   res.json(ListProductCategoriesResponse.parse(result));
+});
+
+router.get("/filter-options", optionalAuthenticate, async (req, res) => {
+  const rawSearch = req.query.q;
+  const normalizedSearch =
+    typeof rawSearch === "string"
+      ? rawSearch
+          .normalize("NFKC")
+          .replace(/[\u0000-\u001f\u007f]/g, "")
+          .replace(/\s+/gu, " ")
+          .trim()
+      : rawSearch;
+  const parsed = GetProductFilterOptionsQueryParams.safeParse({
+    ...req.query,
+    ...(rawSearch === undefined
+      ? {}
+      : {
+          q:
+            typeof normalizedSearch === "string" && normalizedSearch.length === 0
+              ? undefined
+              : normalizedSearch,
+        }),
+  });
+  if (!parsed.success) {
+    sendValidationError(res, parsed.error.issues[0]);
+    return;
+  }
+
+  const includeProfessionalPrice = await hasApprovedProfessionalAccess(res);
+  const result = await getCatalogFilterOptions(
+    parsed.data,
+    includeProfessionalPrice,
+  );
+  res.json(GetProductFilterOptionsResponse.parse(result));
 });
 
 router.get("/products", optionalAuthenticate, async (req: Request, res) => {
@@ -95,6 +132,34 @@ router.get("/products", optionalAuthenticate, async (req: Request, res) => {
     sendValidationError(res, parsed.error.issues[0]);
     return;
   }
+  if (
+    (parsed.data.weight === undefined) !==
+    (parsed.data.weightUnit === undefined)
+  ) {
+    sendValidationError(res, {
+      path: [parsed.data.weight === undefined ? "weight" : "weightUnit"],
+      message: "weight and weightUnit must be provided together.",
+    });
+    return;
+  }
+  if (
+    parsed.data.minPrice !== undefined &&
+    parsed.data.maxPrice !== undefined &&
+    parsed.data.minPrice > parsed.data.maxPrice
+  ) {
+    sendValidationError(res, {
+      path: ["maxPrice"],
+      message: "maxPrice must be greater than or equal to minPrice.",
+    });
+    return;
+  }
+  if (parsed.data.sortBy === "relevance" && !parsed.data.q) {
+    sendValidationError(res, {
+      path: ["sortBy"],
+      message: "Relevance sorting requires a search query.",
+    });
+    return;
+  }
 
   const cursor =
     parsed.data.cursor === undefined
@@ -118,9 +183,14 @@ router.get("/products", optionalAuthenticate, async (req: Request, res) => {
   const filters: CatalogFilters = {
     q: parsed.data.q,
     category: parsed.data.category,
+    minPrice: parsed.data.minPrice,
+    maxPrice: parsed.data.maxPrice,
+    weight: parsed.data.weight,
+    weightUnit: parsed.data.weightUnit,
     availability: parsed.data.availability,
     featuredOnly: parsed.data.featuredOnly,
     sortBy: parsed.data.sortBy,
+    locale: parsed.data.locale,
     limit: parsed.data.limit,
     cursor: cursor ?? undefined,
   };

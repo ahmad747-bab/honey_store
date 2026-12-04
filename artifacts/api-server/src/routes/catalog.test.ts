@@ -53,7 +53,9 @@ async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function createSession(accountType: "customer" | "merchant" = "merchant") {
+async function createSession(
+  accountType: "customer" | "merchant" | "pharmacist" = "merchant",
+) {
   const suffix = randomBytes(4).toString("hex");
   const input = {
     fullName: `HoneyFlow Catalog ${suffix}`,
@@ -165,6 +167,15 @@ before(async () => {
       })),
     )
     .returning({ id: products.id, slug: products.slug });
+  const newestCreatedAt = new Date();
+  await db
+    .update(products)
+    .set({ createdAt: new Date(newestCreatedAt.getTime() - 60_000) })
+    .where(eq(products.id, inserted[0].id));
+  await db
+    .update(products)
+    .set({ createdAt: newestCreatedAt })
+    .where(eq(products.id, inserted[1].id));
   availableSlug = seeds[0].slug;
   unavailableSlug = seeds[1].slug;
   draftSlug = seeds[2].slug;
@@ -339,6 +350,26 @@ test("public catalog supports categories, filters, cursor pages, and details", a
 
     const invalidBoolean = await request(`/products?featuredOnly=perhaps`);
     assert.equal(invalidBoolean.status, 400);
+
+    const packageSize = await request(
+      `/products?category=${categorySlug}&availability=all&weight=250&weightUnit=g`,
+    );
+    const packageSizeResult = await readJson<{
+      items: Array<{ slug: string }>;
+    }>(packageSize);
+    assert.deepEqual(
+      packageSizeResult.items.map((item) => item.slug).sort(),
+      [availableSlug, unavailableSlug].sort(),
+    );
+
+    const missingWeightUnit = await request(
+      `/products?category=${categorySlug}&weight=250`,
+    );
+    assert.equal(missingWeightUnit.status, 400);
+    const reversedPriceRange = await request(
+      `/products?category=${categorySlug}&minPrice=100&maxPrice=20`,
+    );
+    assert.equal(reversedPriceRange.status, 400);
   });
 
   await t.test(
@@ -373,6 +404,72 @@ test("public catalog supports categories, filters, cursor pages, and details", a
       assert.equal(second.hasMore, false);
       assert.equal(second.nextCursor, null);
 
+      const sortCases: Array<{
+        sortBy: string;
+        expectedFirst: string;
+        extraParams?: string;
+        query?: string;
+      }> = [
+        {
+          sortBy: "newest",
+          expectedFirst: unavailableSlug,
+          extraParams: "locale=en",
+        },
+        {
+          sortBy: "price_asc",
+          expectedFirst: unavailableSlug,
+        },
+        {
+          sortBy: "price_desc",
+          expectedFirst: unavailableSlug,
+        },
+        {
+          sortBy: "name_asc",
+          expectedFirst: availableSlug,
+          extraParams: "locale=en",
+        },
+        {
+          sortBy: "relevance",
+          expectedFirst: availableSlug,
+          extraParams: "locale=en",
+          query: `q=${encodeURIComponent("HoneyFlow Test")}&`,
+        },
+      ];
+      for (const sortCase of sortCases) {
+        const query = sortCase.query ?? "";
+        const extras = sortCase.extraParams ? `&${sortCase.extraParams}` : "";
+        const firstResponse = await request(
+          `/products?${query}category=${categorySlug}&availability=all&sortBy=${sortCase.sortBy}&limit=1${extras}`,
+        );
+        assert.equal(firstResponse.status, 200, `sort ${sortCase.sortBy}`);
+        const firstSortedPage = await readJson<{
+          items: Array<{ slug: string }>;
+          nextCursor: string | null;
+          hasMore: boolean;
+        }>(firstResponse);
+        assert.equal(firstSortedPage.items[0]?.slug, sortCase.expectedFirst);
+        assert.ok(firstSortedPage.hasMore);
+        assert.ok(firstSortedPage.nextCursor);
+
+        const secondResponse = await request(
+          `/products?${query}category=${categorySlug}&availability=all&sortBy=${sortCase.sortBy}&limit=1${extras}&cursor=${encodeURIComponent(firstSortedPage.nextCursor!)}`,
+        );
+        if (secondResponse.status !== 200) {
+          throw new Error(
+            `cursor sort ${sortCase.sortBy}: ${await secondResponse.text()}`,
+          );
+        }
+        const secondSortedPage = await readJson<{
+          items: Array<{ slug: string }>;
+          nextCursor: string | null;
+          hasMore: boolean;
+        }>(secondResponse);
+        assert.equal(secondSortedPage.items.length, 1);
+        assert.notEqual(firstSortedPage.items[0]?.slug, secondSortedPage.items[0]?.slug);
+        assert.equal(secondSortedPage.hasMore, false);
+        assert.equal(secondSortedPage.nextCursor, null);
+      }
+
       const popularFirstPage = await request(
         `/products?category=${categorySlug}&availability=all&sortBy=popular&limit=1`,
       );
@@ -401,8 +498,182 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         `/products?cursor=${encodeURIComponent("not-a-cursor")}`,
       );
       assert.equal(invalidCursor.status, 400);
+
+      const relevanceWithoutQuery = await request(
+        "/products?sortBy=relevance",
+      );
+      assert.equal(relevanceWithoutQuery.status, 400);
     },
   );
+
+  await t.test("returns package and visible-price options from PostgreSQL", async () => {
+    const optionsResponse = await request(
+      `/filter-options?category=${categorySlug}`,
+    );
+    assert.equal(optionsResponse.status, 200);
+    const options = await readJson<{
+      packageSizes: Array<{ weight: number; weightUnit: string }>;
+      priceRange: { min: number; max: number } | null;
+    }>(optionsResponse);
+    assert.deepEqual(options.packageSizes, [{ weight: 250, weightUnit: "g" }]);
+    assert.deepEqual(options.priceRange, { min: 72.5, max: 72.5 });
+
+    const sampleOnlyOptionsResponse = await request(
+      `/filter-options?q=${encodeURIComponent(`HoneyFlow Test Available ${runId}`)}`,
+    );
+    const sampleOnlyOptions = await readJson<{
+      packageSizes: Array<{ weight: number; weightUnit: string }>;
+      priceRange: { min: number; max: number } | null;
+    }>(sampleOnlyOptionsResponse);
+    assert.deepEqual(sampleOnlyOptions.packageSizes, [
+      { weight: 250, weightUnit: "g" },
+    ]);
+    assert.equal(sampleOnlyOptions.priceRange, null);
+  });
+
+  await t.test("sorts and filters two priced products in PostgreSQL", async () => {
+    const priceCategorySlug = `${categorySlug}-priced`;
+    const [priceCategory] = await db
+      .insert(productCategories)
+      .values({
+        slug: priceCategorySlug,
+        nameAr: `تصنيف أسعار تجريبي ${runId}`,
+        nameEn: `Test price category ${runId}`,
+        isActive: true,
+        sortOrder: 901,
+      })
+      .returning({ id: productCategories.id });
+    const pricedProducts = await db
+      .insert(products)
+      .values([
+        {
+          slug: `hf-test-${runId}-price-low`,
+          categoryId: priceCategory.id,
+          nameAr: `منتج منخفض السعر ${runId}`,
+          nameEn: `Low priced honey ${runId}`,
+          descriptionAr: "وصف اختباري",
+          descriptionEn: "Test description",
+          weight: 250,
+          weightUnit: "g",
+          originAr: null,
+          originEn: null,
+          retailPrice: 15,
+          professionalPrice: 10,
+          availability: "available",
+          status: "published",
+          featured: false,
+          popular: false,
+          isSample: false,
+          sortOrder: 1,
+        },
+        {
+          slug: `hf-test-${runId}-price-high`,
+          categoryId: priceCategory.id,
+          nameAr: `منتج مرتفع السعر ${runId}`,
+          nameEn: `High priced honey ${runId}`,
+          descriptionAr: "وصف اختباري",
+          descriptionEn: "Test description",
+          weight: 1,
+          weightUnit: "kg",
+          originAr: null,
+          originEn: null,
+          retailPrice: 85,
+          professionalPrice: 70,
+          availability: "available",
+          status: "published",
+          featured: false,
+          popular: false,
+          isSample: false,
+          sortOrder: 2,
+        },
+      ])
+      .returning({ slug: products.slug });
+
+    try {
+      for (const sortCase of [
+        {
+          sortBy: "price_asc",
+          firstSlug: `hf-test-${runId}-price-low`,
+          secondSlug: `hf-test-${runId}-price-high`,
+        },
+        {
+          sortBy: "price_desc",
+          firstSlug: `hf-test-${runId}-price-high`,
+          secondSlug: `hf-test-${runId}-price-low`,
+        },
+      ]) {
+        const firstResponse = await request(
+          `/products?category=${priceCategorySlug}&sortBy=${sortCase.sortBy}&limit=1`,
+        );
+        const firstPage = await readJson<{
+          items: Array<{ slug: string }>;
+          nextCursor: string | null;
+        }>(firstResponse);
+        assert.equal(firstResponse.status, 200);
+        assert.equal(firstPage.items[0]?.slug, sortCase.firstSlug);
+        assert.ok(firstPage.nextCursor);
+        const nextResponse = await request(
+          `/products?category=${priceCategorySlug}&sortBy=${sortCase.sortBy}&limit=1&cursor=${encodeURIComponent(firstPage.nextCursor!)}`,
+        );
+        const nextPage = await readJson<{ items: Array<{ slug: string }> }>(
+          nextResponse,
+        );
+        assert.equal(nextResponse.status, 200);
+        assert.equal(nextPage.items[0]?.slug, sortCase.secondSlug);
+      }
+
+      const minimumPrice = await request(
+        `/products?category=${priceCategorySlug}&minPrice=80`,
+      );
+      const minimumResult = await readJson<{
+        items: Array<{ slug: string }>;
+      }>(minimumPrice);
+      assert.deepEqual(
+        minimumResult.items.map((item) => item.slug),
+        [`hf-test-${runId}-price-high`],
+      );
+      const maximumPrice = await request(
+        `/products?category=${priceCategorySlug}&maxPrice=20`,
+      );
+      const maximumResult = await readJson<{
+        items: Array<{ slug: string }>;
+      }>(maximumPrice);
+      assert.deepEqual(
+        maximumResult.items.map((item) => item.slug),
+        [`hf-test-${runId}-price-low`],
+      );
+      const packageFilter = await request(
+        `/products?category=${priceCategorySlug}&weight=1&weightUnit=kg`,
+      );
+      const packageFilterResult = await readJson<{
+        items: Array<{ slug: string }>;
+      }>(packageFilter);
+      assert.deepEqual(
+        packageFilterResult.items.map((item) => item.slug),
+        [`hf-test-${runId}-price-high`],
+      );
+      const packageOptions = await readJson<{
+        packageSizes: Array<{ weight: number; weightUnit: string }>;
+      }>(
+        await request(`/filter-options?category=${priceCategorySlug}`),
+      );
+      assert.deepEqual(
+        packageOptions.packageSizes,
+        [
+          { weight: 250, weightUnit: "g" },
+          { weight: 1, weightUnit: "kg" },
+        ],
+      );
+      assert.equal(pricedProducts.length, 2);
+    } finally {
+      await db
+        .delete(products)
+        .where(eq(products.categoryId, priceCategory.id));
+      await db
+        .delete(productCategories)
+        .where(eq(productCategories.id, priceCategory.id));
+    }
+  });
 
   await t.test("returns detail images and hides draft products", async () => {
     const detail = await request(`/products/${availableSlug}`);
@@ -548,6 +819,20 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         assert.ok(guestSearchProduct);
         assert.equal(guestSearchProduct.retailPrice, 89.5);
         assert.equal("professionalPrice" in guestSearchProduct, false);
+        const guestOptionsResponse = await request(
+          `/filter-options?q=${encodeURIComponent(`Complete test honey ${runId}`)}`,
+        );
+        const guestOptions = await readJson<{
+          priceRange: { min: number; max: number } | null;
+        }>(guestOptionsResponse);
+        assert.deepEqual(guestOptions.priceRange, { min: 89.5, max: 89.5 });
+        const guestWholesaleProbe = await request(
+          `/products?q=${encodeURIComponent(`Complete test honey ${runId}`)}&minPrice=64.25&maxPrice=70`,
+        );
+        const guestWholesaleProbeResult = await readJson<{
+          items: Array<{ slug: string }>;
+        }>(guestWholesaleProbe);
+        assert.equal(guestWholesaleProbeResult.items.length, 0);
 
         const customer = await createSession("customer");
         const customerSearchResponse = await request(
@@ -562,6 +847,15 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           "professionalPrice" in (customerSearch.items[0] ?? {}),
           false,
         );
+        const customerOptions = await readJson<{
+          priceRange: { min: number; max: number } | null;
+        }>(
+          await request(
+            `/filter-options?q=${encodeURIComponent(`Complete test honey ${runId}`)}`,
+            { token: customer.token },
+          ),
+        );
+        assert.deepEqual(customerOptions.priceRange, { min: 89.5, max: 89.5 });
 
         const professional = await createSession();
         const pendingResponse = await request(
@@ -576,6 +870,15 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           "professionalPrice" in (pending.items[0] ?? {}),
           false,
         );
+        const pendingOptions = await readJson<{
+          priceRange: { min: number; max: number } | null;
+        }>(
+          await request(
+            `/filter-options?q=${encodeURIComponent(`Complete test honey ${runId}`)}`,
+            { token: professional.token },
+          ),
+        );
+        assert.deepEqual(pendingOptions.priceRange, { min: 89.5, max: 89.5 });
 
         await db
           .update(accountApprovals)
@@ -590,6 +893,15 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         }>(rejectedResponse);
         assert.equal(rejectedResponse.status, 200);
         assert.equal("professionalPrice" in (rejected.items[0] ?? {}), false);
+        const rejectedOptions = await readJson<{
+          priceRange: { min: number; max: number } | null;
+        }>(
+          await request(
+            `/filter-options?q=${encodeURIComponent(`Complete test honey ${runId}`)}`,
+            { token: professional.token },
+          ),
+        );
+        assert.deepEqual(rejectedOptions.priceRange, { min: 89.5, max: 89.5 });
 
         await db
           .update(accountApprovals)
@@ -615,6 +927,51 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           (item) => item.slug === completeProduct.slug,
         );
         assert.equal(approvedProduct?.professionalPrice, 64.25);
+        const approvedOptions = await readJson<{
+          priceRange: { min: number; max: number } | null;
+        }>(
+          await request(
+            `/filter-options?q=${encodeURIComponent(`Complete test honey ${runId}`)}`,
+            { token: professional.token },
+          ),
+        );
+        assert.deepEqual(approvedOptions.priceRange, {
+          min: 64.25,
+          max: 64.25,
+        });
+        const approvedPriceFilter = await request(
+          `/products?q=${encodeURIComponent(`Complete test honey ${runId}`)}&minPrice=64&maxPrice=65`,
+          { token: professional.token },
+        );
+        const approvedPriceFilterResult = await readJson<{
+          items: Array<{ slug: string }>;
+        }>(approvedPriceFilter);
+        assert.equal(
+          approvedPriceFilterResult.items[0]?.slug,
+          completeProduct.slug,
+        );
+
+        const pharmacist = await createSession("pharmacist");
+        await db
+          .update(accountApprovals)
+          .set({ status: "approved", reviewedAt: new Date() })
+          .where(eq(accountApprovals.userId, pharmacist.userId));
+        await db
+          .update(users)
+          .set({ status: "active" })
+          .where(eq(users.id, pharmacist.userId));
+        const pharmacistOptions = await readJson<{
+          priceRange: { min: number; max: number } | null;
+        }>(
+          await request(
+            `/filter-options?q=${encodeURIComponent(`Complete test honey ${runId}`)}`,
+            { token: pharmacist.token },
+          ),
+        );
+        assert.deepEqual(pharmacistOptions.priceRange, {
+          min: 64.25,
+          max: 64.25,
+        });
       } finally {
         await db
           .delete(products)

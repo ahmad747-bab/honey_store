@@ -50,6 +50,7 @@ export type SearchScreenViewProps = {
   onSelectCategory: (category: ProductCategory) => void;
   productSuggestions: CatalogProduct[];
   searchResults: CatalogProduct[];
+  resultCount?: number | null;
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -84,6 +85,7 @@ export function SearchScreenView({
   onSelectCategory,
   productSuggestions,
   searchResults,
+  resultCount = null,
   isLoading = false,
   error = null,
   onRetry,
@@ -519,18 +521,39 @@ export function SearchScreenView({
               { flexDirection: isArabic ? 'row-reverse' : 'row' },
             ]}
           >
-            <Text
+            <View
               style={[
-                styles.sectionTitle,
-                {
-                  color: colors.foreground,
-                  writingDirection: direction,
-                  textAlign: isArabic ? 'right' : 'left',
-                },
+                styles.resultsTitleGroup,
+                { flexDirection: isArabic ? 'row-reverse' : 'row' },
               ]}
             >
-              {resultHeading}
-            </Text>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  {
+                    color: colors.foreground,
+                    writingDirection: direction,
+                    textAlign: isArabic ? 'right' : 'left',
+                  },
+                ]}
+              >
+                {resultHeading}
+              </Text>
+              {canSearch && !isLoading && resultCount !== null ? (
+                <Text
+                  style={[
+                    styles.resultCount,
+                    {
+                      color: colors.mutedForeground,
+                      writingDirection: direction,
+                    },
+                  ]}
+                  testID="honey-search-result-count"
+                >
+                  ({resultCount})
+                </Text>
+              ) : null}
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.filters}
@@ -1025,11 +1048,13 @@ const styles = StyleSheet.create({
   },
   categoryName: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 14 },
   resultsSection: { marginTop: 0 },
+  resultsTitleGroup: { alignItems: 'center', gap: 7 },
   resultsHeading: {
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 13,
   },
+  resultCount: { fontFamily: 'Inter_500Medium', fontSize: 12 },
   filterAction: { alignItems: 'center', gap: 5, minHeight: 34, justifyContent: 'center' },
   filterText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
   resultRow: {

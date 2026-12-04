@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ListProductsAvailability } from './listProductsAvailability';
+import type { ListProductsLocale } from './listProductsLocale';
 import type { ListProductsSortBy } from './listProductsSortBy';
+import type { ProductWeightUnit } from './productWeightUnit';
 
 export type ListProductsParams = {
 /**
@@ -21,9 +23,35 @@ q?: string;
  * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
  */
 category?: string;
+/**
+ * Minimum visible price for the authenticated pricing context
+ * @minimum 0
+ * @maximum 9999999999.99
+ */
+minPrice?: number;
+/**
+ * Maximum visible price for the authenticated pricing context
+ * @minimum 0
+ * @maximum 9999999999.99
+ */
+maxPrice?: number;
+/**
+ * Exact package weight; must be supplied with weightUnit
+ * @minimum 1
+ * @maximum 1000000
+ */
+weight?: number;
+/**
+ * Exact package weight unit; must be supplied with weight
+ */
+weightUnit?: ProductWeightUnit;
 availability?: ListProductsAvailability;
 featuredOnly?: boolean;
 sortBy?: ListProductsSortBy;
+/**
+ * Selects the localized product name for alphabetical sorting
+ */
+locale?: ListProductsLocale;
 /**
  * @minimum 1
  * @maximum 50

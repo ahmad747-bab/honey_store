@@ -14,6 +14,7 @@ import {
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
+  useGetProductFilterOptions,
   useGetCurrentUser,
   useListProductCategories,
   useListProducts,
@@ -25,13 +26,13 @@ import type {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
+import CatalogFiltersView from '@/components/CatalogFiltersView';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
 
 type Locale = 'ar' | 'en';
-type Availability = 'available' | 'all';
-type CatalogSort = 'catalog' | 'popular';
 
 type CatalogPage = {
   cursor: string | null;
@@ -84,14 +85,6 @@ export default function ProductListingScreen() {
     categorySlug ??
     categories.find((category) => category.id === categoryId)?.slug ??
     null;
-  const [categoryOverride, setCategoryOverride] = useState<
-    string | null | undefined
-  >(undefined);
-  const selectedCategorySlug =
-    categoryOverride === undefined ? initialCategorySlug : categoryOverride;
-  const selectedCategory =
-    categories.find((category) => category.slug === selectedCategorySlug) ??
-    null;
   const categoryReady =
     !categoryId ||
     Boolean(categorySlug) ||
@@ -100,17 +93,35 @@ export default function ProductListingScreen() {
   const initialSearch = typeof q === 'string' ? q : '';
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
-  const [availability, setAvailability] = useState<Availability>('available');
-  const [sortBy, setSortBy] = useState<CatalogSort>('popular');
-  const [filtersVisible, setFiltersVisible] = useState(
-    openFiltersParam === 'true',
+  const filters = useCatalogFilters({
+    query: debouncedSearch,
+    initialCategory: initialCategorySlug,
+    initiallyOpen: openFiltersParam === 'true',
+    locale,
+  });
+  const selectedCategorySlug = filters.applied.category;
+  const selectedCategory =
+    categories.find((category) => category.slug === selectedCategorySlug) ??
+    null;
+  const filterOptionsCategory = filters.isOpen
+    ? filters.draft.category
+    : selectedCategorySlug;
+  const filterOptionsQuery = useGetProductFilterOptions(
+    {
+      q: debouncedSearch.trim().length >= 2 ? debouncedSearch.trim() : undefined,
+      category: filterOptionsCategory ?? undefined,
+    },
+    {
+      query: {
+        enabled: filters.isOpen,
+        staleTime: 60_000,
+        retry: 1,
+        refetchOnWindowFocus: false,
+      },
+    },
   );
-  const [draftCategorySlug, setDraftCategorySlug] = useState<string | null>(
-    null,
-  );
-  const [draftAvailability, setDraftAvailability] =
-    useState<Availability>('available');
-  const [draftSortBy, setDraftSortBy] = useState<CatalogSort>('popular');
+  const resolvedCategoryReady =
+    categoryReady && filters.applied.category === initialCategorySlug;
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [pageState, setPageState] = useState<CatalogPageState>({
     filterKey: '',
@@ -120,10 +131,9 @@ export default function ProductListingScreen() {
 
   const isArabicName = (ar: string, en: string) => (isArabic ? ar : en);
   const pageFilterKey = JSON.stringify([
+    locale,
     debouncedSearch,
-    selectedCategorySlug,
-    availability,
-    sortBy,
+    filters.appliedParams,
   ]);
   const activePageState =
     pageState.filterKey === pageFilterKey ? pageState : null;
@@ -131,16 +141,15 @@ export default function ProductListingScreen() {
   const productsQuery = useListProducts(
     {
       q: debouncedSearch || undefined,
-      category: selectedCategorySlug ?? undefined,
-      availability,
+      ...filters.appliedParams,
+      locale,
       featuredOnly: false,
-      sortBy,
       limit: pageSize,
       cursor,
     },
     {
       query: {
-        enabled: categoryReady,
+        enabled: resolvedCategoryReady,
         staleTime: 30_000,
         retry: 1,
         refetchOnWindowFocus: false,
@@ -189,31 +198,10 @@ export default function ProductListingScreen() {
     });
   }, [cursor, pageFilterKey, productsQuery.data]);
 
-  const closeFilters = () => setFiltersVisible(false);
-
-  const openFilters = () => {
-    setDraftCategorySlug(selectedCategorySlug);
-    setDraftAvailability(availability);
-    setDraftSortBy(sortBy);
-    setFiltersVisible(true);
-  };
-
+  const closeFilters = filters.close;
+  const openFilters = filters.open;
   const applyFilters = () => {
-    setCategoryOverride(draftCategorySlug);
-    setAvailability(draftAvailability);
-    setSortBy(draftSortBy);
-    setActionNotice(null);
-    closeFilters();
-  };
-
-  const resetFilters = () => {
-    setCategoryOverride(undefined);
-    setAvailability('available');
-    setSortBy('popular');
-    setDraftCategorySlug(initialCategorySlug);
-    setDraftAvailability('available');
-    setDraftSortBy('popular');
-    closeFilters();
+    if (filters.apply()) setActionNotice(null);
   };
 
   const loadMore = () => {
@@ -273,10 +261,38 @@ export default function ProductListingScreen() {
         selectedCategory.descriptionEn ?? '',
       )
     : '';
-  const selectedFilterLabels =
-    availability === 'all'
-      ? [isArabicName('كل حالات التوفر', 'All availability')]
-      : [];
+  const appliedSortLabel = {
+    newest: isArabicName('الأحدث', 'Newest'),
+    relevance: isArabicName('الأكثر صلة', 'Most relevant'),
+    price_asc: isArabicName('السعر الأقل أولاً', 'Price: low to high'),
+    price_desc: isArabicName('السعر الأعلى أولاً', 'Price: high to low'),
+    name_asc: isArabicName('الاسم أ–ي', 'Name: A–Z'),
+  }[filters.applied.sortBy];
+  const selectedFilterLabels = [
+    selectedCategory
+      ? isArabicName(selectedCategory.nameAr, selectedCategory.nameEn)
+      : null,
+    filters.applied.minPrice || filters.applied.maxPrice
+      ? `${filters.applied.minPrice || '0'}–${filters.applied.maxPrice || '∞'} ${
+          isArabic ? 'ر.س' : 'SAR'
+        }`
+      : null,
+    filters.applied.weight !== null && filters.applied.weightUnit
+      ? `${filters.applied.weight} ${
+          filters.applied.weightUnit === 'g'
+            ? isArabic ? 'جم' : 'g'
+            : filters.applied.weightUnit === 'kg'
+              ? isArabic ? 'كجم' : 'kg'
+              : isArabic ? 'مل' : 'ml'
+        }`
+      : null,
+    filters.applied.availability === 'all'
+      ? isArabicName('كل حالات التوفر', 'All availability')
+      : filters.applied.availability === 'unavailable'
+        ? isArabicName('غير متوفر', 'Unavailable')
+        : null,
+    filters.applied.sortBy === 'newest' ? null : appliedSortLabel,
+  ].filter((label): label is string => Boolean(label));
 
   const listHeader = (
     <View
@@ -454,8 +470,8 @@ export default function ProductListingScreen() {
         >
           {productsQuery.data
             ? isArabicName(
-                `${productsQuery.data.totalCount} منتج متوفر`,
-                `${productsQuery.data.totalCount} available ${
+                `${productsQuery.data.totalCount} منتج`,
+                `${productsQuery.data.totalCount} ${
                   productsQuery.data.totalCount === 1 ? 'product' : 'products'
                 }`,
               )
@@ -481,9 +497,7 @@ export default function ProductListingScreen() {
               { color: colors.foreground, writingDirection: direction },
             ]}
           >
-            {sortBy === 'popular'
-              ? isArabicName('الأكثر طلبًا', 'Most popular')
-              : isArabicName('ترتيب المتجر', 'Store order')}
+            {appliedSortLabel}
           </Text>
         </Pressable>
       </View>
@@ -717,263 +731,34 @@ export default function ProductListingScreen() {
       <Modal
         animationType="slide"
         onRequestClose={closeFilters}
-        transparent
-        visible={filtersVisible}
+        presentationStyle="fullScreen"
+        visible={filters.isOpen}
       >
-        <View style={styles.modalRoot}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isArabicName('إغلاق عوامل التصفية', 'Close filters')}
-            onPress={closeFilters}
-            style={[
-              StyleSheet.absoluteFill,
-              styles.modalScrim,
-              { backgroundColor: colors.background },
-            ]}
-          />
-          <View
-            style={[
-              styles.filterSheet,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
-                paddingBottom: Math.max(bottomInset, 18),
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.sheetHeader,
-                { flexDirection: isArabic ? 'row-reverse' : 'row' },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.sheetTitle,
-                  { color: colors.foreground, writingDirection: direction },
-                ]}
-              >
-                {isArabicName('تصفية وترتيب', 'Filter and sort')}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={closeFilters}
-                style={styles.sheetClose}
-                testID="product-listing-close-filters"
-              >
-                <MaterialCommunityIcons
-                  name="close"
-                  size={21}
-                  color={colors.foreground}
-                />
-              </Pressable>
-            </View>
-
-            <Text
-              style={[
-                styles.sheetSectionTitle,
-                { color: colors.foreground, writingDirection: direction },
-              ]}
-            >
-              {isArabicName('التصنيف', 'Category')}
-            </Text>
-            <View
-              style={[
-                styles.optionWrap,
-                { flexDirection: isArabic ? 'row-reverse' : 'row' },
-              ]}
-            >
-              {[
-                { slug: null, label: isArabicName('كل التصنيفات', 'All categories') },
-                ...categories.map((category) => ({
-                  slug: category.slug,
-                  label: isArabicName(category.nameAr, category.nameEn),
-                })),
-              ].map((option) => {
-                const selected = draftCategorySlug === option.slug;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={option.slug ?? 'all'}
-                    onPress={() => setDraftCategorySlug(option.slug)}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor: selected
-                          ? colors.secondary
-                          : colors.background,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                    testID={`product-listing-filter-category-${option.slug ?? 'all'}`}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.optionLabel,
-                        { color: colors.foreground, writingDirection: direction },
-                      ]}
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text
-              style={[
-                styles.sheetSectionTitle,
-                { color: colors.foreground, writingDirection: direction },
-              ]}
-            >
-              {isArabicName('التوفر', 'Availability')}
-            </Text>
-            <View
-              style={[
-                styles.optionWrap,
-                { flexDirection: isArabic ? 'row-reverse' : 'row' },
-              ]}
-            >
-              {[
-                {
-                  value: 'available' as const,
-                  label: isArabicName('المتوفر فقط', 'Available only'),
-                },
-                {
-                  value: 'all' as const,
-                  label: isArabicName('كل المنتجات المنشورة', 'All published'),
-                },
-              ].map((option) => {
-                const selected = draftAvailability === option.value;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={option.value}
-                    onPress={() => setDraftAvailability(option.value)}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor: selected
-                          ? colors.secondary
-                          : colors.background,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                    testID={`product-listing-filter-availability-${option.value}`}
-                  >
-                    <Text
-                      style={[
-                        styles.optionLabel,
-                        { color: colors.foreground, writingDirection: direction },
-                      ]}
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text
-              style={[
-                styles.sheetSectionTitle,
-                { color: colors.foreground, writingDirection: direction },
-              ]}
-            >
-              {isArabicName('الترتيب', 'Sort order')}
-            </Text>
-            <View
-              style={[
-                styles.optionWrap,
-                { flexDirection: isArabic ? 'row-reverse' : 'row' },
-              ]}
-            >
-              {[
-                {
-                  value: 'popular' as const,
-                  label: isArabicName('الأكثر طلبًا', 'Most popular'),
-                },
-                {
-                  value: 'catalog' as const,
-                  label: isArabicName('ترتيب المتجر', 'Store order'),
-                },
-              ].map((option) => {
-                const selected = draftSortBy === option.value;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={option.value}
-                    onPress={() => setDraftSortBy(option.value)}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor: selected
-                          ? colors.secondary
-                          : colors.background,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                    testID={`product-listing-sort-${option.value}`}
-                  >
-                    <Text
-                      style={[
-                        styles.optionLabel,
-                        { color: colors.foreground, writingDirection: direction },
-                      ]}
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View
-              style={[
-                styles.sheetActions,
-                { flexDirection: isArabic ? 'row-reverse' : 'row' },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                onPress={resetFilters}
-                style={[
-                  styles.resetButton,
-                  { borderColor: colors.border, backgroundColor: colors.background },
-                ]}
-                testID="product-listing-reset-filters"
-              >
-                <Text
-                  style={[
-                    styles.resetLabel,
-                    { color: colors.foreground, writingDirection: direction },
-                  ]}
-                >
-                  {isArabicName('إعادة ضبط', 'Reset')}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={applyFilters}
-                style={[styles.applyButton, { backgroundColor: colors.foreground }]}
-                testID="product-listing-apply-filters"
-              >
-                <Text
-                  style={[
-                    styles.applyLabel,
-                    { color: colors.card, writingDirection: direction },
-                  ]}
-                >
-                  {isArabicName('عرض المنتجات', 'Show products')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
+        <CatalogFiltersView
+          categories={categories}
+          draft={filters.draft}
+          isLoadingOptions={
+            categoriesQuery.isLoading || filterOptionsQuery.isLoading
+          }
+          locale={locale}
+          onApply={applyFilters}
+          onChange={filters.changeDraft}
+          onClose={closeFilters}
+          onReset={filters.resetDraft}
+          optionsError={
+            categoriesQuery.isError || filterOptionsQuery.isError
+              ? isArabicName(
+                  'تعذر تحميل خيارات التصفية. أعد المحاولة.',
+                  'Filter options could not load. Please retry.',
+                )
+              : null
+          }
+          packageSizes={filterOptionsQuery.data?.packageSizes ?? []}
+          priceRange={filterOptionsQuery.data?.priceRange ?? null}
+          query={debouncedSearch}
+          selectedFilterCount={filters.selectedFilterCount}
+          validationError={filters.validationError}
+        />
       </Modal>
     </KeyboardAvoidingView>
   );
@@ -1173,83 +958,5 @@ const styles = StyleSheet.create({
   },
   footerSpacer: {
     height: 8,
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalScrim: {
-    opacity: 0.45,
-  },
-  filterSheet: {
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 18,
-    paddingTop: 14,
-  },
-  sheetHeader: {
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  sheetTitle: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: 17,
-  },
-  sheetClose: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetSectionTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    marginTop: 9,
-    marginBottom: 7,
-  },
-  optionWrap: {
-    flexWrap: 'wrap',
-    gap: 7,
-  },
-  optionChip: {
-    minHeight: 32,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 11,
-  },
-  optionLabel: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 10,
-  },
-  sheetActions: {
-    gap: 9,
-    marginTop: 20,
-  },
-  resetButton: {
-    minHeight: 42,
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 13,
-  },
-  resetLabel: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 11,
-  },
-  applyButton: {
-    minHeight: 42,
-    flex: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 13,
-  },
-  applyLabel: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
   },
 });

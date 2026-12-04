@@ -283,6 +283,24 @@ export interface ProductCategoriesResult {
   items: ProductCategory[];
 }
 
+export interface ProductFilterPackageSize {
+  /** @minimum 1 */
+  weight: number;
+  weightUnit: ProductWeightUnit;
+}
+
+export interface ProductFilterPriceRange {
+  /** @minimum 0 */
+  min: number;
+  /** @minimum 0 */
+  max: number;
+}
+
+export interface ProductFilterOptionsResult {
+  packageSizes: ProductFilterPackageSize[];
+  priceRange: ProductFilterPriceRange | null;
+}
+
 export interface ProductImage {
   id: string;
   /** Bundled asset key or an absolute public App Storage URL */
@@ -433,6 +451,19 @@ export type RateLimitedResponse = ApiError;
  */
 export type DeliveryUnavailableResponse = ApiError;
 
+export type GetProductFilterOptionsParams = {
+/**
+ * @minLength 1
+ * @maxLength 120
+ */
+q?: string;
+/**
+ * @maxLength 100
+ * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+ */
+category?: string;
+};
+
 export type ListProductsParams = {
 /**
  * Search Arabic and English product or origin text
@@ -446,9 +477,35 @@ q?: string;
  * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
  */
 category?: string;
+/**
+ * Minimum visible price for the authenticated pricing context
+ * @minimum 0
+ * @maximum 9999999999.99
+ */
+minPrice?: number;
+/**
+ * Maximum visible price for the authenticated pricing context
+ * @minimum 0
+ * @maximum 9999999999.99
+ */
+maxPrice?: number;
+/**
+ * Exact package weight; must be supplied with weightUnit
+ * @minimum 1
+ * @maximum 1000000
+ */
+weight?: number;
+/**
+ * Exact package weight unit; must be supplied with weight
+ */
+weightUnit?: ProductWeightUnit;
 availability?: ListProductsAvailability;
 featuredOnly?: boolean;
 sortBy?: ListProductsSortBy;
+/**
+ * Selects the localized product name for alphabetical sorting
+ */
+locale?: ListProductsLocale;
 /**
  * @minimum 1
  * @maximum 50
@@ -476,6 +533,19 @@ export type ListProductsSortBy = typeof ListProductsSortBy[keyof typeof ListProd
 export const ListProductsSortBy = {
   catalog: 'catalog',
   popular: 'popular',
+  newest: 'newest',
+  price_asc: 'price_asc',
+  price_desc: 'price_desc',
+  name_asc: 'name_asc',
+  relevance: 'relevance',
+} as const;
+
+export type ListProductsLocale = typeof ListProductsLocale[keyof typeof ListProductsLocale];
+
+
+export const ListProductsLocale = {
+  ar: 'ar',
+  en: 'en',
 } as const;
 
 export type RemoveCartItemParams = {

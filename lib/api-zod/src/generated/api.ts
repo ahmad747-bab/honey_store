@@ -39,6 +39,42 @@ export const ListProductCategoriesResponse = zod.object({
 
 
 /**
+ * Price bounds use the caller's authorized price context only. Sample products and products without a visible price are excluded.
+ * @summary Get package and visible-price filter options
+ */
+export const getProductFilterOptionsQueryQMax = 120;
+
+export const getProductFilterOptionsQueryCategoryMax = 100;
+
+
+export const getProductFilterOptionsQueryCategoryRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const GetProductFilterOptionsQueryParams = zod.object({
+  "q": zod.coerce.string().min(1).max(getProductFilterOptionsQueryQMax).optional(),
+  "category": zod.coerce.string().max(getProductFilterOptionsQueryCategoryMax).regex(getProductFilterOptionsQueryCategoryRegExp).optional()
+})
+
+
+export const getProductFilterOptionsResponsePriceRangeOneMinMin = 0;
+
+export const getProductFilterOptionsResponsePriceRangeOneMaxMin = 0;
+
+
+
+export const GetProductFilterOptionsResponse = zod.object({
+  "packageSizes": zod.array(zod.object({
+  "weight": zod.int().min(1),
+  "weightUnit": zod.enum(['g', 'kg', 'ml'])
+})),
+  "priceRange": zod.union([zod.object({
+  "min": zod.number().min(getProductFilterOptionsResponsePriceRangeOneMinMin),
+  "max": zod.number().min(getProductFilterOptionsResponsePriceRangeOneMaxMin)
+}),zod.null()])
+})
+
+
+/**
  * @summary Search and filter published products
  */
 export const listProductsQueryQMax = 120;
@@ -47,9 +83,18 @@ export const listProductsQueryCategoryMax = 100;
 
 
 export const listProductsQueryCategoryRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const listProductsQueryMinPriceMin = 0;
+export const listProductsQueryMinPriceMax = 9999999999.99;
+
+export const listProductsQueryMaxPriceMin = 0;
+export const listProductsQueryMaxPriceMax = 9999999999.99;
+
+export const listProductsQueryWeightMax = 1000000;
+
 export const listProductsQueryAvailabilityDefault = `available`;
 export const listProductsQueryFeaturedOnlyDefault = false;
 export const listProductsQuerySortByDefault = `catalog`;
+export const listProductsQueryLocaleDefault = `ar`;
 export const listProductsQueryLimitDefault = 20;
 export const listProductsQueryLimitMax = 50;
 
@@ -60,9 +105,14 @@ export const listProductsQueryCursorMax = 256;
 export const ListProductsQueryParams = zod.object({
   "q": zod.coerce.string().min(1).max(listProductsQueryQMax).optional().describe('Search Arabic and English product or origin text'),
   "category": zod.coerce.string().max(listProductsQueryCategoryMax).regex(listProductsQueryCategoryRegExp).optional().describe('Category slug'),
+  "minPrice": zod.coerce.number().min(listProductsQueryMinPriceMin).max(listProductsQueryMinPriceMax).optional().describe('Minimum visible price for the authenticated pricing context'),
+  "maxPrice": zod.coerce.number().min(listProductsQueryMaxPriceMin).max(listProductsQueryMaxPriceMax).optional().describe('Maximum visible price for the authenticated pricing context'),
+  "weight": zod.coerce.number().int().min(1).max(listProductsQueryWeightMax).optional().describe('Exact package weight; must be supplied with weightUnit'),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']).optional().describe('Exact package weight unit; must be supplied with weight'),
   "availability": zod.enum(['available', 'unavailable', 'all']).default(listProductsQueryAvailabilityDefault),
   "featuredOnly": zod.coerce.boolean().default(listProductsQueryFeaturedOnlyDefault),
-  "sortBy": zod.enum(['catalog', 'popular']).default(listProductsQuerySortByDefault),
+  "sortBy": zod.enum(['catalog', 'popular', 'newest', 'price_asc', 'price_desc', 'name_asc', 'relevance']).default(listProductsQuerySortByDefault),
+  "locale": zod.enum(['ar', 'en']).default(listProductsQueryLocaleDefault).describe('Selects the localized product name for alphabetical sorting'),
   "limit": zod.coerce.number().int().min(1).max(listProductsQueryLimitMax).default(listProductsQueryLimitDefault),
   "cursor": zod.coerce.string().max(listProductsQueryCursorMax).optional().describe('Opaque cursor returned by the previous page')
 })

@@ -35,6 +35,7 @@ import type {
   CurrentUserResult,
   DeliveryUnavailableResponse,
   ForbiddenResponse,
+  GetProductFilterOptionsParams,
   HealthStatus,
   ListProductsParams,
   LoginRequest,
@@ -42,6 +43,7 @@ import type {
   PasswordResetRequest,
   ProductCategoriesResult,
   ProductDetailResult,
+  ProductFilterOptionsResult,
   ProductPageResult,
   RateLimitedResponse,
   RecentSearchMutationResult,
@@ -280,6 +282,115 @@ export function useListProductCategories<TData = Awaited<ReturnType<typeof listP
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListProductCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProductFilterOptionsUrl = (params?: GetProductFilterOptionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/filter-options?${stringifiedParams}` : `/api/filter-options`
+}
+
+/**
+ * Price bounds use the caller's authorized price context only. Sample products and products without a visible price are excluded.
+ * @summary Get package and visible-price filter options
+ */
+export const getProductFilterOptions = async (params?: GetProductFilterOptionsParams, options?: Parameters<typeof customFetch>[1]): Promise<ProductFilterOptionsResult> => {
+
+  return customFetch<ProductFilterOptionsResult>(getGetProductFilterOptionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductFilterOptionsQueryKey = (params?: GetProductFilterOptionsParams,) => {
+    return [
+    `/api/filter-options`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProductFilterOptionsQueryOptions = <TData = Awaited<ReturnType<typeof getProductFilterOptions>>, TError = ErrorType<BadRequestResponse>>(params?: GetProductFilterOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFilterOptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductFilterOptionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductFilterOptions>>> = ({ signal }) => getProductFilterOptions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductFilterOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductFilterOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getProductFilterOptions>>>
+export type GetProductFilterOptionsQueryError = ErrorType<BadRequestResponse>
+
+
+export function useGetProductFilterOptions<TData = Awaited<ReturnType<typeof getProductFilterOptions>>, TError = ErrorType<BadRequestResponse>>(
+ params: undefined |  GetProductFilterOptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFilterOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductFilterOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getProductFilterOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductFilterOptions<TData = Awaited<ReturnType<typeof getProductFilterOptions>>, TError = ErrorType<BadRequestResponse>>(
+ params?: GetProductFilterOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFilterOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductFilterOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getProductFilterOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductFilterOptions<TData = Awaited<ReturnType<typeof getProductFilterOptions>>, TError = ErrorType<BadRequestResponse>>(
+ params?: GetProductFilterOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFilterOptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get package and visible-price filter options
+ */
+
+export function useGetProductFilterOptions<TData = Awaited<ReturnType<typeof getProductFilterOptions>>, TError = ErrorType<BadRequestResponse>>(
+ params?: GetProductFilterOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFilterOptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductFilterOptionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

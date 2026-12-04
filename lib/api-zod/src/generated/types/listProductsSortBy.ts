@@ -12,4 +12,9 @@ export type ListProductsSortBy = typeof ListProductsSortBy[keyof typeof ListProd
 export const ListProductsSortBy = {
   catalog: 'catalog',
   popular: 'popular',
+  newest: 'newest',
+  price_asc: 'price_asc',
+  price_desc: 'price_desc',
+  name_asc: 'name_asc',
+  relevance: 'relevance',
 } as const;

@@ -44,6 +44,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductCategoriesResult"
+  /filter-options:
+    get:
+      operationId: getProductFilterOptions
+      tags: [catalog]
+      summary: Get package and visible-price filter options
+      description: >
+        Price bounds use the caller's authorized price context only. Sample
+        products and products without a visible price are excluded.
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: category
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            maxLength: 100
+      responses:
+        "200":
+          description: Filter choices derived from the active catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductFilterOptionsResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
   /products:
     get:
       operationId: listProducts
@@ -64,6 +94,32 @@ paths:
             type: string
             pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             maxLength: 100
+        - name: minPrice
+          in: query
+          description: Minimum visible price for the authenticated pricing context
+          schema:
+            type: number
+            minimum: 0
+            maximum: 9999999999.99
+        - name: maxPrice
+          in: query
+          description: Maximum visible price for the authenticated pricing context
+          schema:
+            type: number
+            minimum: 0
+            maximum: 9999999999.99
+        - name: weight
+          in: query
+          description: Exact package weight; must be supplied with weightUnit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+        - name: weightUnit
+          in: query
+          description: Exact package weight unit; must be supplied with weight
+          schema:
+            $ref: "#/components/schemas/ProductWeightUnit"
         - name: availability
           in: query
           schema:
@@ -79,8 +135,24 @@ paths:
           in: query
           schema:
             type: string
-            enum: [catalog, popular]
+            enum:
+              [
+                catalog,
+                popular,
+                newest,
+                price_asc,
+                price_desc,
+                name_asc,
+                relevance,
+              ]
             default: catalog
+        - name: locale
+          in: query
+          description: Selects the localized product name for alphabetical sorting
+          schema:
+            type: string
+            enum: [ar, en]
+            default: ar
         - name: limit
           in: query
           schema:
@@ -909,6 +981,37 @@ components:
           items:
             $ref: "#/components/schemas/ProductCategory"
       required: [items]
+    ProductFilterPackageSize:
+      type: object
+      properties:
+        weight:
+          type: integer
+          minimum: 1
+        weightUnit:
+          $ref: "#/components/schemas/ProductWeightUnit"
+      required: [weight, weightUnit]
+    ProductFilterPriceRange:
+      type: object
+      properties:
+        min:
+          type: number
+          minimum: 0
+        max:
+          type: number
+          minimum: 0
+      required: [min, max]
+    ProductFilterOptionsResult:
+      type: object
+      properties:
+        packageSizes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductFilterPackageSize"
+        priceRange:
+          oneOf:
+            - $ref: "#/components/schemas/ProductFilterPriceRange"
+            - type: "null"
+      required: [packageSizes, priceRange]
     ProductImage:
       type: object
       properties:
