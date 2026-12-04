@@ -289,6 +289,13 @@ export default function GuestHomeScreen() {
     });
   };
 
+  const openSearch = () => {
+    router.push({
+      pathname: '/search',
+      params: { lang: locale, q: query.trim() || undefined },
+    });
+  };
+
   const logout = async () => {
     try {
       await logoutMutation.mutateAsync();
@@ -567,16 +574,26 @@ export default function GuestHomeScreen() {
           },
         ]}
       >
-        <MaterialCommunityIcons
-          name="magnify"
-          size={21}
-          color={colors.foreground}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={localeName('فتح البحث', 'Open search')}
+          hitSlop={8}
+          onPress={openSearch}
+          testID="guest-open-search"
+        >
+          <MaterialCommunityIcons
+            name="magnify"
+            size={21}
+            color={colors.foreground}
+          />
+        </Pressable>
         <TextInput
           accessibilityLabel={localeName('ابحث عن المنتجات', 'Search products')}
           autoCapitalize="none"
           autoCorrect={false}
+          maxLength={120}
           onChangeText={setQuery}
+          onSubmitEditing={openSearch}
           placeholder={localeName(
             'ابحث عن عسل السدر، الطلح، المانوكا…',
             'Search Sidr, Talah, Manuka honey…',

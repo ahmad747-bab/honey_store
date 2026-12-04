@@ -44,11 +44,14 @@ import type {
   ProductDetailResult,
   ProductPageResult,
   RateLimitedResponse,
+  RecentSearchMutationResult,
+  RecentSearchesResult,
   RegistrationRequest,
   RegistrationResult,
   RemoveCartItemParams,
   RemoveWishlistItemParams,
   ResendVerificationRequest,
+  SaveRecentSearchRequest,
   SessionResult,
   SuccessResult,
   UnauthorizedResponse,
@@ -497,6 +500,343 @@ export function useGetProductBySlug<TData = Awaited<ReturnType<typeof getProduct
 
 
 
+
+export const getListRecentSearchesUrl = () => {
+
+
+
+
+  return `/api/search/recent`
+}
+
+/**
+ * @summary List the authenticated user's recent searches
+ */
+export const listRecentSearches = async ( options?: Parameters<typeof customFetch>[1]): Promise<RecentSearchesResult> => {
+
+  return customFetch<RecentSearchesResult>(getListRecentSearchesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecentSearchesQueryKey = () => {
+    return [
+    `/api/search/recent`
+    ] as const;
+    }
+
+
+export const getListRecentSearchesQueryOptions = <TData = Awaited<ReturnType<typeof listRecentSearches>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentSearches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecentSearchesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecentSearches>>> = ({ signal }) => listRecentSearches({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecentSearches>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRecentSearchesQueryResult = NonNullable<Awaited<ReturnType<typeof listRecentSearches>>>
+export type ListRecentSearchesQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useListRecentSearches<TData = Awaited<ReturnType<typeof listRecentSearches>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentSearches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecentSearches>>,
+          TError,
+          Awaited<ReturnType<typeof listRecentSearches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecentSearches<TData = Awaited<ReturnType<typeof listRecentSearches>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentSearches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecentSearches>>,
+          TError,
+          Awaited<ReturnType<typeof listRecentSearches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecentSearches<TData = Awaited<ReturnType<typeof listRecentSearches>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentSearches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the authenticated user's recent searches
+ */
+
+export function useListRecentSearches<TData = Awaited<ReturnType<typeof listRecentSearches>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecentSearches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRecentSearchesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveRecentSearchUrl = () => {
+
+
+
+
+  return `/api/search/recent`
+}
+
+/**
+ * @summary Save or refresh an authenticated user's recent search
+ */
+export const saveRecentSearch = async (saveRecentSearchRequest: SaveRecentSearchRequest, options?: Parameters<typeof customFetch>[1]): Promise<RecentSearchMutationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RecentSearchMutationResult>(getSaveRecentSearchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveRecentSearchRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveRecentSearchMutationKey = () => ['saveRecentSearch'] as const;
+
+export const getSaveRecentSearchMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecentSearch>>, TError,SaveRecentSearchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveRecentSearch>>, TError,SaveRecentSearchMutationVariables, TContext> => {
+
+const mutationKey = getSaveRecentSearchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveRecentSearch>>, SaveRecentSearchMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveRecentSearch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveRecentSearchMutationResult = NonNullable<Awaited<ReturnType<typeof saveRecentSearch>>>
+    export type SaveRecentSearchMutationBody = BodyType<SaveRecentSearchRequest>
+    export type SaveRecentSearchMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type SaveRecentSearchMutationVariables = {data: BodyType<SaveRecentSearchRequest>}
+
+    /**
+ * @summary Save or refresh an authenticated user's recent search
+ */
+export const useSaveRecentSearch = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecentSearch>>, TError,SaveRecentSearchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveRecentSearch>>,
+        TError,
+        SaveRecentSearchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveRecentSearchMutationOptions(options), queryClient);
+    }
+
+export const getClearRecentSearchesUrl = () => {
+
+
+
+
+  return `/api/search/recent`
+}
+
+/**
+ * @summary Clear the authenticated user's recent searches
+ */
+export const clearRecentSearches = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getClearRecentSearchesUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearRecentSearchesMutationKey = () => ['clearRecentSearches'] as const;
+
+export const getClearRecentSearchesMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearRecentSearches>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearRecentSearches>>, TError,void, TContext> => {
+
+const mutationKey = getClearRecentSearchesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearRecentSearches>>, void> = () => {
+
+
+          return  clearRecentSearches(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearRecentSearchesMutationResult = NonNullable<Awaited<ReturnType<typeof clearRecentSearches>>>
+
+    export type ClearRecentSearchesMutationError = ErrorType<UnauthorizedResponse>
+
+
+    /**
+ * @summary Clear the authenticated user's recent searches
+ */
+export const useClearRecentSearches = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearRecentSearches>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof clearRecentSearches>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearRecentSearchesMutationOptions(options), queryClient);
+    }
+
+export const getRemoveRecentSearchUrl = (id: string,) => {
+
+
+
+
+  return `/api/search/recent/${id}`
+}
+
+/**
+ * @summary Remove one of the authenticated user's recent searches
+ */
+export const removeRecentSearch = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveRecentSearchUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveRecentSearchMutationKey = () => ['removeRecentSearch'] as const;
+
+export const getRemoveRecentSearchMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeRecentSearch>>, TError,RemoveRecentSearchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeRecentSearch>>, TError,RemoveRecentSearchMutationVariables, TContext> => {
+
+const mutationKey = getRemoveRecentSearchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeRecentSearch>>, RemoveRecentSearchMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeRecentSearch(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveRecentSearchMutationResult = NonNullable<Awaited<ReturnType<typeof removeRecentSearch>>>
+
+    export type RemoveRecentSearchMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type RemoveRecentSearchMutationVariables = {id: string}
+
+    /**
+ * @summary Remove one of the authenticated user's recent searches
+ */
+export const useRemoveRecentSearch = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeRecentSearch>>, TError,RemoveRecentSearchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeRecentSearch>>,
+        TError,
+        RemoveRecentSearchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveRecentSearchMutationOptions(options), queryClient);
+    }
 
 export const getGetCartUrl = () => {
 

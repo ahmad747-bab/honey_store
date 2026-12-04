@@ -16,6 +16,8 @@ tags:
     description: Public product categories and catalog browsing
   - name: commerce
     description: Authenticated cart and wishlist actions
+  - name: search
+    description: Search and per-user recent search history
 paths:
   /healthz:
     get:
@@ -127,6 +129,77 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /search/recent:
+    get:
+      operationId: listRecentSearches
+      tags: [search]
+      summary: List the authenticated user's recent searches
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Recent searches ordered from newest to oldest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentSearchesResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: saveRecentSearch
+      tags: [search]
+      summary: Save or refresh an authenticated user's recent search
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveRecentSearchRequest"
+      responses:
+        "200":
+          description: Recent search stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentSearchMutationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      operationId: clearRecentSearches
+      tags: [search]
+      summary: Clear the authenticated user's recent searches
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Recent searches cleared
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /search/recent/{id}:
+    delete:
+      operationId: removeRecentSearch
+      tags: [search]
+      summary: Remove one of the authenticated user's recent searches
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Recent search removed
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /cart:
     get:
       operationId: getCart
@@ -936,6 +1009,43 @@ components:
         product:
           $ref: "#/components/schemas/CatalogProduct"
       required: [product]
+    RecentSearchItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        query:
+          type: string
+          minLength: 2
+          maxLength: 120
+        searchedAt:
+          type: string
+          format: date-time
+      required: [id, query, searchedAt]
+    RecentSearchesResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentSearchItem"
+      required: [items]
+    SaveRecentSearchRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 2
+          maxLength: 120
+      required: [query]
+      additionalProperties: false
+    RecentSearchMutationResult:
+      type: object
+      properties:
+        item:
+          $ref: "#/components/schemas/RecentSearchItem"
+      required: [item]
     CartEntry:
       type: object
       properties:

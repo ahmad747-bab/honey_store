@@ -158,6 +158,65 @@ export const GetProductBySlugResponse = zod.object({
 
 
 /**
+ * @summary List the authenticated user's recent searches
+ */
+export const listRecentSearchesResponseItemsItemQueryMin = 2;
+export const listRecentSearchesResponseItemsItemQueryMax = 120;
+
+
+
+export const ListRecentSearchesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "query": zod.string().min(listRecentSearchesResponseItemsItemQueryMin).max(listRecentSearchesResponseItemsItemQueryMax),
+  "searchedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Save or refresh an authenticated user's recent search
+ */
+export const saveRecentSearchBodyQueryMin = 2;
+export const saveRecentSearchBodyQueryMax = 120;
+
+
+
+export const SaveRecentSearchBody = zod.object({
+  "query": zod.string().min(saveRecentSearchBodyQueryMin).max(saveRecentSearchBodyQueryMax)
+})
+
+export const saveRecentSearchResponseItemQueryMin = 2;
+export const saveRecentSearchResponseItemQueryMax = 120;
+
+
+
+export const SaveRecentSearchResponse = zod.object({
+  "item": zod.object({
+  "id": zod.uuid(),
+  "query": zod.string().min(saveRecentSearchResponseItemQueryMin).max(saveRecentSearchResponseItemQueryMax),
+  "searchedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Clear the authenticated user's recent searches
+ */
+export const ClearRecentSearchesResponse = zod.void()
+
+
+/**
+ * @summary Remove one of the authenticated user's recent searches
+ */
+export const RemoveRecentSearchParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const RemoveRecentSearchResponse = zod.void()
+
+
+/**
  * @summary Get the authenticated user's cart
  */
 

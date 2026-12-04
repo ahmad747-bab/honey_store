@@ -336,6 +336,32 @@ export interface ProductDetailResult {
   product: CatalogProduct;
 }
 
+export interface RecentSearchItem {
+  id: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  query: string;
+  searchedAt: string;
+}
+
+export interface RecentSearchesResult {
+  items: RecentSearchItem[];
+}
+
+export interface SaveRecentSearchRequest {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  query: string;
+}
+
+export interface RecentSearchMutationResult {
+  item: RecentSearchItem;
+}
+
 export interface CartEntry {
   productId: string;
   slug: string;

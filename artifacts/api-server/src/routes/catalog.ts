@@ -68,8 +68,25 @@ router.get("/products", optionalAuthenticate, async (req: Request, res) => {
 
   // Feed a boolean into the generated schema so the query's "false" string
   // isn't interpreted as truthy by JavaScript's Boolean coercion.
+  const rawSearch = req.query.q;
+  const normalizedSearch =
+    typeof rawSearch === "string"
+      ? rawSearch
+          .normalize("NFKC")
+          .replace(/[\u0000-\u001f\u007f]/g, "")
+          .replace(/\s+/gu, " ")
+          .trim()
+      : rawSearch;
   const parsed = ListProductsQueryParams.safeParse({
     ...req.query,
+    ...(rawSearch === undefined
+      ? {}
+      : {
+          q:
+            typeof normalizedSearch === "string" && normalizedSearch.length === 0
+              ? undefined
+              : normalizedSearch,
+        }),
     ...(rawFeaturedOnly === undefined
       ? {}
       : { featuredOnly: rawFeaturedOnly === "true" }),

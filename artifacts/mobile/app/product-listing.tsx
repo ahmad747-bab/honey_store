@@ -49,10 +49,18 @@ type CatalogPageState = {
 const pageSize = 20;
 
 export default function ProductListingScreen() {
-  const { lang, categoryId, categorySlug } = useLocalSearchParams<{
+  const {
+    lang,
+    categoryId,
+    categorySlug,
+    q,
+    openFilters: openFiltersParam,
+  } = useLocalSearchParams<{
     lang?: string;
     categoryId?: string;
     categorySlug?: string;
+    q?: string;
+    openFilters?: string;
   }>();
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -89,11 +97,14 @@ export default function ProductListingScreen() {
     Boolean(categorySlug) ||
     categories.some((category) => category.id === categoryId);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const initialSearch = typeof q === 'string' ? q : '';
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [availability, setAvailability] = useState<Availability>('available');
   const [sortBy, setSortBy] = useState<CatalogSort>('popular');
-  const [filtersVisible, setFiltersVisible] = useState(false);
+  const [filtersVisible, setFiltersVisible] = useState(
+    openFiltersParam === 'true',
+  );
   const [draftCategorySlug, setDraftCategorySlug] = useState<string | null>(
     null,
   );
