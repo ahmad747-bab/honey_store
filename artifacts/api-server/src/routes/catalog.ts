@@ -1,4 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import type { RequestHandler } from "express";
 import {
   GetProductBySlugParams,
   GetProductBySlugResponse,
@@ -6,6 +7,8 @@ import {
   ListProductsQueryParams,
   ListProductsResponse,
 } from "@workspace/api-zod";
+import { authenticate, type AuthContext } from "../middlewares/authenticate";
+import { getCurrentUser } from "../services/auth-service";
 import type { CatalogFilters } from "../services/catalog-service";
 import {
   decodeCatalogCursor,
@@ -15,6 +18,23 @@ import {
 } from "../services/catalog-service";
 
 const router: IRouter = Router();
+
+const optionalAuthenticate: RequestHandler = (req, res, next) => {
+  if (!req.get("authorization")) {
+    next();
+    return;
+  }
+  return authenticate(req, res, next);
+};
+
+async function hasApprovedProfessionalAccess(
+  response: Response,
+): Promise<boolean> {
+  const auth = response.locals.auth as AuthContext | undefined;
+  if (!auth) return false;
+  const { user } = await getCurrentUser(auth.userId);
+  return user.professionalAccess;
+}
 
 function sendValidationError(
   res: Response,
@@ -32,7 +52,7 @@ router.get("/categories", async (_req, res) => {
   res.json(ListProductCategoriesResponse.parse(result));
 });
 
-router.get("/products", async (req: Request, res) => {
+router.get("/products", optionalAuthenticate, async (req: Request, res) => {
   const rawFeaturedOnly = req.query.featuredOnly;
   if (
     rawFeaturedOnly !== undefined &&
@@ -70,27 +90,43 @@ router.get("/products", async (req: Request, res) => {
     });
     return;
   }
+  if (cursor && cursor.sortBy !== parsed.data.sortBy) {
+    sendValidationError(res, {
+      path: ["cursor"],
+      message: "The pagination cursor does not match the selected sort order.",
+    });
+    return;
+  }
 
   const filters: CatalogFilters = {
     q: parsed.data.q,
     category: parsed.data.category,
     availability: parsed.data.availability,
     featuredOnly: parsed.data.featuredOnly,
+    sortBy: parsed.data.sortBy,
     limit: parsed.data.limit,
     cursor: cursor ?? undefined,
   };
-  const result = await listCatalogProducts(filters);
+  const includeProfessionalPrice = await hasApprovedProfessionalAccess(res);
+  const result = await listCatalogProducts(
+    filters,
+    includeProfessionalPrice,
+  );
   res.json(ListProductsResponse.parse(result));
 });
 
-router.get("/products/:slug", async (req, res) => {
+router.get("/products/:slug", optionalAuthenticate, async (req, res) => {
   const params = GetProductBySlugParams.safeParse(req.params);
   if (!params.success) {
     sendValidationError(res, params.error.issues[0]);
     return;
   }
 
-  const product = await getCatalogProduct(params.data.slug);
+  const includeProfessionalPrice = await hasApprovedProfessionalAccess(res);
+  const product = await getCatalogProduct(
+    params.data.slug,
+    includeProfessionalPrice,
+  );
   if (!product) {
     res.status(404).json({
       code: "PRODUCT_NOT_FOUND",

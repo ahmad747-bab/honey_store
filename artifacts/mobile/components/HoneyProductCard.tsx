@@ -9,6 +9,7 @@ type HoneyProductCardProps = {
   locale: 'ar' | 'en';
   onOpen: () => void;
   onAddToCart: () => void;
+  professionalAccess?: boolean;
 };
 
 export function HoneyProductCard({
@@ -16,6 +17,7 @@ export function HoneyProductCard({
   locale,
   onOpen,
   onAddToCart,
+  professionalAccess = false,
 }: HoneyProductCardProps) {
   const colors = useOnboardingColors();
   const isArabic = locale === 'ar';
@@ -31,12 +33,17 @@ export function HoneyProductCard({
       : product.weightUnit === 'kg' && isArabic
         ? 'كجم'
         : product.weightUnit;
+  const usesProfessionalPrice =
+    professionalAccess || product.professionalPrice !== undefined;
+  const price = usesProfessionalPrice
+    ? (product.professionalPrice ?? null)
+    : product.retailPrice;
   const priceLabel =
-    product.retailPrice === null
+    price === null
       ? null
       : isArabic
-        ? `${product.retailPrice} ر.س`
-        : `SAR ${product.retailPrice}`;
+        ? `${price} ر.س`
+        : `SAR ${price}`;
   const metaParts = [`${product.weight} ${weightUnit}`, origin].filter(Boolean);
 
   return (
@@ -223,7 +230,13 @@ export function HoneyProductCard({
           <Text
             style={[styles.priceUnavailable, { color: colors.mutedForeground }]}
           >
-            {isArabic ? 'السعر عند الطلب' : 'Price on request'}
+            {usesProfessionalPrice
+              ? isArabic
+                ? 'السعر المهني غير متاح'
+                : 'Professional price unavailable'
+              : isArabic
+                ? 'السعر عند الطلب'
+                : 'Price on request'}
           </Text>
         )}
       </View>

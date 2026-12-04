@@ -6,12 +6,19 @@ import type {
 } from "@workspace/api-zod";
 import { db, productCategories, productImages, products } from "@workspace/db";
 
-export type CatalogCursor = { sortOrder: number; id: string };
+export type CatalogSort = "catalog" | "popular";
+export type CatalogCursor = {
+  sortBy: CatalogSort;
+  sortOrder: number;
+  id: string;
+  popular?: boolean;
+};
 export type CatalogFilters = {
   q?: string;
   category?: string;
   availability: "available" | "unavailable" | "all";
   featuredOnly: boolean;
+  sortBy: CatalogSort;
   limit: number;
   cursor?: CatalogCursor;
 };
@@ -39,7 +46,25 @@ export function decodeCatalogCursor(value: string): CatalogCursor | null {
     ) {
       return null;
     }
-    return { sortOrder: parsed.sortOrder, id: parsed.id };
+    const sortBy =
+      "sortBy" in parsed && parsed.sortBy === "popular" ? "popular" : "catalog";
+    if (
+      ("sortBy" in parsed &&
+        parsed.sortBy !== "catalog" &&
+        parsed.sortBy !== "popular") ||
+      (sortBy === "popular" &&
+        (!("popular" in parsed) || typeof parsed.popular !== "boolean"))
+    ) {
+      return null;
+    }
+    return {
+      sortBy,
+      sortOrder: parsed.sortOrder,
+      id: parsed.id,
+      ...(sortBy === "popular" && "popular" in parsed
+        ? { popular: parsed.popular as boolean }
+        : {}),
+    };
   } catch {
     return null;
   }
@@ -104,11 +129,13 @@ function toCatalogProduct(
     originAr: string | null;
     originEn: string | null;
     retailPrice: number | null;
+    professionalPrice: number | null;
     availability: "available" | "unavailable";
     featured: boolean;
     popular: boolean;
   },
   images: CatalogProduct["images"],
+  includeProfessionalPrice = false,
 ): CatalogProduct {
   return {
     id: row.id,
@@ -128,6 +155,9 @@ function toCatalogProduct(
     originAr: row.originAr,
     originEn: row.originEn,
     retailPrice: row.retailPrice,
+    ...(includeProfessionalPrice
+      ? { professionalPrice: row.professionalPrice }
+      : {}),
     availability: row.availability,
     featured: row.featured,
     popular: row.popular,
@@ -181,6 +211,7 @@ export async function listCatalogCategories(): Promise<{
 
 export async function listCatalogProducts(
   filters: CatalogFilters,
+  includeProfessionalPrice = false,
 ): Promise<ProductPageResult> {
   const conditions = [
     eq(products.status, "published"),
@@ -210,20 +241,40 @@ export async function listCatalogProducts(
       )!,
     );
   }
+  const listConditions = [...conditions];
   if (filters.cursor) {
-    conditions.push(
-      or(
-        gt(products.sortOrder, filters.cursor.sortOrder),
-        and(
-          eq(products.sortOrder, filters.cursor.sortOrder),
-          gt(products.id, filters.cursor.id),
-        ),
-      )!,
-    );
+    const sameSortOrderAfterCursor = or(
+      gt(products.sortOrder, filters.cursor.sortOrder),
+      and(
+        eq(products.sortOrder, filters.cursor.sortOrder),
+        gt(products.id, filters.cursor.id),
+      ),
+    )!;
+    if (filters.sortBy === "popular" && filters.cursor.popular !== undefined) {
+      listConditions.push(
+        filters.cursor.popular
+          ? or(
+              eq(products.popular, false),
+              and(eq(products.popular, true), sameSortOrderAfterCursor),
+            )!
+          : and(eq(products.popular, false), sameSortOrderAfterCursor)!,
+      );
+    } else {
+      listConditions.push(sameSortOrderAfterCursor);
+    }
   }
 
-  const rows = await db
-    .select({
+  const [countRows, rows] = await Promise.all([
+    db
+      .select({ totalCount: sql<number>`count(${products.id})::int` })
+      .from(products)
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
+      .where(and(...conditions)),
+    db
+      .select({
       id: products.id,
       slug: products.slug,
       categorySlug: productCategories.slug,
@@ -239,22 +290,35 @@ export async function listCatalogProducts(
       originAr: products.originAr,
       originEn: products.originEn,
       retailPrice: products.retailPrice,
+      professionalPrice: products.professionalPrice,
       availability: products.availability,
       featured: products.featured,
       popular: products.popular,
       sortOrder: products.sortOrder,
-    })
-    .from(products)
-    .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
-    .where(and(...conditions))
-    .orderBy(asc(products.sortOrder), asc(products.id))
-    .limit(filters.limit + 1);
+      })
+      .from(products)
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
+      .where(and(...listConditions))
+      .orderBy(
+        ...(filters.sortBy === "popular"
+          ? [desc(products.popular), asc(products.sortOrder), asc(products.id)]
+          : [asc(products.sortOrder), asc(products.id)]),
+      )
+      .limit(filters.limit + 1),
+  ]);
 
   const hasMore = rows.length > filters.limit;
   const pageRows = hasMore ? rows.slice(0, filters.limit) : rows;
   const imagesByProduct = await readImages(pageRows.map((row) => row.id));
   const items = pageRows.map((row) =>
-    toCatalogProduct(row, imagesByProduct.get(row.id) ?? []),
+    toCatalogProduct(
+      row,
+      imagesByProduct.get(row.id) ?? [],
+      includeProfessionalPrice,
+    ),
   );
   const lastRow = pageRows.at(-1);
 
@@ -262,14 +326,23 @@ export async function listCatalogProducts(
     items,
     nextCursor:
       hasMore && lastRow
-        ? encodeCursor({ sortOrder: lastRow.sortOrder, id: lastRow.id })
+        ? encodeCursor({
+            sortBy: filters.sortBy,
+            sortOrder: lastRow.sortOrder,
+            id: lastRow.id,
+            ...(filters.sortBy === "popular"
+              ? { popular: lastRow.popular }
+              : {}),
+          })
         : null,
     hasMore,
+    totalCount: countRows[0]?.totalCount ?? 0,
   };
 }
 
 export async function getCatalogProduct(
   slug: string,
+  includeProfessionalPrice = false,
 ): Promise<CatalogProduct | null> {
   const [row] = await db
     .select({
@@ -288,6 +361,7 @@ export async function getCatalogProduct(
       originAr: products.originAr,
       originEn: products.originEn,
       retailPrice: products.retailPrice,
+      professionalPrice: products.professionalPrice,
       availability: products.availability,
       featured: products.featured,
       popular: products.popular,
@@ -305,5 +379,9 @@ export async function getCatalogProduct(
 
   if (!row) return null;
   const imagesByProduct = await readImages([row.id]);
-  return toCatalogProduct(row, imagesByProduct.get(row.id) ?? []);
+  return toCatalogProduct(
+    row,
+    imagesByProduct.get(row.id) ?? [],
+    includeProfessionalPrice,
+  );
 }

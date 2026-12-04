@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ListProductsAvailability } from './listProductsAvailability';
+import type { ListProductsSortBy } from './listProductsSortBy';
 
 export type ListProductsParams = {
 /**
@@ -22,6 +23,7 @@ q?: string;
 category?: string;
 availability?: ListProductsAvailability;
 featuredOnly?: boolean;
+sortBy?: ListProductsSortBy;
 /**
  * @minimum 1
  * @maximum 50

@@ -71,6 +71,12 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [catalog, popular]
+            default: catalog
         - name: limit
           in: query
           schema:
@@ -738,6 +744,9 @@ components:
           type: [string, "null"]
         retailPrice:
           type: [number, "null"]
+        professionalPrice:
+          type: [number, "null"]
+          description: Included only for authenticated accounts with approved professional access.
         availability:
           $ref: "#/components/schemas/ProductAvailability"
         featured:
@@ -777,7 +786,10 @@ components:
           type: [string, "null"]
         hasMore:
           type: boolean
-      required: [items, nextCursor, hasMore]
+        totalCount:
+          type: integer
+          minimum: 0
+      required: [items, nextCursor, hasMore, totalCount]
     ProductDetailResult:
       type: object
       properties:

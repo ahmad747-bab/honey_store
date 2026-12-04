@@ -34,6 +34,7 @@ function RootLayoutNav() {
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="home" options={{ headerShown: false }} />
       <Stack.Screen name="categories" options={{ headerShown: false }} />
+      <Stack.Screen name="product-listing" options={{ headerShown: false }} />
     </Stack>
   );
 }

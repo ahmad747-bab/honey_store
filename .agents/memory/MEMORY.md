@@ -1,0 +1,1 @@
+- [HoneyFlow catalog rules](honeyflow-catalog-rules.md) — keep sample catalog content replaceable and expose professional prices only to approved buyers.

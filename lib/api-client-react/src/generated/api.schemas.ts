@@ -312,6 +312,11 @@ export interface CatalogProduct {
   originEn: string | null;
   /** @nullable */
   retailPrice: number | null;
+  /**
+     * Included only for authenticated accounts with approved professional access.
+     * @nullable
+     */
+  professionalPrice?: number | null;
   availability: ProductAvailability;
   featured: boolean;
   popular: boolean;
@@ -323,6 +328,8 @@ export interface ProductPageResult {
   /** @nullable */
   nextCursor: string | null;
   hasMore: boolean;
+  /** @minimum 0 */
+  totalCount: number;
 }
 
 export interface ProductDetailResult {
@@ -374,6 +381,7 @@ q?: string;
 category?: string;
 availability?: ListProductsAvailability;
 featuredOnly?: boolean;
+sortBy?: ListProductsSortBy;
 /**
  * @minimum 1
  * @maximum 50
@@ -393,5 +401,13 @@ export const ListProductsAvailability = {
   available: 'available',
   unavailable: 'unavailable',
   all: 'all',
+} as const;
+
+export type ListProductsSortBy = typeof ListProductsSortBy[keyof typeof ListProductsSortBy];
+
+
+export const ListProductsSortBy = {
+  catalog: 'catalog',
+  popular: 'popular',
 } as const;
 

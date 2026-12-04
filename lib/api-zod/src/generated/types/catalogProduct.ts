@@ -27,6 +27,11 @@ export interface CatalogProduct {
   originEn: string | null;
   /** @nullable */
   retailPrice: number | null;
+  /**
+     * Included only for authenticated accounts with approved professional access.
+     * @nullable
+     */
+  professionalPrice?: number | null;
   availability: ProductAvailability;
   featured: boolean;
   popular: boolean;

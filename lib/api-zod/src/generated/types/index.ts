@@ -19,6 +19,7 @@ export * from './forbiddenResponse';
 export * from './healthStatus';
 export * from './listProductsAvailability';
 export * from './listProductsParams';
+export * from './listProductsSortBy';
 export * from './loginRequest';
 export * from './passwordRecoveryRequest';
 export * from './passwordResetRequest';

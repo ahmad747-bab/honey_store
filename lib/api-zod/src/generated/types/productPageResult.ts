@@ -12,4 +12,6 @@ export interface ProductPageResult {
   /** @nullable */
   nextCursor: string | null;
   hasMore: boolean;
+  /** @minimum 0 */
+  totalCount: number;
 }

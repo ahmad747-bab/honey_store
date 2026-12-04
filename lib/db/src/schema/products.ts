@@ -96,6 +96,11 @@ export const products = pgTable(
       scale: 2,
       mode: "number",
     }),
+    professionalPrice: numeric("professional_price", {
+      precision: 12,
+      scale: 2,
+      mode: "number",
+    }),
     availability: productAvailabilityEnum("availability")
       .default("available")
       .notNull(),

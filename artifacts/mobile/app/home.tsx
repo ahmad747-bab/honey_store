@@ -64,10 +64,11 @@ type CatalogPageState = {
 const catalogPageSize = 20;
 
 export default function GuestHomeScreen() {
-  const { lang, categoryId, categorySlug } = useLocalSearchParams<{
+  const { lang, categoryId, categorySlug, productSlug } = useLocalSearchParams<{
     lang?: string;
     categoryId?: string;
     categorySlug?: string;
+    productSlug?: string;
   }>();
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -150,13 +151,17 @@ export default function GuestHomeScreen() {
       },
     },
   );
-  const productDetailQuery = useGetProductBySlug(selectedProduct?.slug ?? '', {
-    query: {
-      enabled: overlay === 'product' && Boolean(selectedProduct),
-      staleTime: 60_000,
-      retry: false,
+  const productDetailQuery = useGetProductBySlug(
+    productSlug ?? selectedProduct?.slug ?? '',
+    {
+      query: {
+        enabled:
+          overlay === 'product' && Boolean(productSlug || selectedProduct),
+        staleTime: 60_000,
+        retry: false,
+      },
     },
-  });
+  );
   const visibleProducts = useMemo(
     () => currentCatalogState?.pages.flatMap((page) => page.items) ?? [],
     [currentCatalogState],
@@ -213,6 +218,10 @@ export default function GuestHomeScreen() {
     setSelectedTab(routedCategorySlug ? 'categories' : 'home');
   }, [routedCategorySlug]);
 
+  useEffect(() => {
+    if (productSlug) setOverlay('product');
+  }, [productSlug]);
+
   const localeName = (ar: string, en: string) => (isArabic ? ar : en);
 
   const navigateToLogin = () => {
@@ -257,6 +266,7 @@ export default function GuestHomeScreen() {
   const closeOverlay = () => {
     setOverlay(null);
     setSelectedProduct(null);
+    if (productSlug && router.canGoBack()) router.back();
   };
 
   const openProduct = (product: CatalogProduct) => {
@@ -295,12 +305,24 @@ export default function GuestHomeScreen() {
   };
 
   const displayPrice = (product: CatalogProduct) => {
-    if (product.retailPrice === null) {
+    const usesProfessionalPrice =
+      currentUser?.professionalAccess === true ||
+      product.professionalPrice !== undefined;
+    const price = usesProfessionalPrice
+      ? (product.professionalPrice ?? null)
+      : product.retailPrice;
+    if (price === null) {
+      if (usesProfessionalPrice) {
+        return localeName(
+          'السعر المهني غير متاح',
+          'Professional price unavailable',
+        );
+      }
       return localeName('السعر عند الطلب', 'Price on request');
     }
     return isArabic
-      ? `${product.retailPrice} ر.س`
-      : `SAR ${product.retailPrice}`;
+      ? `${price} ر.س`
+      : `SAR ${price}`;
   };
 
   const detailProduct = productDetailQuery.data?.product;
@@ -909,6 +931,7 @@ export default function GuestHomeScreen() {
             locale={locale}
             onAddToCart={navigateToLogin}
             onOpen={() => openProduct(item)}
+            professionalAccess={currentUser?.professionalAccess === true}
             product={item}
           />
         )}
@@ -1118,7 +1141,7 @@ export default function GuestHomeScreen() {
                   </Text>
                 </Pressable>
               </>
-            ) : selectedProduct ? (
+            ) : selectedProduct || productSlug ? (
               <>
                 <View style={styles.modalHeader}>
                   <Text
@@ -1132,7 +1155,14 @@ export default function GuestHomeScreen() {
                       },
                     ]}
                   >
-                    {localeName(selectedProduct.nameAr, selectedProduct.nameEn)}
+                    {localeName(
+                      detailProduct?.nameAr ??
+                        selectedProduct?.nameAr ??
+                        'تفاصيل المنتج',
+                      detailProduct?.nameEn ??
+                        selectedProduct?.nameEn ??
+                        'Product details',
+                    )}
                   </Text>
                   <Pressable
                     accessibilityRole="button"
@@ -1316,16 +1346,12 @@ export default function GuestHomeScreen() {
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      disabled={detailProduct.availability !== 'available'}
-                      onPress={navigateToLogin}
+                      disabled
                       style={[
                         styles.modalAction,
                         {
                           backgroundColor: primaryBackground,
-                          opacity:
-                            detailProduct.availability === 'available'
-                              ? 1
-                              : 0.55,
+                          opacity: 0.55,
                         },
                       ]}
                       testID="guest-product-add"
@@ -1337,7 +1363,10 @@ export default function GuestHomeScreen() {
                         ]}
                       >
                         {detailProduct.availability === 'available'
-                          ? localeName('أضف إلى السلة', 'Add to cart')
+                          ? localeName(
+                              'السلة غير متاحة بعد',
+                              'Cart not available yet',
+                            )
                           : localeName('غير متوفر', 'Unavailable')}
                       </Text>
                     </Pressable>

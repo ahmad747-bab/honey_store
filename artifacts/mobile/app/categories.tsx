@@ -92,7 +92,7 @@ export default function CategoriesScreen() {
 
   const openCategory = (category: ProductCategory) => {
     router.push({
-      pathname: '/home',
+      pathname: '/product-listing',
       params: {
         lang: locale,
         categoryId: category.id,

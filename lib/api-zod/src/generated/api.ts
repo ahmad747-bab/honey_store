@@ -49,6 +49,7 @@ export const listProductsQueryCategoryMax = 100;
 export const listProductsQueryCategoryRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
 export const listProductsQueryAvailabilityDefault = `available`;
 export const listProductsQueryFeaturedOnlyDefault = false;
+export const listProductsQuerySortByDefault = `catalog`;
 export const listProductsQueryLimitDefault = 20;
 export const listProductsQueryLimitMax = 50;
 
@@ -61,9 +62,14 @@ export const ListProductsQueryParams = zod.object({
   "category": zod.coerce.string().max(listProductsQueryCategoryMax).regex(listProductsQueryCategoryRegExp).optional().describe('Category slug'),
   "availability": zod.enum(['available', 'unavailable', 'all']).default(listProductsQueryAvailabilityDefault),
   "featuredOnly": zod.coerce.boolean().default(listProductsQueryFeaturedOnlyDefault),
+  "sortBy": zod.enum(['catalog', 'popular']).default(listProductsQuerySortByDefault),
   "limit": zod.coerce.number().int().min(1).max(listProductsQueryLimitMax).default(listProductsQueryLimitDefault),
   "cursor": zod.coerce.string().max(listProductsQueryCursorMax).optional().describe('Opaque cursor returned by the previous page')
 })
+
+export const listProductsResponseTotalCountMin = 0;
+
+
 
 export const ListProductsResponse = zod.object({
   "items": zod.array(zod.object({
@@ -84,6 +90,7 @@ export const ListProductsResponse = zod.object({
   "originAr": zod.string().nullable(),
   "originEn": zod.string().nullable(),
   "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullish().describe('Included only for authenticated accounts with approved professional access.'),
   "availability": zod.enum(['available', 'unavailable']),
   "featured": zod.boolean(),
   "popular": zod.boolean(),
@@ -97,7 +104,8 @@ export const ListProductsResponse = zod.object({
 }))
 })),
   "nextCursor": zod.string().nullable(),
-  "hasMore": zod.boolean()
+  "hasMore": zod.boolean(),
+  "totalCount": zod.int().min(listProductsResponseTotalCountMin)
 })
 
 
@@ -133,6 +141,7 @@ export const GetProductBySlugResponse = zod.object({
   "originAr": zod.string().nullable(),
   "originEn": zod.string().nullable(),
   "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullish().describe('Included only for authenticated accounts with approved professional access.'),
   "availability": zod.enum(['available', 'unavailable']),
   "featured": zod.boolean(),
   "popular": zod.boolean(),
