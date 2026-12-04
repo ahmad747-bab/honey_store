@@ -1,5 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { CatalogProduct } from '@workspace/api-client-react';
+import { formatSypAmount, HONEYFLOW_CURRENCY } from '@workspace/api-client-react';
 
 export type CatalogLocale = 'ar' | 'en';
 
@@ -22,7 +23,12 @@ export function getCatalogPricePresentation(
   const price = usesProfessionalPrice
     ? product.professionalPrice
     : product.retailPrice;
-  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
+  if (
+    product.priceCurrency !== HONEYFLOW_CURRENCY.code ||
+    typeof price !== 'number' ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
     return {
       label: usesProfessionalPrice
         ? isArabic
@@ -36,7 +42,7 @@ export function getCatalogPricePresentation(
   }
 
   return {
-    label: isArabic ? `${price} ر.س` : `SAR ${price}`,
+    label: formatSypAmount(price, locale),
     available: true,
   };
 }

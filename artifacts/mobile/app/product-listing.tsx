@@ -14,6 +14,7 @@ import {
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
+  formatSypAmount,
   useGetProductFilterOptions,
   useGetCurrentUser,
   useListProductCategories,
@@ -31,6 +32,7 @@ import { HoneyProductCard } from '@/components/HoneyProductCard';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
+import { useCart } from '@/providers/CartProvider';
 
 type Locale = 'ar' | 'en';
 
@@ -66,6 +68,7 @@ export default function ProductListingScreen() {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { accessToken, isSessionReady } = useAuth();
+  const { addProduct: addCartProduct } = useCart();
   const locale: Locale = lang === 'en' ? 'en' : 'ar';
   const isArabic = locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
@@ -243,13 +246,20 @@ export default function ProductListingScreen() {
     });
   };
 
-  const addToCart = () => {
-    setActionNotice(
-      isArabicName(
-        'لم تُفعّل السلة بعد. لن يُضاف المنتج أو يُنشأ طلب.',
-        'Cart is not available yet. No item or order was created.',
-      ),
-    );
+  const addToCart = async (product: CatalogProduct) => {
+    try {
+      await addCartProduct(product.id);
+      setActionNotice(
+        isArabicName('تمت إضافة المنتج إلى السلة.', 'Product added to cart.'),
+      );
+    } catch {
+      setActionNotice(
+        isArabicName(
+          'تعذر إضافة المنتج إلى السلة. تحقق من التوفر وحاول مجددًا.',
+          'Could not add this product. Check availability and try again.',
+        ),
+      );
+    }
   };
 
   const title = selectedCategory
@@ -273,9 +283,7 @@ export default function ProductListingScreen() {
       ? isArabicName(selectedCategory.nameAr, selectedCategory.nameEn)
       : null,
     filters.applied.minPrice || filters.applied.maxPrice
-      ? `${filters.applied.minPrice || '0'}–${filters.applied.maxPrice || '∞'} ${
-          isArabic ? 'ر.س' : 'SAR'
-        }`
+      ? `${filters.applied.minPrice ? formatSypAmount(Number(filters.applied.minPrice), locale) : '0'}–${filters.applied.maxPrice ? formatSypAmount(Number(filters.applied.maxPrice), locale) : '∞'}`
       : null,
     filters.applied.weight !== null && filters.applied.weightUnit
       ? `${filters.applied.weight} ${
@@ -696,7 +704,7 @@ export default function ProductListingScreen() {
         renderItem={({ item }) => (
           <HoneyProductCard
             locale={locale}
-            onAddToCart={addToCart}
+            onAddToCart={() => void addToCart(item)}
             onOpen={() => openProduct(item)}
             product={item}
             professionalAccess={hasApprovedProfessionalAccess}
@@ -719,6 +727,11 @@ export default function ProductListingScreen() {
             });
           } else if (tab === 'categories') {
             openCategories();
+          } else if (tab === 'cart') {
+            router.push({
+              pathname: '/cart',
+              params: { lang: locale },
+            });
           } else {
             router.push({
               pathname: '/login',

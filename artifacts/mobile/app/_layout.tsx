@@ -5,6 +5,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AuthProvider } from '@/providers/AuthProvider';
+import { CartProvider } from '@/providers/CartProvider';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -37,6 +38,7 @@ function RootLayoutNav() {
       <Stack.Screen name="categories" options={{ headerShown: false }} />
       <Stack.Screen name="product-listing" options={{ headerShown: false }} />
       <Stack.Screen name="search" options={{ headerShown: false }} />
+      <Stack.Screen name="cart" options={{ headerShown: false }} />
     </Stack>
   );
 }
@@ -63,11 +65,13 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <GestureHandlerRootView>
-              <KeyboardProvider>
-                <RootLayoutNav />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <CartProvider>
+              <GestureHandlerRootView>
+                <KeyboardProvider>
+                  <RootLayoutNav />
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </CartProvider>
           </AuthProvider>
         </QueryClientProvider>
       </ErrorBoundary>

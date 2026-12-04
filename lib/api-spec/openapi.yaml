@@ -276,12 +276,12 @@ paths:
     get:
       operationId: getCart
       tags: [commerce]
-      summary: Get the authenticated user's cart
+      summary: Get the authenticated user's priced cart
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: Cart items and item count
+          description: Cart items, current authorized prices, and totals
           content:
             application/json:
               schema:
@@ -292,7 +292,7 @@ paths:
     post:
       operationId: addCartItem
       tags: [commerce]
-      summary: Add a product quantity to the authenticated user's cart
+      summary: Add a validated product quantity to the authenticated user's cart
       security:
         - bearerAuth: []
       requestBody:
@@ -319,7 +319,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "409":
-          description: Product is unavailable or has no valid authorized price
+          description: Product is unavailable, has no verified SYP price, or stock is insufficient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateCartItem
+      tags: [commerce]
+      summary: Set a validated cart item quantity
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItemRequest"
+      responses:
+        "200":
+          description: Cart item and authoritative totals after the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartMutationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Cart item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Price changed, product is unavailable, or stock is insufficient
           content:
             application/json:
               schema:
@@ -344,6 +379,56 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "400":
           $ref: "#/components/responses/BadRequest"
+  /cart/preview:
+    post:
+      operationId: previewGuestCart
+      tags: [commerce]
+      summary: Validate and price a guest cart using public retail prices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestCartRequest"
+      responses:
+        "200":
+          description: Current guest cart product data and retail totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /cart/merge:
+    post:
+      operationId: mergeGuestCart
+      tags: [commerce]
+      summary: Merge a persisted guest cart into the authenticated user's cart
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestCartMergeRequest"
+      responses:
+        "200":
+          description: Merged cart with current authorized prices and totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: A guest cart item no longer meets price, availability, or stock rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /wishlist:
     get:
       operationId: getWishlist
@@ -1063,8 +1148,14 @@ components:
         professionalPrice:
           type: [number, "null"]
           description: Included only for authenticated accounts with approved professional access.
+        priceCurrency:
+          type: [string, "null"]
+          enum: [SYP, null]
+          description: Null means the stored price unit has not been verified.
         availability:
           $ref: "#/components/schemas/ProductAvailability"
+        canPurchase:
+          type: boolean
         featured:
           type: boolean
         popular:
@@ -1087,7 +1178,9 @@ components:
         - originAr
         - originEn
         - retailPrice
+        - priceCurrency
         - availability
+        - canPurchase
         - featured
         - popular
         - images
@@ -1161,12 +1254,54 @@ components:
           type: string
         nameEn:
           type: string
+        descriptionAr:
+          type: string
+        descriptionEn:
+          type: string
+        isSample:
+          type: boolean
+        imageRef:
+          type: [string, "null"]
+        weight:
+          type: integer
+        weightUnit:
+          $ref: "#/components/schemas/ProductWeightUnit"
         quantity:
           type: integer
           minimum: 1
         availability:
           $ref: "#/components/schemas/ProductAvailability"
-      required: [productId, slug, nameAr, nameEn, quantity, availability]
+        unitPriceSyp:
+          type: [string, "null"]
+        lineTotalSyp:
+          type: [string, "null"]
+        priceChanged:
+          type: boolean
+        canIncrease:
+          type: boolean
+        issueCodes:
+          type: array
+          items:
+            type: string
+            enum: [PRICE_UNVERIFIED, PRICE_UNAVAILABLE, PRICE_CHANGED, STOCK_UNKNOWN, OUT_OF_STOCK, INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE]
+      required:
+        - productId
+        - slug
+        - nameAr
+        - nameEn
+        - descriptionAr
+        - descriptionEn
+        - isSample
+        - imageRef
+        - weight
+        - weightUnit
+        - quantity
+        - availability
+        - unitPriceSyp
+        - lineTotalSyp
+        - priceChanged
+        - canIncrease
+        - issueCodes
     CartResult:
       type: object
       properties:
@@ -1177,7 +1312,28 @@ components:
         itemCount:
           type: integer
           minimum: 0
-      required: [items, itemCount]
+        currencyCode:
+          type: string
+          enum: [SYP]
+        subtotalSyp:
+          type: [string, "null"]
+        discountSyp:
+          type: string
+        deliveryFeeSyp:
+          type: [string, "null"]
+        totalSyp:
+          type: [string, "null"]
+        checkoutAvailable:
+          type: boolean
+      required:
+        - items
+        - itemCount
+        - currencyCode
+        - subtotalSyp
+        - discountSyp
+        - deliveryFeeSyp
+        - totalSyp
+        - checkoutAvailable
     AddCartItemRequest:
       type: object
       properties:
@@ -1189,6 +1345,56 @@ components:
           minimum: 1
       required: [productId, quantity]
       additionalProperties: false
+    UpdateCartItemRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        acceptPriceChange:
+          type: boolean
+          default: false
+      required: [productId, quantity]
+      additionalProperties: false
+    GuestCartLineRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        priceSnapshotSyp:
+          type: [string, "null"]
+          maxLength: 16
+          pattern: '^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$'
+      required: [productId, quantity, priceSnapshotSyp]
+      additionalProperties: false
+    GuestCartRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/GuestCartLineRequest"
+      required: [items]
+      additionalProperties: false
+    GuestCartMergeRequest:
+      allOf:
+        - $ref: "#/components/schemas/GuestCartRequest"
+        - type: object
+          properties:
+            mergeId:
+              type: string
+              minLength: 8
+              maxLength: 120
+          required: [mergeId]
+          additionalProperties: false
     CartMutationResult:
       type: object
       properties:

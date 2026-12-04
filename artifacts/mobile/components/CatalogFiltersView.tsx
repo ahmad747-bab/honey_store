@@ -1,5 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import type { ProductCategory } from '@workspace/api-client-react';
+import {
+  HONEYFLOW_CURRENCY,
+  type ProductCategory,
+} from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -273,7 +276,12 @@ export default function CatalogFiltersView({
         </View>
 
         <View style={[styles.card, cardStyle]}>
-          {sectionHeading(t('نطاق السعر', 'Price range'), t('بالريال السعودي', 'In Saudi riyals'))}
+          {sectionHeading(
+            t('نطاق السعر', 'Price range'),
+            isArabic
+              ? `${HONEYFLOW_CURRENCY.nameAr} (${HONEYFLOW_CURRENCY.symbolAr})`
+              : `${HONEYFLOW_CURRENCY.nameEn} (${HONEYFLOW_CURRENCY.code})`,
+          )}
           <View style={[styles.priceFields, { flexDirection: rowDirection }]}>
             <View style={styles.priceField}>
               <Text style={[styles.fieldLabel, { color: colors.mutedForeground, writingDirection: direction }]}>

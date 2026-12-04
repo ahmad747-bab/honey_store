@@ -141,7 +141,9 @@ export const ListProductsResponse = zod.object({
   "originEn": zod.string().nullable(),
   "retailPrice": zod.number().nullable(),
   "professionalPrice": zod.number().nullish().describe('Included only for authenticated accounts with approved professional access.'),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable().describe('Null means the stored price unit has not been verified.'),
   "availability": zod.enum(['available', 'unavailable']),
+  "canPurchase": zod.boolean(),
   "featured": zod.boolean(),
   "popular": zod.boolean(),
   "images": zod.array(zod.object({
@@ -192,7 +194,9 @@ export const GetProductBySlugResponse = zod.object({
   "originEn": zod.string().nullable(),
   "retailPrice": zod.number().nullable(),
   "professionalPrice": zod.number().nullish().describe('Included only for authenticated accounts with approved professional access.'),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable().describe('Null means the stored price unit has not been verified.'),
   "availability": zod.enum(['available', 'unavailable']),
+  "canPurchase": zod.boolean(),
   "featured": zod.boolean(),
   "popular": zod.boolean(),
   "images": zod.array(zod.object({
@@ -267,7 +271,7 @@ export const RemoveRecentSearchResponse = zod.void()
 
 
 /**
- * @summary Get the authenticated user's cart
+ * @summary Get the authenticated user's priced cart
  */
 
 export const getCartResponseItemCountMin = 0;
@@ -280,15 +284,32 @@ export const GetCartResponse = zod.object({
   "slug": zod.string(),
   "nameAr": zod.string(),
   "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
+  "imageRef": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
   "quantity": zod.int().min(1),
-  "availability": zod.enum(['available', 'unavailable'])
+  "availability": zod.enum(['available', 'unavailable']),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable(),
+  "priceChanged": zod.boolean(),
+  "canIncrease": zod.boolean(),
+  "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
 })),
-  "itemCount": zod.int().min(getCartResponseItemCountMin)
+  "itemCount": zod.int().min(getCartResponseItemCountMin),
+  "currencyCode": zod.enum(['SYP']),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable(),
+  "checkoutAvailable": zod.boolean()
 })
 
 
 /**
- * @summary Add a product quantity to the authenticated user's cart
+ * @summary Add a validated product quantity to the authenticated user's cart
  */
 
 
@@ -309,10 +330,62 @@ export const AddCartItemResponse = zod.object({
   "slug": zod.string(),
   "nameAr": zod.string(),
   "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
+  "imageRef": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
   "quantity": zod.int().min(1),
-  "availability": zod.enum(['available', 'unavailable'])
+  "availability": zod.enum(['available', 'unavailable']),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable(),
+  "priceChanged": zod.boolean(),
+  "canIncrease": zod.boolean(),
+  "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
 }),
   "itemCount": zod.int().min(addCartItemResponseItemCountMin)
+})
+
+
+/**
+ * @summary Set a validated cart item quantity
+ */
+
+export const updateCartItemBodyAcceptPriceChangeDefault = false;
+
+export const UpdateCartItemBody = zod.object({
+  "productId": zod.uuid(),
+  "quantity": zod.int().min(1),
+  "acceptPriceChange": zod.boolean().default(updateCartItemBodyAcceptPriceChangeDefault)
+})
+
+
+export const updateCartItemResponseItemCountMin = 0;
+
+
+
+export const UpdateCartItemResponse = zod.object({
+  "item": zod.object({
+  "productId": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
+  "imageRef": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "quantity": zod.int().min(1),
+  "availability": zod.enum(['available', 'unavailable']),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable(),
+  "priceChanged": zod.boolean(),
+  "canIncrease": zod.boolean(),
+  "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
+}),
+  "itemCount": zod.int().min(updateCartItemResponseItemCountMin)
 })
 
 
@@ -324,6 +397,121 @@ export const RemoveCartItemQueryParams = zod.object({
 })
 
 export const RemoveCartItemResponse = zod.void()
+
+
+/**
+ * @summary Validate and price a guest cart using public retail prices
+ */
+
+export const previewGuestCartBodyItemsItemPriceSnapshotSypMax = 16;
+
+
+export const previewGuestCartBodyItemsItemPriceSnapshotSypRegExp = new RegExp('^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$');
+export const previewGuestCartBodyItemsMax = 50;
+
+
+
+export const PreviewGuestCartBody = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "quantity": zod.int().min(1),
+  "priceSnapshotSyp": zod.string().max(previewGuestCartBodyItemsItemPriceSnapshotSypMax).regex(previewGuestCartBodyItemsItemPriceSnapshotSypRegExp).nullable()
+})).max(previewGuestCartBodyItemsMax)
+})
+
+
+export const previewGuestCartResponseItemCountMin = 0;
+
+
+
+export const PreviewGuestCartResponse = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
+  "imageRef": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "quantity": zod.int().min(1),
+  "availability": zod.enum(['available', 'unavailable']),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable(),
+  "priceChanged": zod.boolean(),
+  "canIncrease": zod.boolean(),
+  "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
+})),
+  "itemCount": zod.int().min(previewGuestCartResponseItemCountMin),
+  "currencyCode": zod.enum(['SYP']),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable(),
+  "checkoutAvailable": zod.boolean()
+})
+
+
+/**
+ * @summary Merge a persisted guest cart into the authenticated user's cart
+ */
+
+export const mergeGuestCartBodyOneItemsItemPriceSnapshotSypMax = 16;
+
+
+export const mergeGuestCartBodyOneItemsItemPriceSnapshotSypRegExp = new RegExp('^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$');
+export const mergeGuestCartBodyOneItemsMax = 50;
+
+export const mergeGuestCartBodyTwoMergeIdMin = 8;
+export const mergeGuestCartBodyTwoMergeIdMax = 120;
+
+
+
+export const MergeGuestCartBody = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "quantity": zod.int().min(1),
+  "priceSnapshotSyp": zod.string().max(mergeGuestCartBodyOneItemsItemPriceSnapshotSypMax).regex(mergeGuestCartBodyOneItemsItemPriceSnapshotSypRegExp).nullable()
+})).max(mergeGuestCartBodyOneItemsMax)
+}).and(zod.object({
+  "mergeId": zod.string().min(mergeGuestCartBodyTwoMergeIdMin).max(mergeGuestCartBodyTwoMergeIdMax)
+}))
+
+
+export const mergeGuestCartResponseItemCountMin = 0;
+
+
+
+export const MergeGuestCartResponse = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "isSample": zod.boolean(),
+  "imageRef": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "quantity": zod.int().min(1),
+  "availability": zod.enum(['available', 'unavailable']),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable(),
+  "priceChanged": zod.boolean(),
+  "canIncrease": zod.boolean(),
+  "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
+})),
+  "itemCount": zod.int().min(mergeGuestCartResponseItemCountMin),
+  "currencyCode": zod.enum(['SYP']),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable(),
+  "checkoutAvailable": zod.boolean()
+})
 
 
 /**

@@ -145,8 +145,7 @@ export function ProductDetailView({
     locale,
     professionalAccess,
   );
-  const canAdd =
-    price.available && product.availability === 'available' && !cartLoading;
+  const canAdd = product.availability === 'available' && !cartLoading;
   const imageAlt = activeImage
     ? (isArabic ? activeImage.altAr : activeImage.altEn)?.trim() || name
     : name;

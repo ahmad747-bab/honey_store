@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CatalogProductPriceCurrency } from './catalogProductPriceCurrency';
 import type { ProductAvailability } from './productAvailability';
 import type { ProductCategorySummary } from './productCategorySummary';
 import type { ProductImage } from './productImage';
@@ -32,7 +33,13 @@ export interface CatalogProduct {
      * @nullable
      */
   professionalPrice?: number | null;
+  /**
+     * Null means the stored price unit has not been verified.
+     * @nullable
+     */
+  priceCurrency: CatalogProductPriceCurrency;
   availability: ProductAvailability;
+  canPurchase: boolean;
   featured: boolean;
   popular: boolean;
   images: ProductImage[];

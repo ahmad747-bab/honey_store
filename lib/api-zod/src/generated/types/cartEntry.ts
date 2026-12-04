@@ -5,14 +5,30 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CartEntryIssueCodesItem } from './cartEntryIssueCodesItem';
 import type { ProductAvailability } from './productAvailability';
+import type { ProductWeightUnit } from './productWeightUnit';
 
 export interface CartEntry {
   productId: string;
   slug: string;
   nameAr: string;
   nameEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  isSample: boolean;
+  /** @nullable */
+  imageRef: string | null;
+  weight: number;
+  weightUnit: ProductWeightUnit;
   /** @minimum 1 */
   quantity: number;
   availability: ProductAvailability;
+  /** @nullable */
+  unitPriceSyp: string | null;
+  /** @nullable */
+  lineTotalSyp: string | null;
+  priceChanged: boolean;
+  canIncrease: boolean;
+  issueCodes: CartEntryIssueCodesItem[];
 }

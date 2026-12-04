@@ -131,6 +131,8 @@ before(async () => {
       originEn: null,
       retailPrice: 20,
       professionalPrice: 12,
+      priceCurrency: "SYP",
+      stockQuantity: 10,
       availability: "available",
       status: "published",
       featured: false,
@@ -156,6 +158,8 @@ before(async () => {
       originEn: null,
       retailPrice: 20,
       professionalPrice: null,
+      priceCurrency: "SYP",
+      stockQuantity: 10,
       availability: "available",
       status: "published",
       featured: false,
@@ -181,6 +185,8 @@ before(async () => {
       originEn: null,
       retailPrice: 30,
       professionalPrice: 18,
+      priceCurrency: "SYP",
+      stockQuantity: 10,
       availability: "available",
       status: "published",
       featured: false,
@@ -206,6 +212,8 @@ before(async () => {
       originEn: null,
       retailPrice: 20,
       professionalPrice: 12,
+      priceCurrency: "SYP",
+      stockQuantity: 10,
       availability: "unavailable",
       status: "published",
       featured: false,
@@ -284,20 +292,82 @@ test("cart and wishlist persist with authenticated access", async () => {
   assert.equal("professionalPrice" in duplicateResult.item, false);
 
   const cart = await readJson<{
-    items: Array<{ productId: string; quantity: number }>;
+    items: Array<{
+      productId: string;
+      quantity: number;
+      unitPriceSyp: string | null;
+      lineTotalSyp: string | null;
+      issueCodes: string[];
+    }>;
     itemCount: number;
+    currencyCode: string;
+    subtotalSyp: string | null;
+    deliveryFeeSyp: string | null;
+    totalSyp: string | null;
+    checkoutAvailable: boolean;
   }>(await request("/cart", { token: customerToken }));
-  assert.deepEqual(cart.items, [
-    {
-      productId,
-      slug: `commerce-test-${runId}-professional`,
-      nameAr: `منتج اختبار مهني ${runId}`,
-      nameEn: `Professional test ${runId}`,
-      quantity: 5,
-      availability: "available",
-    },
-  ]);
+  assert.equal(cart.items.length, 1);
+  assert.equal(cart.items[0].productId, productId);
+  assert.equal(cart.items[0].quantity, 5);
+  assert.equal(cart.items[0].unitPriceSyp, "20.00");
+  assert.equal(cart.items[0].lineTotalSyp, "100.00");
+  assert.deepEqual(cart.items[0].issueCodes, []);
   assert.equal(cart.itemCount, 5);
+  assert.equal(cart.currencyCode, "SYP");
+  assert.equal(cart.subtotalSyp, "100.00");
+  assert.equal(cart.deliveryFeeSyp, null);
+  assert.equal(cart.totalSyp, null);
+  assert.equal(cart.checkoutAvailable, false);
+
+  const overStockAdd = await request("/cart/items", {
+    method: "POST",
+    body: { productId, quantity: 6 },
+    token: customerToken,
+  });
+  assert.equal(overStockAdd.status, 409);
+
+  const update = await request("/cart/items", {
+    method: "PATCH",
+    body: { productId, quantity: 4 },
+    token: customerToken,
+  });
+  assert.equal(update.status, 200);
+  assert.equal(
+    (await readJson<{ item: { quantity: number } }>(update)).item.quantity,
+    4,
+  );
+  await db
+    .update(products)
+    .set({ retailPrice: 21 })
+    .where(eq(products.id, productId));
+  const unconfirmedPriceChange = await request("/cart/items", {
+    method: "PATCH",
+    body: { productId, quantity: 5 },
+    token: customerToken,
+  });
+  assert.equal(unconfirmedPriceChange.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(unconfirmedPriceChange)).code,
+    "PRICE_CHANGED",
+  );
+  const confirmedPriceChange = await request("/cart/items", {
+    method: "PATCH",
+    body: { productId, quantity: 5, acceptPriceChange: true },
+    token: customerToken,
+  });
+  assert.equal(confirmedPriceChange.status, 200);
+  assert.equal(
+    (
+      await readJson<{
+        item: { unitPriceSyp: string | null; lineTotalSyp: string | null };
+      }>(confirmedPriceChange)
+    ).item.lineTotalSyp,
+    "105.00",
+  );
+  await db
+    .update(products)
+    .set({ retailPrice: 20 })
+    .where(eq(products.id, productId));
 
   const unavailableAdd = await request("/cart/items", {
     method: "POST",
@@ -311,18 +381,145 @@ test("cart and wishlist persist with authenticated access", async () => {
     body: { productId: sampleProductId, quantity: 1 },
     token: customerToken,
   });
-  assert.equal(sampleAdd.status, 409);
+  assert.equal(sampleAdd.status, 200);
+  await request(`/cart/items?productId=${sampleProductId}`, {
+    method: "DELETE",
+    token: customerToken,
+  });
 
   const remove = await request(`/cart/items?productId=${productId}`, {
     method: "DELETE",
     token: customerToken,
   });
   assert.equal(remove.status, 204);
-  const emptyCart = await readJson<{ items: unknown[]; itemCount: number }>(
+  const emptyCart = await readJson<{
+    items: unknown[];
+    itemCount: number;
+    subtotalSyp: string | null;
+    totalSyp: string | null;
+  }>(
     await request("/cart", { token: customerToken }),
   );
   assert.deepEqual(emptyCart.items, []);
   assert.equal(emptyCart.itemCount, 0);
+  assert.equal(emptyCart.subtotalSyp, null);
+  assert.equal(emptyCart.totalSyp, null);
+
+  const guestPreview = await request("/cart/preview", {
+    method: "POST",
+    body: {
+      items: [
+        { productId, quantity: 2, priceSnapshotSyp: "20.00" },
+      ],
+    },
+  });
+  assert.equal(guestPreview.status, 200);
+  const guestCartPreview = await readJson<{
+    items: Array<{ unitPriceSyp: string | null; issueCodes: string[] }>;
+    subtotalSyp: string | null;
+    totalSyp: string | null;
+  }>(guestPreview);
+  assert.equal(guestCartPreview.items[0].unitPriceSyp, "20.00");
+  assert.deepEqual(guestCartPreview.items[0].issueCodes, []);
+  assert.equal(guestCartPreview.subtotalSyp, "40.00");
+  assert.equal(guestCartPreview.totalSyp, null);
+
+  const mergeBody = {
+    mergeId: `merge-${runId}`,
+    items: [{ productId, quantity: 2, priceSnapshotSyp: "999.99" }],
+  };
+  const merged = await request("/cart/merge", {
+    method: "POST",
+    body: mergeBody,
+    token: customerToken,
+  });
+  assert.equal(merged.status, 200);
+  const mergedCart = await readJson<{
+    items: Array<{ productId: string; quantity: number; unitPriceSyp: string | null }>;
+  }>(merged);
+  assert.equal(mergedCart.items[0].quantity, 2);
+  assert.equal(mergedCart.items[0].unitPriceSyp, "20.00");
+  const duplicateMerge = await request("/cart/merge", {
+    method: "POST",
+    body: mergeBody,
+    token: customerToken,
+  });
+  assert.equal(duplicateMerge.status, 200);
+  assert.equal(
+    (await readJson<{ items: Array<{ quantity: number }> }>(duplicateMerge))
+      .items[0].quantity,
+    2,
+  );
+
+  const incompleteProducts = await db
+    .insert(products)
+    .values([
+      {
+        slug: `commerce-test-${runId}-unverified-currency`,
+        categoryId,
+        nameAr: `منتج عملة غير مؤكدة ${runId}`,
+        nameEn: `Unverified currency ${runId}`,
+        descriptionAr: "",
+        descriptionEn: "",
+        isSample: false,
+        weight: 250,
+        weightUnit: "g",
+        retailPrice: 777,
+        professionalPrice: null,
+        priceCurrency: null,
+        stockQuantity: 10,
+        availability: "available",
+        status: "published",
+        featured: false,
+        popular: false,
+        sortOrder: 5,
+      },
+      {
+        slug: `commerce-test-${runId}-unknown-stock`,
+        categoryId,
+        nameAr: `منتج مخزون غير معروف ${runId}`,
+        nameEn: `Unknown stock ${runId}`,
+        descriptionAr: "",
+        descriptionEn: "",
+        isSample: false,
+        weight: 250,
+        weightUnit: "g",
+        retailPrice: 24,
+        professionalPrice: null,
+        priceCurrency: "SYP",
+        stockQuantity: null,
+        availability: "available",
+        status: "published",
+        featured: false,
+        popular: false,
+        sortOrder: 6,
+      },
+    ])
+    .returning({ id: products.id });
+  for (const [index, expectedIssue] of [
+    [0, "PRICE_UNVERIFIED"],
+    [1, "STOCK_UNKNOWN"],
+  ] as const) {
+    const invalidPriceAdd = await request("/cart/items", {
+      method: "POST",
+      body: { productId: incompleteProducts[index].id, quantity: 1 },
+      token: customerToken,
+    });
+    assert.equal(invalidPriceAdd.status, 200);
+    const result = await readJson<{
+      item: { unitPriceSyp: string | null; issueCodes: string[] };
+    }>(invalidPriceAdd);
+    assert.ok(result.item.issueCodes.includes(expectedIssue));
+    if (index === 0) assert.equal(result.item.unitPriceSyp, null);
+  }
+  const incompleteCart = await readJson<{
+    items: Array<{ isSample: boolean; unitPriceSyp: string | null }>;
+    subtotalSyp: string | null;
+    checkoutAvailable: boolean;
+  }>(await request("/cart", { token: customerToken }));
+  assert.equal(incompleteCart.items.some((item) => item.isSample), false);
+  assert.equal(incompleteCart.subtotalSyp, null);
+  assert.equal(incompleteCart.checkoutAvailable, false);
 
   const wishlistFirst = await request("/wishlist/items", {
     method: "POST",
@@ -357,6 +554,10 @@ test("cart and wishlist persist with authenticated access", async () => {
     token: merchantToken,
   });
   assert.equal(pendingProfessionalNoPrice.status, 200);
+  await request(`/cart/items?productId=${noProfessionalPriceId}`, {
+    method: "DELETE",
+    token: merchantToken,
+  });
 
   await db
     .update(users)
@@ -371,7 +572,12 @@ test("cart and wishlist persist with authenticated access", async () => {
     body: { productId: noProfessionalPriceId, quantity: 1 },
     token: merchantToken,
   });
-  assert.equal(approvedProfessionalNoPrice.status, 409);
+  assert.equal(approvedProfessionalNoPrice.status, 200);
+  const noProPriceResult = await readJson<{
+    item: { unitPriceSyp: string | null; issueCodes: string[] };
+  }>(approvedProfessionalNoPrice);
+  assert.equal(noProPriceResult.item.unitPriceSyp, null);
+  assert.ok(noProPriceResult.item.issueCodes.includes("PRICE_UNAVAILABLE"));
   const approvedProfessionalValidPrice = await request("/cart/items", {
     method: "POST",
     body: { productId, quantity: 1 },
@@ -379,9 +585,15 @@ test("cart and wishlist persist with authenticated access", async () => {
   });
   assert.equal(approvedProfessionalValidPrice.status, 200);
   const approvedCartItem = await readJson<{
-    item: { productId: string; quantity: number; professionalPrice?: unknown };
+    item: {
+      productId: string;
+      quantity: number;
+      unitPriceSyp: string | null;
+      professionalPrice?: unknown;
+    };
   }>(approvedProfessionalValidPrice);
   assert.equal(approvedCartItem.item.productId, productId);
   assert.equal(approvedCartItem.item.quantity, 1);
+  assert.equal(approvedCartItem.item.unitPriceSyp, "12.00");
   assert.equal("professionalPrice" in approvedCartItem.item, false);
 });

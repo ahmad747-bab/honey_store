@@ -1,9 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  getGetCartQueryKey,
   getGetWishlistQueryKey,
   getListRecentSearchesQueryKey,
-  useAddCartItem,
   useAddWishlistItem,
   useClearRecentSearches,
   useGetCurrentUser,
@@ -25,6 +23,7 @@ import CatalogFiltersView from '@/components/CatalogFiltersView';
 import { SearchScreenView, type RecentSearchItem } from '@/components/SearchScreenView';
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
+import { useCart } from '@/providers/CartProvider';
 
 const guestRecentSearchesKey = 'honeyflow.search.recent.v1';
 const historyLimit = 10;
@@ -112,6 +111,7 @@ export default function SearchScreen() {
         wishlistError: 'Your wishlist could not be updated.',
       };
   const { accessToken, isSessionReady, saveSession } = useAuth();
+  const { addProduct: addCartProduct } = useCart();
   const queryClient = useQueryClient();
   const initialQuery = typeof q === 'string' ? cleanSearchTerm(q) : '';
   const [query, setQuery] = useState(initialQuery);
@@ -188,7 +188,6 @@ export default function SearchScreen() {
   const saveRecentMutation = useSaveRecentSearch();
   const clearRecentMutation = useClearRecentSearches();
   const removeRecentMutation = useRemoveRecentSearch();
-  const addCartMutation = useAddCartItem();
   const addWishlistMutation = useAddWishlistItem();
   const removeWishlistMutation = useRemoveWishlistItem();
 
@@ -518,25 +517,18 @@ export default function SearchScreen() {
   }, [locale]);
 
   const addToCart = useCallback(
-    (product: CatalogProduct) => {
-      if (!accessToken) {
-        openLogin();
-        return;
-      }
+    async (product: CatalogProduct) => {
       setPendingCartProductId(product.id);
-      addCartMutation.mutate(
-        { data: { productId: product.id, quantity: 1 } },
-        {
-          onSuccess: () => {
-            setActionNotice(copy.cartSuccess);
-            void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
-          },
-          onError: () => setActionNotice(copy.cartError),
-          onSettled: () => setPendingCartProductId(null),
-        },
-      );
+      try {
+        await addCartProduct(product.id, 1);
+        setActionNotice(copy.cartSuccess);
+      } catch {
+        setActionNotice(copy.cartError);
+      } finally {
+        setPendingCartProductId(null);
+      }
     },
-    [accessToken, addCartMutation, copy.cartError, copy.cartSuccess, openLogin, queryClient],
+    [addCartProduct, copy.cartError, copy.cartSuccess],
   );
 
   const toggleFavorite = useCallback(
@@ -609,6 +601,8 @@ export default function SearchScreen() {
         router.push({ pathname: '/home', params: { lang: locale } });
       } else if (tab === 'categories') {
         router.push({ pathname: '/categories', params: { lang: locale } });
+      } else if (tab === 'cart') {
+        router.push({ pathname: '/cart', params: { lang: locale } });
       } else {
         openLogin();
       }

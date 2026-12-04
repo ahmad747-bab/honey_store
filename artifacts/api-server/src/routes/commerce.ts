@@ -6,9 +6,16 @@ import {
   AddWishlistItemResponse,
   GetCartResponse,
   GetWishlistResponse,
+  MergeGuestCartBody,
+  MergeGuestCartResponse,
+  PreviewGuestCartBody,
+  PreviewGuestCartResponse,
   RemoveCartItemQueryParams,
   RemoveWishlistItemQueryParams,
+  UpdateCartItemBody,
+  UpdateCartItemResponse,
 } from "@workspace/api-zod";
+import type { GuestCartLineRequest } from "@workspace/api-zod";
 import { authenticate, type AuthContext } from "../middlewares/authenticate";
 import { validatedBody, validateBody } from "../middlewares/validate-body";
 import { getCurrentUser } from "../services/auth-service";
@@ -18,8 +25,11 @@ import {
   CommerceActionError,
   getUserCart,
   getUserWishlist,
+  mergeGuestCart,
+  previewGuestCart,
   removeUserCartItem,
   removeUserWishlistItem,
+  updateUserCartItem,
 } from "../services/commerce-service";
 
 const router: IRouter = Router();
@@ -41,9 +51,24 @@ function authUserId(res: { locals: Record<string, unknown> }): string {
 }
 
 router.get("/cart", authenticate, async (_req, res) => {
-  const result = await getUserCart(authUserId(res));
+  const { user } = await getCurrentUser(authUserId(res));
+  const result = await getUserCart(user.id, user.professionalAccess);
   res.json(GetCartResponse.parse(result));
 });
+
+router.post(
+  "/cart/preview",
+  validateBody(PreviewGuestCartBody),
+  async (_req, res) => {
+    try {
+      const body = validatedBody<{ items: GuestCartLineRequest[] }>(res);
+      const result = await previewGuestCart(body.items);
+      res.json(PreviewGuestCartResponse.parse(result));
+    } catch (error) {
+      sendCommerceError(res, error);
+    }
+  },
+);
 
 router.post(
   "/cart/items",
@@ -62,6 +87,58 @@ router.post(
         user.professionalAccess,
       );
       res.json(AddCartItemResponse.parse(result));
+    } catch (error) {
+      sendCommerceError(res, error);
+    }
+  },
+);
+
+router.patch(
+  "/cart/items",
+  authenticate,
+  validateBody(UpdateCartItemBody),
+  async (_req, res) => {
+    const userId = authUserId(res);
+    const { user } = await getCurrentUser(userId);
+    try {
+      const body = validatedBody<{
+        productId: string;
+        quantity: number;
+        acceptPriceChange: boolean;
+      }>(res);
+      const result = await updateUserCartItem(
+        userId,
+        body.productId,
+        body.quantity,
+        user.professionalAccess,
+        body.acceptPriceChange,
+      );
+      res.json(UpdateCartItemResponse.parse(result));
+    } catch (error) {
+      sendCommerceError(res, error);
+    }
+  },
+);
+
+router.post(
+  "/cart/merge",
+  authenticate,
+  validateBody(MergeGuestCartBody),
+  async (_req, res) => {
+    const userId = authUserId(res);
+    const { user } = await getCurrentUser(userId);
+    try {
+      const body = validatedBody<{
+        items: GuestCartLineRequest[];
+        mergeId: string;
+      }>(res);
+      const result = await mergeGuestCart(
+        userId,
+        body.mergeId,
+        body.items,
+        user.professionalAccess,
+      );
+      res.json(MergeGuestCartResponse.parse(result));
     } catch (error) {
       sendCommerceError(res, error);
     }

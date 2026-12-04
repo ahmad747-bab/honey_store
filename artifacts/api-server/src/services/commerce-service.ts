@@ -1,15 +1,23 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type {
   CartEntry,
   CartMutationResult,
   CartResult,
+  GuestCartLineRequest,
   WishlistMutationResult,
   WishlistResult,
 } from "@workspace/api-zod";
 import {
+  HONEYFLOW_CURRENCY,
+  parseSypMinorUnits,
+  sypMinorUnitsToAmount,
+} from "@workspace/api-zod";
+import {
   cartItems,
+  cartMergeReceipts,
   db,
   productCategories,
+  productImages,
   products,
   wishlistItems,
 } from "@workspace/db";
@@ -25,17 +33,188 @@ export class CommerceActionError extends Error {
   }
 }
 
-export async function getUserCart(userId: string): Promise<CartResult> {
+type CartProductRow = {
+  productId: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  weight: number;
+  weightUnit: "g" | "kg" | "ml";
+  isSample: boolean;
+  priceCurrency: "SYP" | null;
+  retailPriceSyp: string | null;
+  professionalPriceSyp: string | null;
+  stockQuantity: number | null;
+  productAvailability: "available" | "unavailable";
+  productStatus: "draft" | "published" | "archived";
+  categoryActive: boolean;
+};
+
+function currentPriceText(
+  row: CartProductRow,
+  professionalAccess: boolean,
+  retailOnly = false,
+): string | null {
+  if (row.isSample || row.priceCurrency !== HONEYFLOW_CURRENCY.code) return null;
+  const price =
+    professionalAccess && !retailOnly
+      ? row.professionalPriceSyp
+      : row.retailPriceSyp;
+  const minor = price === null ? null : parseSypMinorUnits(price);
+  return minor !== null && minor > 0n ? sypMinorUnitsToAmount(minor) : null;
+}
+
+function makeCartEntry(
+  row: CartProductRow,
+  quantity: number,
+  imageRef: string | null,
+  snapshotPriceSyp: string | null,
+  professionalAccess: boolean,
+  retailOnly = false,
+): CartEntry {
+  const price = currentPriceText(row, professionalAccess, retailOnly);
+  const issueCodes: CartEntry["issueCodes"] = [];
+  if (
+    row.productStatus !== "published" ||
+    !row.categoryActive ||
+    row.productAvailability !== "available"
+  ) {
+    issueCodes.push("PRODUCT_UNAVAILABLE");
+  }
+  if (row.stockQuantity === null) {
+    issueCodes.push("STOCK_UNKNOWN");
+  } else if (row.stockQuantity <= 0) {
+    issueCodes.push("OUT_OF_STOCK");
+  } else if (row.stockQuantity < quantity) {
+    issueCodes.push("INSUFFICIENT_STOCK");
+  }
+  if (row.priceCurrency !== HONEYFLOW_CURRENCY.code) {
+    issueCodes.push("PRICE_UNVERIFIED");
+  } else if (price === null) {
+    issueCodes.push("PRICE_UNAVAILABLE");
+  }
+
+  const currentMinor = price === null ? null : parseSypMinorUnits(price);
+  const snapshotMinor =
+    snapshotPriceSyp === null
+      ? null
+      : parseSypMinorUnits(snapshotPriceSyp);
+  const priceChanged =
+    currentMinor !== null &&
+    currentMinor > 0n &&
+    snapshotMinor !== currentMinor;
+  if (priceChanged) issueCodes.push("PRICE_CHANGED");
+
+  const available =
+    row.productStatus === "published" &&
+    row.categoryActive &&
+    row.productAvailability === "available" &&
+    row.stockQuantity !== 0 &&
+    (row.stockQuantity === null || row.stockQuantity >= quantity);
+  const lineTotal =
+    currentMinor !== null && currentMinor > 0n
+      ? sypMinorUnitsToAmount(currentMinor * BigInt(quantity))
+      : null;
+
+  return {
+    productId: row.productId,
+    slug: row.slug,
+    nameAr: row.nameAr,
+    nameEn: row.nameEn,
+    descriptionAr: row.isSample ? "" : row.descriptionAr,
+    descriptionEn: row.isSample ? "" : row.descriptionEn,
+    isSample: row.isSample,
+    imageRef,
+    weight: row.weight,
+    weightUnit: row.weightUnit,
+    quantity,
+    availability: available ? "available" : "unavailable",
+    unitPriceSyp: price,
+    lineTotalSyp: lineTotal,
+    priceChanged,
+    canIncrease:
+      available &&
+      currentMinor !== null &&
+      currentMinor > 0n &&
+      !priceChanged &&
+      row.stockQuantity !== null &&
+      row.stockQuantity > quantity,
+    issueCodes: [...new Set(issueCodes)],
+  };
+}
+
+function cartTotals(items: CartEntry[]): CartResult {
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const allPricesKnown = items.every((item) => item.lineTotalSyp !== null);
+  const subtotalMinor =
+    allPricesKnown && items.length > 0
+      ? items.reduce(
+          (sum, item) => sum + parseSypMinorUnits(item.lineTotalSyp!)!,
+          0n,
+        )
+      : null;
+  // The order, delivery, and payment flow is a later module, so this cart
+  // endpoint never advertises checkout as available.
+  const checkoutAvailable = false;
+
+  return {
+    items,
+    itemCount,
+    currencyCode: HONEYFLOW_CURRENCY.code,
+    subtotalSyp:
+      subtotalMinor === null ? null : sypMinorUnitsToAmount(subtotalMinor),
+    discountSyp: "0.00",
+    deliveryFeeSyp: null,
+    totalSyp: null,
+    checkoutAvailable,
+  };
+}
+
+async function readCartImages(productIds: string[]): Promise<Map<string, string>> {
+  if (productIds.length === 0) return new Map();
   const rows = await db
+    .select({
+      productId: productImages.productId,
+      imageRef: productImages.imageRef,
+    })
+    .from(productImages)
+    .where(
+      and(
+        inArray(productImages.productId, productIds),
+        eq(productImages.isPrimary, true),
+      ),
+    )
+    .orderBy(asc(productImages.sortOrder), asc(productImages.id));
+  const images = new Map<string, string>();
+  for (const row of rows) {
+    if (!images.has(row.productId)) images.set(row.productId, row.imageRef);
+  }
+  return images;
+}
+
+async function readUserCartRows(userId: string) {
+  return db
     .select({
       productId: products.id,
       slug: products.slug,
       nameAr: products.nameAr,
       nameEn: products.nameEn,
-      quantity: cartItems.quantity,
+      descriptionAr: products.descriptionAr,
+      descriptionEn: products.descriptionEn,
+      weight: products.weight,
+      weightUnit: products.weightUnit,
+      isSample: products.isSample,
+      priceCurrency: products.priceCurrency,
+      retailPriceSyp: sql<string | null>`${products.retailPrice}::text`,
+      professionalPriceSyp: sql<string | null>`${products.professionalPrice}::text`,
+      stockQuantity: products.stockQuantity,
       productAvailability: products.availability,
       productStatus: products.status,
       categoryActive: productCategories.isActive,
+      quantity: cartItems.quantity,
+      unitPriceSnapshotSyp: cartItems.unitPriceSnapshotSyp,
       updatedAt: cartItems.updatedAt,
     })
     .from(cartItems)
@@ -43,25 +222,98 @@ export async function getUserCart(userId: string): Promise<CartResult> {
     .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
     .where(eq(cartItems.userId, userId))
     .orderBy(desc(cartItems.updatedAt), asc(products.nameEn));
+}
 
-  const items: CartEntry[] = rows.map((row) => ({
-    productId: row.productId,
-    slug: row.slug,
-    nameAr: row.nameAr,
-    nameEn: row.nameEn,
-    quantity: row.quantity,
-    availability:
-      row.productStatus === "published" &&
-      row.categoryActive &&
-      row.productAvailability === "available"
-        ? "available"
-        : "unavailable",
-  }));
+export async function getUserCart(
+  userId: string,
+  professionalAccess: boolean,
+): Promise<CartResult> {
+  const rows = await readUserCartRows(userId);
+  const images = await readCartImages(rows.map((row) => row.productId));
+  return cartTotals(
+    rows.map((row) =>
+      makeCartEntry(
+        row,
+        row.quantity,
+        images.get(row.productId) ?? null,
+        row.unitPriceSnapshotSyp,
+        professionalAccess,
+      ),
+    ),
+  );
+}
 
-  return {
-    items,
-    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-  };
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function readPurchaseProduct(
+  tx: DbTransaction,
+  productId: string,
+): Promise<CartProductRow | null> {
+  const [row] = await tx
+    .select({
+      productId: products.id,
+      slug: products.slug,
+      nameAr: products.nameAr,
+      nameEn: products.nameEn,
+      descriptionAr: products.descriptionAr,
+      descriptionEn: products.descriptionEn,
+      weight: products.weight,
+      weightUnit: products.weightUnit,
+      isSample: products.isSample,
+      priceCurrency: products.priceCurrency,
+      retailPriceSyp: sql<string | null>`${products.retailPrice}::text`,
+      professionalPriceSyp: sql<string | null>`${products.professionalPrice}::text`,
+      stockQuantity: products.stockQuantity,
+      productAvailability: products.availability,
+      productStatus: products.status,
+      categoryActive: productCategories.isActive,
+    })
+    .from(products)
+    .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+    .where(eq(products.id, productId))
+    .for("update");
+  return row ?? null;
+}
+
+function assertCartable(
+  row: CartProductRow | null,
+  quantity: number,
+): asserts row is CartProductRow {
+  if (!row || row.productStatus !== "published" || !row.categoryActive) {
+    throw new CommerceActionError(
+      "PRODUCT_NOT_FOUND",
+      404,
+      "This product is no longer available.",
+    );
+  }
+  if (row.productAvailability !== "available") {
+    throw new CommerceActionError(
+      "PRODUCT_UNAVAILABLE",
+      409,
+      "This product is currently unavailable.",
+    );
+  }
+  if (row.stockQuantity === 0) {
+    throw new CommerceActionError(
+      "OUT_OF_STOCK",
+      409,
+      "This product is out of stock.",
+    );
+  }
+  if (row.stockQuantity === null && quantity > 1) {
+    throw new CommerceActionError(
+      "STOCK_UNKNOWN",
+      409,
+      "Quantity cannot be increased until stock is confirmed.",
+    );
+  }
+    if (row.stockQuantity !== null && quantity > row.stockQuantity) {
+    throw new CommerceActionError(
+      "INSUFFICIENT_STOCK",
+      409,
+      "The requested quantity exceeds available stock.",
+    );
+  }
 }
 
 export async function addUserCartItem(
@@ -70,80 +322,277 @@ export async function addUserCartItem(
   quantity: number,
   professionalAccess: boolean,
 ): Promise<CartMutationResult> {
-  const item = await db.transaction(async (tx) => {
-    const [product] = await tx
+  await db.transaction(async (tx) => {
+    const product = await readPurchaseProduct(tx, productId);
+    assertCartable(product, quantity);
+    const [existing] = await tx
       .select({
-        id: products.id,
-        slug: products.slug,
-        nameAr: products.nameAr,
-        nameEn: products.nameEn,
-        isSample: products.isSample,
-        retailPrice: products.retailPrice,
-        professionalPrice: products.professionalPrice,
-        availability: products.availability,
-        status: products.status,
-        categoryActive: productCategories.isActive,
+        id: cartItems.id,
+        quantity: cartItems.quantity,
+        unitPriceSnapshotSyp: cartItems.unitPriceSnapshotSyp,
       })
-      .from(products)
-      .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
-      .where(eq(products.id, productId))
+      .from(cartItems)
+      .where(and(eq(cartItems.userId, userId), eq(cartItems.productId, productId)))
       .for("update");
+    const nextQuantity = (existing?.quantity ?? 0) + quantity;
+    assertCartable(product, nextQuantity);
 
-    if (!product || product.status !== "published" || !product.categoryActive) {
+    const currentPrice = currentPriceText(product, professionalAccess);
+    const currentMinor =
+      currentPrice === null ? null : parseSypMinorUnits(currentPrice);
+    const previousMinor =
+      existing?.unitPriceSnapshotSyp == null
+        ? null
+        : parseSypMinorUnits(existing.unitPriceSnapshotSyp);
+    if (existing && previousMinor !== currentMinor) {
       throw new CommerceActionError(
-        "PRODUCT_NOT_FOUND",
-        404,
-        "This product is no longer available.",
-      );
-    }
-    if (product.availability !== "available") {
-      throw new CommerceActionError(
-        "PRODUCT_UNAVAILABLE",
+        "PRICE_CHANGED",
         409,
-        "This product is currently unavailable.",
+        "The price changed. Review the updated cart before changing quantity.",
       );
     }
 
-    const authorizedPrice = professionalAccess
-      ? product.professionalPrice
-      : product.retailPrice;
-    if (
-      product.isSample ||
-      authorizedPrice === null ||
-      !Number.isFinite(authorizedPrice) ||
-      authorizedPrice <= 0
-    ) {
-      throw new CommerceActionError(
-        "PRICE_UNAVAILABLE",
-        409,
-        "A valid price is not available for this account.",
-      );
+    if (existing) {
+      await tx
+        .update(cartItems)
+        .set({ quantity: nextQuantity, updatedAt: new Date() })
+        .where(eq(cartItems.id, existing.id));
+    } else {
+      await tx.insert(cartItems).values({
+        userId,
+        productId,
+        quantity,
+        unitPriceSnapshotSyp:
+          currentMinor === null ? null : sypMinorUnitsToAmount(currentMinor),
+      });
     }
-
-    const [updatedItem] = await tx
-      .insert(cartItems)
-      .values({ userId, productId, quantity })
-      .onConflictDoUpdate({
-        target: [cartItems.userId, cartItems.productId],
-        set: {
-          quantity: sql`${cartItems.quantity} + ${quantity}`,
-          updatedAt: new Date(),
-        },
-      })
-      .returning({ quantity: cartItems.quantity });
-
-    return {
-      productId: product.id,
-      slug: product.slug,
-      nameAr: product.nameAr,
-      nameEn: product.nameEn,
-      quantity: updatedItem.quantity,
-      availability: "available" as const,
-    };
   });
 
-  const cart = await getUserCart(userId);
+  const cart = await getUserCart(userId, professionalAccess);
+  const item = cart.items.find((entry) => entry.productId === productId);
+  if (!item) throw new Error("Cart item was not returned after insertion.");
   return { item, itemCount: cart.itemCount };
+}
+
+export async function updateUserCartItem(
+  userId: string,
+  productId: string,
+  quantity: number,
+  professionalAccess: boolean,
+  acceptPriceChange = false,
+): Promise<CartMutationResult> {
+  await db.transaction(async (tx) => {
+    const product = await readPurchaseProduct(tx, productId);
+    assertCartable(product, quantity);
+    const [existing] = await tx
+      .select({
+        id: cartItems.id,
+        quantity: cartItems.quantity,
+        unitPriceSnapshotSyp: cartItems.unitPriceSnapshotSyp,
+      })
+      .from(cartItems)
+      .where(and(eq(cartItems.userId, userId), eq(cartItems.productId, productId)))
+      .for("update");
+    if (!existing) {
+      throw new CommerceActionError(
+        "CART_ITEM_NOT_FOUND",
+        404,
+        "This item is no longer in your cart.",
+      );
+    }
+
+    const currentPrice = currentPriceText(product, professionalAccess);
+    const currentMinor =
+      currentPrice === null ? null : parseSypMinorUnits(currentPrice);
+    const snapshotMinor =
+      existing.unitPriceSnapshotSyp === null
+        ? null
+        : parseSypMinorUnits(existing.unitPriceSnapshotSyp);
+    if (
+      snapshotMinor !== currentMinor &&
+      quantity > existing.quantity &&
+      !acceptPriceChange
+    ) {
+      throw new CommerceActionError(
+        "PRICE_CHANGED",
+        409,
+        "The price changed. Confirm the current price before updating quantity.",
+      );
+    }
+
+    await tx
+      .update(cartItems)
+      .set({
+        quantity,
+        unitPriceSnapshotSyp: acceptPriceChange
+          ? currentMinor === null
+            ? null
+            : sypMinorUnitsToAmount(currentMinor)
+          : existing.unitPriceSnapshotSyp,
+        updatedAt: new Date(),
+      })
+      .where(eq(cartItems.id, existing.id));
+  });
+
+  const cart = await getUserCart(userId, professionalAccess);
+  const item = cart.items.find((entry) => entry.productId === productId);
+  if (!item) throw new Error("Cart item was not returned after update.");
+  return { item, itemCount: cart.itemCount };
+}
+
+export async function previewGuestCart(
+  inputItems: GuestCartLineRequest[],
+): Promise<CartResult> {
+  const quantities = new Map<
+    string,
+    { quantity: number; snapshot: string | null }
+  >();
+  for (const item of inputItems) {
+    const current = quantities.get(item.productId);
+    quantities.set(item.productId, {
+      quantity: (current?.quantity ?? 0) + item.quantity,
+      snapshot: current?.snapshot ?? item.priceSnapshotSyp,
+    });
+  }
+  if (quantities.size === 0) return cartTotals([]);
+
+  const productIds = [...quantities.keys()];
+  const rows = await db
+    .select({
+      productId: products.id,
+      slug: products.slug,
+      nameAr: products.nameAr,
+      nameEn: products.nameEn,
+      descriptionAr: products.descriptionAr,
+      descriptionEn: products.descriptionEn,
+      weight: products.weight,
+      weightUnit: products.weightUnit,
+      isSample: products.isSample,
+      priceCurrency: products.priceCurrency,
+      retailPriceSyp: sql<string | null>`${products.retailPrice}::text`,
+      professionalPriceSyp: sql<string | null>`${products.professionalPrice}::text`,
+      stockQuantity: products.stockQuantity,
+      productAvailability: products.availability,
+      productStatus: products.status,
+      categoryActive: productCategories.isActive,
+    })
+    .from(products)
+    .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+    .where(inArray(products.id, productIds));
+  const byId = new Map(rows.map((row) => [row.productId, row]));
+  const images = await readCartImages(rows.map((row) => row.productId));
+  const items = productIds.map((productId) => {
+    const line = quantities.get(productId)!;
+    const row = byId.get(productId);
+    if (!row) {
+      return {
+        productId,
+        slug: "",
+        nameAr: "منتج غير متاح",
+        nameEn: "Unavailable product",
+        descriptionAr: "",
+        descriptionEn: "",
+        isSample: false,
+        imageRef: null,
+        weight: 0,
+        weightUnit: "g" as const,
+        quantity: line.quantity,
+        availability: "unavailable" as const,
+        unitPriceSyp: null,
+        lineTotalSyp: null,
+        priceChanged: false,
+        canIncrease: false,
+        issueCodes: ["PRODUCT_UNAVAILABLE"] as CartEntry["issueCodes"],
+      } satisfies CartEntry;
+    }
+    return makeCartEntry(
+      row,
+      line.quantity,
+      images.get(productId) ?? null,
+      line.snapshot,
+      false,
+      true,
+    );
+  });
+  return cartTotals(items);
+}
+
+export async function mergeGuestCart(
+  userId: string,
+  mergeId: string,
+  inputItems: GuestCartLineRequest[],
+  professionalAccess: boolean,
+): Promise<CartResult> {
+  const quantities = new Map<
+    string,
+    { quantity: number; snapshotMinor: bigint | null }
+  >();
+  for (const item of inputItems) {
+    const current = quantities.get(item.productId);
+    const snapshotMinor =
+      item.priceSnapshotSyp === null
+        ? null
+        : parseSypMinorUnits(item.priceSnapshotSyp);
+    quantities.set(item.productId, {
+      quantity: (current?.quantity ?? 0) + item.quantity,
+      snapshotMinor: current ? current.snapshotMinor : snapshotMinor,
+    });
+  }
+
+  if (quantities.size > 0) {
+    await db.transaction(async (tx) => {
+      const [receipt] = await tx
+        .insert(cartMergeReceipts)
+        .values({ userId, mergeId })
+        .onConflictDoNothing({
+          target: [cartMergeReceipts.userId, cartMergeReceipts.mergeId],
+        })
+        .returning({ id: cartMergeReceipts.id });
+      if (!receipt) return;
+
+      for (const [productId, guestLine] of quantities) {
+        const product = await readPurchaseProduct(tx, productId);
+        assertCartable(product, guestLine.quantity);
+        const [existing] = await tx
+          .select({
+            id: cartItems.id,
+            quantity: cartItems.quantity,
+            unitPriceSnapshotSyp: cartItems.unitPriceSnapshotSyp,
+          })
+          .from(cartItems)
+          .where(
+            and(eq(cartItems.userId, userId), eq(cartItems.productId, productId)),
+          )
+          .for("update");
+        const nextQuantity = (existing?.quantity ?? 0) + guestLine.quantity;
+        assertCartable(product, nextQuantity);
+
+        if (existing) {
+          await tx
+            .update(cartItems)
+            .set({ quantity: nextQuantity, updatedAt: new Date() })
+            .where(eq(cartItems.id, existing.id));
+        } else {
+          const currentPrice = currentPriceText(product, professionalAccess);
+          const currentMinor =
+            currentPrice === null ? null : parseSypMinorUnits(currentPrice);
+          await tx.insert(cartItems).values({
+            userId,
+            productId,
+            quantity: guestLine.quantity,
+            unitPriceSnapshotSyp:
+              guestLine.snapshotMinor !== null
+                ? sypMinorUnitsToAmount(guestLine.snapshotMinor)
+                : currentMinor === null
+                  ? null
+                  : sypMinorUnitsToAmount(currentMinor),
+          });
+        }
+      }
+    });
+  }
+
+  return getUserCart(userId, professionalAccess);
 }
 
 export async function removeUserCartItem(

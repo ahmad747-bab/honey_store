@@ -25,9 +25,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  getGetCartQueryKey,
   getGetWishlistQueryKey,
-  useAddCartItem,
   useAddWishlistItem,
   useGetCurrentUser,
   useGetProductBySlug,
@@ -51,6 +49,7 @@ import {
 } from '@/lib/guestHomeCatalog';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
+import { useCart } from '@/providers/CartProvider';
 
 type Locale = 'ar' | 'en';
 type HomeTab = 'home' | 'categories';
@@ -85,6 +84,7 @@ export default function GuestHomeScreen() {
   const { width } = useWindowDimensions();
   const isDark = useColorScheme() === 'dark';
   const { accessToken, isSessionReady, saveSession } = useAuth();
+  const { addProduct: addCartProduct } = useCart();
   const queryClient = useQueryClient();
   const categoriesQuery = useListProductCategories({
     query: { staleTime: 60_000, retry: 1 },
@@ -118,6 +118,7 @@ export default function GuestHomeScreen() {
   const [productActionNotice, setProductActionNotice] = useState<string | null>(
     null,
   );
+  const [cartActionPending, setCartActionPending] = useState(false);
   const [catalogPageState, setCatalogPageState] = useState<CatalogPageState>({
     filterKey: '',
     cursor: undefined,
@@ -183,7 +184,6 @@ export default function GuestHomeScreen() {
       retry: false,
     },
   });
-  const addCartMutation = useAddCartItem();
   const addWishlistMutation = useAddWishlistItem();
   const removeWishlistMutation = useRemoveWishlistItem();
   const relatedProductsQuery = useListProducts(
@@ -388,39 +388,26 @@ export default function GuestHomeScreen() {
     product: CatalogProduct,
     quantity: number,
   ) => {
-    if (!accessToken || !isSessionReady) {
-      navigateToLogin();
-      return;
-    }
+    setCartActionPending(true);
     try {
-      const result = await addCartMutation.mutateAsync({
-        data: { productId: product.id, quantity: Math.max(1, quantity) },
-      });
-      await queryClient.invalidateQueries({
-        queryKey: getGetCartQueryKey(),
-      });
+      await addCartProduct(product.id, Math.max(1, quantity));
       setProductActionNotice(
-        localeName(
-          `أُضيف المنتج إلى السلة · ${result.itemCount} قطعة`,
-          `Added to cart · ${result.itemCount} item${result.itemCount === 1 ? '' : 's'}`,
-        ),
+        localeName('أُضيف المنتج إلى السلة.', 'Added to cart.'),
       );
     } catch (error) {
-      const apiError = error as { status?: number; data?: { code?: string } };
-      if (apiError.status === 401) {
-        navigateToLogin();
-        return;
-      }
+      const code = (error as { code?: string }).code;
       setProductActionNotice(
         localeName(
-          apiError.data?.code === 'PRICE_UNAVAILABLE'
-            ? 'السعر غير متاح لهذا الحساب حاليًا.'
+          code === 'OUT_OF_STOCK' || code === 'INSUFFICIENT_STOCK'
+            ? 'الكمية المطلوبة غير متوفرة حاليًا.'
             : 'تعذر إضافة المنتج. تحقق من التوفر وحاول مرة أخرى.',
-          apiError.data?.code === 'PRICE_UNAVAILABLE'
-            ? 'A price is not available for this account.'
+          code === 'OUT_OF_STOCK' || code === 'INSUFFICIENT_STOCK'
+            ? 'The requested quantity is not currently available.'
             : 'Could not add this product. Check availability and retry.',
         ),
       );
+    } finally {
+      setCartActionPending(false);
     }
   };
   const toggleProductWishlist = async () => {
@@ -1084,7 +1071,7 @@ export default function GuestHomeScreen() {
         renderItem={({ item }) => (
           <HoneyProductCard
             locale={locale}
-            onAddToCart={navigateToLogin}
+            onAddToCart={() => void handleProductCart(item, 1)}
             onOpen={() => openProduct(item)}
             professionalAccess={currentUser?.professionalAccess === true}
             product={item}
@@ -1101,7 +1088,9 @@ export default function GuestHomeScreen() {
         onNavigate={(tab) => {
           if (tab === 'home') selectHomeTab();
           else if (tab === 'categories') navigateToCategories();
-          else navigateToLogin();
+          else if (tab === 'cart') {
+            router.push({ pathname: '/cart', params: { lang: locale } });
+          } else navigateToLogin();
         }}
       />
 
@@ -1660,7 +1649,7 @@ export default function GuestHomeScreen() {
           ) : (
             <ProductDetailView
               key={detailProduct.id}
-              cartLoading={addCartMutation.isPending}
+              cartLoading={cartActionPending}
               isWishlisted={isProductWishlisted}
               locale={locale}
               onAddToCart={handleProductCart}

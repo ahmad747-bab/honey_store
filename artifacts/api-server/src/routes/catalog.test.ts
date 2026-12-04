@@ -164,6 +164,8 @@ before(async () => {
         originAr: "اليمن",
         originEn: "Yemen",
         retailPrice: 72.5,
+        priceCurrency: "SYP" as const,
+        stockQuantity: 10,
       })),
     )
     .returning({ id: products.id, slug: products.slug });
@@ -559,6 +561,8 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           originEn: null,
           retailPrice: 15,
           professionalPrice: 10,
+          priceCurrency: "SYP",
+          stockQuantity: 10,
           availability: "available",
           status: "published",
           featured: false,
@@ -579,6 +583,8 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           originEn: null,
           retailPrice: 85,
           professionalPrice: 70,
+          priceCurrency: "SYP",
+          stockQuantity: 10,
           availability: "available",
           status: "published",
           featured: false,
@@ -721,8 +727,9 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           weightUnit: "g",
           originAr: null,
           originEn: null,
-          retailPrice: null,
+          retailPrice: 34,
           professionalPrice: null,
+          priceCurrency: null,
           availability: "available",
           status: "published",
           featured: false,
@@ -741,6 +748,8 @@ test("public catalog supports categories, filters, cursor pages, and details", a
             descriptionEn: string;
             weight: number;
             retailPrice: number | null;
+            priceCurrency: string | null;
+            canPurchase: boolean;
             images: unknown[];
           };
         }>(response);
@@ -749,6 +758,8 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         assert.equal(result.product.descriptionEn, "   ");
         assert.equal(result.product.weight, 0);
         assert.equal(result.product.retailPrice, null);
+        assert.equal(result.product.priceCurrency, null);
+        assert.equal(result.product.canPurchase, false);
         assert.deepEqual(result.product.images, []);
       } finally {
         await db.delete(products).where(eq(products.id, product.id));
@@ -775,6 +786,8 @@ test("public catalog supports categories, filters, cursor pages, and details", a
           originEn: null,
           retailPrice: 89.5,
           professionalPrice: 64.25,
+          priceCurrency: "SYP",
+          stockQuantity: 10,
           availability: "available",
           status: "published",
           featured: false,

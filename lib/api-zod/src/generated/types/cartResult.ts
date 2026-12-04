@@ -6,9 +6,19 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CartEntry } from './cartEntry';
+import type { CartResultCurrencyCode } from './cartResultCurrencyCode';
 
 export interface CartResult {
   items: CartEntry[];
   /** @minimum 0 */
   itemCount: number;
+  currencyCode: CartResultCurrencyCode;
+  /** @nullable */
+  subtotalSyp: string | null;
+  discountSyp: string;
+  /** @nullable */
+  deliveryFeeSyp: string | null;
+  /** @nullable */
+  totalSyp: string | null;
+  checkoutAvailable: boolean;
 }

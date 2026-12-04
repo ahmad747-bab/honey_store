@@ -501,6 +501,11 @@ export default function CategoriesScreen() {
             });
           } else if (tab === 'categories') {
             return;
+          } else if (tab === 'cart') {
+            router.push({
+              pathname: '/cart',
+              params: { lang: locale },
+            });
           } else {
             router.push({
               pathname: '/login',

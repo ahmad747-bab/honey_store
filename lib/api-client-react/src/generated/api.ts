@@ -36,6 +36,8 @@ import type {
   DeliveryUnavailableResponse,
   ForbiddenResponse,
   GetProductFilterOptionsParams,
+  GuestCartMergeRequest,
+  GuestCartRequest,
   HealthStatus,
   ListProductsParams,
   LoginRequest,
@@ -57,6 +59,7 @@ import type {
   SessionResult,
   SuccessResult,
   UnauthorizedResponse,
+  UpdateCartItemRequest,
   VerificationOutcome,
   VerificationResult,
   VerifyCodeRequest,
@@ -958,7 +961,7 @@ export const getGetCartUrl = () => {
 }
 
 /**
- * @summary Get the authenticated user's cart
+ * @summary Get the authenticated user's priced cart
  */
 export const getCart = async ( options?: Parameters<typeof customFetch>[1]): Promise<CartResult> => {
 
@@ -1029,7 +1032,7 @@ export function useGetCart<TData = Awaited<ReturnType<typeof getCart>>, TError =
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get the authenticated user's cart
+ * @summary Get the authenticated user's priced cart
  */
 
 export function useGetCart<TData = Awaited<ReturnType<typeof getCart>>, TError = ErrorType<UnauthorizedResponse>>(
@@ -1059,7 +1062,7 @@ export const getAddCartItemUrl = () => {
 }
 
 /**
- * @summary Add a product quantity to the authenticated user's cart
+ * @summary Add a validated product quantity to the authenticated user's cart
  */
 export const addCartItem = async (addCartItemRequest: AddCartItemRequest, options?: Parameters<typeof customFetch>[1]): Promise<CartMutationResult> => {
 
@@ -1125,7 +1128,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddCartItemMutationVariables = {data: BodyType<AddCartItemRequest>}
 
     /**
- * @summary Add a product quantity to the authenticated user's cart
+ * @summary Add a validated product quantity to the authenticated user's cart
  */
 export const useAddCartItem = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCartItem>>, TError,AddCartItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -1136,6 +1139,94 @@ export const useAddCartItem = <TError = ErrorType<BadRequestResponse | Unauthori
         TContext
       > => {
       return useMutation(getAddCartItemMutationOptions(options), queryClient);
+    }
+
+export const getUpdateCartItemUrl = () => {
+
+
+
+
+  return `/api/cart/items`
+}
+
+/**
+ * @summary Set a validated cart item quantity
+ */
+export const updateCartItem = async (updateCartItemRequest: UpdateCartItemRequest, options?: Parameters<typeof customFetch>[1]): Promise<CartMutationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CartMutationResult>(getUpdateCartItemUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateCartItemRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateCartItemMutationKey = () => ['updateCartItem'] as const;
+
+export const getUpdateCartItemMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCartItem>>, TError,UpdateCartItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCartItem>>, TError,UpdateCartItemMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCartItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCartItem>>, UpdateCartItemMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateCartItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCartItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateCartItem>>>
+    export type UpdateCartItemMutationBody = BodyType<UpdateCartItemRequest>
+    export type UpdateCartItemMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type UpdateCartItemMutationVariables = {data: BodyType<UpdateCartItemRequest>}
+
+    /**
+ * @summary Set a validated cart item quantity
+ */
+export const useUpdateCartItem = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCartItem>>, TError,UpdateCartItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCartItem>>,
+        TError,
+        UpdateCartItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCartItemMutationOptions(options), queryClient);
     }
 
 export const getRemoveCartItemUrl = (params: RemoveCartItemParams,) => {
@@ -1217,6 +1308,182 @@ export const useRemoveCartItem = <TError = ErrorType<BadRequestResponse | Unauth
         TContext
       > => {
       return useMutation(getRemoveCartItemMutationOptions(options), queryClient);
+    }
+
+export const getPreviewGuestCartUrl = () => {
+
+
+
+
+  return `/api/cart/preview`
+}
+
+/**
+ * @summary Validate and price a guest cart using public retail prices
+ */
+export const previewGuestCart = async (guestCartRequest: GuestCartRequest, options?: Parameters<typeof customFetch>[1]): Promise<CartResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CartResult>(getPreviewGuestCartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(guestCartRequest)
+  }
+);}
+
+
+
+
+
+export const getPreviewGuestCartMutationKey = () => ['previewGuestCart'] as const;
+
+export const getPreviewGuestCartMutationOptions = <TError = ErrorType<BadRequestResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewGuestCart>>, TError,PreviewGuestCartMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewGuestCart>>, TError,PreviewGuestCartMutationVariables, TContext> => {
+
+const mutationKey = getPreviewGuestCartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewGuestCart>>, PreviewGuestCartMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewGuestCart(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewGuestCartMutationResult = NonNullable<Awaited<ReturnType<typeof previewGuestCart>>>
+    export type PreviewGuestCartMutationBody = BodyType<GuestCartRequest>
+    export type PreviewGuestCartMutationError = ErrorType<BadRequestResponse>
+    export type PreviewGuestCartMutationVariables = {data: BodyType<GuestCartRequest>}
+
+    /**
+ * @summary Validate and price a guest cart using public retail prices
+ */
+export const usePreviewGuestCart = <TError = ErrorType<BadRequestResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewGuestCart>>, TError,PreviewGuestCartMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewGuestCart>>,
+        TError,
+        PreviewGuestCartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewGuestCartMutationOptions(options), queryClient);
+    }
+
+export const getMergeGuestCartUrl = () => {
+
+
+
+
+  return `/api/cart/merge`
+}
+
+/**
+ * @summary Merge a persisted guest cart into the authenticated user's cart
+ */
+export const mergeGuestCart = async (guestCartMergeRequest: GuestCartMergeRequest, options?: Parameters<typeof customFetch>[1]): Promise<CartResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CartResult>(getMergeGuestCartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(guestCartMergeRequest)
+  }
+);}
+
+
+
+
+
+export const getMergeGuestCartMutationKey = () => ['mergeGuestCart'] as const;
+
+export const getMergeGuestCartMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeGuestCart>>, TError,MergeGuestCartMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof mergeGuestCart>>, TError,MergeGuestCartMutationVariables, TContext> => {
+
+const mutationKey = getMergeGuestCartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mergeGuestCart>>, MergeGuestCartMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  mergeGuestCart(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MergeGuestCartMutationResult = NonNullable<Awaited<ReturnType<typeof mergeGuestCart>>>
+    export type MergeGuestCartMutationBody = BodyType<GuestCartMergeRequest>
+    export type MergeGuestCartMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type MergeGuestCartMutationVariables = {data: BodyType<GuestCartMergeRequest>}
+
+    /**
+ * @summary Merge a persisted guest cart into the authenticated user's cart
+ */
+export const useMergeGuestCart = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeGuestCart>>, TError,MergeGuestCartMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mergeGuestCart>>,
+        TError,
+        MergeGuestCartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMergeGuestCartMutationOptions(options), queryClient);
     }
 
 export const getGetWishlistUrl = () => {

@@ -199,7 +199,9 @@ function toCatalogProduct(
     originEn: string | null;
     retailPrice: number | null;
     professionalPrice: number | null;
+    priceCurrency: "SYP" | null;
     availability: "available" | "unavailable";
+    stockQuantity: number | null;
     featured: boolean;
     popular: boolean;
   },
@@ -223,11 +225,25 @@ function toCatalogProduct(
     weightUnit: row.weightUnit,
     originAr: row.originAr,
     originEn: row.originEn,
-    retailPrice: row.isSample ? null : row.retailPrice,
-    ...(includeProfessionalPrice && !row.isSample
+    retailPrice:
+      row.isSample || row.priceCurrency !== "SYP" ? null : row.retailPrice,
+    priceCurrency: row.priceCurrency,
+    ...(includeProfessionalPrice &&
+    !row.isSample &&
+    row.priceCurrency === "SYP"
       ? { professionalPrice: row.professionalPrice }
       : {}),
     availability: row.availability,
+    canPurchase: Boolean(
+      !row.isSample &&
+        row.priceCurrency === "SYP" &&
+        row.availability === "available" &&
+        row.stockQuantity !== null &&
+        row.stockQuantity > 0 &&
+        (includeProfessionalPrice
+          ? row.professionalPrice !== null && row.professionalPrice > 0
+          : row.retailPrice !== null && row.retailPrice > 0),
+    ),
     featured: row.featured,
     popular: row.popular,
     images,
@@ -282,9 +298,12 @@ function visiblePriceExpression(includeProfessionalPrice: boolean) {
   const priceColumn = includeProfessionalPrice
     ? products.professionalPrice
     : products.retailPrice;
-  return sql<number | null>`case when ${products.isSample} then null else ${priceColumn} end`.mapWith(
-    (value) => (value === null ? null : Number(value)),
-  );
+  return sql<number | null>`case
+    when ${products.isSample}
+      or ${products.priceCurrency} is distinct from 'SYP'
+    then null
+    else ${priceColumn}
+  end`.mapWith((value) => (value === null ? null : Number(value)));
 }
 
 function buildCatalogConditions(
@@ -588,7 +607,9 @@ export async function listCatalogProducts(
       originEn: products.originEn,
       retailPrice: products.retailPrice,
       professionalPrice: products.professionalPrice,
+      priceCurrency: products.priceCurrency,
       availability: products.availability,
+      stockQuantity: products.stockQuantity,
       featured: products.featured,
       popular: products.popular,
       sortOrder: products.sortOrder,
@@ -678,7 +699,9 @@ export async function getCatalogProduct(
       originEn: products.originEn,
       retailPrice: products.retailPrice,
       professionalPrice: products.professionalPrice,
+      priceCurrency: products.priceCurrency,
       availability: products.availability,
+      stockQuantity: products.stockQuantity,
       featured: products.featured,
       popular: products.popular,
     })

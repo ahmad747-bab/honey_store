@@ -313,6 +313,17 @@ export interface ProductImage {
   sortOrder: number;
 }
 
+/**
+ * Null means the stored price unit has not been verified.
+ * @nullable
+ */
+export type CatalogProductPriceCurrency = typeof CatalogProductPriceCurrency[keyof typeof CatalogProductPriceCurrency] | null;
+
+
+export const CatalogProductPriceCurrency = {
+  SYP: 'SYP',
+} as const;
+
 export interface CatalogProduct {
   id: string;
   slug: string;
@@ -335,7 +346,13 @@ export interface CatalogProduct {
      * @nullable
      */
   professionalPrice?: number | null;
+  /**
+     * Null means the stored price unit has not been verified.
+     * @nullable
+     */
+  priceCurrency: CatalogProductPriceCurrency;
   availability: ProductAvailability;
+  canPurchase: boolean;
   featured: boolean;
   popular: boolean;
   images: ProductImage[];
@@ -380,20 +397,63 @@ export interface RecentSearchMutationResult {
   item: RecentSearchItem;
 }
 
+export type CartEntryIssueCodesItem = typeof CartEntryIssueCodesItem[keyof typeof CartEntryIssueCodesItem];
+
+
+export const CartEntryIssueCodesItem = {
+  PRICE_UNVERIFIED: 'PRICE_UNVERIFIED',
+  PRICE_UNAVAILABLE: 'PRICE_UNAVAILABLE',
+  PRICE_CHANGED: 'PRICE_CHANGED',
+  STOCK_UNKNOWN: 'STOCK_UNKNOWN',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
+  INSUFFICIENT_STOCK: 'INSUFFICIENT_STOCK',
+  PRODUCT_UNAVAILABLE: 'PRODUCT_UNAVAILABLE',
+} as const;
+
 export interface CartEntry {
   productId: string;
   slug: string;
   nameAr: string;
   nameEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  isSample: boolean;
+  /** @nullable */
+  imageRef: string | null;
+  weight: number;
+  weightUnit: ProductWeightUnit;
   /** @minimum 1 */
   quantity: number;
   availability: ProductAvailability;
+  /** @nullable */
+  unitPriceSyp: string | null;
+  /** @nullable */
+  lineTotalSyp: string | null;
+  priceChanged: boolean;
+  canIncrease: boolean;
+  issueCodes: CartEntryIssueCodesItem[];
 }
+
+export type CartResultCurrencyCode = typeof CartResultCurrencyCode[keyof typeof CartResultCurrencyCode];
+
+
+export const CartResultCurrencyCode = {
+  SYP: 'SYP',
+} as const;
 
 export interface CartResult {
   items: CartEntry[];
   /** @minimum 0 */
   itemCount: number;
+  currencyCode: CartResultCurrencyCode;
+  /** @nullable */
+  subtotalSyp: string | null;
+  discountSyp: string;
+  /** @nullable */
+  deliveryFeeSyp: string | null;
+  /** @nullable */
+  totalSyp: string | null;
+  checkoutAvailable: boolean;
 }
 
 export interface AddCartItemRequest {
@@ -401,6 +461,38 @@ export interface AddCartItemRequest {
   /** @minimum 1 */
   quantity: number;
 }
+
+export interface UpdateCartItemRequest {
+  productId: string;
+  /** @minimum 1 */
+  quantity: number;
+  acceptPriceChange?: boolean;
+}
+
+export interface GuestCartLineRequest {
+  productId: string;
+  /** @minimum 1 */
+  quantity: number;
+  /**
+     * @maxLength 16
+     * @nullable
+     * @pattern ^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$
+     */
+  priceSnapshotSyp: string | null;
+}
+
+export interface GuestCartRequest {
+  /** @maxItems 50 */
+  items: GuestCartLineRequest[];
+}
+
+export type GuestCartMergeRequest = GuestCartRequest & {
+  /**
+     * @minLength 8
+     * @maxLength 120
+     */
+  mergeId: string;
+};
 
 export interface CartMutationResult {
   item: CartEntry;

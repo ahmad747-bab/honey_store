@@ -1,6 +1,8 @@
 import { createInsertSchema } from "drizzle-zod";
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   numeric,
@@ -30,6 +32,9 @@ export const productWeightUnitEnum = pgEnum("honeyflow_product_weight_unit", [
   "g",
   "kg",
   "ml",
+]);
+export const productPriceCurrencyEnum = pgEnum("honeyflow_price_currency", [
+  "SYP",
 ]);
 
 const createdAt = () =>
@@ -101,9 +106,11 @@ export const products = pgTable(
       scale: 2,
       mode: "number",
     }),
+    priceCurrency: productPriceCurrencyEnum("price_currency"),
     availability: productAvailabilityEnum("availability")
       .default("available")
       .notNull(),
+    stockQuantity: integer("stock_quantity"),
     status: productStatusEnum("status").default("draft").notNull(),
     featured: boolean("featured").default(false).notNull(),
     popular: boolean("popular").default(false).notNull(),
@@ -119,6 +126,10 @@ export const products = pgTable(
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [
+    check(
+      "honeyflow_products_stock_quantity_nonnegative",
+      sql`${table.stockQuantity} IS NULL OR ${table.stockQuantity} >= 0`,
+    ),
     uniqueIndex("honeyflow_products_slug_uq").on(table.slug),
     index("honeyflow_products_catalog_order_idx").on(
       table.status,
