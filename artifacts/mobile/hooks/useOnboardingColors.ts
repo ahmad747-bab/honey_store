@@ -14,6 +14,8 @@ const darkOnboardingColors = {
   mutedForeground: '#C8B79F',
   accent: '#5D4527',
   accentForeground: '#F8EBD7',
+  success: '#254A35',
+  successForeground: '#C5F7D2',
   border: '#59452F',
   input: '#59452F',
 };

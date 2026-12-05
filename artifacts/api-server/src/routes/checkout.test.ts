@@ -699,6 +699,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     status: string;
     paymentStatus: string;
     paymentMethodCode: string;
+    createdAt: string;
     subtotalSyp: string;
     deliveryFeeSyp: string;
     totalSyp: string;
@@ -717,6 +718,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       instructions: string | null;
     };
   }>(createdOrder);
+  assert.match(order.reference, /^HF-[0-9A-F]{20}$/);
+  assert.ok(Number.isFinite(Date.parse(order.createdAt)));
   assert.equal(order.status, "pending_confirmation");
   assert.equal(order.paymentStatus, "unpaid");
   assert.equal(order.paymentMethodCode, "cash_on_delivery");
@@ -793,20 +796,28 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     token: customerToken,
   });
   assert.equal(orderAfterAddressDelete.status, 200);
-  assert.equal(
-    (
-      await readJson<{
-        address: {
-          countryCode: string;
-          addressLabel: string | null;
-          street: string;
-          buildingApartment: string | null;
-          instructions: string | null;
-        };
-      }>(orderAfterAddressDelete)
-    ).address.street,
-    "Updated test street",
-  );
+  const retrievedOrder = await readJson<{
+    id: string;
+    reference: string;
+    status: string;
+    paymentStatus: string;
+    totalSyp: string;
+    createdAt: string;
+    address: {
+      countryCode: string;
+      addressLabel: string | null;
+      street: string;
+      buildingApartment: string | null;
+      instructions: string | null;
+    };
+  }>(orderAfterAddressDelete);
+  assert.equal(retrievedOrder.address.street, "Updated test street");
+  assert.equal(retrievedOrder.id, order.id);
+  assert.equal(retrievedOrder.reference, order.reference);
+  assert.equal(retrievedOrder.status, "cancelled");
+  assert.equal(retrievedOrder.paymentStatus, "unpaid");
+  assert.equal(retrievedOrder.totalSyp, "39.75");
+  assert.equal(retrievedOrder.createdAt, order.createdAt);
 
   const sampleCartAdd = await request("/cart/items", {
     method: "POST",

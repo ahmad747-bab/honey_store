@@ -46,6 +46,10 @@ const colors = {
     destructive: '#B84435',
     destructiveForeground: '#ffffff',
 
+    // Verified success state (e.g. an order successfully recorded)
+    success: '#B7F5C8',
+    successForeground: '#064B2A',
+
     // Borders and input outlines
     border: '#EBD8B8',
     input: '#EBD8B8',

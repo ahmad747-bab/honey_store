@@ -47,6 +47,7 @@ function RootLayoutNav() {
       <Stack.Screen name="cart" options={{ headerShown: false }} />
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="order-confirmation" options={{ headerShown: false }} />
+      <Stack.Screen name="order-tracking" options={{ headerShown: false }} />
       <Stack.Screen name="delivery-address" options={{ headerShown: false }} />
       <Stack.Screen name="delivery-method" options={{ headerShown: false }} />
       <Stack.Screen name="payment-method" options={{ headerShown: false }} />

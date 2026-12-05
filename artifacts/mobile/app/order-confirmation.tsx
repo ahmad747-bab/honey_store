@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -10,13 +9,13 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import {
+  formatSypAmount,
+  getGetCartQueryKey,
   getGetOrderQueryKey,
-  useCancelOrder,
   useGetOrder,
 } from '@workspace/api-client-react';
-import { formatSypAmount } from '@workspace/api-client-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -24,62 +23,66 @@ import { useAuth } from '@/providers/AuthProvider';
 
 const copy = {
   ar: {
-    title: 'تأكيد الطلب',
-    success: 'تم تسجيل طلبك',
-    pending: 'الطلب بانتظار التأكيد',
-    cancelled: 'تم إلغاء الطلب',
-    orderRef: 'رقم الطلب',
-    total: 'الإجمالي النهائي',
-    address: 'عنوان التوصيل',
-    delivery: 'طريقة التوصيل',
+    title: 'تم تأكيد طلبك بنجاح',
+    description:
+      'شكراً لاختيارك HoneyFlow. تم تسجيل طلبك وإرساله إلى فريق التجهيز، وسنوافيك بتحديثات التوصيل أولاً بأول.',
+    cancelledDescription: 'تم إلغاء هذا الطلب، ولا يتوفر له موعد توصيل.',
+    orderReference: 'رقم مرجع الطلب',
+    orderDate: 'تاريخ الطلب',
+    total: 'إجمالي الطلب',
     payment: 'طريقة الدفع',
-    items: 'المنتجات',
-    quantity: 'الكمية',
-    unpaid: 'الدفع عند الاستلام — لم يتم تحصيل أي مبلغ إلكتروني.',
+    paymentStatus: 'حالة الدفع',
+    delivery: 'طريقة التوصيل',
+    estimate: 'التسليم المتوقع',
+    estimateDays: (min: number, max: number) =>
+      min === max ? `خلال ${min} ${min === 1 ? 'يوم' : 'أيام'}` : `خلال ${min}–${max} أيام`,
+    estimatePending: 'سيتم تحديد موعد التوصيل بعد تحديث حالة الطلب.',
+    unpaid: 'غير مدفوع',
+    paid: 'مدفوع',
+    failed: 'تعذّر الدفع',
+    refunded: 'مسترد',
+    track: 'تتبع الطلب',
+    home: 'العودة للرئيسية',
+    loading: 'جارٍ تحميل تفاصيل الطلب',
     signIn: 'سجّل الدخول لعرض الطلب',
     signInNote: 'يلزم تسجيل الدخول للوصول إلى تفاصيل هذا الطلب.',
     login: 'تسجيل الدخول',
-    home: 'العودة إلى الرئيسية',
-    cancel: 'إلغاء الطلب',
-    cancelPrompt: 'هل تريد إلغاء الطلب وإعادة الكمية إلى المخزون؟',
-    keep: 'الاحتفاظ بالطلب',
-    cancelling: 'جارٍ الإلغاء',
-    loading: 'جارٍ تحميل تفاصيل الطلب',
     missing: 'لم يتم العثور على رقم الطلب.',
+    invalid: 'رقم الطلب غير صالح.',
     retry: 'إعادة المحاولة',
     error: 'تعذر تحميل الطلب. تحقق من الاتصال وحاول مرة أخرى.',
     notFound: 'هذا الطلب غير موجود أو لا تملك صلاحية عرضه.',
-    cancelError: 'تعذر إلغاء الطلب.',
-    priceUnavailable: 'السعر غير متاح',
   },
   en: {
-    title: 'Order confirmation',
-    success: 'Your order was submitted',
-    pending: 'Order awaiting confirmation',
-    cancelled: 'Order cancelled',
-    orderRef: 'Order number',
-    total: 'Final total',
-    address: 'Delivery address',
-    delivery: 'Delivery method',
+    title: 'Your order is confirmed',
+    description:
+      'Thank you for choosing HoneyFlow. Your order has been recorded and sent to the preparation team. We will share delivery updates as they become available.',
+    cancelledDescription: 'This order was cancelled, so it has no delivery estimate.',
+    orderReference: 'Order reference',
+    orderDate: 'Order date',
+    total: 'Order total',
     payment: 'Payment method',
-    items: 'Items',
-    quantity: 'Qty',
-    unpaid: 'Cash on delivery — no online payment was collected.',
+    paymentStatus: 'Payment status',
+    delivery: 'Delivery method',
+    estimate: 'Estimated delivery',
+    estimateDays: (min: number, max: number) =>
+      min === max ? `Within ${min} ${min === 1 ? 'day' : 'days'}` : `Within ${min}–${max} days`,
+    estimatePending: 'A delivery date will be set after the order status is updated.',
+    unpaid: 'Unpaid',
+    paid: 'Paid',
+    failed: 'Payment failed',
+    refunded: 'Refunded',
+    track: 'Track order',
+    home: 'Back to home',
+    loading: 'Loading order details',
     signIn: 'Sign in to view this order',
     signInNote: 'Sign in is required to access this order.',
     login: 'Sign in',
-    home: 'Back to home',
-    cancel: 'Cancel order',
-    cancelPrompt: 'Cancel this order and restore its reserved stock?',
-    keep: 'Keep order',
-    cancelling: 'Cancelling',
-    loading: 'Loading order details',
     missing: 'An order reference is missing.',
+    invalid: 'This order reference is invalid.',
     retry: 'Try again',
     error: 'The order could not be loaded. Check your connection and try again.',
     notFound: 'This order does not exist or you do not have access to it.',
-    cancelError: 'The order could not be cancelled.',
-    priceUnavailable: 'Price unavailable',
   },
 } as const;
 
@@ -87,72 +90,62 @@ function firstParam(value?: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function isValidOrderId(value?: string) {
+  return Boolean(value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value));
+}
+
+function formatOrderDate(value: string, locale: 'ar' | 'en') {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
 export default function OrderConfirmationScreen() {
-  const params = useLocalSearchParams<{
-    lang?: string;
-    orderId?: string | string[];
-  }>();
+  const params = useLocalSearchParams<{ lang?: string; orderId?: string | string[] }>();
   const locale = params.lang === 'en' ? 'en' : 'ar';
   const isArabic = locale === 'ar';
   const text = copy[locale];
   const orderId = firstParam(params.orderId);
+  const validOrderId = isValidOrderId(orderId);
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { accessToken, isSessionReady } = useAuth();
   const authenticated = isSessionReady && Boolean(accessToken);
   const orderQuery = useGetOrder(orderId ?? '', {
-    query: {
-      enabled: Boolean(orderId && authenticated),
-      retry: false,
-    },
+    query: { enabled: Boolean(validOrderId && authenticated), retry: false },
   });
-  const cancelMutation = useCancelOrder();
   const order = orderQuery.data;
   const direction = isArabic ? 'row-reverse' : 'row';
   const textDirection = isArabic ? 'rtl' : 'ltr';
-  const bottomInset =
-    Platform.OS === 'web'
-      ? Math.max(insets.bottom, 34)
-      : Math.max(insets.bottom, 8);
+  const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
+  const bottomInset = Platform.OS === 'web' ? Math.max(insets.bottom, 34) : Math.max(insets.bottom, 8);
 
   const goHome = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
+    if (orderId) {
+      void queryClient.invalidateQueries({
+        queryKey: getGetOrderQueryKey(orderId),
+      });
+    }
     router.replace({ pathname: '/home', params: { lang: locale } });
-  }, [locale]);
+  }, [locale, orderId, queryClient]);
 
   const signIn = useCallback(() => {
     router.push({
       pathname: '/login',
-      params: {
-        lang: locale,
-        returnTo: 'order-confirmation',
-        ...(orderId ? { orderId } : {}),
-      },
+      params: { lang: locale, returnTo: 'order-confirmation', ...(orderId ? { orderId } : {}) },
     });
   }, [locale, orderId]);
 
-  const cancelOrder = useCallback(() => {
-    if (!orderId || !order) return;
-    Alert.alert(text.cancel, text.cancelPrompt, [
-      { text: text.keep, style: 'cancel' },
-      {
-        text: text.cancel,
-        style: 'destructive',
-        onPress: () => {
-          void cancelMutation
-            .mutateAsync({ orderId })
-            .then(async () => {
-              await queryClient.invalidateQueries({
-                queryKey: getGetOrderQueryKey(orderId),
-              });
-            })
-            .catch(() =>
-              Alert.alert(text.cancel, text.cancelError),
-            );
-        },
-      },
-    ]);
-  }, [cancelMutation, order, orderId, queryClient, text]);
+  const trackOrder = useCallback(() => {
+    if (!orderId) return;
+    router.push({ pathname: '/order-tracking', params: { orderId, lang: locale } });
+  }, [locale, orderId]);
 
   const errorCode =
     orderQuery.error &&
@@ -164,425 +157,389 @@ export default function OrderConfirmationScreen() {
       ? String(orderQuery.error.data.code)
       : null;
 
+  const stateButton = (
+    label: string,
+    onPress: () => void,
+    testID: string,
+  ) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.stateButton, { backgroundColor: colors.foreground }]}
+      testID={testID}
+    >
+      <Text style={[styles.stateButtonText, { color: colors.card, writingDirection: textDirection }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  const paymentStatusLabel =
+    order?.paymentStatus === 'paid'
+      ? text.paid
+      : order?.paymentStatus === 'failed'
+        ? text.failed
+        : order?.paymentStatus === 'refunded'
+          ? text.refunded
+          : text.unpaid;
+  const estimateMin = order?.deliveryEstimatedMinDays;
+  const estimateMax = order?.deliveryEstimatedMaxDays;
+  const hasValidEstimate =
+    order?.status !== 'cancelled' &&
+    Number.isInteger(estimateMin) &&
+    Number.isInteger(estimateMax) &&
+    Number(estimateMin) >= 1 &&
+    Number(estimateMax) >= Number(estimateMin);
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.header,
-          {
-            borderBottomColor: colors.border,
-            paddingTop:
-              Platform.OS === 'web'
-                ? Math.max(insets.top, 67)
-                : Math.max(insets.top, 8),
-            flexDirection: direction,
-          },
-        ]}
-      >
-        <Pressable
-          accessibilityLabel={isArabic ? 'الرئيسية' : 'Home'}
-          accessibilityRole="button"
-          onPress={goHome}
-          style={[
-            styles.headerButton,
-            { borderColor: colors.border, backgroundColor: colors.card },
-          ]}
-          testID="order-confirmation-home"
-        >
-          <MaterialCommunityIcons
-            name={isArabic ? 'arrow-right' : 'arrow-left'}
-            size={20}
-            color={colors.foreground}
-          />
-        </Pressable>
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.headerTitle,
-            { color: colors.foreground, writingDirection: textDirection },
-          ]}
-        >
-          {text.title}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
       {!isSessionReady || (authenticated && orderQuery.isLoading) ? (
         <View style={styles.stateWrap} accessibilityRole="progressbar">
-          <ActivityIndicator color={colors.primary} size="large" />
-          <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+          <View style={[styles.loadingIcon, { backgroundColor: colors.secondary }]}>
+            <ActivityIndicator color={colors.primary} size="small" />
+          </View>
+          <Text style={[styles.helperText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
             {text.loading}
           </Text>
+          <View style={[styles.skeleton, { backgroundColor: colors.muted }]} />
+          <View style={[styles.skeletonShort, { backgroundColor: colors.muted }]} />
         </View>
       ) : !authenticated ? (
         <View style={styles.stateWrap}>
-          <MaterialCommunityIcons
-            name="account-lock-outline"
-            size={36}
-            color={colors.primary}
-          />
-          <Text
-            style={[
-              styles.stateTitle,
-              { color: colors.foreground, writingDirection: textDirection },
-            ]}
-          >
+          <View style={[styles.stateIcon, { backgroundColor: colors.secondary }]}>
+            <MaterialCommunityIcons name="account-lock-outline" size={26} color={colors.primary} />
+          </View>
+          <Text style={[styles.stateTitle, { color: colors.foreground, writingDirection: textDirection }]}>
             {text.signIn}
           </Text>
-          <Text
-            style={[
-              styles.helperText,
-              { color: colors.mutedForeground, writingDirection: textDirection },
-            ]}
-          >
+          <Text style={[styles.helperText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
             {text.signInNote}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={signIn}
-            style={[styles.primaryButton, { backgroundColor: colors.foreground }]}
-            testID="order-confirmation-sign-in"
-          >
-            <Text style={[styles.primaryButtonText, { color: colors.card }]}>
-              {text.login}
-            </Text>
-          </Pressable>
+          {stateButton(text.login, signIn, 'order-confirmation-sign-in')}
         </View>
       ) : !orderId ? (
         <View style={styles.stateWrap}>
-          <MaterialCommunityIcons
-            name="alert-circle-outline"
-            size={36}
-            color={colors.primary}
-          />
-          <Text style={[styles.stateTitle, { color: colors.foreground }]}>
+          <View style={[styles.stateIcon, { backgroundColor: colors.secondary }]}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={26} color={colors.primary} />
+          </View>
+          <Text style={[styles.stateTitle, { color: colors.foreground, writingDirection: textDirection }]}>
             {text.missing}
           </Text>
+          {stateButton(text.home, goHome, 'order-confirmation-missing-home')}
+        </View>
+      ) : !validOrderId ? (
+        <View style={styles.stateWrap}>
+          <View style={[styles.stateIcon, { backgroundColor: colors.secondary }]}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={26} color={colors.primary} />
+          </View>
+          <Text style={[styles.stateTitle, { color: colors.foreground, writingDirection: textDirection }]}>
+            {text.invalid}
+          </Text>
+          {stateButton(text.home, goHome, 'order-confirmation-invalid-home')}
         </View>
       ) : orderQuery.isError || !order ? (
         <View style={styles.stateWrap}>
-          <MaterialCommunityIcons
-            name="cloud-alert-outline"
-            size={36}
-            color={colors.primary}
-          />
-          <Text
-            style={[
-              styles.stateTitle,
-              { color: colors.foreground, writingDirection: textDirection },
-            ]}
-          >
+          <View style={[styles.stateIcon, { backgroundColor: colors.secondary }]}>
+            <MaterialCommunityIcons name="cloud-alert-outline" size={26} color={colors.primary} />
+          </View>
+          <Text style={[styles.stateTitle, { color: colors.foreground, writingDirection: textDirection }]}>
             {errorCode === 'ORDER_NOT_FOUND' ? text.notFound : text.error}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={
-              errorCode === 'UNAUTHENTICATED' || errorCode === 'UNAUTHORIZED'
-                ? signIn
-                : () => void orderQuery.refetch()
-            }
-            style={[styles.primaryButton, { backgroundColor: colors.foreground }]}
-          >
-            <Text style={[styles.primaryButtonText, { color: colors.card }]}>
-              {errorCode === 'UNAUTHENTICATED' || errorCode === 'UNAUTHORIZED'
-                ? text.login
-                : text.retry}
-            </Text>
-          </Pressable>
+          {errorCode === 'UNAUTHENTICATED' || errorCode === 'UNAUTHORIZED'
+            ? stateButton(text.login, signIn, 'order-confirmation-error-sign-in')
+            : stateButton(text.retry, () => void orderQuery.refetch(), 'order-confirmation-retry')}
           <Pressable
             accessibilityRole="button"
             onPress={goHome}
-            style={[styles.secondaryAction, { borderColor: colors.border }]}
+            style={styles.stateHome}
+            testID="order-confirmation-error-home"
           >
-            <Text style={[styles.secondaryActionText, { color: colors.mutedForeground }]}>
+            <Text style={[styles.stateHomeText, { color: colors.mutedForeground }]}>
               {text.home}
             </Text>
           </Pressable>
         </View>
       ) : (
-        <>
-          <ScrollView
-            contentContainerStyle={[
-              styles.content,
-              { paddingBottom: bottomInset + 100 },
-            ]}
-            showsVerticalScrollIndicator={false}
-          >
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 26 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.hero, { paddingTop: topInset + 8 }]}>
             <View
+              accessible
+              accessibilityLabel={
+                order.status === 'cancelled'
+                  ? isArabic
+                    ? 'تم إلغاء الطلب'
+                    : 'Order cancelled'
+                  : isArabic
+                    ? 'تم التأكيد'
+                    : 'Confirmed'
+              }
               style={[
-                styles.confirmedCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
+                styles.successBadge,
+                {
+                  backgroundColor:
+                    order.status === 'cancelled' ? colors.muted : colors.success,
+                  shadowColor:
+                    order.status === 'cancelled'
+                      ? colors.destructive
+                      : colors.successForeground,
+                },
               ]}
             >
-              <View style={[styles.confirmedIcon, { backgroundColor: colors.secondary }]}>
+              <View
+                style={[
+                  styles.successInner,
+                  {
+                    backgroundColor:
+                      order.status === 'cancelled'
+                        ? colors.destructive
+                        : colors.successForeground,
+                    borderColor: colors.background,
+                  },
+                ]}
+              >
                 <MaterialCommunityIcons
                   name={order.status === 'cancelled' ? 'close' : 'check'}
-                  size={28}
-                  color={colors.primary}
+                  size={42}
+                  color={colors.card}
                 />
               </View>
-              <Text
-                style={[
-                  styles.confirmedTitle,
-                  { color: colors.foreground, writingDirection: textDirection },
-                ]}
-              >
-                {order.status === 'cancelled'
-                  ? text.cancelled
-                  : order.status === 'pending_confirmation'
-                    ? text.pending
-                    : text.success}
-              </Text>
-              <Text
-                style={[
-                  styles.orderReference,
-                  { color: colors.mutedForeground, writingDirection: textDirection },
-                ]}
-              >
-                {text.orderRef}: {order.reference}
-              </Text>
-              <Text style={[styles.totalValue, { color: colors.foreground }]}>
-                {formatSypAmount(order.totalSyp, locale)}
-              </Text>
-              {order.paymentStatus === 'unpaid' ? (
-                <Text
-                  style={[
-                    styles.helperText,
-                    { color: colors.mutedForeground, textAlign: 'center' },
-                  ]}
-                >
-                  {text.unpaid}
-                </Text>
-              ) : null}
             </View>
-
-            <View
-              style={[
-                styles.detailCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
+            <Text
+              accessibilityRole="header"
+              style={[styles.successTitle, { color: colors.foreground, writingDirection: textDirection }]}
             >
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: colors.foreground, writingDirection: textDirection },
-                ]}
-              >
-                {text.address}
-              </Text>
-              <Text
-                style={[
-                  styles.detailText,
-                  { color: colors.foreground, writingDirection: textDirection },
-                ]}
-              >
-                {order.address.recipientName} ·{' '}
-                {isArabic ? order.address.cityAr : order.address.cityEn} —{' '}
-                {order.address.area}، {order.address.street}
-              </Text>
-              <View style={[styles.detailRow, { flexDirection: direction }]}>
-                <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>
-                  {text.delivery}
-                </Text>
-                <Text
-                  style={[
-                    styles.detailText,
-                    { color: colors.foreground, writingDirection: textDirection },
-                  ]}
-                >
-                  {isArabic ? order.deliveryMethodNameAr : order.deliveryMethodNameEn}
-                </Text>
-              </View>
-              <View style={[styles.detailRow, { flexDirection: direction }]}>
-                <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>
-                  {text.payment}
-                </Text>
-                <Text
-                  style={[
-                    styles.detailText,
-                    { color: colors.foreground, writingDirection: textDirection },
-                  ]}
-                >
-                  {isArabic ? order.paymentMethodNameAr : order.paymentMethodNameEn}
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.detailCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: colors.foreground, writingDirection: textDirection },
-                ]}
-              >
-                {text.items}
-              </Text>
-              {order.items.map((item) => (
-                <View
-                  key={`${item.slug}-${item.productId ?? item.nameEn}`}
-                  style={[styles.itemRow, { flexDirection: direction, borderBottomColor: colors.border }]}
-                >
-                  <View style={styles.itemCopy}>
-                    <Text
-                      style={[
-                        styles.detailText,
-                        { color: colors.foreground, writingDirection: textDirection },
-                      ]}
-                    >
-                      {isArabic ? item.nameAr : item.nameEn}
-                    </Text>
-                    <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>
-                      {text.quantity}: {item.quantity}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.itemPrice,
-                      { color: colors.foreground, writingDirection: textDirection },
-                    ]}
-                  >
-                    {item.lineTotalSyp
-                      ? formatSypAmount(item.lineTotalSyp, locale)
-                      : text.priceUnavailable}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+              {order.status === 'cancelled'
+                ? isArabic
+                  ? 'تم إلغاء الطلب'
+                  : 'Order cancelled'
+                : isArabic
+                  ? text.title
+                  : 'Your order is confirmed'}
+            </Text>
+            <Text style={[styles.description, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+              {order.status === 'cancelled'
+                ? text.cancelledDescription
+                : text.description}
+            </Text>
+          </View>
 
           <View
-            style={[
-              styles.footer,
-              {
-                backgroundColor: colors.card,
-                borderTopColor: colors.border,
-                paddingBottom: bottomInset,
-              },
-            ]}
+            style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+            accessibilityLabel={isArabic ? 'معلومات الطلب' : 'Order information'}
           >
-            {order.status === 'pending_confirmation' &&
-            order.paymentStatus === 'unpaid' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: cancelMutation.isPending }}
-                disabled={cancelMutation.isPending}
-                onPress={cancelOrder}
-                style={[styles.secondaryAction, { borderColor: colors.border }]}
-                testID="order-confirmation-cancel"
-              >
-                {cancelMutation.isPending ? (
-                  <ActivityIndicator color={colors.mutedForeground} size="small" />
-                ) : (
-                  <Text style={[styles.secondaryActionText, { color: colors.mutedForeground }]}>
-                    {text.cancel}
-                  </Text>
-                )}
-              </Pressable>
-            ) : null}
+            <View style={styles.infoGrid}>
+              <InfoRow
+                label={text.orderReference}
+                value={`#${order.reference}`}
+                colors={colors}
+                rowDirection={direction}
+                direction={textDirection}
+                separator
+              />
+              <InfoRow
+                label={text.orderDate}
+                value={formatOrderDate(order.createdAt, locale)}
+                colors={colors}
+                rowDirection={direction}
+                direction={textDirection}
+              />
+              <InfoRow
+                label={text.total}
+                value={formatSypAmount(order.totalSyp, locale)}
+                colors={colors}
+                rowDirection={direction}
+                direction={textDirection}
+              />
+              <InfoRow
+                label={text.payment}
+                value={isArabic ? order.paymentMethodNameAr : order.paymentMethodNameEn}
+                subValue={`${text.paymentStatus}: ${paymentStatusLabel}`}
+                colors={colors}
+                rowDirection={direction}
+                direction={textDirection}
+              />
+              <InfoRow
+                label={text.delivery}
+                value={isArabic ? order.deliveryMethodNameAr : order.deliveryMethodNameEn}
+                colors={colors}
+                rowDirection={direction}
+                direction={textDirection}
+              />
+            </View>
+          </View>
+
+          {order.status !== 'cancelled' ? (
+            <View style={[styles.estimateCard, { backgroundColor: colors.secondary }]}>
+              <View style={[styles.estimateIcon, { backgroundColor: colors.card }]}>
+                <MaterialCommunityIcons name="calendar-clock-outline" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.estimateCopy}>
+                <Text style={[styles.estimateTitle, { color: colors.foreground, writingDirection: textDirection }]}>
+                  {text.estimate}
+                </Text>
+                <Text style={[styles.estimateText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                  {hasValidEstimate
+                    ? text.estimateDays(Number(estimateMin), Number(estimateMax))
+                    : text.estimatePending}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={text.track}
+              onPress={trackOrder}
+              style={[styles.trackButton, { backgroundColor: colors.primary }]}
+              testID="order-confirmation-track"
+            >
+              <Text style={[styles.trackButtonText, { color: colors.primaryForeground, writingDirection: textDirection }]}>
+                {text.track}
+              </Text>
+              <MaterialCommunityIcons
+                name={isArabic ? 'arrow-left' : 'arrow-right'}
+                size={19}
+                color={colors.primaryForeground}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={text.home}
               onPress={goHome}
-              style={[styles.primaryButton, { backgroundColor: colors.foreground }]}
+              style={[styles.homeButton, { borderColor: colors.border, backgroundColor: colors.card }]}
               testID="order-confirmation-home-footer"
             >
-              <Text style={[styles.primaryButtonText, { color: colors.card }]}>
+              <Text style={[styles.homeButtonText, { color: colors.foreground, writingDirection: textDirection }]}>
                 {text.home}
               </Text>
             </Pressable>
           </View>
-        </>
+        </ScrollView>
       )}
+    </View>
+  );
+}
+
+type ThemeColors = ReturnType<typeof useOnboardingColors>;
+
+function InfoRow({
+  label,
+  value,
+  subValue,
+  colors,
+  direction,
+  rowDirection,
+  separator = false,
+}: {
+  label: string;
+  value: string;
+  subValue?: string;
+  colors: ThemeColors;
+  direction: 'rtl' | 'ltr';
+  rowDirection: 'row' | 'row-reverse';
+  separator?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        styles.infoRow,
+        { flexDirection: rowDirection, borderBottomColor: colors.border },
+        separator && styles.infoRowSeparator,
+      ]}
+    >
+      <Text style={[styles.infoLabel, { color: colors.mutedForeground, writingDirection: direction }]}>
+        {label}
+      </Text>
+      <View style={styles.infoValueGroup}>
+        <Text
+          numberOfLines={2}
+          style={[styles.infoValue, { color: colors.foreground, writingDirection: direction }]}
+        >
+          {value}
+        </Text>
+        {subValue ? (
+          <Text
+            numberOfLines={1}
+            style={[styles.infoSubValue, { color: colors.mutedForeground, writingDirection: direction }]}
+          >
+            {subValue}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, minHeight: '100%' },
-  header: {
-    minHeight: 57,
+  content: { flexGrow: 1, paddingHorizontal: 22, gap: 18 },
+  hero: { alignItems: 'center', paddingHorizontal: 7, paddingBottom: 2 },
+  successBadge: {
+    width: 116,
+    height: 116,
+    borderRadius: 58,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingBottom: 9,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+    marginBottom: 18,
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
   },
-  headerButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+  successInner: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerSpacer: { width: 38, height: 38 },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 17 },
-  content: { paddingHorizontal: 18, paddingTop: 18, gap: 13 },
-  confirmedCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 22,
-    padding: 20,
-    alignItems: 'center',
-    gap: 9,
+  successTitle: { fontFamily: 'Cairo_700Bold', fontSize: 22, lineHeight: 34, textAlign: 'center' },
+  description: {
+    maxWidth: 330,
+    marginTop: 5,
+    fontFamily: 'Cairo_400Regular',
+    fontSize: 13,
+    lineHeight: 23,
+    textAlign: 'center',
   },
-  confirmedIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmedTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, textAlign: 'center' },
-  orderReference: { fontFamily: 'Inter_500Medium', fontSize: 12 },
-  totalValue: { fontFamily: 'Inter_700Bold', fontSize: 20, marginTop: 3 },
-  detailCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-    gap: 10,
-  },
-  sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20 },
-  detailText: { fontFamily: 'Inter_500Medium', fontSize: 11, lineHeight: 16 },
-  detailLabel: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 14 },
-  detailRow: { minHeight: 28, alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  itemRow: {
-    minHeight: 48,
+  infoCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 21, paddingHorizontal: 16, paddingVertical: 6 },
+  infoGrid: { gap: 0 },
+  infoRow: {
+    minHeight: 42,
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
     paddingVertical: 7,
   },
-  itemCopy: { flex: 1, gap: 3 },
-  itemPrice: { fontFamily: 'Inter_600SemiBold', fontSize: 10 },
-  helperText: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
-  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
-  stateTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, textAlign: 'center', lineHeight: 21 },
-  primaryButton: {
-    minHeight: 48,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  primaryButtonText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
-  secondaryAction: {
-    minHeight: 42,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    gap: 8,
-  },
+  infoRowSeparator: { borderBottomWidth: StyleSheet.hairlineWidth },
+  infoLabel: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 18 },
+  infoValueGroup: { flex: 1, alignItems: 'flex-start', gap: 1 },
+  infoValue: { fontFamily: 'Cairo_600SemiBold', fontSize: 12, lineHeight: 19 },
+  infoSubValue: { fontFamily: 'Cairo_400Regular', fontSize: 10, lineHeight: 16 },
+  estimateCard: { minHeight: 76, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  estimateIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  estimateCopy: { flex: 1, gap: 2 },
+  estimateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 12, lineHeight: 19 },
+  estimateText: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 18 },
+  actions: { gap: 10, marginTop: 1 },
+  trackButton: { minHeight: 53, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  trackButtonText: { fontFamily: 'Cairo_700Bold', fontSize: 14 },
+  homeButton: { minHeight: 49, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  homeButtonText: { fontFamily: 'Cairo_600SemiBold', fontSize: 13 },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 26, paddingBottom: 32 },
+  stateIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17, lineHeight: 27, textAlign: 'center' },
+  helperText: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 22, textAlign: 'center' },
+  stateButton: { minHeight: 49, minWidth: 185, borderRadius: 15, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, marginTop: 6 },
+  stateButtonText: { fontFamily: 'Cairo_700Bold', fontSize: 13 },
+  stateHome: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 18 },
+  stateHomeText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
+  loadingIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  skeleton: { width: '78%', height: 15, borderRadius: 8, marginTop: 14 },
+  skeletonShort: { width: '48%', height: 12, borderRadius: 7 },
 });
