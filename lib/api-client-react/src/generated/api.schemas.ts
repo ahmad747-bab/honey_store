@@ -533,8 +533,22 @@ export const AddressCityCode = {
   rif_dimashq: 'rif_dimashq',
 } as const;
 
+export type DeliveryAddressCountryCode = typeof DeliveryAddressCountryCode[keyof typeof DeliveryAddressCountryCode];
+
+
+export const DeliveryAddressCountryCode = {
+  SY: 'SY',
+} as const;
+
 export interface DeliveryAddress {
   id: string;
+  countryCode: DeliveryAddressCountryCode;
+  /** @nullable */
+  addressLabel: string | null;
+  /** @nullable */
+  buildingApartment: string | null;
+  /** @nullable */
+  instructions: string | null;
   recipientName: string;
   phone: string;
   cityCode: AddressCityCode;
@@ -552,6 +566,11 @@ export interface DeliveryAddressList {
 }
 
 export interface CreateDeliveryAddressRequest {
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  addressLabel?: string | null;
   /**
      * @minLength 2
      * @maxLength 160
@@ -577,11 +596,26 @@ export interface CreateDeliveryAddressRequest {
      * @maxLength 500
      * @nullable
      */
+  buildingApartment?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  instructions?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
   details?: string | null;
   isDefault?: boolean;
 }
 
 export interface UpdateDeliveryAddressRequest {
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  addressLabel?: string | null;
   /**
      * @minLength 2
      * @maxLength 160
@@ -603,6 +637,16 @@ export interface UpdateDeliveryAddressRequest {
      * @maxLength 240
      */
   street?: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  buildingApartment?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  instructions?: string | null;
   /**
      * @maxLength 500
      * @nullable
@@ -647,8 +691,18 @@ export interface PaymentMethod {
   descriptionEn: string | null;
 }
 
+export type OrderAddressSnapshotCountryCode = typeof OrderAddressSnapshotCountryCode[keyof typeof OrderAddressSnapshotCountryCode];
+
+
+export const OrderAddressSnapshotCountryCode = {
+  SY: 'SY',
+} as const;
+
 export interface OrderAddressSnapshot {
   id: string;
+  countryCode: OrderAddressSnapshotCountryCode;
+  /** @nullable */
+  addressLabel: string | null;
   recipientName: string;
   phone: string;
   cityCode: AddressCityCode;
@@ -656,6 +710,10 @@ export interface OrderAddressSnapshot {
   cityEn: string;
   area: string;
   street: string;
+  /** @nullable */
+  buildingApartment: string | null;
+  /** @nullable */
+  instructions: string | null;
   /** @nullable */
   details: string | null;
 }

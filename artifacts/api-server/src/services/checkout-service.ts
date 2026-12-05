@@ -57,6 +57,8 @@ function toApiAddress(row: typeof deliveryAddresses.$inferSelect): ApiDeliveryAd
   const city = cityLabel(row.cityCode);
   return {
     id: row.id,
+    countryCode: "SY",
+    addressLabel: row.addressLabel,
     recipientName: row.recipientName,
     phone: row.phone,
     cityCode: row.cityCode,
@@ -64,18 +66,27 @@ function toApiAddress(row: typeof deliveryAddresses.$inferSelect): ApiDeliveryAd
     cityEn: city.en,
     area: row.area,
     street: row.street,
+    buildingApartment: row.buildingApartment,
+    instructions: row.instructions,
     details: row.details,
     isDefault: row.isDefault,
   };
 }
 
 function normalizePhone(value: string): string {
-  const normalized = value.replace(/[\s()-]/g, "");
-  if (!/^\+?[1-9]\d{8,14}$/.test(normalized)) {
+  let normalized = value.replace(/[\s()-]/g, "");
+  if (/^09\d{8}$/.test(normalized)) {
+    normalized = `+963${normalized.slice(1)}`;
+  } else if (/^9639\d{8}$/.test(normalized)) {
+    normalized = `+${normalized}`;
+  } else if (/^009639\d{8}$/.test(normalized)) {
+    normalized = `+${normalized.slice(2)}`;
+  }
+  if (!/^\+9639\d{8}$/.test(normalized)) {
     throw new CheckoutActionError(
       "INVALID_ADDRESS_PHONE",
       400,
-      "Enter a valid contact phone number.",
+      "Enter a valid Syrian mobile number.",
     );
   }
   return normalized;
@@ -121,6 +132,9 @@ export async function createDeliveryAddress(
   const phone = normalizePhone(input.phone);
   const area = normalizeText(input.area, "area");
   const street = normalizeText(input.street, "street");
+  const addressLabel = input.addressLabel?.trim() || null;
+  const buildingApartment = input.buildingApartment?.trim() || null;
+  const instructions = input.instructions?.trim() || null;
   const details = input.details?.trim() || null;
 
   const [address] = await db.transaction(async (tx) => {
@@ -145,11 +159,14 @@ export async function createDeliveryAddress(
       .insert(deliveryAddresses)
       .values({
         userId,
+        addressLabel,
         recipientName,
         phone,
         cityCode: input.cityCode,
         area,
         street,
+        buildingApartment,
+        instructions,
         details,
         isDefault,
       })
@@ -232,6 +249,9 @@ export async function updateDeliveryAddress(
     const [updated] = await tx
       .update(deliveryAddresses)
       .set({
+        ...(input.addressLabel === undefined
+          ? {}
+          : { addressLabel: input.addressLabel?.trim() || null }),
         ...(input.recipientName === undefined
           ? {}
           : { recipientName: normalizeText(input.recipientName, "recipient name") }),
@@ -241,6 +261,12 @@ export async function updateDeliveryAddress(
         ...(input.street === undefined
           ? {}
           : { street: normalizeText(input.street, "street") }),
+        ...(input.buildingApartment === undefined
+          ? {}
+          : { buildingApartment: input.buildingApartment?.trim() || null }),
+        ...(input.instructions === undefined
+          ? {}
+          : { instructions: input.instructions?.trim() || null }),
         ...(input.details === undefined
           ? {}
           : { details: input.details?.trim() || null }),
@@ -413,6 +439,8 @@ async function readOrderDetails(
     deliveryMethodNameEn: order.deliveryMethodNameEn,
     address: {
       id: order.addressSnapshotId,
+      countryCode: "SY",
+      addressLabel: order.addressLabel,
       recipientName: order.recipientName,
       phone: order.recipientPhone,
       cityCode: order.cityCode,
@@ -420,6 +448,8 @@ async function readOrderDetails(
       cityEn: city.en,
       area: order.area,
       street: order.street,
+      buildingApartment: order.buildingApartment,
+      instructions: order.deliveryInstructions,
       details: order.addressDetails,
     },
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
@@ -709,6 +739,7 @@ export async function createOrder(
         userId,
         addressId: address.id,
         addressSnapshotId: address.id,
+        addressLabel: address.addressLabel,
         idempotencyKey: input.idempotencyKey,
         status: "pending_confirmation",
         paymentStatus: "unpaid",
@@ -723,6 +754,8 @@ export async function createOrder(
         cityCode: address.cityCode,
         area: address.area,
         street: address.street,
+        buildingApartment: address.buildingApartment,
+        deliveryInstructions: address.instructions,
         addressDetails: address.details,
         subtotalSyp: sypMinorUnitsToAmount(subtotalMinor),
         deliveryFeeSyp: sypMinorUnitsToAmount(deliveryFeeMinor),

@@ -6,9 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressCityCode } from './addressCityCode';
+import type { OrderAddressSnapshotCountryCode } from './orderAddressSnapshotCountryCode';
 
 export interface OrderAddressSnapshot {
   id: string;
+  countryCode: OrderAddressSnapshotCountryCode;
+  /** @nullable */
+  addressLabel: string | null;
   recipientName: string;
   phone: string;
   cityCode: AddressCityCode;
@@ -16,6 +20,10 @@ export interface OrderAddressSnapshot {
   cityEn: string;
   area: string;
   street: string;
+  /** @nullable */
+  buildingApartment: string | null;
+  /** @nullable */
+  instructions: string | null;
   /** @nullable */
   details: string | null;
 }

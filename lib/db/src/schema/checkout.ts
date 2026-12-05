@@ -63,11 +63,15 @@ export const deliveryAddresses = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    countryCode: varchar("country_code", { length: 2 }).default("SY").notNull(),
+    addressLabel: varchar("address_label", { length: 60 }),
     recipientName: varchar("recipient_name", { length: 160 }).notNull(),
     phone: varchar("phone", { length: 20 }).notNull(),
     cityCode: deliveryCityCodeEnum("city_code").notNull(),
     area: varchar("area", { length: 160 }).notNull(),
     street: varchar("street", { length: 240 }).notNull(),
+    buildingApartment: text("building_apartment"),
+    instructions: text("delivery_instructions"),
     details: text("details"),
     isDefault: boolean("is_default").default(false).notNull(),
     createdAt: createdAt(),
@@ -151,6 +155,10 @@ export const orders = pgTable(
       onDelete: "set null",
     }),
     addressSnapshotId: uuid("address_snapshot_id").notNull(),
+    addressCountryCode: varchar("address_country_code", { length: 2 })
+      .default("SY")
+      .notNull(),
+    addressLabel: varchar("address_label", { length: 60 }),
     idempotencyKey: varchar("idempotency_key", { length: 120 }).notNull(),
     status: orderStatusEnum("status").default("pending_confirmation").notNull(),
     paymentStatus: orderPaymentStatusEnum("payment_status")
@@ -167,6 +175,8 @@ export const orders = pgTable(
     cityCode: deliveryCityCodeEnum("city_code").notNull(),
     area: varchar("area", { length: 160 }).notNull(),
     street: varchar("street", { length: 240 }).notNull(),
+    buildingApartment: text("address_building_apartment"),
+    deliveryInstructions: text("address_delivery_instructions"),
     addressDetails: text("address_details"),
     subtotalSyp: numeric("subtotal_syp", { precision: 12, scale: 2, mode: "string" }).notNull(),
     deliveryFeeSyp: numeric("delivery_fee_syp", { precision: 12, scale: 2, mode: "string" }).notNull(),

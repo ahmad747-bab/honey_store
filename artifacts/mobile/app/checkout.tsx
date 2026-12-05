@@ -13,6 +13,7 @@ import {
   useUpdateDeliveryAddress,
 } from '@workspace/api-client-react';
 import type {
+  CreateDeliveryAddressRequest,
   CreateOrderRequest,
   DeliveryAddress,
   OrderDetails,
@@ -75,9 +76,12 @@ function createIdempotencyKey() {
 }
 
 export default function CheckoutScreen() {
-  const params = useLocalSearchParams<{ lang?: string }>();
+  const params = useLocalSearchParams<{ lang?: string; addressId?: string | string[] }>();
   const locale = params.lang === 'en' ? 'en' : 'ar';
   const isArabic = locale === 'ar';
+  const addressIdParam = Array.isArray(params.addressId)
+    ? params.addressId[0]
+    : params.addressId;
   const { accessToken, isSessionReady } = useAuth();
   const cart = useCart();
   const queryClient = useQueryClient();
@@ -91,6 +95,7 @@ export default function CheckoutScreen() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
+  const appliedAddressIdRef = useRef<string | null>(null);
 
   const checkoutQuery = useGetCheckoutSummary({
     query: {
@@ -110,6 +115,15 @@ export default function CheckoutScreen() {
 
   useEffect(() => {
     if (!summary) return;
+    if (
+      addressIdParam &&
+      addressIdParam !== appliedAddressIdRef.current &&
+      summary.addresses.some((address) => address.id === addressIdParam)
+    ) {
+      appliedAddressIdRef.current = addressIdParam;
+      setSelectedAddressId(addressIdParam);
+      return;
+    }
     setSelectedAddressId((current) => {
       if (current && summary.addresses.some((address) => address.id === current)) {
         return current;
@@ -132,7 +146,7 @@ export default function CheckoutScreen() {
       }
       return summary.paymentMethods[0]?.code ?? null;
     });
-  }, [summary]);
+  }, [addressIdParam, summary]);
 
   const invalidateCheckout = useCallback(async () => {
     await Promise.all([
@@ -149,11 +163,14 @@ export default function CheckoutScreen() {
 
   const saveAddress = useCallback(
     async (value: {
+      addressLabel?: string | null;
       recipientName?: string;
       phone?: string;
       cityCode?: DeliveryAddress['cityCode'];
       area?: string;
       street?: string;
+      buildingApartment?: string | null;
+      instructions?: string | null;
       details?: string | null;
       isDefault?: boolean;
     }) => {
@@ -165,13 +182,7 @@ export default function CheckoutScreen() {
               data: value as UpdateDeliveryAddressRequest,
             })
           : await createAddressMutation.mutateAsync({
-              data: value as Required<
-                Pick<
-                  UpdateDeliveryAddressRequest,
-                  'recipientName' | 'phone' | 'cityCode' | 'area' | 'street'
-                >
-              > &
-                Pick<UpdateDeliveryAddressRequest, 'details' | 'isDefault'>,
+              data: value as CreateDeliveryAddressRequest,
             });
         setSelectedAddressId(address.id);
         setFormVisible(false);
@@ -272,6 +283,13 @@ export default function CheckoutScreen() {
     });
   }, [locale]);
 
+  const handleManageAddresses = useCallback(() => {
+    router.push({
+      pathname: '/delivery-address',
+      params: { lang: locale },
+    });
+  }, [locale]);
+
   const goBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -335,6 +353,7 @@ export default function CheckoutScreen() {
         }}
         onDeleteAddress={removeAddress}
         onEditAddress={(address) => openAddressForm(address)}
+        onManageAddresses={handleManageAddresses}
         onRetry={() => void checkoutQuery.refetch()}
         onSelectAddress={setSelectedAddressId}
         onSelectDelivery={setSelectedDeliveryCode}

@@ -45,6 +45,7 @@ type Props = {
   onSignIn: () => void;
   onSelectAddress: (id: string) => void;
   onAddAddress: () => void;
+  onManageAddresses: () => void;
   onEditAddress: (address: DeliveryAddress) => void;
   onDeleteAddress: (address: DeliveryAddress) => void;
   onSelectDelivery: (code: string) => void;
@@ -61,6 +62,7 @@ const copy = {
     editCart: 'تعديل السلة',
     address: 'عنوان التوصيل',
     addAddress: 'إضافة عنوان',
+    manageAddresses: 'إدارة العناوين',
     editAddress: 'تعديل',
     deleteAddress: 'حذف العنوان',
     chooseAddress: 'اختر عنوانًا للتوصيل',
@@ -118,6 +120,7 @@ const copy = {
     editCart: 'Edit cart',
     address: 'Delivery address',
     addAddress: 'Add address',
+    manageAddresses: 'Manage addresses',
     editAddress: 'Edit',
     deleteAddress: 'Delete address',
     chooseAddress: 'Choose a delivery address',
@@ -195,6 +198,7 @@ export function CheckoutScreenView({
   onSignIn,
   onSelectAddress,
   onAddAddress,
+  onManageAddresses,
   onEditAddress,
   onDeleteAddress,
   onSelectDelivery,
@@ -463,14 +467,28 @@ export function CheckoutScreenView({
                   {text.address}
                 </Text>
                 {authenticated ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={onAddAddress}
-                    style={styles.textAction}
-                    testID="checkout-add-address"
-                  >
-                    <Text style={[styles.textActionLabel, { color: colors.primary }]}>{text.addAddress}</Text>
-                  </Pressable>
+                  <View style={[styles.addressHeaderActions, { flexDirection: direction }]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={onManageAddresses}
+                      style={styles.textAction}
+                      testID="checkout-manage-addresses"
+                    >
+                      <Text style={[styles.textActionLabel, { color: colors.primary }]}>
+                        {text.manageAddresses}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={onAddAddress}
+                      style={styles.textAction}
+                      testID="checkout-add-address"
+                    >
+                      <Text style={[styles.textActionLabel, { color: colors.primary }]}>
+                        {text.addAddress}
+                      </Text>
+                    </Pressable>
+                  </View>
                 ) : null}
               </View>
               {addresses.length === 0 ? (
@@ -480,6 +498,14 @@ export function CheckoutScreenView({
               ) : (
                 displayedAddresses.map((address) => {
                   const selected = address.id === selectedAddressId;
+                  const addressLabel =
+                    address.addressLabel === 'home'
+                      ? isArabic ? 'المنزل' : 'Home'
+                      : address.addressLabel === 'work'
+                        ? isArabic ? 'العمل' : 'Work'
+                        : address.addressLabel === 'other'
+                          ? isArabic ? 'أخرى' : 'Other'
+                          : address.addressLabel;
                   return (
                     <Pressable
                       accessibilityRole="button"
@@ -499,14 +525,26 @@ export function CheckoutScreenView({
                       </View>
                       <View style={styles.addressCopy}>
                         <Text style={[styles.addressName, { color: colors.foreground, writingDirection: textDirection }]}>
-                          {address.cityAr} — {address.area}
+                          {addressLabel
+                            ? `${addressLabel} — ${isArabic ? address.cityAr : address.cityEn}`
+                            : `${isArabic ? address.cityAr : address.cityEn} — ${address.area}`}
                         </Text>
                         <Text style={[styles.addressMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
                           {address.recipientName} · {address.phone}
                         </Text>
                         <Text numberOfLines={1} style={[styles.addressMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                          {address.street}{address.details ? ` · ${address.details}` : ''}
+                          {address.area} · {address.street}
                         </Text>
+                        {address.buildingApartment || address.instructions || address.details ? (
+                          <Text
+                            numberOfLines={1}
+                            style={[styles.addressMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}
+                          >
+                            {[address.buildingApartment, address.instructions, address.details]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </Text>
+                        ) : null}
                       </View>
                       <View style={styles.addressActions}>
                         <Pressable
@@ -784,6 +822,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 16, gap: 12 },
   sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 21, paddingHorizontal: 15, paddingVertical: 13, gap: 11 },
   sectionHeader: { alignItems: 'center', justifyContent: 'space-between', minHeight: 27 },
+  addressHeaderActions: { alignItems: 'center', gap: 10 },
   sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20 },
   textAction: { minHeight: 28, justifyContent: 'center' },
   textActionLabel: { fontFamily: 'Inter_500Medium', fontSize: 11 },

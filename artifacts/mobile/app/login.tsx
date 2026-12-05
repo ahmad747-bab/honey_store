@@ -80,7 +80,12 @@ export default function LoginScreen() {
       await saveSession(result.session.accessToken);
       clearAuthFlow();
       router.replace({
-        pathname: returnTo === 'checkout' ? '/checkout' : '/home',
+        pathname:
+          returnTo === 'checkout'
+            ? '/checkout'
+            : returnTo === 'delivery-address'
+              ? '/delivery-address'
+              : '/home',
         params: { lang: isArabic ? 'ar' : 'en' },
       });
     } catch (error) {

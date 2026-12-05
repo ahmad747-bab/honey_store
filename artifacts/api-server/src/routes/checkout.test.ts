@@ -212,30 +212,117 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     },
   });
   assert.equal(invalidAddress.status, 400);
-
-  const createdAddress = await request("/addresses", {
+  const invalidRequiredAddress = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      recipientName: " ",
+      phone: "+963 944 123 456",
+      cityCode: "damascus",
+      area: "Test area",
+      street: "Test street",
+    },
+  });
+  assert.equal(invalidRequiredAddress.status, 400);
+  const unsupportedCity = await request("/addresses", {
     method: "POST",
     token: customerToken,
     body: {
       recipientName: "Test Recipient",
       phone: "+963 944 123 456",
+      cityCode: "riyadh",
+      area: "Test area",
+      street: "Test street",
+    },
+  });
+  assert.equal(unsupportedCity.status, 400);
+
+  const createdAddress = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      addressLabel: "home",
+      recipientName: "Test Recipient",
+      phone: "+963 944 123 456",
       cityCode: "damascus",
       area: "Test area",
       street: "Test street",
+      buildingApartment: "Building 14, Apartment 3",
+      instructions: "Call when outside",
       details: "Test detail",
     },
   });
   assert.equal(createdAddress.status, 201);
   const address = await readJson<{
     id: string;
+    countryCode: string;
+    addressLabel: string | null;
     phone: string;
     cityCode: string;
+    buildingApartment: string | null;
+    instructions: string | null;
     isDefault: boolean;
   }>(createdAddress);
   addressId = address.id;
+  assert.equal(address.countryCode, "SY");
+  assert.equal(address.addressLabel, "home");
   assert.equal(address.phone, "+963944123456");
   assert.equal(address.cityCode, "damascus");
+  assert.equal(address.buildingApartment, "Building 14, Apartment 3");
+  assert.equal(address.instructions, "Call when outside");
   assert.equal(address.isDefault, true);
+
+  const secondAddressResponse = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      recipientName: "Second Recipient",
+      phone: "0944123456",
+      cityCode: "aleppo",
+      area: "Second area",
+      street: "Second street",
+      isDefault: true,
+    },
+  });
+  assert.equal(secondAddressResponse.status, 201);
+  const secondAddress = await readJson<{
+    id: string;
+    phone: string;
+    isDefault: boolean;
+  }>(secondAddressResponse);
+  assert.equal(secondAddress.phone, "+963944123456");
+  assert.equal(secondAddress.isDefault, true);
+  const addressesAfterDefaultChange = await request("/addresses", {
+    token: customerToken,
+  });
+  const currentAddresses = (
+    await readJson<{
+      addresses: Array<{ id: string; isDefault: boolean }>;
+    }>(addressesAfterDefaultChange)
+  ).addresses;
+  assert.equal(currentAddresses.filter((row) => row.isDefault).length, 1);
+  assert.equal(
+    currentAddresses.find((row) => row.id === addressId)?.isDefault,
+    false,
+  );
+  await request(`/addresses/${addressId}`, {
+    method: "PATCH",
+    token: customerToken,
+    body: { isDefault: true },
+  });
+  const addressesAfterRestore = await request("/addresses", {
+    token: customerToken,
+  });
+  const restoredAddresses = (
+    await readJson<{
+      addresses: Array<{ id: string; isDefault: boolean }>;
+    }>(addressesAfterRestore)
+  ).addresses;
+  assert.equal(restoredAddresses.filter((row) => row.isDefault).length, 1);
+  assert.equal(
+    restoredAddresses.find((row) => row.id === addressId)?.isDefault,
+    true,
+  );
   const otherAddresses = await request("/addresses", { token: otherCustomerToken });
   assert.deepEqual(
     (await readJson<{ addresses: unknown[] }>(otherAddresses)).addresses,
@@ -429,7 +516,13 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     totalSyp: string;
     currencyCode: string;
     items: Array<{ productId: string | null; quantity: number; unitPriceSyp: string }>;
-    address: { street: string };
+    address: {
+      countryCode: string;
+      addressLabel: string | null;
+      street: string;
+      buildingApartment: string | null;
+      instructions: string | null;
+    };
   }>(createdOrder);
   assert.equal(order.status, "pending_confirmation");
   assert.equal(order.subtotalSyp, "36.50");
@@ -439,7 +532,11 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.equal(order.items[0]?.productId, productId);
   assert.equal(order.items[0]?.quantity, 2);
   assert.equal(order.items[0]?.unitPriceSyp, "18.25");
+  assert.equal(order.address.countryCode, "SY");
+  assert.equal(order.address.addressLabel, "home");
   assert.equal(order.address.street, "Updated test street");
+  assert.equal(order.address.buildingApartment, "Building 14, Apartment 3");
+  assert.equal(order.address.instructions, "Call when outside");
 
   const stockAfterCreate = await db
     .select({ stockQuantity: products.stockQuantity })
@@ -497,8 +594,17 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   });
   assert.equal(orderAfterAddressDelete.status, 200);
   assert.equal(
-    (await readJson<{ address: { street: string } }>(orderAfterAddressDelete))
-      .address.street,
+    (
+      await readJson<{
+        address: {
+          countryCode: string;
+          addressLabel: string | null;
+          street: string;
+          buildingApartment: string | null;
+          instructions: string | null;
+        };
+      }>(orderAfterAddressDelete)
+    ).address.street,
     "Updated test street",
   );
 

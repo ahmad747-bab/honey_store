@@ -1655,6 +1655,15 @@ components:
         id:
           type: string
           format: uuid
+        countryCode:
+          type: string
+          enum: [SY]
+        addressLabel:
+          type: [string, "null"]
+        buildingApartment:
+          type: [string, "null"]
+        instructions:
+          type: [string, "null"]
         recipientName:
           type: string
         phone:
@@ -1673,7 +1682,7 @@ components:
           type: [string, "null"]
         isDefault:
           type: boolean
-      required: [id, recipientName, phone, cityCode, cityAr, cityEn, area, street, details, isDefault]
+      required: [id, countryCode, addressLabel, buildingApartment, instructions, recipientName, phone, cityCode, cityAr, cityEn, area, street, details, isDefault]
     DeliveryAddressList:
       type: object
       properties:
@@ -1685,6 +1694,9 @@ components:
     CreateDeliveryAddressRequest:
       type: object
       properties:
+        addressLabel:
+          type: [string, "null"]
+          maxLength: 60
         recipientName:
           type: string
           minLength: 2
@@ -1703,6 +1715,12 @@ components:
           type: string
           minLength: 2
           maxLength: 240
+        buildingApartment:
+          type: [string, "null"]
+          maxLength: 500
+        instructions:
+          type: [string, "null"]
+          maxLength: 500
         details:
           type: [string, "null"]
           maxLength: 500
@@ -1714,6 +1732,9 @@ components:
     UpdateDeliveryAddressRequest:
       type: object
       properties:
+        addressLabel:
+          type: [string, "null"]
+          maxLength: 60
         recipientName:
           type: string
           minLength: 2
@@ -1732,6 +1753,12 @@ components:
           type: string
           minLength: 2
           maxLength: 240
+        buildingApartment:
+          type: [string, "null"]
+          maxLength: 500
+        instructions:
+          type: [string, "null"]
+          maxLength: 500
         details:
           type: [string, "null"]
           maxLength: 500
@@ -1778,6 +1805,11 @@ components:
         id:
           type: string
           format: uuid
+        countryCode:
+          type: string
+          enum: [SY]
+        addressLabel:
+          type: [string, "null"]
         recipientName:
           type: string
         phone:
@@ -1792,9 +1824,13 @@ components:
           type: string
         street:
           type: string
+        buildingApartment:
+          type: [string, "null"]
+        instructions:
+          type: [string, "null"]
         details:
           type: [string, "null"]
-      required: [id, recipientName, phone, cityCode, cityAr, cityEn, area, street, details]
+      required: [id, countryCode, addressLabel, recipientName, phone, cityCode, cityAr, cityEn, area, street, buildingApartment, instructions, details]
     CheckoutBlocker:
       type: string
       enum: [EMPTY_CART, ACCOUNT_INACTIVE, NO_ADDRESS, NO_DELIVERY_METHOD, NO_PAYMENT_METHOD, SAMPLE_PRODUCT, PRICE_UNVERIFIED, PRICE_UNAVAILABLE, PRICE_CHANGED, STOCK_UNKNOWN, OUT_OF_STOCK, INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE]

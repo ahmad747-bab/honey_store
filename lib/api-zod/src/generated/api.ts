@@ -520,6 +520,10 @@ export const MergeGuestCartResponse = zod.object({
 export const GetDeliveryAddressesResponse = zod.object({
   "addresses": zod.array(zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -536,6 +540,8 @@ export const GetDeliveryAddressesResponse = zod.object({
 /**
  * @summary Save a delivery address for the authenticated user
  */
+export const createDeliveryAddressBodyAddressLabelMax = 60;
+
 export const createDeliveryAddressBodyRecipientNameMin = 2;
 export const createDeliveryAddressBodyRecipientNameMax = 160;
 
@@ -548,22 +554,33 @@ export const createDeliveryAddressBodyAreaMax = 160;
 export const createDeliveryAddressBodyStreetMin = 2;
 export const createDeliveryAddressBodyStreetMax = 240;
 
+export const createDeliveryAddressBodyBuildingApartmentMax = 500;
+
+export const createDeliveryAddressBodyInstructionsMax = 500;
+
 export const createDeliveryAddressBodyDetailsMax = 500;
 
 export const createDeliveryAddressBodyIsDefaultDefault = false;
 
 export const CreateDeliveryAddressBody = zod.object({
+  "addressLabel": zod.string().max(createDeliveryAddressBodyAddressLabelMax).nullish(),
   "recipientName": zod.string().min(createDeliveryAddressBodyRecipientNameMin).max(createDeliveryAddressBodyRecipientNameMax),
   "phone": zod.string().min(createDeliveryAddressBodyPhoneMin).max(createDeliveryAddressBodyPhoneMax),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
   "area": zod.string().min(createDeliveryAddressBodyAreaMin).max(createDeliveryAddressBodyAreaMax),
   "street": zod.string().min(createDeliveryAddressBodyStreetMin).max(createDeliveryAddressBodyStreetMax),
+  "buildingApartment": zod.string().max(createDeliveryAddressBodyBuildingApartmentMax).nullish(),
+  "instructions": zod.string().max(createDeliveryAddressBodyInstructionsMax).nullish(),
   "details": zod.string().max(createDeliveryAddressBodyDetailsMax).nullish(),
   "isDefault": zod.boolean().default(createDeliveryAddressBodyIsDefaultDefault)
 })
 
 export const CreateDeliveryAddressResponse = zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -583,6 +600,8 @@ export const UpdateDeliveryAddressParams = zod.object({
   "addressId": zod.uuid()
 })
 
+export const updateDeliveryAddressBodyAddressLabelMax = 60;
+
 export const updateDeliveryAddressBodyRecipientNameMin = 2;
 export const updateDeliveryAddressBodyRecipientNameMax = 160;
 
@@ -595,22 +614,33 @@ export const updateDeliveryAddressBodyAreaMax = 160;
 export const updateDeliveryAddressBodyStreetMin = 2;
 export const updateDeliveryAddressBodyStreetMax = 240;
 
+export const updateDeliveryAddressBodyBuildingApartmentMax = 500;
+
+export const updateDeliveryAddressBodyInstructionsMax = 500;
+
 export const updateDeliveryAddressBodyDetailsMax = 500;
 
 
 
 export const UpdateDeliveryAddressBody = zod.object({
+  "addressLabel": zod.string().max(updateDeliveryAddressBodyAddressLabelMax).nullish(),
   "recipientName": zod.string().min(updateDeliveryAddressBodyRecipientNameMin).max(updateDeliveryAddressBodyRecipientNameMax).optional(),
   "phone": zod.string().min(updateDeliveryAddressBodyPhoneMin).max(updateDeliveryAddressBodyPhoneMax).optional(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']).optional(),
   "area": zod.string().min(updateDeliveryAddressBodyAreaMin).max(updateDeliveryAddressBodyAreaMax).optional(),
   "street": zod.string().min(updateDeliveryAddressBodyStreetMin).max(updateDeliveryAddressBodyStreetMax).optional(),
+  "buildingApartment": zod.string().max(updateDeliveryAddressBodyBuildingApartmentMax).nullish(),
+  "instructions": zod.string().max(updateDeliveryAddressBodyInstructionsMax).nullish(),
   "details": zod.string().max(updateDeliveryAddressBodyDetailsMax).nullish(),
   "isDefault": zod.boolean().optional()
 })
 
 export const UpdateDeliveryAddressResponse = zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -672,6 +702,10 @@ export const GetCheckoutSummaryResponse = zod.object({
 }),
   "addresses": zod.array(zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -737,6 +771,8 @@ export const CreateOrderResponse = zod.object({
   "deliveryMethodNameEn": zod.string(),
   "address": zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -744,6 +780,8 @@ export const CreateOrderResponse = zod.object({
   "cityEn": zod.string(),
   "area": zod.string(),
   "street": zod.string(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "details": zod.string().nullable()
 }),
   "itemCount": zod.int(),
@@ -789,6 +827,8 @@ export const GetOrderResponse = zod.object({
   "deliveryMethodNameEn": zod.string(),
   "address": zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -796,6 +836,8 @@ export const GetOrderResponse = zod.object({
   "cityEn": zod.string(),
   "area": zod.string(),
   "street": zod.string(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "details": zod.string().nullable()
 }),
   "itemCount": zod.int(),
@@ -841,6 +883,8 @@ export const CancelOrderResponse = zod.object({
   "deliveryMethodNameEn": zod.string(),
   "address": zod.object({
   "id": zod.uuid(),
+  "countryCode": zod.enum(['SY']),
+  "addressLabel": zod.string().nullable(),
   "recipientName": zod.string(),
   "phone": zod.string(),
   "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
@@ -848,6 +892,8 @@ export const CancelOrderResponse = zod.object({
   "cityEn": zod.string(),
   "area": zod.string(),
   "street": zod.string(),
+  "buildingApartment": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
   "details": zod.string().nullable()
 }),
   "itemCount": zod.int(),

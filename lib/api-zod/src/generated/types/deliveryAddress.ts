@@ -6,9 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressCityCode } from './addressCityCode';
+import type { DeliveryAddressCountryCode } from './deliveryAddressCountryCode';
 
 export interface DeliveryAddress {
   id: string;
+  countryCode: DeliveryAddressCountryCode;
+  /** @nullable */
+  addressLabel: string | null;
+  /** @nullable */
+  buildingApartment: string | null;
+  /** @nullable */
+  instructions: string | null;
   recipientName: string;
   phone: string;
   cityCode: AddressCityCode;

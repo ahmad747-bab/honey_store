@@ -9,6 +9,11 @@ import type { AddressCityCode } from './addressCityCode';
 
 export interface CreateDeliveryAddressRequest {
   /**
+     * @maxLength 60
+     * @nullable
+     */
+  addressLabel?: string | null;
+  /**
      * @minLength 2
      * @maxLength 160
      */
@@ -29,6 +34,16 @@ export interface CreateDeliveryAddressRequest {
      * @maxLength 240
      */
   street: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  buildingApartment?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  instructions?: string | null;
   /**
      * @maxLength 500
      * @nullable
