@@ -36,6 +36,7 @@ type Props = {
   selectedDeliveryCode: string | null;
   selectedPickupLocationId: string | null;
   deliveryMethodLocked: boolean;
+  paymentMethodLocked: boolean;
   selectedPaymentCode: string | null;
   acceptPriceChanges: boolean;
   order: OrderDetails | null;
@@ -87,6 +88,7 @@ const copy = {
     pickup: 'نقطة الاستلام',
     payment: 'طريقة الدفع',
     paymentPending: 'خيارات الدفع غير مهيأة بعد.',
+    paymentLocked: 'للتحرير، ارجع إلى الخطوة السابقة.',
     invoice: 'ملخص الفاتورة',
     subtotal: 'المجموع الفرعي',
     deliveryFee: 'تكلفة التوصيل',
@@ -157,6 +159,7 @@ const copy = {
     pickup: 'Pickup point',
     payment: 'Payment method',
     paymentPending: 'Payment options have not been configured.',
+    paymentLocked: 'Go back to the previous step to change the method.',
     invoice: 'Invoice summary',
     subtotal: 'Subtotal',
     deliveryFee: 'Delivery fee',
@@ -216,6 +219,7 @@ export function CheckoutScreenView({
   selectedDeliveryCode,
   selectedPickupLocationId,
   deliveryMethodLocked,
+  paymentMethodLocked,
   selectedPaymentCode,
   acceptPriceChanges,
   order,
@@ -771,6 +775,11 @@ export function CheckoutScreenView({
               <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
                 {text.payment}
               </Text>
+              {paymentMethodLocked ? (
+                <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                  {text.paymentLocked}
+                </Text>
+              ) : null}
               {paymentMethods.length === 0 ? (
                 <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
                   {text.paymentPending}
@@ -781,10 +790,18 @@ export function CheckoutScreenView({
                   return (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityState={{ selected }}
+                      accessibilityState={{ selected, disabled: paymentMethodLocked }}
+                      disabled={paymentMethodLocked}
                       key={method.code}
                       onPress={() => onSelectPayment(method.code)}
-                      style={[styles.methodRow, { borderColor: selected ? colors.primary : colors.border, flexDirection: direction }]}
+                      style={[
+                        styles.methodRow,
+                        {
+                          borderColor: selected ? colors.primary : colors.border,
+                          flexDirection: direction,
+                          opacity: paymentMethodLocked ? 0.88 : 1,
+                        },
+                      ]}
                     >
                       <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
                         <MaterialCommunityIcons name="cash-multiple" size={18} color={colors.primary} />

@@ -101,7 +101,7 @@ export default function CartScreen() {
         }
       }}
       onCheckout={() => {
-        router.push({ pathname: '/checkout', params: { lang: locale } });
+        router.push({ pathname: '/delivery-address', params: { lang: locale } });
       }}
       onRemove={(productId) => void removeProduct(productId)}
       onRetry={() => void cart.refresh()}

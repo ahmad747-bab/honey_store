@@ -81,6 +81,7 @@ export default function CheckoutScreen() {
     addressId?: string | string[];
     deliveryMethodCode?: string | string[];
     pickupLocationId?: string | string[];
+    paymentMethodCode?: string | string[];
   }>();
   const locale = params.lang === 'en' ? 'en' : 'ar';
   const isArabic = locale === 'ar';
@@ -89,6 +90,7 @@ export default function CheckoutScreen() {
   const addressIdParam = firstParam(params.addressId);
   const deliveryMethodCodeParam = firstParam(params.deliveryMethodCode);
   const pickupLocationIdParam = firstParam(params.pickupLocationId);
+  const paymentMethodCodeParam = firstParam(params.paymentMethodCode);
   const { accessToken, isSessionReady } = useAuth();
   const cart = useCart();
   const queryClient = useQueryClient();
@@ -147,10 +149,11 @@ export default function CheckoutScreen() {
     });
     setSelectedDeliveryCode((current) => {
       const requested = summary.deliveryMethods.find(
-        (method) =>
-          method.code === deliveryMethodCodeParam && method.isAvailable,
+        (method) => method.code === deliveryMethodCodeParam,
       );
-      if (requested) return requested.code;
+      if (deliveryMethodCodeParam) {
+        return requested?.isAvailable ? requested.code : null;
+      }
       const currentMethod = summary.deliveryMethods.find(
         (method) => method.code === current && method.isAvailable,
       );
@@ -161,12 +164,16 @@ export default function CheckoutScreen() {
       );
     });
     setSelectedPaymentCode((current) => {
+      const requested = summary.paymentMethods.find(
+        (method) => method.code === paymentMethodCodeParam,
+      );
+      if (paymentMethodCodeParam) return requested?.code ?? null;
       if (current && summary.paymentMethods.some((method) => method.code === current)) {
         return current;
       }
       return summary.paymentMethods[0]?.code ?? null;
     });
-  }, [addressIdParam, deliveryMethodCodeParam, summary]);
+  }, [addressIdParam, deliveryMethodCodeParam, paymentMethodCodeParam, summary]);
 
   useEffect(() => {
     const method = summary?.deliveryMethods.find(
@@ -424,6 +431,7 @@ export default function CheckoutScreen() {
         selectedDeliveryCode={selectedDeliveryCode}
         selectedPickupLocationId={selectedPickupLocationId}
         deliveryMethodLocked={Boolean(deliveryMethodCodeParam)}
+        paymentMethodLocked={Boolean(paymentMethodCodeParam)}
         selectedPaymentCode={selectedPaymentCode}
         submitError={submitError}
         summary={summary}

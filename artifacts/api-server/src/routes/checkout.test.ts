@@ -371,6 +371,14 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     addresses: Array<{ id: string }>;
   }>(beforeConfig);
   assert.ok(beforeConfigData.addresses.some((row) => row.id === addressId));
+  const activePaymentsBefore = await db
+    .select({ id: paymentMethods.id })
+    .from(paymentMethods)
+    .where(eq(paymentMethods.isActive, true))
+    .limit(1);
+  if (activePaymentsBefore.length === 0) {
+    assert.ok(beforeConfigData.blockers.includes("NO_PAYMENT_METHOD"));
+  }
   const activeDeliveryBefore = await db
     .select({ id: deliveryMethods.id })
     .from(deliveryMethods)
@@ -415,6 +423,34 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     .limit(1);
   let paymentCode: "cash_on_delivery" = "cash_on_delivery";
   let activePayment = existingPayment[0]?.isActive === true;
+  if (!activePayment) {
+    const unavailableCashOrder = await request("/orders", {
+      method: "POST",
+      token: customerToken,
+      body: {
+        addressId,
+        deliveryMethodCode: delivery.code,
+        paymentMethodCode: paymentCode,
+        idempotencyKey: `unavailable-cod-${runId}`,
+      },
+    });
+    assert.equal(unavailableCashOrder.status, 409);
+    assert.equal(
+      (await readJson<{ code: string }>(unavailableCashOrder)).code,
+      "PAYMENT_METHOD_UNAVAILABLE",
+    );
+  }
+  const unsupportedElectronicOrder = await request("/orders", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      addressId,
+      deliveryMethodCode: delivery.code,
+      paymentMethodCode: "online",
+      idempotencyKey: `unsupported-online-${runId}`,
+    },
+  });
+  assert.equal(unsupportedElectronicOrder.status, 400);
   if (!existingPayment[0]) {
     const [payment] = await db
       .insert(paymentMethods)
@@ -586,6 +622,10 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   }
 
   assert.ok(configuredData.paymentMethods.some((row) => row.code === paymentCode));
+  assert.deepEqual(
+    configuredData.paymentMethods.map((row) => row.code),
+    ["cash_on_delivery"],
+  );
   assert.equal(configuredData.checkoutAvailable, true);
   assert.deepEqual(configuredData.blockers, []);
 
@@ -653,6 +693,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     id: string;
     reference: string;
     status: string;
+    paymentStatus: string;
+    paymentMethodCode: string;
     subtotalSyp: string;
     deliveryFeeSyp: string;
     totalSyp: string;
@@ -672,6 +714,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     };
   }>(createdOrder);
   assert.equal(order.status, "pending_confirmation");
+  assert.equal(order.paymentStatus, "unpaid");
+  assert.equal(order.paymentMethodCode, "cash_on_delivery");
   assert.equal(order.subtotalSyp, "36.50");
   assert.equal(order.deliveryFeeSyp, "3.25");
   assert.equal(order.totalSyp, "39.75");

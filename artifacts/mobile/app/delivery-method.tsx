@@ -139,7 +139,7 @@ export default function DeliveryMethodScreen() {
     }
     setIsContinuing(true);
     router.push({
-      pathname: '/checkout',
+      pathname: '/payment-method',
       params: {
         lang: locale,
         addressId,
