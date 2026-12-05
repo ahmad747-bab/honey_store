@@ -87,6 +87,8 @@ export default function LoginScreen() {
             ? '/order-confirmation'
             : returnTo === 'order-tracking' && orderId
               ? '/order-tracking'
+            : returnTo === 'payment-success' && orderId
+              ? '/payment-success'
             : returnTo === 'checkout'
             ? '/checkout'
             : returnTo === 'delivery-address'
@@ -95,7 +97,9 @@ export default function LoginScreen() {
         params: {
           lang: isArabic ? 'ar' : 'en',
           ...(orderId &&
-          (returnTo === 'order-confirmation' || returnTo === 'order-tracking')
+          (returnTo === 'order-confirmation' ||
+            returnTo === 'order-tracking' ||
+            returnTo === 'payment-success')
             ? { orderId }
             : {}),
         },
