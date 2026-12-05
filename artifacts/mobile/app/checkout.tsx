@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetCartQueryKey,
   getGetCheckoutSummaryQueryKey,
-  useCancelOrder,
   useCreateDeliveryAddress,
   useCreateOrder,
-  useDeleteDeliveryAddress,
   useGetCheckoutSummary,
   useUpdateDeliveryAddress,
 } from '@workspace/api-client-react';
@@ -16,7 +13,6 @@ import type {
   CreateDeliveryAddressRequest,
   CreateOrderRequest,
   DeliveryAddress,
-  OrderDetails,
   UpdateDeliveryAddressRequest,
 } from '@workspace/api-client-react';
 import { CheckoutAddressFormModal } from '@/components/CheckoutAddressFormModal';
@@ -37,9 +33,16 @@ function apiErrorMessage(error: unknown, locale: 'ar' | 'en') {
         INVALID_ADDRESS_CITY: 'اختر مدينة مدعومة.',
         ADDRESS_NOT_FOUND: 'عنوان التوصيل لم يعد متاحًا.',
         PRICE_CHANGED: 'تغيّر السعر. راجع السعر الحالي ثم حاول مرة أخرى.',
+        PRICE_UNVERIFIED: 'تعذر التحقق من عملة سعر المنتج.',
+        PRICE_UNAVAILABLE: 'سعر المنتج غير متاح.',
         STOCK_UNKNOWN: 'تعذر تأكيد المخزون.',
         INSUFFICIENT_STOCK: 'الكمية المطلوبة غير متوفرة.',
         SAMPLE_PRODUCT: 'لا يمكن طلب منتجات العينة.',
+        PRODUCT_UNAVAILABLE: 'أحد المنتجات لم يعد متاحًا.',
+        EMPTY_CART: 'السلة فارغة.',
+        NO_ADDRESS: 'أضف عنوان توصيل محفوظًا.',
+        NO_DELIVERY_METHOD: 'طرق التوصيل غير مهيأة.',
+        NO_PAYMENT_METHOD: 'خيارات الدفع غير مهيأة.',
         DELIVERY_METHOD_UNAVAILABLE: 'طريقة التوصيل المحددة غير متاحة.',
         PAYMENT_METHOD_UNAVAILABLE: 'طريقة الدفع المحددة غير متاحة.',
         ACCOUNT_INACTIVE: 'حالة الحساب لا تسمح بتأكيد الطلب.',
@@ -50,9 +53,16 @@ function apiErrorMessage(error: unknown, locale: 'ar' | 'en') {
         INVALID_ADDRESS_CITY: 'Choose a supported city.',
         ADDRESS_NOT_FOUND: 'That delivery address is no longer available.',
         PRICE_CHANGED: 'The price changed. Review the current price and try again.',
+        PRICE_UNVERIFIED: 'The product price currency could not be verified.',
+        PRICE_UNAVAILABLE: 'The product price is unavailable.',
         STOCK_UNKNOWN: 'Stock could not be confirmed.',
         INSUFFICIENT_STOCK: 'The requested quantity is unavailable.',
         SAMPLE_PRODUCT: 'Sample products cannot be ordered.',
+        PRODUCT_UNAVAILABLE: 'A product in the cart is no longer available.',
+        EMPTY_CART: 'Your cart is empty.',
+        NO_ADDRESS: 'Add a saved delivery address.',
+        NO_DELIVERY_METHOD: 'Delivery methods are not configured.',
+        NO_PAYMENT_METHOD: 'Payment options are not configured.',
         DELIVERY_METHOD_UNAVAILABLE: 'The selected delivery method is unavailable.',
         PAYMENT_METHOD_UNAVAILABLE: 'The selected payment method is unavailable.',
         ACCOUNT_INACTIVE: 'This account cannot place an order right now.',
@@ -84,7 +94,6 @@ export default function CheckoutScreen() {
     paymentMethodCode?: string | string[];
   }>();
   const locale = params.lang === 'en' ? 'en' : 'ar';
-  const isArabic = locale === 'ar';
   const firstParam = (value?: string | string[]) =>
     Array.isArray(value) ? value[0] : value;
   const addressIdParam = firstParam(params.addressId);
@@ -103,7 +112,6 @@ export default function CheckoutScreen() {
   const [editingAddress, setEditingAddress] = useState<DeliveryAddress | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [order, setOrder] = useState<OrderDetails | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
   const appliedAddressIdRef = useRef<string | null>(null);
 
@@ -119,9 +127,7 @@ export default function CheckoutScreen() {
   );
   const createAddressMutation = useCreateDeliveryAddress();
   const updateAddressMutation = useUpdateDeliveryAddress();
-  const deleteAddressMutation = useDeleteDeliveryAddress();
   const createOrderMutation = useCreateOrder();
-  const cancelOrderMutation = useCancelOrder();
 
   const summary = checkoutQuery.data ?? null;
   const isAuthenticated = isSessionReady && Boolean(accessToken);
@@ -245,46 +251,6 @@ export default function CheckoutScreen() {
     ],
   );
 
-  const removeAddress = useCallback(
-    (address: DeliveryAddress) => {
-      Alert.alert(
-        isArabic ? 'حذف العنوان' : 'Delete address',
-        isArabic ? 'هل تريد حذف عنوان التوصيل هذا؟' : 'Delete this delivery address?',
-        [
-          {
-            text: isArabic ? 'إلغاء' : 'Cancel',
-            style: 'cancel',
-          },
-          {
-            text: isArabic ? 'حذف' : 'Delete',
-            style: 'destructive',
-            onPress: () => {
-              void deleteAddressMutation
-                .mutateAsync({ addressId: address.id })
-                .then(async () => {
-                  if (selectedAddressId === address.id) setSelectedAddressId(null);
-                  await invalidateCheckout();
-                })
-                .catch((error) => {
-                  Alert.alert(
-                    isArabic ? 'تعذر حذف العنوان' : 'Address could not be deleted',
-                    apiErrorMessage(error, locale),
-                  );
-                });
-            },
-          },
-        ],
-      );
-    },
-    [
-      deleteAddressMutation,
-      invalidateCheckout,
-      isArabic,
-      locale,
-      selectedAddressId,
-    ],
-  );
-
   const confirmOrder = useCallback(async () => {
     const selectedMethod = summary?.deliveryMethods.find(
       (method) =>
@@ -318,9 +284,12 @@ export default function CheckoutScreen() {
           acceptPriceChanges,
         },
       });
-      setOrder(result);
       idempotencyKeyRef.current = null;
-      await invalidateCheckout();
+      void invalidateCheckout();
+      router.replace({
+        pathname: '/order-confirmation',
+        params: { lang: locale, orderId: result.id },
+      });
     } catch (error) {
       setSubmitError(apiErrorMessage(error, locale));
     }
@@ -353,6 +322,52 @@ export default function CheckoutScreen() {
     });
   }, [locale]);
 
+  const handleEditDelivery = useCallback(() => {
+    router.push({
+      pathname: '/delivery-method',
+      params: {
+        lang: locale,
+        ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
+        ...(selectedDeliveryCode
+          ? { deliveryMethodCode: selectedDeliveryCode }
+          : {}),
+        ...(selectedPickupLocationId
+          ? { pickupLocationId: selectedPickupLocationId }
+          : {}),
+      },
+    });
+  }, [
+    locale,
+    selectedAddressId,
+    selectedDeliveryCode,
+    selectedPickupLocationId,
+  ]);
+
+  const handleEditPayment = useCallback(() => {
+    router.push({
+      pathname: '/payment-method',
+      params: {
+        lang: locale,
+        ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
+        ...(selectedDeliveryCode
+          ? { deliveryMethodCode: selectedDeliveryCode }
+          : {}),
+        ...(selectedPickupLocationId
+          ? { pickupLocationId: selectedPickupLocationId }
+          : {}),
+        ...(selectedPaymentCode
+          ? { paymentMethodCode: selectedPaymentCode }
+          : {}),
+      },
+    });
+  }, [
+    locale,
+    selectedAddressId,
+    selectedDeliveryCode,
+    selectedPaymentCode,
+    selectedPickupLocationId,
+  ]);
+
   const goBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -360,34 +375,6 @@ export default function CheckoutScreen() {
     }
     router.replace({ pathname: '/cart', params: { lang: locale } });
   }, [locale]);
-
-  const handleCancelOrder = useCallback(
-    async (existingOrder: OrderDetails) => {
-      Alert.alert(
-        isArabic ? 'إلغاء الطلب' : 'Cancel order',
-        isArabic ? 'هل تريد إلغاء الطلب وإعادة الكمية إلى المخزون؟' : 'Cancel this order and restore its reserved stock?',
-        [
-          { text: isArabic ? 'رجوع' : 'Keep order', style: 'cancel' },
-          {
-            text: isArabic ? 'إلغاء الطلب' : 'Cancel order',
-            style: 'destructive',
-            onPress: () => {
-              void cancelOrderMutation
-                .mutateAsync({ orderId: existingOrder.id })
-                .then(setOrder)
-                .catch((error) =>
-                  Alert.alert(
-                    isArabic ? 'تعذر إلغاء الطلب' : 'Order could not be cancelled',
-                    apiErrorMessage(error, locale),
-                  ),
-                );
-            },
-          },
-        ],
-      );
-    },
-    [cancelOrderMutation, isArabic, locale],
-  );
 
   const queryError = checkoutQuery.isError
     ? apiErrorMessage(checkoutQuery.error, locale)
@@ -404,34 +391,21 @@ export default function CheckoutScreen() {
           !isSessionReady ||
           (isAuthenticated ? checkoutQuery.isLoading : cart.isLoading)
         }
-        isCancelling={cancelOrderMutation.isPending}
         isSubmitting={createOrderMutation.isPending}
         locale={locale}
         onAcceptPriceChanges={setAcceptPriceChanges}
         onAddAddress={() => openAddressForm(null)}
         onBack={goBack}
+        onChangeAddress={handleManageAddresses}
         onConfirm={() => void confirmOrder()}
-        onCancelOrder={() => {
-          if (order) void handleCancelOrder(order);
-        }}
-        onDeleteAddress={removeAddress}
         onEditAddress={(address) => openAddressForm(address)}
-        onManageAddresses={handleManageAddresses}
+        onEditDelivery={handleEditDelivery}
+        onEditPayment={handleEditPayment}
         onRetry={() => void checkoutQuery.refetch()}
-        onSelectAddress={setSelectedAddressId}
-        onSelectDelivery={(code) => {
-          setSelectedDeliveryCode(code);
-          setSelectedPickupLocationId(null);
-        }}
-        onSelectPickupLocation={setSelectedPickupLocationId}
-        onSelectPayment={setSelectedPaymentCode}
         onSignIn={handleSignIn}
-        order={order}
         selectedAddressId={selectedAddressId}
         selectedDeliveryCode={selectedDeliveryCode}
         selectedPickupLocationId={selectedPickupLocationId}
-        deliveryMethodLocked={Boolean(deliveryMethodCodeParam)}
-        paymentMethodLocked={Boolean(paymentMethodCodeParam)}
         selectedPaymentCode={selectedPaymentCode}
         submitError={submitError}
         summary={summary}

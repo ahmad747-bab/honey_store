@@ -478,6 +478,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     deliveryMethods: Array<{
       code: string;
       feeSyp: string | null;
+      estimatedTotalSyp: string | null;
       kind: string | null;
       isAvailable: boolean;
       unavailableReason: string | null;
@@ -488,6 +489,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   }>(configured);
   assert.ok(configuredData.deliveryMethods.some((row) => row.code === delivery.code));
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.feeSyp, "2.50");
+  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.estimatedTotalSyp, "39.00");
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.kind, "standard_city");
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.isAvailable, true);
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.estimatedMinDays, 1);
@@ -524,6 +526,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     deliveryMethods: Array<{
       code: string;
       feeSyp: string | null;
+      estimatedTotalSyp: string | null;
       isAvailable: boolean;
       unavailableReason: string | null;
     }>;
@@ -532,6 +535,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     (row) => row.code === delivery.code,
   );
   assert.equal(unpricedOption?.feeSyp, null);
+  assert.equal(unpricedOption?.estimatedTotalSyp, null);
   assert.equal(unpricedOption?.isAvailable, false);
   assert.equal(unpricedOption?.unavailableReason, "FEE_NOT_CONFIGURED");
   await db

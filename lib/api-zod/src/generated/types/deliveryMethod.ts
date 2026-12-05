@@ -24,6 +24,11 @@ export interface DeliveryMethod {
      * @nullable
      */
   feeSyp: string | null;
+  /**
+     * Server-calculated cart total for this delivery option; null when prices or fees are incomplete.
+     * @nullable
+     */
+  estimatedTotalSyp: string | null;
   currencyCode: DeliveryMethodCurrencyCode;
   /** @nullable */
   kind: DeliveryMethodKind;

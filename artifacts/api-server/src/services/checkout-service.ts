@@ -82,6 +82,7 @@ function toApiDeliveryMethod(
   address: typeof deliveryAddresses.$inferSelect | null,
   routes: Array<typeof deliveryMethodRoutes.$inferSelect>,
   pickupRows: Array<typeof deliveryPickupLocations.$inferSelect>,
+  cartPricing?: { subtotalSyp: string | null; discountSyp: string },
 ): ApiDeliveryMethod {
   const route =
     row.kind === "intercity_refrigerated" && address
@@ -133,6 +134,8 @@ function toApiDeliveryMethod(
   const canShowFee =
     feeConfigured &&
     (row.kind !== "intercity_refrigerated" || Boolean(route));
+  const feeSyp =
+    canShowFee && feeMinor !== null ? sypMinorUnitsToAmount(feeMinor) : null;
   const estimateMinDays =
     route?.estimatedMinDays ?? row.estimatedMinDays ?? null;
   const estimateMaxDays =
@@ -144,7 +147,14 @@ function toApiDeliveryMethod(
     nameEn: row.nameEn,
     descriptionAr: row.descriptionAr,
     descriptionEn: row.descriptionEn,
-    feeSyp: canShowFee && feeMinor !== null ? sypMinorUnitsToAmount(feeMinor) : null,
+    feeSyp,
+    estimatedTotalSyp: cartPricing
+      ? estimateCheckoutTotalSyp(
+          cartPricing.subtotalSyp,
+          feeSyp,
+          cartPricing.discountSyp,
+        )
+      : null,
     currencyCode: HONEYFLOW_CURRENCY.code,
     kind: row.kind,
     isAvailable: unavailableReason === null,
@@ -155,6 +165,31 @@ function toApiDeliveryMethod(
     estimatedMaxDays: canShowFee ? estimateMaxDays : null,
     pickupLocations: eligiblePickupRows.map(toApiPickupLocation),
   };
+}
+
+function estimateCheckoutTotalSyp(
+  subtotalSyp: string | null,
+  deliveryFeeSyp: string | null,
+  discountSyp: string | null,
+): string | null {
+  if (subtotalSyp === null || deliveryFeeSyp === null || discountSyp === null) {
+    return null;
+  }
+  const subtotal = parseSypMinorUnits(subtotalSyp);
+  const deliveryFee = parseSypMinorUnits(deliveryFeeSyp);
+  const discount = parseSypMinorUnits(discountSyp);
+  if (
+    subtotal === null ||
+    deliveryFee === null ||
+    discount === null ||
+    subtotal < 0n ||
+    deliveryFee < 0n ||
+    discount < 0n ||
+    discount > subtotal + deliveryFee
+  ) {
+    return null;
+  }
+  return sypMinorUnitsToAmount(subtotal + deliveryFee - discount);
 }
 
 function toApiAddress(row: typeof deliveryAddresses.$inferSelect): ApiDeliveryAddress {
@@ -522,6 +557,7 @@ export async function getCheckoutSummary(
       selectedAddress,
       routeRows.filter((route) => route.deliveryMethodId === method.id),
       pickupRows.filter((location) => location.deliveryMethodId === method.id),
+      { subtotalSyp: cart.subtotalSyp, discountSyp: cart.discountSyp },
     ),
   );
 

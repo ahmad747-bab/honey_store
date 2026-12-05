@@ -13,12 +13,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type {
   CheckoutSummary,
   DeliveryAddress,
-  OrderDetails,
 } from '@workspace/api-client-react';
 import {
   formatSypAmount,
   parseSypMinorUnits,
-  sypMinorUnitsToAmount,
   type CartResult,
 } from '@workspace/api-client-react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,77 +33,48 @@ type Props = {
   selectedAddressId: string | null;
   selectedDeliveryCode: string | null;
   selectedPickupLocationId: string | null;
-  deliveryMethodLocked: boolean;
-  paymentMethodLocked: boolean;
   selectedPaymentCode: string | null;
   acceptPriceChanges: boolean;
-  order: OrderDetails | null;
   isSubmitting: boolean;
-  isCancelling: boolean;
   submitError: string | null;
   onBack: () => void;
   onRetry: () => void;
   onSignIn: () => void;
-  onSelectAddress: (id: string) => void;
   onAddAddress: () => void;
-  onManageAddresses: () => void;
+  onChangeAddress: () => void;
   onEditAddress: (address: DeliveryAddress) => void;
-  onDeleteAddress: (address: DeliveryAddress) => void;
-  onSelectDelivery: (code: string) => void;
-  onSelectPickupLocation: (id: string) => void;
-  onSelectPayment: (code: string) => void;
+  onEditDelivery: () => void;
+  onEditPayment: () => void;
   onAcceptPriceChanges: (accepted: boolean) => void;
   onConfirm: () => void;
-  onCancelOrder: () => void;
 };
 
 const copy = {
   ar: {
-    title: 'مراجعة وإتمام الطلب',
-    products: 'المنتجات المختارة',
-    editCart: 'تعديل السلة',
+    title: 'مراجعة الطلب',
+    notice: 'بيانات نموذجية للعرض؛ تُحدّث الأسعار النهائية من الخادم عند الإرسال.',
     address: 'عنوان التوصيل',
-    addAddress: 'إضافة عنوان',
-    manageAddresses: 'إدارة العناوين',
     editAddress: 'تعديل',
-    deleteAddress: 'حذف العنوان',
-    chooseAddress: 'اختر عنوانًا للتوصيل',
-    hideAddresses: 'إخفاء العناوين',
-    noAddress: 'لا يوجد عنوان محفوظ.',
+    changeAddress: 'تغيير',
+    addAddress: 'إضافة عنوان',
+    chooseAddress: 'اختر عنوانًا',
+    noAddress: 'اختر عنوان توصيل قبل تأكيد الطلب.',
     delivery: 'طريقة التوصيل',
-    deliveryPending: 'لم يتم إعداد طرق التوصيل بعد.',
-    deliveryLocked: 'للتحرير، ارجع إلى الخطوة السابقة.',
-    unavailableReasons: {
-      ADDRESS_REQUIRED: 'اختر عنوان التوصيل أولاً.',
-      SERVICE_NOT_VERIFIED: 'الخدمة بانتظار التحقق من إعداداتها.',
-      COLD_CHAIN_NOT_VERIFIED: 'لم يتم التحقق من توفر النقل المبرد.',
-      FEE_NOT_CONFIGURED: 'رسوم التوصيل تحدد لاحقاً.',
-      CITY_NOT_COVERED: 'هذه الطريقة لا تغطي مدينة العنوان.',
-      INTERCITY_ROUTE_NOT_CONFIGURED: 'المسار بين المحافظات غير مهيأ.',
-      PICKUP_LOCATION_NOT_CONFIGURED: 'لا توجد نقطة استلام مؤهلة لهذا العنوان.',
-      METHOD_TYPE_NOT_CONFIGURED: 'نوع طريقة التوصيل غير مهيأ.',
-    },
-    pickup: 'نقطة الاستلام',
     payment: 'طريقة الدفع',
-    paymentPending: 'خيارات الدفع غير مهيأة بعد.',
-    paymentLocked: 'للتحرير، ارجع إلى الخطوة السابقة.',
+    edit: 'تعديل',
+    unavailable: 'غير متاحة',
+    products: 'المنتجات المطلوبة',
+    quantity: 'الكمية',
+    unitPrice: 'سعر الوحدة',
+    lineTotal: 'الإجمالي',
+    priceUnavailable: 'السعر غير متاح',
+    sample: 'عينة بيانات',
     invoice: 'ملخص الفاتورة',
     subtotal: 'المجموع الفرعي',
-    deliveryFee: 'تكلفة التوصيل',
+    deliveryFee: 'رسوم التوصيل',
     discount: 'الخصم',
     total: 'الإجمالي النهائي',
     pending: 'يُحدد بعد الإعداد',
-    signIn: 'سجّل الدخول للمتابعة',
-    signInNote: 'يلزم تسجيل الدخول قبل حفظ العنوان أو إرسال الطلب.',
-    confirm: 'تأكيد الطلب',
-    confirming: 'جارٍ تأكيد الطلب',
-    blocked: 'لا يمكن تأكيد الطلب الآن',
-    loading: 'جارٍ تحميل تفاصيل الطلب',
-    retry: 'إعادة المحاولة',
-    loadError: 'تعذر تحميل بيانات إتمام الطلب.',
-    sample: 'عينة بيانات',
-    priceUnavailable: 'السعر غير متاح',
-    unit: 'الكمية',
     blockersTitle: 'متطلبات لم تكتمل',
     EMPTY_CART: 'أضف منتجات إلى السلة أولًا.',
     ACCOUNT_INACTIVE: 'حالة الحساب لا تسمح بتأكيد الطلب الآن.',
@@ -121,90 +90,73 @@ const copy = {
     INSUFFICIENT_STOCK: 'كمية أحد المنتجات تتجاوز المخزون المتاح.',
     PRODUCT_UNAVAILABLE: 'أحد المنتجات لم يعد متاحًا.',
     acceptPrice: 'أوافق على متابعة الطلب بالسعر الحالي المعروض.',
-    pendingTitle: 'تم تسجيل الطلب بانتظار التأكيد',
-    cancelledTitle: 'تم إلغاء الطلب',
-    orderRef: 'رقم الطلب',
-    noFakePayment: 'لم يتم تحصيل أي مبلغ إلكتروني.',
-    cancelOrder: 'إلغاء الطلب',
+    signIn: 'سجّل الدخول للمتابعة',
+    signInNote: 'يلزم تسجيل الدخول قبل إرسال الطلب.',
+    confirm: 'تأكيد الطلب',
+    confirming: 'جارٍ تأكيد الطلب',
+    blocked: 'لا يمكن تأكيد الطلب الآن',
+    loading: 'جارٍ تحميل تفاصيل الطلب',
+    retry: 'إعادة المحاولة',
+    loadError: 'تعذر تحميل بيانات إتمام الطلب.',
     orderError: 'تعذر إنشاء الطلب. راجع البيانات وحاول مرة أخرى.',
-    deleteConfirm: 'تأكيد حذف عنوان التوصيل؟',
     empty: 'السلة فارغة',
     reviewInCart: 'أضف المنتجات من صفحة السلة للمتابعة.',
   },
   en: {
-    title: 'Review and checkout',
-    products: 'Selected products',
-    editCart: 'Edit cart',
+    title: 'Review order',
+    notice: 'Sample display data; the server confirms final prices when the order is submitted.',
     address: 'Delivery address',
-    addAddress: 'Add address',
-    manageAddresses: 'Manage addresses',
     editAddress: 'Edit',
-    deleteAddress: 'Delete address',
-    chooseAddress: 'Choose a delivery address',
-    hideAddresses: 'Hide addresses',
-    noAddress: 'No saved address.',
+    changeAddress: 'Change',
+    addAddress: 'Add address',
+    chooseAddress: 'Choose address',
+    noAddress: 'Choose a delivery address before confirming.',
     delivery: 'Delivery method',
-    deliveryPending: 'Delivery methods have not been configured.',
-    deliveryLocked: 'Go back to the previous step to change this method.',
-    unavailableReasons: {
-      ADDRESS_REQUIRED: 'Choose a delivery address first.',
-      SERVICE_NOT_VERIFIED: 'This service has not been operationally verified.',
-      COLD_CHAIN_NOT_VERIFIED: 'Refrigerated transport has not been verified.',
-      FEE_NOT_CONFIGURED: 'Delivery fees are not configured yet.',
-      CITY_NOT_COVERED: 'This method does not cover the address city.',
-      INTERCITY_ROUTE_NOT_CONFIGURED: 'The intercity route is not configured.',
-      PICKUP_LOCATION_NOT_CONFIGURED: 'No pickup point is available for this address.',
-      METHOD_TYPE_NOT_CONFIGURED: 'This delivery method is not fully configured.',
-    },
-    pickup: 'Pickup point',
     payment: 'Payment method',
-    paymentPending: 'Payment options have not been configured.',
-    paymentLocked: 'Go back to the previous step to change the method.',
-    invoice: 'Invoice summary',
+    edit: 'Edit',
+    unavailable: 'Unavailable',
+    products: 'Items in this order',
+    quantity: 'Qty',
+    unitPrice: 'Unit price',
+    lineTotal: 'Line total',
+    priceUnavailable: 'Price unavailable',
+    sample: 'Sample data',
+    invoice: 'Order totals',
     subtotal: 'Subtotal',
     deliveryFee: 'Delivery fee',
     discount: 'Discount',
     total: 'Final total',
     pending: 'Pending setup',
-    signIn: 'Sign in to continue',
-    signInNote: 'Sign in is required before saving an address or submitting an order.',
-    confirm: 'Confirm order',
-    confirming: 'Confirming order',
-    blocked: 'Order confirmation is unavailable',
-    loading: 'Loading checkout details',
-    retry: 'Try again',
-    loadError: 'Checkout details could not be loaded.',
-    sample: 'Sample data',
-    priceUnavailable: 'Price unavailable',
-    unit: 'Qty',
     blockersTitle: 'Requirements not met',
     EMPTY_CART: 'Add products to your cart first.',
-    ACCOUNT_INACTIVE: 'This account is not allowed to place an order yet.',
+    ACCOUNT_INACTIVE: 'This account cannot confirm an order right now.',
     NO_ADDRESS: 'Add a saved delivery address.',
     NO_DELIVERY_METHOD: 'Delivery methods have not been configured.',
     NO_PAYMENT_METHOD: 'Payment options have not been configured.',
     SAMPLE_PRODUCT: 'The cart contains a sample product that cannot be ordered.',
     PRICE_UNVERIFIED: 'A product price currency is unverified.',
     PRICE_UNAVAILABLE: 'A product price is unavailable.',
-    PRICE_CHANGED: 'A product price changed. Review the current price before continuing.',
+    PRICE_CHANGED: 'A product price changed. Review it before continuing.',
     STOCK_UNKNOWN: 'Stock for a product is unconfirmed.',
     OUT_OF_STOCK: 'A product is unavailable.',
     INSUFFICIENT_STOCK: 'A product quantity exceeds available stock.',
     PRODUCT_UNAVAILABLE: 'A product is no longer available.',
-    acceptPrice: 'I agree to continue with the current displayed prices.',
-    pendingTitle: 'Order submitted and awaiting confirmation',
-    cancelledTitle: 'Order cancelled',
-    orderRef: 'Order number',
-    noFakePayment: 'No online payment was collected.',
-    cancelOrder: 'Cancel order',
+    acceptPrice: 'I agree to continue with the currently displayed prices.',
+    signIn: 'Sign in to continue',
+    signInNote: 'Sign in is required before submitting an order.',
+    confirm: 'Confirm order',
+    confirming: 'Confirming order',
+    blocked: 'Order confirmation is unavailable',
+    loading: 'Loading order details',
+    retry: 'Try again',
+    loadError: 'Checkout details could not be loaded.',
     orderError: 'The order could not be created. Review the details and try again.',
-    deleteConfirm: 'Confirm delivery address deletion?',
     empty: 'Your cart is empty',
     reviewInCart: 'Add products from the cart page to continue.',
   },
 } as const;
 
-function formatAmount(value: string | null | undefined, locale: 'ar' | 'en') {
+function displayAmount(value: string | null | undefined, locale: 'ar' | 'en') {
   return value === null || value === undefined ? null : formatSypAmount(value, locale);
 }
 
@@ -218,28 +170,20 @@ export function CheckoutScreenView({
   selectedAddressId,
   selectedDeliveryCode,
   selectedPickupLocationId,
-  deliveryMethodLocked,
-  paymentMethodLocked,
   selectedPaymentCode,
   acceptPriceChanges,
-  order,
   isSubmitting,
-  isCancelling,
   submitError,
   onBack,
   onRetry,
   onSignIn,
-  onSelectAddress,
   onAddAddress,
-  onManageAddresses,
+  onChangeAddress,
   onEditAddress,
-  onDeleteAddress,
-  onSelectDelivery,
-  onSelectPickupLocation,
-  onSelectPayment,
+  onEditDelivery,
+  onEditPayment,
   onAcceptPriceChanges,
   onConfirm,
-  onCancelOrder,
 }: Props) {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -247,61 +191,66 @@ export function CheckoutScreenView({
   const direction = isArabic ? 'row-reverse' : 'row';
   const textDirection = isArabic ? 'rtl' : 'ltr';
   const text = copy[locale];
-  const [showAllAddresses, setShowAllAddresses] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const cart = authenticated ? summary?.cart ?? null : guestCart;
   const addresses = summary?.addresses ?? [];
-  const deliveryMethods = summary?.deliveryMethods ?? [];
-  const paymentMethods = summary?.paymentMethods ?? [];
-  const activeAddress = addresses.find((address) => address.id === selectedAddressId) ?? null;
-  const preferredAddress = activeAddress ?? addresses.find((address) => address.isDefault) ?? addresses[0] ?? null;
-  const displayedAddresses = showAllAddresses
-    ? addresses
-    : preferredAddress
-      ? [preferredAddress]
-      : [];
+  const activeAddress =
+    addresses.find((address) => address.id === selectedAddressId) ?? null;
   const activeDelivery =
-    deliveryMethods.find(
-      (method) => method.code === selectedDeliveryCode && method.isAvailable,
+    summary?.deliveryMethods.find(
+      (method) =>
+        method.code === selectedDeliveryCode && method.isAvailable,
     ) ?? null;
-  const activePayment = paymentMethods.find((method) => method.code === selectedPaymentCode) ?? null;
+  const activePayment =
+    summary?.paymentMethods.find((method) => method.code === selectedPaymentCode) ??
+    null;
   const blockers = summary?.blockers ?? [];
   const nonPriceBlockers = blockers.filter((code) => code !== 'PRICE_CHANGED');
-  const priceChangeNeedsConsent = blockers.includes('PRICE_CHANGED') && !acceptPriceChanges;
+  const priceChangeNeedsConsent =
+    blockers.includes('PRICE_CHANGED') && !acceptPriceChanges;
   const isCurrencyVerified = cart?.currencyCode === 'SYP';
-  const validSubtotal = isCurrencyVerified ? cart?.subtotalSyp ?? null : null;
-  const totalSyp = useMemo(() => {
-    if (!validSubtotal || !activeDelivery) return null;
-    const subtotalMinor = parseSypMinorUnits(validSubtotal);
-    if (!activeDelivery.feeSyp) return null;
-    const feeMinor = parseSypMinorUnits(activeDelivery.feeSyp);
-    if (subtotalMinor === null || feeMinor === null) return null;
-    return sypMinorUnitsToAmount(subtotalMinor + feeMinor);
-  }, [activeDelivery, validSubtotal]);
+  const discountValue = cart?.discountSyp ?? null;
+  const discountMinor =
+    discountValue === null ? null : parseSypMinorUnits(discountValue);
+  const hasApplicableDiscount = discountMinor !== null && discountMinor > 0n;
+  const estimatedTotalSyp = isCurrencyVerified
+    ? activeDelivery?.estimatedTotalSyp ?? null
+    : null;
+  const hasIllustrativeData = Boolean(
+    cart?.items.some(
+      (item) =>
+        item.isSample ||
+        item.priceChanged ||
+        item.unitPriceSyp === null ||
+        item.lineTotalSyp === null ||
+        item.issueCodes.includes('PRICE_UNVERIFIED') ||
+        item.issueCodes.includes('PRICE_UNAVAILABLE'),
+    ),
+  );
+  const pickupSelected =
+    activeDelivery?.kind !== 'pickup' ||
+    Boolean(
+      activeDelivery.pickupLocations.some(
+        (location) => location.id === selectedPickupLocationId,
+      ),
+    );
   const canSubmit =
     authenticated &&
     Boolean(summary) &&
     nonPriceBlockers.length === 0 &&
     !priceChangeNeedsConsent &&
     Boolean(activeAddress && activeDelivery && activePayment) &&
-    (activeDelivery?.kind !== 'pickup' ||
-      Boolean(
-        activeDelivery.pickupLocations.some(
-          (location) => location.id === selectedPickupLocationId,
-        ),
-      )) &&
-    !isSubmitting &&
-    !order;
-  const canShowTotal =
-    nonPriceBlockers.length === 0 &&
-    !priceChangeNeedsConsent &&
-    totalSyp !== null;
+    pickupSelected &&
+    !isSubmitting;
   const bottomInset =
-    Platform.OS === 'web' ? Math.max(insets.bottom, 15) : Math.max(insets.bottom, 8);
-
-  const blockerCopy = (code: keyof typeof text) => text[code] as string;
+    Platform.OS === 'web'
+      ? Math.max(insets.bottom, 34)
+      : Math.max(insets.bottom, 8);
   const amountOrPending = (value: string | null) =>
-    isCurrencyVerified && value !== null ? formatAmount(value, locale) : text.pending;
+    isCurrencyVerified && value !== null
+      ? displayAmount(value, locale)
+      : text.pending;
+  const blockerCopy = (code: keyof typeof text) => text[code] as string;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -310,7 +259,10 @@ export function CheckoutScreenView({
           styles.header,
           {
             borderBottomColor: colors.border,
-            paddingTop: Platform.OS === 'web' ? 8 : Math.max(insets.top, 8),
+            paddingTop:
+              Platform.OS === 'web'
+                ? Math.max(insets.top, 67)
+                : Math.max(insets.top, 8),
             flexDirection: direction,
           },
         ]}
@@ -319,7 +271,10 @@ export function CheckoutScreenView({
           accessibilityLabel={isArabic ? 'رجوع' : 'Back'}
           accessibilityRole="button"
           onPress={onBack}
-          style={[styles.headerButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+          style={[
+            styles.headerButton,
+            { borderColor: colors.border, backgroundColor: colors.card },
+          ]}
           testID="checkout-back"
         >
           <MaterialCommunityIcons
@@ -343,130 +298,417 @@ export function CheckoutScreenView({
       {isLoading ? (
         <View style={styles.stateWrap} accessibilityRole="progressbar">
           <ActivityIndicator color={colors.primary} size="large" />
-          <Text style={[styles.stateText, { color: colors.mutedForeground }]}>{text.loading}</Text>
+          <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+            {text.loading}
+          </Text>
         </View>
       ) : error ? (
         <View style={styles.stateWrap}>
-          <MaterialCommunityIcons name="cloud-alert-outline" size={34} color={colors.primary} />
-          <Text style={[styles.stateTitle, { color: colors.foreground }]}>{text.loadError}</Text>
-          <Text style={[styles.stateText, { color: colors.mutedForeground }]}>{error}</Text>
+          <MaterialCommunityIcons
+            name="cloud-alert-outline"
+            size={34}
+            color={colors.primary}
+          />
+          <Text style={[styles.stateTitle, { color: colors.foreground }]}>
+            {text.loadError}
+          </Text>
+          <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+            {error}
+          </Text>
           <Pressable
             accessibilityRole="button"
             onPress={onRetry}
             style={[styles.retryButton, { backgroundColor: colors.foreground }]}
             testID="checkout-retry"
           >
-            <Text style={[styles.retryText, { color: colors.card }]}>{text.retry}</Text>
+            <Text style={[styles.retryText, { color: colors.card }]}>
+              {text.retry}
+            </Text>
           </Pressable>
         </View>
-      ) : order ? (
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 30 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={[styles.orderSuccess, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={[styles.orderIcon, { backgroundColor: colors.secondary }]}>
-              <MaterialCommunityIcons name="clipboard-check-outline" size={26} color={colors.primary} />
-            </View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: 'center' }]}>
-              {order.status === 'cancelled' ? text.cancelledTitle : text.pendingTitle}
-            </Text>
-            <Text style={[styles.orderReference, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-              {text.orderRef}: {order.reference}
-            </Text>
-            <Text style={[styles.orderNote, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-              {text.noFakePayment}
-            </Text>
-            <Text style={[styles.totalValue, { color: colors.foreground, marginTop: 8 }]}>
-              {formatSypAmount(order.totalSyp, locale)}
-            </Text>
-            {order.status === 'pending_confirmation' && order.paymentStatus === 'unpaid' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: isCancelling }}
-                disabled={isCancelling}
-                onPress={onCancelOrder}
-                style={[
-                  styles.cancelOrderButton,
-                  { borderColor: colors.border, opacity: isCancelling ? 0.5 : 1 },
-                ]}
-                testID="checkout-cancel-order"
-              >
-                {isCancelling ? (
-                  <ActivityIndicator color={colors.mutedForeground} size="small" />
-                ) : (
-                  <Text style={[styles.cancelOrderText, { color: colors.mutedForeground }]}>
-                    {text.cancelOrder}
-                  </Text>
-                )}
-              </Pressable>
-            ) : null}
-          </View>
-        </ScrollView>
       ) : !cart || cart.items.length === 0 ? (
         <View style={styles.stateWrap}>
-          <MaterialCommunityIcons name="basket-outline" size={36} color={colors.primary} />
-          <Text style={[styles.stateTitle, { color: colors.foreground }]}>{text.empty}</Text>
-          <Text style={[styles.stateText, { color: colors.mutedForeground, textAlign: 'center' }]}>
+          <MaterialCommunityIcons
+            name="basket-outline"
+            size={36}
+            color={colors.primary}
+          />
+          <Text style={[styles.stateTitle, { color: colors.foreground }]}>
+            {text.empty}
+          </Text>
+          <Text
+            style={[
+              styles.stateText,
+              { color: colors.mutedForeground, textAlign: 'center' },
+            ]}
+          >
             {text.reviewInCart}
           </Text>
         </View>
       ) : (
         <>
           <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 116 }]}
+            contentContainerStyle={[
+              styles.content,
+              { paddingBottom: bottomInset + 108 },
+            ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {hasIllustrativeData ? (
+              <View
+                style={[
+                  styles.notice,
+                  { backgroundColor: colors.secondary, flexDirection: direction },
+                ]}
+                accessibilityRole="summary"
+              >
+                <MaterialCommunityIcons
+                  name="information-outline"
+                  size={18}
+                  color={colors.primary}
+                />
+                <Text
+                  style={[
+                    styles.noticeText,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {text.notice}
+                </Text>
+              </View>
+            ) : null}
+
             {!authenticated ? (
-              <View style={[styles.signInBox, { backgroundColor: colors.secondary }]}>
-                <View style={styles.signInCopy}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                    {text.signIn}
-                  </Text>
-                  <Text style={[styles.helperText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                    {text.signInNote}
-                  </Text>
-                </View>
+              <View
+                style={[styles.signInBox, { backgroundColor: colors.secondary }]}
+              >
+                <Text
+                  style={[
+                    styles.sectionTitle,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {text.signIn}
+                </Text>
+                <Text
+                  style={[
+                    styles.helperText,
+                    { color: colors.mutedForeground, writingDirection: textDirection },
+                  ]}
+                >
+                  {text.signInNote}
+                </Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={onSignIn}
-                  style={[styles.signInButton, { backgroundColor: colors.foreground }]}
+                  style={[styles.secondaryButton, { backgroundColor: colors.foreground }]}
                   testID="checkout-sign-in"
                 >
-                  <Text style={[styles.signInButtonText, { color: colors.card }]}>{text.signIn}</Text>
+                  <Text style={[styles.secondaryButtonText, { color: colors.card }]}>
+                    {text.signIn}
+                  </Text>
                 </Pressable>
               </View>
             ) : null}
 
-            <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
               <View style={[styles.sectionHeader, { flexDirection: direction }]}>
-                <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {text.products}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={onBack}
-                  style={styles.textAction}
-                  testID="checkout-edit-cart"
+                <Text
+                  style={[
+                    styles.sectionTitle,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
                 >
-                  <Text style={[styles.textActionLabel, { color: colors.mutedForeground }]}>{text.editCart}</Text>
-                </Pressable>
+                  {text.address}
+                </Text>
+                {activeAddress ? (
+                  <View style={[styles.addressHeaderActions, { flexDirection: direction }]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => onEditAddress(activeAddress)}
+                      style={styles.textAction}
+                      testID="checkout-edit-address"
+                    >
+                      <Text style={[styles.textActionLabel, { color: colors.mutedForeground }]}>
+                        {text.editAddress}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={onChangeAddress}
+                      style={styles.textAction}
+                      testID="checkout-change-address"
+                    >
+                      <Text style={[styles.textActionLabel, { color: colors.primary }]}>
+                        {text.changeAddress}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
-              {cart.items.map((item) => {
+              {activeAddress ? (
+                <View
+                  style={[
+                    styles.addressReviewRow,
+                    { flexDirection: direction, backgroundColor: colors.background },
+                  ]}
+                >
+                  <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
+                    <MaterialCommunityIcons
+                      name="map-marker-outline"
+                      size={19}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <View style={styles.addressCopy}>
+                    <Text
+                      style={[
+                        styles.addressName,
+                        { color: colors.foreground, writingDirection: textDirection },
+                      ]}
+                    >
+                      {activeAddress.recipientName}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.addressMeta,
+                        { color: colors.mutedForeground, writingDirection: textDirection },
+                      ]}
+                    >
+                      {isArabic ? activeAddress.cityAr : activeAddress.cityEn} —{' '}
+                      {activeAddress.area}، {activeAddress.street}
+                    </Text>
+                    {activeAddress.buildingApartment ||
+                    activeAddress.details ||
+                    activeAddress.instructions ? (
+                      <Text
+                        style={[
+                          styles.addressMeta,
+                          { color: colors.mutedForeground, writingDirection: textDirection },
+                        ]}
+                      >
+                        {[
+                          activeAddress.buildingApartment,
+                          activeAddress.details,
+                          activeAddress.instructions,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    ) : null}
+                    <Text
+                      style={[
+                        styles.addressMeta,
+                        { color: colors.mutedForeground, writingDirection: textDirection },
+                      ]}
+                    >
+                      {activeAddress.phone}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.missingSelection}>
+                  <Text
+                    style={[
+                      styles.helperText,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {addresses.length > 0 ? text.chooseAddress : text.noAddress}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={addresses.length > 0 ? onChangeAddress : onAddAddress}
+                    style={[styles.inlineButton, { borderColor: colors.border }]}
+                    testID="checkout-add-or-choose-address"
+                  >
+                    <Text style={[styles.textActionLabel, { color: colors.primary }]}>
+                      {addresses.length > 0 ? text.chooseAddress : text.addAddress}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+
+            <View style={[styles.methodCards, { flexDirection: direction }]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onEditDelivery}
+                style={[
+                  styles.methodCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+                testID="checkout-edit-delivery"
+              >
+                <View style={[styles.methodCardHeader, { flexDirection: direction }]}>
+                  <MaterialCommunityIcons
+                    name="truck-outline"
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[
+                      styles.methodCardLabel,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {text.delivery}
+                  </Text>
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={15}
+                    color={colors.mutedForeground}
+                  />
+                </View>
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    styles.methodCardValue,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {activeDelivery
+                    ? isArabic
+                      ? activeDelivery.nameAr
+                      : activeDelivery.nameEn
+                    : text.unavailable}
+                </Text>
+                {activeDelivery?.kind === 'pickup' && selectedPickupLocationId ? (
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.methodCardMeta,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {(() => {
+                      const location = activeDelivery.pickupLocations.find(
+                        (candidate) => candidate.id === selectedPickupLocationId,
+                      );
+                      return location
+                        ? isArabic
+                          ? location.nameAr
+                          : location.nameEn
+                        : '';
+                    })()}
+                  </Text>
+                ) : null}
+                <Text
+                  style={[
+                    styles.methodCardMeta,
+                    { color: colors.mutedForeground, writingDirection: textDirection },
+                  ]}
+                >
+                  {activeDelivery?.feeSyp
+                    ? formatSypAmount(activeDelivery.feeSyp, locale)
+                    : text.pending}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={onEditPayment}
+                style={[
+                  styles.methodCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+                testID="checkout-edit-payment"
+              >
+                <View style={[styles.methodCardHeader, { flexDirection: direction }]}>
+                  <MaterialCommunityIcons
+                    name="cash-multiple"
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[
+                      styles.methodCardLabel,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {text.payment}
+                  </Text>
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={15}
+                    color={colors.mutedForeground}
+                  />
+                </View>
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    styles.methodCardValue,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {activePayment
+                    ? isArabic
+                      ? activePayment.nameAr
+                      : activePayment.nameEn
+                    : text.unavailable}
+                </Text>
+                {activePayment?.descriptionAr || activePayment?.descriptionEn ? (
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.methodCardMeta,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {isArabic
+                      ? activePayment.descriptionAr
+                      : activePayment.descriptionEn}
+                  </Text>
+                ) : null}
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.foreground, writingDirection: textDirection },
+                ]}
+              >
+                {text.products}
+              </Text>
+              {cart.items.map((item, index) => {
                 const productName = isArabic ? item.nameAr : item.nameEn;
                 const imageSource = resolveCatalogImage(item.imageRef);
                 const imageFailed = failedImages[item.productId] ?? false;
-                const linePrice =
+                const priceVerified =
                   isCurrencyVerified &&
-                  !item.issueCodes.includes('PRICE_UNVERIFIED') &&
-                  item.lineTotalSyp !== null
+                  !item.issueCodes.includes('PRICE_UNVERIFIED');
+                const lineTotal =
+                  priceVerified && item.lineTotalSyp !== null
                     ? formatSypAmount(item.lineTotalSyp, locale)
+                    : text.priceUnavailable;
+                const unitPrice =
+                  priceVerified && item.unitPriceSyp !== null
+                    ? formatSypAmount(item.unitPriceSyp, locale)
                     : text.priceUnavailable;
                 return (
                   <View
                     key={item.productId}
-                    style={[styles.productRow, { flexDirection: direction, borderBottomColor: colors.border }]}
+                    style={[
+                      styles.productRow,
+                      {
+                        flexDirection: direction,
+                        borderBottomColor: colors.border,
+                        borderBottomWidth: index === cart.items.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                      },
+                    ]}
                     testID={`checkout-item-${item.productId}`}
                   >
                     <View style={styles.productText}>
@@ -474,30 +716,73 @@ export function CheckoutScreenView({
                         numberOfLines={2}
                         style={[
                           styles.productName,
-                          { color: colors.foreground, textAlign: isArabic ? 'right' : 'left', writingDirection: textDirection },
+                          {
+                            color: colors.foreground,
+                            textAlign: isArabic ? 'right' : 'left',
+                            writingDirection: textDirection,
+                          },
                         ]}
                       >
                         {productName}
                       </Text>
-                      <Text style={[styles.productMeta, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left', writingDirection: textDirection }]}>
-                        {item.quantity} × {item.weight > 0 ? `${item.weight} ${item.weightUnit}` : ''}
+                      <Text
+                        style={[
+                          styles.productMeta,
+                          {
+                            color: colors.mutedForeground,
+                            textAlign: isArabic ? 'right' : 'left',
+                            writingDirection: textDirection,
+                          },
+                        ]}
+                      >
+                        {item.weight > 0 ? `${item.weight} ${item.weightUnit}` : ''} ·{' '}
+                        {text.quantity}: {item.quantity}
                         {item.isSample ? ` · ${text.sample}` : ''}
                       </Text>
                     </View>
-                    <Text style={[styles.productPrice, { color: colors.foreground, writingDirection: textDirection }]}>
-                      {linePrice}
-                    </Text>
-                    <View style={[styles.productImageFrame, { backgroundColor: colors.secondary }]}>
+                    <View style={styles.productPricing}>
+                      <Text
+                        style={[
+                          styles.productPrice,
+                          { color: colors.foreground, writingDirection: textDirection },
+                        ]}
+                      >
+                        {lineTotal}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.productPriceMeta,
+                          { color: colors.mutedForeground, writingDirection: textDirection },
+                        ]}
+                      >
+                        {text.unitPrice}: {unitPrice}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.productImageFrame,
+                        { backgroundColor: colors.secondary },
+                      ]}
+                    >
                       {imageSource && !imageFailed ? (
                         <Image
                           source={imageSource}
-                          onError={() => setFailedImages((current) => ({ ...current, [item.productId]: true }))}
+                          onError={() =>
+                            setFailedImages((current) => ({
+                              ...current,
+                              [item.productId]: true,
+                            }))
+                          }
                           resizeMode="cover"
                           style={styles.productImage}
                           accessibilityLabel={productName}
                         />
                       ) : (
-                        <MaterialCommunityIcons name="hexagon-outline" size={21} color={colors.mutedForeground} />
+                        <MaterialCommunityIcons
+                          name="hexagon-outline"
+                          size={21}
+                          color={colors.mutedForeground}
+                        />
                       )}
                     </View>
                   </View>
@@ -505,356 +790,91 @@ export function CheckoutScreenView({
               })}
             </View>
 
-            <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.sectionHeader, { flexDirection: direction }]}>
-                <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {text.address}
-                </Text>
-                {authenticated ? (
-                  <View style={[styles.addressHeaderActions, { flexDirection: direction }]}>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={onManageAddresses}
-                      style={styles.textAction}
-                      testID="checkout-manage-addresses"
-                    >
-                      <Text style={[styles.textActionLabel, { color: colors.primary }]}>
-                        {text.manageAddresses}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={onAddAddress}
-                      style={styles.textAction}
-                      testID="checkout-add-address"
-                    >
-                      <Text style={[styles.textActionLabel, { color: colors.primary }]}>
-                        {text.addAddress}
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-              </View>
-              {addresses.length === 0 ? (
-                <Text style={[styles.helperText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                  {authenticated ? text.noAddress : text.signInNote}
-                </Text>
-              ) : (
-                displayedAddresses.map((address) => {
-                  const selected = address.id === selectedAddressId;
-                  const addressLabel =
-                    address.addressLabel === 'home'
-                      ? isArabic ? 'المنزل' : 'Home'
-                      : address.addressLabel === 'work'
-                        ? isArabic ? 'العمل' : 'Work'
-                        : address.addressLabel === 'other'
-                          ? isArabic ? 'أخرى' : 'Other'
-                          : address.addressLabel;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={address.id}
-                      onPress={() => onSelectAddress(address.id)}
-                      style={[
-                        styles.addressRow,
-                        {
-                          borderColor: selected ? colors.primary : colors.border,
-                          flexDirection: direction,
-                        },
-                      ]}
-                    >
-                      <View style={[styles.addressIcon, { backgroundColor: colors.secondary }]}>
-                        <MaterialCommunityIcons name="map-marker-outline" size={19} color={colors.primary} />
-                      </View>
-                      <View style={styles.addressCopy}>
-                        <Text style={[styles.addressName, { color: colors.foreground, writingDirection: textDirection }]}>
-                          {addressLabel
-                            ? `${addressLabel} — ${isArabic ? address.cityAr : address.cityEn}`
-                            : `${isArabic ? address.cityAr : address.cityEn} — ${address.area}`}
-                        </Text>
-                        <Text style={[styles.addressMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                          {address.recipientName} · {address.phone}
-                        </Text>
-                        <Text numberOfLines={1} style={[styles.addressMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                          {address.area} · {address.street}
-                        </Text>
-                        {address.buildingApartment || address.instructions || address.details ? (
-                          <Text
-                            numberOfLines={1}
-                            style={[styles.addressMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}
-                          >
-                            {[address.buildingApartment, address.instructions, address.details]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <View style={styles.addressActions}>
-                        <Pressable
-                          accessibilityLabel={text.editAddress}
-                          accessibilityRole="button"
-                          hitSlop={8}
-                          onPress={() => onEditAddress(address)}
-                          style={styles.smallAction}
-                          testID={`checkout-edit-address-${address.id}`}
-                        >
-                          <MaterialCommunityIcons name="pencil-outline" size={17} color={colors.mutedForeground} />
-                        </Pressable>
-                        <Pressable
-                          accessibilityLabel={text.deleteAddress}
-                          accessibilityRole="button"
-                          hitSlop={8}
-                          onPress={() => onDeleteAddress(address)}
-                          style={styles.smallAction}
-                          testID={`checkout-delete-address-${address.id}`}
-                        >
-                          <MaterialCommunityIcons name="delete-outline" size={17} color={colors.mutedForeground} />
-                        </Pressable>
-                      </View>
-                    </Pressable>
-                  );
-                })
-              )}
-              {addresses.length > 1 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setShowAllAddresses((current) => !current)}
-                  style={styles.textAction}
-                  testID="checkout-toggle-addresses"
-                >
-                  <Text style={[styles.textActionLabel, { color: colors.primary }]}>
-                    {showAllAddresses ? text.hideAddresses : text.chooseAddress}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-
-            <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                {text.delivery}
-              </Text>
-              {deliveryMethodLocked ? (
-                <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                  {text.deliveryLocked}
-                </Text>
-              ) : null}
-              {deliveryMethods.length === 0 ? (
-                <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                  {text.deliveryPending}
-                </Text>
-              ) : (
-                deliveryMethods.map((method) => {
-                  const selected =
-                    method.code === selectedDeliveryCode && method.isAvailable;
-                  const disabled = !method.isAvailable || deliveryMethodLocked;
-                  const unavailableReason = method.unavailableReason
-                    ? text.unavailableReasons[method.unavailableReason]
-                    : null;
-                  return (
-                    <View key={method.code} style={styles.methodOptionGroup}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ selected, disabled }}
-                        disabled={disabled}
-                        onPress={() => {
-                          if (!disabled) onSelectDelivery(method.code);
-                        }}
-                        style={[
-                          styles.methodRow,
-                          {
-                            borderColor: selected ? colors.primary : colors.border,
-                            flexDirection: direction,
-                            opacity: disabled ? 0.58 : 1,
-                          },
-                        ]}
-                      >
-                        <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
-                          <MaterialCommunityIcons
-                            name={
-                              method.kind === 'pickup'
-                                ? 'storefront-outline'
-                                : method.kind === 'intercity_refrigerated'
-                                  ? 'snowflake'
-                                  : 'truck-outline'
-                            }
-                            size={18}
-                            color={colors.primary}
-                          />
-                        </View>
-                        <View style={styles.methodCopy}>
-                          <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                            {isArabic ? method.nameAr : method.nameEn}
-                          </Text>
-                          {method.descriptionAr || method.descriptionEn ? (
-                            <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                              {isArabic ? method.descriptionAr : method.descriptionEn}
-                            </Text>
-                          ) : null}
-                          {unavailableReason ? (
-                            <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                              {unavailableReason}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Text style={[styles.methodPrice, { color: colors.foreground, writingDirection: textDirection }]}>
-                          {method.feeSyp
-                            ? formatSypAmount(method.feeSyp, locale)
-                            : text.pending}
-                        </Text>
-                      </Pressable>
-                      {method.kind === 'pickup' && method.isAvailable
-                        ? method.pickupLocations.map((location) => {
-                            const pickupSelected =
-                              selected &&
-                              location.id === selectedPickupLocationId;
-                            return (
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: pickupSelected, disabled: deliveryMethodLocked }}
-                                disabled={deliveryMethodLocked}
-                                key={location.id}
-                                onPress={() => {
-                                  onSelectDelivery(method.code);
-                                  onSelectPickupLocation(location.id);
-                                }}
-                                style={[
-                                  styles.pickupOption,
-                                  {
-                                    borderColor: pickupSelected
-                                      ? colors.primary
-                                      : colors.border,
-                                    backgroundColor: colors.background,
-                                    flexDirection: direction,
-                                  },
-                                ]}
-                                testID={`checkout-pickup-location-${location.id}`}
-                              >
-                                <View style={styles.methodCopy}>
-                                  <Text style={[styles.methodMeta, { color: colors.foreground, writingDirection: textDirection }]}>
-                                    {isArabic ? location.nameAr : location.nameEn}
-                                  </Text>
-                                  <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                                    {isArabic
-                                      ? `${location.addressAr} · ${location.cityAr}`
-                                      : `${location.addressEn} · ${location.cityEn}`}
-                                  </Text>
-                                  {location.operatingHoursAr ||
-                                  location.operatingHoursEn ? (
-                                    <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                                      {isArabic
-                                        ? location.operatingHoursAr
-                                        : location.operatingHoursEn}
-                                    </Text>
-                                  ) : null}
-                                </View>
-                                <MaterialCommunityIcons
-                                  name={
-                                    pickupSelected
-                                      ? 'radiobox-marked'
-                                      : 'radiobox-blank'
-                                  }
-                                  size={17}
-                                  color={
-                                    pickupSelected
-                                      ? colors.primary
-                                      : colors.mutedForeground
-                                  }
-                                />
-                              </Pressable>
-                            );
-                          })
-                        : null}
-                    </View>
-                  );
-                })
-              )}
-            </View>
-
-            <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                {text.payment}
-              </Text>
-              {paymentMethodLocked ? (
-                <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                  {text.paymentLocked}
-                </Text>
-              ) : null}
-              {paymentMethods.length === 0 ? (
-                <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                  {text.paymentPending}
-                </Text>
-              ) : (
-                paymentMethods.map((method) => {
-                  const selected = method.code === selectedPaymentCode;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected, disabled: paymentMethodLocked }}
-                      disabled={paymentMethodLocked}
-                      key={method.code}
-                      onPress={() => onSelectPayment(method.code)}
-                      style={[
-                        styles.methodRow,
-                        {
-                          borderColor: selected ? colors.primary : colors.border,
-                          flexDirection: direction,
-                          opacity: paymentMethodLocked ? 0.88 : 1,
-                        },
-                      ]}
-                    >
-                      <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
-                        <MaterialCommunityIcons name="cash-multiple" size={18} color={colors.primary} />
-                      </View>
-                      <View style={styles.methodCopy}>
-                        <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                          {isArabic ? method.nameAr : method.nameEn}
-                        </Text>
-                        {method.descriptionAr || method.descriptionEn ? (
-                          <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                            {isArabic ? method.descriptionAr : method.descriptionEn}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <MaterialCommunityIcons
-                        name={selected ? 'radiobox-marked' : 'radiobox-blank'}
-                        size={18}
-                        color={selected ? colors.primary : colors.mutedForeground}
-                      />
-                    </Pressable>
-                  );
-                })
-              )}
-            </View>
-
-            <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.foreground, writingDirection: textDirection },
+                ]}
+              >
                 {text.invoice}
               </Text>
               <View style={[styles.invoiceRow, { flexDirection: direction }]}>
-                <Text style={[styles.invoiceLabel, { color: colors.mutedForeground, writingDirection: textDirection }]}>{text.subtotal}</Text>
-                <Text style={[styles.invoiceValue, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {amountOrPending(validSubtotal)}
+                <Text style={[styles.invoiceLabel, { color: colors.mutedForeground }]}>
+                  {text.subtotal}
+                </Text>
+                <Text
+                  style={[
+                    styles.invoiceValue,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {amountOrPending(cart.subtotalSyp)}
                 </Text>
               </View>
               <View style={[styles.invoiceRow, { flexDirection: direction }]}>
-                <Text style={[styles.invoiceLabel, { color: colors.mutedForeground, writingDirection: textDirection }]}>{text.deliveryFee}</Text>
-                <Text style={[styles.invoiceValue, { color: colors.foreground, writingDirection: textDirection }]}>
+                <Text style={[styles.invoiceLabel, { color: colors.mutedForeground }]}>
+                  {text.deliveryFee}
+                </Text>
+                <Text
+                  style={[
+                    styles.invoiceValue,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
                   {activeDelivery?.feeSyp
                     ? formatSypAmount(activeDelivery.feeSyp, locale)
                     : text.pending}
                 </Text>
               </View>
-              <View style={[styles.invoiceRow, { flexDirection: direction }]}>
-                <Text style={[styles.invoiceLabel, { color: colors.mutedForeground, writingDirection: textDirection }]}>{text.discount}</Text>
-                <Text style={[styles.invoiceValue, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {amountOrPending(cart?.discountSyp ?? null)}
+              {hasApplicableDiscount ? (
+                <View style={[styles.invoiceRow, { flexDirection: direction }]}>
+                  <Text
+                    style={[
+                      styles.invoiceLabel,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {text.discount}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.invoiceValue,
+                      { color: colors.foreground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {amountOrPending(discountValue)}
+                  </Text>
+                </View>
+              ) : null}
+              <View
+                style={[
+                  styles.invoiceTotal,
+                  { borderTopColor: colors.border, flexDirection: direction },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.totalLabel,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {text.total}
                 </Text>
-              </View>
-              <View style={[styles.invoiceTotal, { borderTopColor: colors.border, flexDirection: direction }]}>
-                <Text style={[styles.totalLabel, { color: colors.foreground, writingDirection: textDirection }]}>{text.total}</Text>
-                <Text style={[styles.totalValue, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {canShowTotal && totalSyp ? formatSypAmount(totalSyp, locale) : text.pending}
+                <Text
+                  style={[
+                    styles.totalValue,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
+                  {estimatedTotalSyp !== null
+                    ? formatSypAmount(estimatedTotalSyp, locale)
+                    : text.pending}
                 </Text>
               </View>
             </View>
@@ -862,8 +882,17 @@ export function CheckoutScreenView({
             {blockers.length > 0 ? (
               <View style={[styles.blockersCard, { backgroundColor: colors.secondary }]}>
                 <View style={[styles.blockerHeading, { flexDirection: direction }]}>
-                  <MaterialCommunityIcons name="information-outline" size={18} color={colors.primary} />
-                  <Text style={[styles.blockerTitle, { color: colors.foreground, writingDirection: textDirection }]}>
+                  <MaterialCommunityIcons
+                    name="information-outline"
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[
+                      styles.blockerTitle,
+                      { color: colors.foreground, writingDirection: textDirection },
+                    ]}
+                  >
                     {text.blockersTitle}
                   </Text>
                 </View>
@@ -894,7 +923,12 @@ export function CheckoutScreenView({
                   size={20}
                   color={colors.primary}
                 />
-                <Text style={[styles.consentText, { color: colors.foreground, writingDirection: textDirection }]}>
+                <Text
+                  style={[
+                    styles.consentText,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
                   {text.acceptPrice}
                 </Text>
               </Pressable>
@@ -902,8 +936,17 @@ export function CheckoutScreenView({
 
             {submitError ? (
               <View style={[styles.errorCard, { backgroundColor: colors.secondary }]}>
-                <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.primary} />
-                <Text style={[styles.blockerLine, { color: colors.foreground, writingDirection: textDirection }]}>
+                <MaterialCommunityIcons
+                  name="alert-circle-outline"
+                  size={18}
+                  color={colors.primary}
+                />
+                <Text
+                  style={[
+                    styles.blockerLine,
+                    { color: colors.foreground, writingDirection: textDirection },
+                  ]}
+                >
                   {submitError || text.orderError}
                 </Text>
               </View>
@@ -927,7 +970,9 @@ export function CheckoutScreenView({
                 style={[styles.confirmButton, { backgroundColor: colors.foreground }]}
                 testID="checkout-sign-in-footer"
               >
-                <Text style={[styles.confirmText, { color: colors.card }]}>{text.signIn}</Text>
+                <Text style={[styles.confirmText, { color: colors.card }]}>
+                  {text.signIn}
+                </Text>
               </Pressable>
             ) : (
               <Pressable
@@ -937,7 +982,10 @@ export function CheckoutScreenView({
                 onPress={onConfirm}
                 style={[
                   styles.confirmButton,
-                  { backgroundColor: colors.foreground, opacity: canSubmit ? 1 : 0.5 },
+                  {
+                    backgroundColor: colors.foreground,
+                    opacity: canSubmit ? 1 : 0.5,
+                  },
                 ]}
                 testID="checkout-confirm"
               >
@@ -945,7 +993,11 @@ export function CheckoutScreenView({
                   <ActivityIndicator color={colors.card} size="small" />
                 ) : (
                   <>
-                    <MaterialCommunityIcons name="check-circle-outline" size={20} color={colors.card} />
+                    <MaterialCommunityIcons
+                      name="check-circle-outline"
+                      size={20}
+                      color={colors.card}
+                    />
                     <Text style={[styles.confirmText, { color: colors.card }]}>
                       {canSubmit ? text.confirm : text.blocked}
                     </Text>
@@ -953,8 +1005,13 @@ export function CheckoutScreenView({
                 )}
               </Pressable>
             )}
-            {!canSubmit && authenticated && !isSubmitting && !order ? (
-              <Text style={[styles.footerHint, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+            {!canSubmit && authenticated && !isSubmitting ? (
+              <Text
+                style={[
+                  styles.footerHint,
+                  { color: colors.mutedForeground, writingDirection: textDirection },
+                ]}
+              >
                 {text.blocked}
               </Text>
             ) : null}
@@ -975,47 +1032,119 @@ const styles = StyleSheet.create({
     paddingBottom: 9,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerButton: { width: 38, height: 38, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  headerButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerSpacer: { width: 38, height: 38 },
   headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 17 },
-  content: { paddingHorizontal: 18, paddingTop: 16, gap: 12 },
-  sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 21, paddingHorizontal: 15, paddingVertical: 13, gap: 11 },
-  sectionHeader: { alignItems: 'center', justifyContent: 'space-between', minHeight: 27 },
-  addressHeaderActions: { alignItems: 'center', gap: 10 },
+  content: { paddingHorizontal: 18, paddingTop: 15, gap: 12 },
+  notice: {
+    minHeight: 48,
+    alignItems: 'center',
+    gap: 9,
+    borderRadius: 16,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+  },
+  noticeText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  sectionCard: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 21,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 10,
+  },
+  sectionHeader: { alignItems: 'center', justifyContent: 'space-between', minHeight: 26 },
+  addressHeaderActions: { alignItems: 'center', gap: 12 },
   sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20 },
   textAction: { minHeight: 28, justifyContent: 'center' },
-  textActionLabel: { fontFamily: 'Inter_500Medium', fontSize: 11 },
-  productRow: { minHeight: 64, alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 6 },
-  productText: { flex: 1, gap: 3 },
-  productName: { fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 17 },
-  productMeta: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 14 },
-  productPrice: { fontFamily: 'Inter_600SemiBold', fontSize: 11, minWidth: 54, textAlign: 'left' },
-  productImageFrame: { width: 44, height: 44, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  productImage: { width: '100%', height: '100%' },
-  addressRow: { minHeight: 76, borderWidth: StyleSheet.hairlineWidth, borderRadius: 17, padding: 9, alignItems: 'center', gap: 9 },
-  addressIcon: { width: 36, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  textActionLabel: { fontFamily: 'Inter_500Medium', fontSize: 10 },
+  addressReviewRow: {
+    minHeight: 76,
+    borderRadius: 15,
+    padding: 10,
+    alignItems: 'center',
+    gap: 10,
+  },
   addressCopy: { flex: 1, minWidth: 0, gap: 3 },
   addressName: { fontFamily: 'Inter_600SemiBold', fontSize: 12, lineHeight: 17 },
   addressMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
-  addressActions: { alignItems: 'center', gap: 5 },
-  smallAction: { width: 25, height: 25, alignItems: 'center', justifyContent: 'center' },
-  addressChoice: { minHeight: 43, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  addressChoiceText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 10, textAlign: 'left' },
-  methodOptionGroup: { gap: 6 },
-  methodRow: { minHeight: 58, borderWidth: StyleSheet.hairlineWidth, borderRadius: 15, padding: 9, alignItems: 'center', gap: 8 },
-  pickupOption: { minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 9, alignItems: 'center', gap: 8 },
-  methodIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  methodCopy: { flex: 1, gap: 2 },
-  methodTitle: { fontFamily: 'Inter_500Medium', fontSize: 12 },
-  methodMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
-  methodPrice: { fontFamily: 'Inter_600SemiBold', fontSize: 10 },
-  pendingText: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
-  invoiceRow: { minHeight: 28, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  invoiceLabel: { fontFamily: 'Inter_400Regular', fontSize: 11 },
-  invoiceValue: { fontFamily: 'Inter_500Medium', fontSize: 11 },
-  invoiceTotal: { minHeight: 42, alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, marginTop: 3, paddingTop: 9, gap: 10 },
-  totalLabel: { fontFamily: 'Inter_700Bold', fontSize: 14 },
-  totalValue: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+  methodIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  missingSelection: { alignItems: 'flex-start', gap: 8 },
+  inlineButton: {
+    minHeight: 34,
+    paddingHorizontal: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 11,
+    justifyContent: 'center',
+  },
+  methodCards: { gap: 9 },
+  methodCard: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 91,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 19,
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    gap: 5,
+  },
+  methodCardHeader: { alignItems: 'center', gap: 5 },
+  methodCardLabel: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 9 },
+  methodCardValue: { fontFamily: 'Inter_600SemiBold', fontSize: 11, lineHeight: 16 },
+  methodCardMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
+  productRow: {
+    minHeight: 74,
+    alignItems: 'center',
+    gap: 9,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  productText: { flex: 1, minWidth: 0, gap: 4 },
+  productName: { fontFamily: 'Inter_600SemiBold', fontSize: 11, lineHeight: 16 },
+  productMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
+  productPricing: { minWidth: 92, alignItems: 'flex-start', gap: 3 },
+  productPrice: { fontFamily: 'Inter_600SemiBold', fontSize: 10, textAlign: 'left' },
+  productPriceMeta: { fontFamily: 'Inter_400Regular', fontSize: 8, textAlign: 'left' },
+  productImageFrame: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productImage: { width: '100%', height: '100%' },
+  invoiceRow: {
+    minHeight: 28,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  invoiceLabel: { fontFamily: 'Inter_400Regular', fontSize: 10 },
+  invoiceValue: { fontFamily: 'Inter_500Medium', fontSize: 10 },
+  invoiceTotal: {
+    minHeight: 43,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: 3,
+    paddingTop: 10,
+    gap: 10,
+  },
+  totalLabel: { fontFamily: 'Inter_700Bold', fontSize: 13 },
+  totalValue: { fontFamily: 'Inter_700Bold', fontSize: 14 },
   blockersCard: { borderRadius: 16, padding: 12, gap: 7 },
   blockerHeading: { alignItems: 'center', gap: 7 },
   blockerTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
@@ -1024,12 +1153,18 @@ const styles = StyleSheet.create({
   consentText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
   errorCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderRadius: 12 },
   signInBox: { borderRadius: 16, padding: 12, gap: 10 },
-  signInCopy: { gap: 4 },
   helperText: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
-  signInButton: { minHeight: 41, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  signInButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  secondaryButton: { minHeight: 41, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  secondaryButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, paddingTop: 10, gap: 5 },
-  confirmButton: { minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  confirmButton: {
+    minHeight: 48,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
   confirmText: { fontFamily: 'Inter_700Bold', fontSize: 13 },
   footerHint: { textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
   stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 11, paddingHorizontal: 26 },
@@ -1037,10 +1172,4 @@ const styles = StyleSheet.create({
   stateText: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
   retryButton: { minWidth: 130, minHeight: 42, paddingHorizontal: 15, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   retryText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-  orderSuccess: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 22, padding: 21, alignItems: 'center', gap: 9, marginTop: 25 },
-  orderIcon: { width: 53, height: 53, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
-  orderReference: { fontFamily: 'Inter_500Medium', fontSize: 12 },
-  orderNote: { fontFamily: 'Inter_400Regular', fontSize: 11, textAlign: 'center' },
-  cancelOrderButton: { minHeight: 42, minWidth: 150, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15, marginTop: 8 },
-  cancelOrderText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
 });

@@ -20,10 +20,12 @@ import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
 
 export default function LoginScreen() {
-  const { lang, returnTo } = useLocalSearchParams<{
+  const { lang, returnTo, orderId: orderIdParam } = useLocalSearchParams<{
     lang?: string;
     returnTo?: string;
+    orderId?: string | string[];
   }>();
+  const orderId = Array.isArray(orderIdParam) ? orderIdParam[0] : orderIdParam;
   const isArabic = lang !== 'en';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
@@ -81,12 +83,17 @@ export default function LoginScreen() {
       clearAuthFlow();
       router.replace({
         pathname:
-          returnTo === 'checkout'
+          returnTo === 'order-confirmation' && orderId
+            ? '/order-confirmation'
+            : returnTo === 'checkout'
             ? '/checkout'
             : returnTo === 'delivery-address'
               ? '/delivery-address'
               : '/home',
-        params: { lang: isArabic ? 'ar' : 'en' },
+        params: {
+          lang: isArabic ? 'ar' : 'en',
+          ...(returnTo === 'order-confirmation' && orderId ? { orderId } : {}),
+        },
       });
     } catch (error) {
       setFeedback(

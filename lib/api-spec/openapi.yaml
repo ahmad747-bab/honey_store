@@ -1794,6 +1794,9 @@ components:
         feeSyp:
           type: [string, "null"]
           description: Null means no configured fee; never treat it as zero.
+        estimatedTotalSyp:
+          type: [string, "null"]
+          description: Server-calculated cart total for this delivery option; null when prices or fees are incomplete.
         currencyCode:
           type: string
           enum: [SYP]
@@ -1828,7 +1831,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DeliveryPickupLocation"
-      required: [code, nameAr, nameEn, descriptionAr, descriptionEn, feeSyp, currencyCode, kind, isAvailable, unavailableReason, originCityCode, estimatedMinDays, estimatedMaxDays, pickupLocations]
+      required: [code, nameAr, nameEn, descriptionAr, descriptionEn, feeSyp, estimatedTotalSyp, currencyCode, kind, isAvailable, unavailableReason, originCityCode, estimatedMinDays, estimatedMaxDays, pickupLocations]
     DeliveryPickupLocation:
       type: object
       properties:

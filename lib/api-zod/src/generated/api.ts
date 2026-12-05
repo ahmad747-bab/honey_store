@@ -729,6 +729,7 @@ export const GetCheckoutSummaryResponse = zod.object({
   "descriptionAr": zod.string().nullable(),
   "descriptionEn": zod.string().nullable(),
   "feeSyp": zod.string().nullable().describe('Null means no configured fee; never treat it as zero.'),
+  "estimatedTotalSyp": zod.string().nullable().describe('Server-calculated cart total for this delivery option; null when prices or fees are incomplete.'),
   "currencyCode": zod.enum(['SYP']),
   "kind": zod.union([zod.literal('standard_city'),zod.literal('intercity_refrigerated'),zod.literal('pickup'),zod.literal(null)]).nullable(),
   "isAvailable": zod.boolean(),
