@@ -1,3 +1,4 @@
 - [HoneyFlow catalog rules](honeyflow-catalog-rules.md) — keep sample catalog content replaceable and expose professional prices only to approved buyers.
 - [Order confirmation rules](order-confirmation-rules.md) — distinguish recorded orders from paid payments; never invent delivery dates or live tracking.
 - [Account content rules](account-content-rules.md) — support contacts must be configured, privacy content needs business approval, and push delivery must not be assumed.
+- [HoneyFlow development fixture guards](honeyflow-development-guards.md) — require a development-mode command and explicit opt-in; Replit's runtime environment label can misreport the workspace shell.

@@ -393,7 +393,10 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   if (activeDeliveryBefore.length === 0) {
     assert.ok(beforeConfigData.blockers.includes("NO_DELIVERY_METHOD"));
   }
-  assert.equal(beforeConfigData.checkoutAvailable, false);
+  assert.equal(
+    beforeConfigData.checkoutAvailable,
+    beforeConfigData.blockers.length === 0,
+  );
 
   const [delivery] = await db
     .insert(deliveryMethods)

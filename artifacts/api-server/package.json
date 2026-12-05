@@ -9,7 +9,9 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "NODE_ENV=test tsx --test src/routes/*.test.ts",
-    "seed:catalog": "NODE_ENV=development tsx src/scripts/seed-catalog.ts"
+    "seed:catalog": "NODE_ENV=development tsx src/scripts/seed-catalog.ts",
+    "dev:test-account": "tsx src/scripts/dev-test-account.ts",
+    "dev:test-fixtures": "tsx src/scripts/dev-test-fixtures.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",

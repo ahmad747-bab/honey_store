@@ -54,6 +54,31 @@ import {
   normalizePhone,
 } from "../lib/auth/identity";
 import { enforceRateLimit } from "../lib/auth/rate-limit";
+import {
+  assertDevelopmentOtpFallback,
+  assertDevelopmentTestMode,
+  HONEYFLOW_TEST_ACCOUNT_MARKER,
+  isDevelopmentTestEmail,
+} from "../lib/dev-test-safety";
+
+export type DevelopmentTestAccountType =
+  | "customer"
+  | "merchant"
+  | "pharmacist"
+  | "delivery_agent"
+  | "admin";
+
+const PUBLIC_REGISTRATION_TYPES = [
+  "customer",
+  "merchant",
+  "pharmacist",
+] as const;
+
+function isPublicRegistrationType(
+  value: DevelopmentTestAccountType,
+): value is (typeof PUBLIC_REGISTRATION_TYPES)[number] {
+  return (PUBLIC_REGISTRATION_TYPES as readonly string[]).includes(value);
+}
 
 const VERIFICATION_CODE_TTL_MS = 5 * 60 * 1000;
 const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -331,6 +356,181 @@ export async function registerUser(
     throw error;
   }
   return { user: await toPublicUser(user), verification };
+}
+
+/**
+ * Local-only test account provisioning. It is deliberately not mounted as an
+ * HTTP route. Public roles reuse registerUser; restricted roles remain behind
+ * this development-only operator tool and still require normal phone OTP.
+ */
+export async function createDevelopmentTestAccount(
+  input: {
+    accountType: DevelopmentTestAccountType;
+    email: string;
+    phone: string;
+    password: string;
+  },
+  metadata: RequestMetadata,
+): Promise<{ userId: string; verification: VerificationDelivery }> {
+  assertDevelopmentTestMode("Test account provisioning");
+  assertDevelopmentOtpFallback();
+
+  const email = normalizeEmail(input.email);
+  const phone = normalizePhone(input.phone);
+  if (!isDevelopmentTestEmail(email)) {
+    throw new AuthError(
+      400,
+      "TEST_EMAIL_REQUIRED",
+      "Use an hf-test- address at example.test for development fixtures.",
+      "email",
+    );
+  }
+  if (!isValidContact(email, "email")) {
+    throw new AuthError(400, "INVALID_EMAIL", "Enter a valid email address.", "email");
+  }
+  if (!isValidContact(phone, "phone")) {
+    throw new AuthError(400, "INVALID_PHONE", "Enter a valid phone number.", "phone");
+  }
+  if (input.password.length < 12) {
+    throw new AuthError(
+      400,
+      "TEST_PASSWORD_TOO_SHORT",
+      "Development test passwords must be at least 12 characters.",
+      "password",
+    );
+  }
+
+  if (isPublicRegistrationType(input.accountType)) {
+    const result = await registerUser(
+      {
+        fullName: `HoneyFlow Test ${input.accountType}`,
+        email,
+        phone,
+        password: input.password,
+        city: "Damascus",
+        acceptedTerms: true,
+        accountType: input.accountType,
+      },
+      metadata,
+    );
+    try {
+      await db
+        .update(userProfiles)
+        .set({
+          profileInfo: {
+            [HONEYFLOW_TEST_ACCOUNT_MARKER]: true,
+            testRole: input.accountType,
+          },
+        })
+        .where(eq(userProfiles.userId, result.user.id));
+    } catch (error) {
+      await db.delete(users).where(eq(users.id, result.user.id));
+      throw error;
+    }
+    return {
+      userId: result.user.id,
+      verification: result.verification,
+    };
+  }
+
+  const [emailMatch, phoneMatch] = await Promise.all([
+    db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1),
+    db.select({ id: users.id }).from(users).where(eq(users.phone, phone)).limit(1),
+  ]);
+  if (emailMatch.length > 0 || phoneMatch.length > 0) {
+    throw new AuthError(
+      409,
+      "EMAIL_OR_PHONE_ALREADY_REGISTERED",
+      "Email or phone is already registered.",
+    );
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const user = await db.transaction(async (tx) => {
+    const [createdUser] = await tx
+      .insert(users)
+      .values({
+        fullName: `HoneyFlow Test ${input.accountType}`,
+        email,
+        phone,
+        passwordHash,
+        accountType: input.accountType,
+        status: "pending_verification",
+        termsAcceptedAt: new Date(),
+      })
+      .returning();
+    if (!createdUser) throw new Error("Test account creation failed.");
+    await tx.insert(userProfiles).values({
+      userId: createdUser.id,
+      city: "Damascus",
+      profileInfo: {
+        [HONEYFLOW_TEST_ACCOUNT_MARKER]: true,
+        testRole: input.accountType,
+      },
+    });
+    return createdUser;
+  });
+
+  try {
+    const verification = await sendCode(
+      user.id,
+      phone,
+      "phone",
+      "registration",
+    );
+    return { userId: user.id, verification };
+  } catch (error) {
+    await db.delete(users).where(eq(users.id, user.id));
+    throw error;
+  }
+}
+
+export async function verifyDevelopmentTestAccount(
+  emailInput: string,
+  code: string,
+  metadata: RequestMetadata,
+): Promise<{ accountType: DevelopmentTestAccountType; status: string }> {
+  assertDevelopmentTestMode("Test account verification");
+  assertDevelopmentOtpFallback();
+  const email = normalizeEmail(emailInput);
+  if (!isDevelopmentTestEmail(email)) {
+    throw new AuthError(
+      400,
+      "TEST_EMAIL_REQUIRED",
+      "Use the test account email created by the development tool.",
+      "email",
+    );
+  }
+  const [user] = await db
+    .select({ phone: users.phone })
+    .from(users)
+    .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .where(
+      and(
+        eq(users.email, email),
+        sql`${userProfiles.profileInfo}->>${HONEYFLOW_TEST_ACCOUNT_MARKER} = 'true'`,
+      ),
+    )
+    .limit(1);
+  if (!user) {
+    throw new AuthError(404, "TEST_ACCOUNT_NOT_FOUND", "Development test account not found.");
+  }
+  const result = await verifyCode(
+    {
+      contact: user.phone,
+      channel: "phone",
+      purpose: "registration",
+      code,
+    },
+    metadata,
+  );
+  if (!result.user) {
+    throw new AuthError(400, "TEST_ACCOUNT_VERIFICATION_FAILED", "Test account verification failed.");
+  }
+  return {
+    accountType: result.user.accountType as DevelopmentTestAccountType,
+    status: result.user.status,
+  };
 }
 
 export async function loginUser(
