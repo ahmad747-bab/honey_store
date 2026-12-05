@@ -5,8 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface HealthStatus {
-  status: string;
+export interface AccountPreferences {
+  inAppNotifications: boolean;
+  emailNotifications: boolean;
 }
 
 export type AccountType = typeof AccountType[keyof typeof AccountType];
@@ -18,15 +19,6 @@ export const AccountType = {
   pharmacist: 'pharmacist',
   delivery_agent: 'delivery_agent',
   admin: 'admin',
-} as const;
-
-export type RegistrationAccountType = typeof RegistrationAccountType[keyof typeof RegistrationAccountType];
-
-
-export const RegistrationAccountType = {
-  customer: 'customer',
-  merchant: 'merchant',
-  pharmacist: 'pharmacist',
 } as const;
 
 export type AccountStatus = typeof AccountStatus[keyof typeof AccountStatus];
@@ -48,6 +40,143 @@ export const ApprovalStatus = {
   rejected: 'rejected',
 } as const;
 
+export interface PublicUser {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  city: string;
+  accountType: AccountType;
+  status: AccountStatus;
+  approvalStatus: ApprovalStatus | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  professionalAccess: boolean;
+  createdAt: string;
+}
+
+export interface AccountData {
+  user: PublicUser;
+  /** @nullable */
+  address: string | null;
+  preferences: AccountPreferences;
+}
+
+export type AddressCityCode = typeof AddressCityCode[keyof typeof AddressCityCode];
+
+
+export const AddressCityCode = {
+  damascus: 'damascus',
+  aleppo: 'aleppo',
+  idlib: 'idlib',
+  daraa: 'daraa',
+  homs: 'homs',
+  hama: 'hama',
+  latakia: 'latakia',
+  tartus: 'tartus',
+  deir_ez_zor: 'deir_ez_zor',
+  raqqa: 'raqqa',
+  hasakah: 'hasakah',
+  quneitra: 'quneitra',
+  as_suwayda: 'as_suwayda',
+  rif_dimashq: 'rif_dimashq',
+} as const;
+
+export interface AccountUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName?: string;
+  /**
+     * @minLength 8
+     * @maxLength 24
+     */
+  phone?: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  currentPassword?: string;
+  city?: AddressCityCode;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  address?: string | null;
+  preferences?: AccountPreferences;
+}
+
+export interface AccountNotification {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  /** @nullable */
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface AccountNotifications {
+  notifications: AccountNotification[];
+}
+
+export type MyOrderCurrencyCode = typeof MyOrderCurrencyCode[keyof typeof MyOrderCurrencyCode];
+
+
+export const MyOrderCurrencyCode = {
+  SYP: 'SYP',
+} as const;
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending_confirmation: 'pending_confirmation',
+  cancelled: 'cancelled',
+  fulfilled: 'fulfilled',
+} as const;
+
+export type OrderPaymentStatus = typeof OrderPaymentStatus[keyof typeof OrderPaymentStatus];
+
+
+export const OrderPaymentStatus = {
+  unpaid: 'unpaid',
+  paid: 'paid',
+  failed: 'failed',
+  refunded: 'refunded',
+} as const;
+
+export interface MyOrder {
+  id: string;
+  reference: string;
+  totalSyp: string;
+  currencyCode: MyOrderCurrencyCode;
+  createdAt: string;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+}
+
+export interface MyOrders {
+  orders: MyOrder[];
+  page: number;
+  hasMore: boolean;
+}
+
+export interface HealthStatus {
+  status: string;
+}
+
+export type RegistrationAccountType = typeof RegistrationAccountType[keyof typeof RegistrationAccountType];
+
+
+export const RegistrationAccountType = {
+  customer: 'customer',
+  merchant: 'merchant',
+  pharmacist: 'pharmacist',
+} as const;
+
 export type VerificationPurpose = typeof VerificationPurpose[keyof typeof VerificationPurpose];
 
 
@@ -63,21 +192,6 @@ export const VerificationChannel = {
   email: 'email',
   phone: 'phone',
 } as const;
-
-export interface PublicUser {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  city: string;
-  accountType: AccountType;
-  status: AccountStatus;
-  approvalStatus: ApprovalStatus | null;
-  emailVerified: boolean;
-  phoneVerified: boolean;
-  professionalAccess: boolean;
-  createdAt: string;
-}
 
 export interface RegistrationRequest {
   /**
@@ -513,26 +627,6 @@ export interface WishlistMutationResult {
   favorited: boolean;
 }
 
-export type AddressCityCode = typeof AddressCityCode[keyof typeof AddressCityCode];
-
-
-export const AddressCityCode = {
-  damascus: 'damascus',
-  aleppo: 'aleppo',
-  idlib: 'idlib',
-  daraa: 'daraa',
-  homs: 'homs',
-  hama: 'hama',
-  latakia: 'latakia',
-  tartus: 'tartus',
-  deir_ez_zor: 'deir_ez_zor',
-  raqqa: 'raqqa',
-  hasakah: 'hasakah',
-  quneitra: 'quneitra',
-  as_suwayda: 'as_suwayda',
-  rif_dimashq: 'rif_dimashq',
-} as const;
-
 export type DeliveryAddressCountryCode = typeof DeliveryAddressCountryCode[keyof typeof DeliveryAddressCountryCode];
 
 
@@ -861,25 +955,6 @@ export interface CreateOrderRequest {
   acceptPriceChanges?: boolean;
 }
 
-export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
-
-
-export const OrderStatus = {
-  pending_confirmation: 'pending_confirmation',
-  cancelled: 'cancelled',
-  fulfilled: 'fulfilled',
-} as const;
-
-export type OrderPaymentStatus = typeof OrderPaymentStatus[keyof typeof OrderPaymentStatus];
-
-
-export const OrderPaymentStatus = {
-  unpaid: 'unpaid',
-  paid: 'paid',
-  failed: 'failed',
-  refunded: 'refunded',
-} as const;
-
 export interface OrderItem {
   /** @nullable */
   productId: string | null;
@@ -1083,6 +1158,14 @@ productId: string;
 
 export type GetCheckoutSummaryParams = {
 addressId?: string;
+};
+
+export type ListMyOrdersParams = {
+/**
+ * @minimum 1
+ * @maximum 100000
+ */
+page?: number;
 };
 
 export type RemoveWishlistItemParams = {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
   Platform,
   Pressable,
@@ -67,12 +68,12 @@ export default function OtpVerificationScreen() {
     lang?: string;
     contactType?: string;
   }>();
-  const isArabic = lang !== 'en';
+  const isArabic = useAppPreferences().locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const {
     pendingVerification,
     saveSession,

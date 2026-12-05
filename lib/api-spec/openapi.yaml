@@ -19,6 +19,84 @@ tags:
   - name: search
     description: Search and per-user recent search history
 paths:
+  /account:
+    get:
+      operationId: getAccount
+      tags: [auth]
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Current user's profile and notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountData"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      operationId: updateAccount
+      tags: [auth]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountUpdate"
+      responses:
+        "200":
+          description: Updated profile; phone changes reset verification and require current password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountData"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+  /account/notifications:
+    get:
+      operationId: listAccountNotifications
+      tags: [auth]
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Latest 100 stored in-app notifications belonging to the current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountNotifications"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /account/notifications/read-all:
+    post:
+      operationId: readAllAccountNotifications
+      tags: [auth]
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204":
+          description: All current user notifications marked read
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /account/notifications/{notificationId}:
+    patch:
+      operationId: readAccountNotification
+      tags: [auth]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Notification marked read
+        "404":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /healthz:
     get:
       operationId: healthCheck
@@ -559,6 +637,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
   /orders:
+    get:
+      operationId: listMyOrders
+      tags: [checkout]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+      responses:
+        "200":
+          description: Current user's orders, 20 per page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyOrders"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createOrder
       tags: [checkout]
@@ -952,6 +1047,76 @@ components:
           schema:
             $ref: "#/components/schemas/ApiError"
   schemas:
+    AccountPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        inAppNotifications: { type: boolean }
+        emailNotifications: { type: boolean }
+      required: [inAppNotifications, emailNotifications]
+    AccountData:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        address: { type: [string, "null"] }
+        preferences:
+          $ref: "#/components/schemas/AccountPreferences"
+      required: [user, address, preferences]
+    AccountUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 160 }
+        phone: { type: string, minLength: 8, maxLength: 24 }
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        city:
+          $ref: "#/components/schemas/AddressCityCode"
+        address: { type: [string, "null"], maxLength: 1000 }
+        preferences:
+          $ref: "#/components/schemas/AccountPreferences"
+    AccountNotification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        titleAr: { type: string }
+        titleEn: { type: string }
+        bodyAr: { type: string }
+        bodyEn: { type: string }
+        readAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, titleAr, titleEn, bodyAr, bodyEn, readAt, createdAt]
+    AccountNotifications:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountNotification"
+      required: [notifications]
+    MyOrder:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        totalSyp: { type: string }
+        currencyCode: { type: string, enum: [SYP] }
+        createdAt: { type: string, format: date-time }
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        paymentStatus:
+          $ref: "#/components/schemas/OrderPaymentStatus"
+      required: [id, reference, totalSyp, currencyCode, createdAt, status, paymentStatus]
+    MyOrders:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/MyOrder"
+        page: { type: integer }
+        hasMore: { type: boolean }
+      required: [orders, page, hasMore]
     HealthStatus:
       type: object
       properties:

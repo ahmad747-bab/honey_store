@@ -13,6 +13,7 @@ import {
   productCategories,
   products,
   users,
+  accountNotifications,
 } from "@workspace/db";
 import app from "../app";
 
@@ -761,6 +762,11 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     .from(products)
     .where(eq(products.id, productId));
   assert.equal(stockAfterDuplicate[0]?.stockQuantity, 5);
+  const orderNotifications = await db.select().from(accountNotifications)
+    .where(eq(accountNotifications.userId, customerId));
+  assert.equal(orderNotifications.length, 1);
+  assert.ok(orderNotifications[0].bodyEn.includes(order.reference));
+  assert.equal(orderNotifications[0].readAt, null);
 
   const foreignOrder = await request(`/orders/${order.id}`, {
     token: otherCustomerToken,

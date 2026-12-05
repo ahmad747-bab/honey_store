@@ -1,3 +1,4 @@
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCallback } from 'react';
 import {
   ActivityIndicator,
@@ -106,7 +107,7 @@ function formatOrderDate(value: string, locale: 'ar' | 'en') {
 
 export default function OrderConfirmationScreen() {
   const params = useLocalSearchParams<{ lang?: string; orderId?: string | string[] }>();
-  const locale = params.lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const text = copy[locale];
   const orderId = firstParam(params.orderId);

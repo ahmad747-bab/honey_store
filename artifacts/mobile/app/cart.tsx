@@ -1,3 +1,4 @@
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,7 +7,7 @@ import { useCart } from '@/providers/CartProvider';
 
 export default function CartScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
-  const locale = lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const cart = useCart();
   const cartError =

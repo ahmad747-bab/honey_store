@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import {
   getGetCheckoutSummaryQueryKey,
   getGetDeliveryAddressesQueryKey,
@@ -53,7 +54,7 @@ function apiErrorMessage(error: unknown, locale: 'ar' | 'en') {
 
 export default function DeliveryAddressScreen() {
   const params = useLocalSearchParams<{ lang?: string }>();
-  const locale = params.lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const { accessToken, isSessionReady } = useAuth();
   const authenticated = isSessionReady && Boolean(accessToken);

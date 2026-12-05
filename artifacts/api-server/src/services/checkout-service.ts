@@ -32,6 +32,8 @@ import {
   productImages,
   products,
   users,
+  userProfiles,
+  accountNotifications,
 } from "@workspace/db";
 import {
   currentPriceText,
@@ -1061,6 +1063,22 @@ export async function createOrder(
       })
       .returning({ id: orders.id });
     if (!createdOrder) throw new Error("Order was not persisted.");
+    const [profile] = await tx.select({ info: userProfiles.profileInfo })
+      .from(userProfiles).where(eq(userProfiles.userId, userId));
+    const prefs = profile?.info?.notificationPreferences;
+    const inAppEnabled = !(
+      prefs && typeof prefs === "object" &&
+      "inAppNotifications" in prefs && prefs.inAppNotifications === false
+    );
+    if (inAppEnabled) {
+      await tx.insert(accountNotifications).values({
+        userId,
+        titleAr: "تم تسجيل طلبك",
+        titleEn: "Your order was recorded",
+        bodyAr: `تم تسجيل الطلب ${reference}. الدفع عند الاستلام لم يُحصّل بعد.`,
+        bodyEn: `Order ${reference} was recorded. Cash on delivery has not been collected.`,
+      });
+    }
 
     await tx.insert(orderItems).values(
       currentItems.map(({ productId, slug, nameAr, nameEn, quantity, unitPriceSyp, lineTotalSyp, imageRef }) => ({

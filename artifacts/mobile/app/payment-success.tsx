@@ -1,3 +1,4 @@
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCallback } from 'react';
 import {
   ActivityIndicator,
@@ -101,7 +102,7 @@ export default function PaymentSuccessScreen() {
     lang?: string;
     orderId?: string | string[];
   }>();
-  const locale = params.lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const text = copy[locale];
   const orderId = firstParam(params.orderId);
@@ -139,8 +140,8 @@ export default function PaymentSuccessScreen() {
       return;
     }
     router.replace({
-      pathname: '/order-confirmation',
-      params: { lang: locale, orderId },
+      pathname: '/account',
+      params: { lang: locale, orderId, section: 'order' },
     });
   }, [goHome, locale, orderId]);
 

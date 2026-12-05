@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -77,7 +78,9 @@ export function GuestBottomNavigation({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             key={tab.id}
-            onPress={() => onNavigate(tab.id)}
+            onPress={() => tab.id === 'account'
+              ? router.push({ pathname: '/account' })
+              : onNavigate(tab.id)}
             style={styles.tabButton}
             testID={`guest-tab-${tab.id}`}
           >

@@ -1,3 +1,4 @@
+import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import { useState } from 'react';
 import {
   Image,
@@ -78,11 +79,11 @@ function WelcomeActionButton({
 
 export default function WelcomeScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
-  const isArabic = lang !== 'en';
+  const isArabic = useAppPreferences().locale === 'ar';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const direction = isArabic ? 'rtl' : 'ltr';

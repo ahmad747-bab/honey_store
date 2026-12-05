@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import {
   ActivityIndicator,
   Platform,
@@ -47,7 +48,7 @@ export default function PaymentMethodScreen() {
     pickupLocationId?: string | string[];
     paymentMethodCode?: string | string[];
   }>();
-  const locale = params.lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const addressId = firstParam(params.addressId);
   const deliveryMethodCode = firstParam(params.deliveryMethodCode);
   const pickupLocationId = firstParam(params.pickupLocationId);

@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { after, before, test } from "node:test";
+import type { AddressInfo } from "node:net";
+import { eq, inArray } from "drizzle-orm";
+import { db, users, userProfiles, orders, accountNotifications } from "@workspace/db";
+import app from "../app";
+import type { AccountData, MyOrders, AccountNotifications, RegistrationResult, SessionResult } from "@workspace/api-zod";
+
+const runId = randomBytes(6).toString("hex");
+const server = app.listen(0);
+let url = "";
+const ids: string[] = [];
+const tokens: string[] = [];
+const ip = `198.19.${randomInt(1, 250)}.${randomInt(1, 250)}`;
+async function request(path: string, method = "GET", data?: unknown, token = tokens[0]) {
+  const response = await fetch(`${url}${path}`, {
+    method,
+    headers: {
+      "x-forwarded-for": ip,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(data !== undefined ? { "content-type": "application/json" } : {}),
+    },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
+  });
+  return response as Omit<Response, "json"> & {
+    json: () => Promise<AccountData & MyOrders & AccountNotifications & RegistrationResult & SessionResult>;
+  };
+}
+before(async () => {
+  await once(server, "listening");
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+  for (let i = 0; i < 2; i++) {
+    const phone = `+9639${randomInt(10_000_000, 99_999_999)}`;
+    const response = await request("/auth/register", "POST", {
+      fullName: `Account fixture ${i}`, email: `hf-account-${runId}-${i}@example.test`,
+      phone, password: "Account-Fixture-123", city: "Damascus",
+      accountType: "customer", acceptedTerms: true,
+    }, "");
+    assert.equal(response.status, 201);
+    const created = await response.json();
+    ids.push(created.user.id);
+    const verifiedResponse = await request("/auth/verification/verify", "POST", {
+      contact: phone, channel: "phone", purpose: "registration",
+      code: created.verification.developmentCode,
+    }, "");
+    assert.equal(verifiedResponse.status, 200);
+    tokens.push((await verifiedResponse.json()).session.accessToken);
+  }
+});
+after(async () => {
+  if (ids.length) await db.delete(users).where(inArray(users.id, ids));
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+test("account editing is self-scoped, validated, persisted and cannot grant privileges", async () => {
+  assert.equal((await request("/account", "GET", undefined, "")).status, 401);
+  const before = await (await request("/account")).json();
+  assert.equal(before.user.id, ids[0]);
+  assert.equal(before.user.phoneVerified, true);
+  assert.equal("passwordHash" in before.user, false);
+  assert.equal((await request("/account", "PATCH", { fullName: "  " })).status, 400);
+  for (const body of [{ accountType: "admin" }, { professionalAccess: true }, { userId: ids[1] }, { status: "active" }]) {
+    assert.equal((await request("/account", "PATCH", body)).status, 400);
+  }
+  assert.equal((await request("/account", "PATCH", { city: "unsupported" })).status, 400);
+  const updated = await request("/account", "PATCH", {
+    fullName: "Updated Test Customer", city: "homs", address: "Test address only",
+    preferences: { inAppNotifications: false, emailNotifications: true },
+  });
+  assert.equal(updated.status, 200);
+  const data = await updated.json();
+  assert.equal(data.user.fullName, "Updated Test Customer");
+  assert.equal(data.user.city, "Homs");
+  assert.equal(data.user.accountType, "customer");
+  assert.equal(data.user.professionalAccess, false);
+  assert.equal(data.address, "Test address only");
+  assert.deepEqual(data.preferences, { inAppNotifications: false, emailNotifications: true });
+  const [stored] = await db.select().from(userProfiles).where(eq(userProfiles.userId, ids[0]));
+  assert.equal(stored.address, "Test address only");
+  const other = await (await request("/account", "GET", undefined, tokens[1])).json();
+  assert.notEqual(other.user.fullName, data.user.fullName);
+  assert.equal((await request("/account", "PATCH", { phone: "+963944000001" })).status, 400);
+  assert.equal((await request("/account", "PATCH", {
+    phone: other.user.phone, currentPassword: "Account-Fixture-123",
+  })).status, 409);
+  const changed = await request("/account", "PATCH", {
+    phone: `+9639${randomInt(10_000_000, 99_999_999)}`,
+    currentPassword: "Account-Fixture-123",
+  });
+  assert.equal(changed.status, 200);
+  assert.equal((await changed.json()).user.phoneVerified, false);
+  assert.equal((await request("/account", "PATCH", { address: null })).status, 200);
+  assert.equal((await (await request("/account")).json()).address, null);
+});
+
+test("orders and notifications cannot leak between customers, with stable read actions", async () => {
+  assert.equal((await request("/orders", "GET", undefined, "")).status, 401);
+  assert.deepEqual((await (await request("/orders")).json()).orders, []);
+  assert.equal((await request("/orders?page=0")).status, 400);
+  const [order] = await db.insert(orders).values({
+    userId: ids[0], reference: `HF-${runId}`, addressSnapshotId: randomUUID(),
+    idempotencyKey: `account-fixture-${runId}`, status: "pending_confirmation",
+    paymentStatus: "unpaid", paymentMethodCode: "cash_on_delivery",
+    paymentMethodNameAr: "الدفع عند الاستلام", paymentMethodNameEn: "Cash on delivery",
+    deliveryMethodCode: "fixture-only", deliveryMethodNameAr: "توصيل اختبار",
+    deliveryMethodNameEn: "Fixture delivery", recipientName: "Fixture customer",
+    recipientPhone: "+963944000000", cityCode: "damascus", area: "Fixture",
+    street: "Fixture", subtotalSyp: "100.00", deliveryFeeSyp: "0.00",
+    discountSyp: "0.00", totalSyp: "100.00", currencyCode: "SYP",
+  }).returning();
+  const mine = await (await request("/orders")).json();
+  assert.equal(mine.orders.length, 1);
+  assert.equal(mine.orders[0].id, order.id);
+  assert.equal(mine.orders[0].totalSyp, "100.00");
+  assert.equal(mine.orders[0].paymentStatus, "unpaid");
+  assert.deepEqual((await (await request("/orders", "GET", undefined, tokens[1])).json()).orders, []);
+  assert.equal((await request(`/orders/${order.id}`, "GET", undefined, tokens[1])).status, 404);
+  assert.deepEqual((await (await request("/account/notifications")).json()).notifications, []);
+  const [notification] = await db.insert(accountNotifications).values({
+    userId: ids[0], titleAr: "إشعار اختبار", titleEn: "Fixture notification",
+    bodyAr: "بيانات اختبار معزولة", bodyEn: "Isolated fixture only",
+  }).returning();
+  assert.equal((await request(`/account/notifications/${notification.id}`, "PATCH", undefined, tokens[1])).status, 404);
+  const list = await (await request("/account/notifications")).json();
+  assert.equal(list.notifications[0].readAt, null);
+  assert.equal((await request(`/account/notifications/${notification.id}`, "PATCH")).status, 204);
+  const read = await (await request("/account/notifications")).json();
+  assert.ok(read.notifications[0].readAt);
+  assert.equal((await request(`/account/notifications/${notification.id}`, "PATCH")).status, 204);
+  const reread = await (await request("/account/notifications")).json();
+  assert.equal(reread.notifications[0].readAt, read.notifications[0].readAt);
+  assert.equal((await request("/account/notifications/read-all", "POST")).status, 204);
+  assert.deepEqual((await (await request("/account/notifications", "GET", undefined, tokens[1])).json()).notifications, []);
+});
+
+test("logout revokes the session and blocks private account data", async () => {
+  assert.equal((await request("/auth/logout", "POST")).status, 204);
+  for (const path of ["/account", "/orders", "/addresses", "/account/notifications"]) {
+    assert.equal((await request(path)).status, 401);
+  }
+  assert.equal((await request("/account", "GET", undefined, tokens[1])).status, 200);
+});

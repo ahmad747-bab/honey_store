@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from 'react';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import {
   Image,
   Platform,
@@ -33,7 +34,7 @@ export default function CategoriesScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { accessToken, isSessionReady } = useAuth();
-  const locale: Locale = lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const topInset = Platform.OS === 'web' ? 67 : insets.top;

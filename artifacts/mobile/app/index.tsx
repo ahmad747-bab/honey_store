@@ -1,7 +1,9 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { HoneyFlowSplash } from '@/components/HoneyFlowSplash';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 
 export default function SplashScreen() {
+  const { locale } = useAppPreferences();
   const { lang, screen } = useLocalSearchParams<{
     lang?: string;
     screen?: string;
@@ -12,11 +14,11 @@ export default function SplashScreen() {
       <Redirect
         href={{
           pathname: '/home',
-          params: { lang: lang === 'en' ? 'en' : 'ar' },
+          params: { lang: locale },
         }}
       />
     );
   }
 
-  return <HoneyFlowSplash locale="ar" />;
+  return <HoneyFlowSplash locale={locale} />;
 }

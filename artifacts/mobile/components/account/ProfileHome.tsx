@@ -1,0 +1,91 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { AccountData } from '@workspace/api-client-react';
+import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { Card, MenuRow, Notice, SectionHeader, useDir, type AccountSection, type Locale } from './shared';
+
+const typeLabels: Record<string, [string, string]> = {
+  customer: ['عميل عادي', 'Customer'],
+  merchant: ['تاجر', 'Merchant'],
+  pharmacist: ['صيدلاني', 'Pharmacist'],
+  delivery_agent: ['مندوب توصيل', 'Delivery agent'],
+  admin: ['مسؤول', 'Admin'],
+};
+
+export function accountTypeLabel(type: string, locale: Locale) {
+  const l = typeLabels[type] ?? [type, type];
+  return locale === 'ar' ? l[0] : l[1];
+}
+
+export function ProfileHome({
+  locale, account, unreadCount, onOpen, onLogout,
+}: {
+  locale: Locale; account: AccountData; unreadCount: number;
+  onOpen: (section: AccountSection) => void; onLogout: () => void;
+}) {
+  const c = useOnboardingColors();
+  const d = useDir(locale);
+  const u = account.user;
+  const pendingPro = u.accountType !== 'customer' && u.approvalStatus === 'pending';
+  return (
+    <View style={{ gap: 16 }}>
+      <SectionHeader
+        locale={locale}
+        title={d.t('الملف الشخصي', 'Profile')}
+        action={
+          <Pressable accessibilityRole="button" onPress={() => onOpen('personal')} testID="profile-edit" style={{ flexDirection: d.row, alignItems: 'center', gap: 5 }} hitSlop={8}>
+            <MaterialCommunityIcons name="pencil-outline" size={17} color={c.foreground} />
+            <Text style={[st.edit, { color: c.foreground }]}>{d.t('تعديل', 'Edit')}</Text>
+          </Pressable>
+        }
+      />
+      <Card style={{ padding: 18 }}>
+        <View style={{ flexDirection: d.row, alignItems: 'center', gap: 16 }}>
+          <View style={[st.avatar, { backgroundColor: c.secondary, borderColor: c.primary }]}>
+            <MaterialCommunityIcons name="account-outline" size={34} color={c.foreground} />
+          </View>
+          <View style={{ flex: 1, gap: 4, alignItems: d.isArabic ? 'flex-end' : 'flex-start' }}>
+            <View style={{ flexDirection: d.row, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Text style={[st.name, { color: c.foreground, writingDirection: d.writingDirection }]} numberOfLines={2}>{u.fullName}</Text>
+              <View style={[st.badge, { backgroundColor: c.accent }]}>
+                <Text style={[st.badgeText, { color: c.accentForeground }]}>{accountTypeLabel(u.accountType, locale)}</Text>
+              </View>
+            </View>
+            <Text style={[st.meta, { color: c.mutedForeground }]} numberOfLines={1}>{u.email}</Text>
+            <Text style={[st.meta, { color: c.foreground, writingDirection: 'ltr' }]}>{u.phone}</Text>
+          </View>
+        </View>
+      </Card>
+      {pendingPro ? <Notice locale={locale} text={d.t('طلب الحساب المهني قيد المراجعة. ستظهر الأسعار المهنية بعد الموافقة.', 'Your professional account is under review. Professional prices appear after approval.')} /> : null}
+      {!u.phoneVerified ? <Notice locale={locale} text={d.t('رقم الجوال غير موثّق بعد.', 'Your phone number is not verified yet.')} /> : null}
+
+      <Card>
+        <MenuRow locale={locale} icon="card-account-details-outline" label={d.t('بياناتي الشخصية', 'Personal details')} onPress={() => onOpen('personal')} testID="profile-row-personal" />
+        <MenuRow locale={locale} icon="receipt-text-outline" label={d.t('طلباتي', 'My orders')} onPress={() => onOpen('orders')} testID="profile-row-orders" />
+        <MenuRow locale={locale} icon="map-marker-outline" label={d.t('عناوين التوصيل', 'Delivery addresses')} onPress={() => onOpen('addresses')} testID="profile-row-addresses" last />
+      </Card>
+      <Card>
+        <MenuRow locale={locale} icon="bell-outline" label={d.t('الإشعارات', 'Notifications')} value={unreadCount > 0 ? String(unreadCount) : undefined} onPress={() => onOpen('notifications')} testID="profile-row-notifications" />
+        <MenuRow locale={locale} icon="web" label={d.t('اللغة', 'Language')} value={d.t('العربية', 'English')} onPress={() => onOpen('language')} testID="profile-row-language" />
+        <MenuRow locale={locale} icon="cog-outline" label={d.t('الإعدادات', 'Settings')} onPress={() => onOpen('settings')} testID="profile-row-settings" />
+        <MenuRow locale={locale} icon="face-agent" label={d.t('المساعدة والدعم', 'Help & support')} onPress={() => onOpen('help')} testID="profile-row-help" />
+        <MenuRow locale={locale} icon="shield-lock-outline" label={d.t('سياسة الخصوصية', 'Privacy policy')} onPress={() => onOpen('privacy')} testID="profile-row-privacy" last />
+      </Card>
+      <Pressable accessibilityRole="button" onPress={onLogout} testID="profile-logout" style={[st.logout, { borderColor: c.border, backgroundColor: c.card, flexDirection: d.row }]}>
+        <MaterialCommunityIcons name="logout" size={19} color={c.destructive} style={{ transform: [{ scaleX: d.isArabic ? -1 : 1 }] }} />
+        <Text style={[st.logoutText, { color: c.destructive }]}>{d.t('تسجيل الخروج', 'Log out')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  edit: { fontFamily: 'Cairo_500Medium', fontSize: 14 },
+  avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: 'Cairo_600SemiBold', fontSize: 17 },
+  badge: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { fontFamily: 'Cairo_600SemiBold', fontSize: 11 },
+  meta: { fontFamily: 'Cairo_400Regular', fontSize: 12 },
+  logout: { minHeight: 58, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  logoutText: { fontFamily: 'Cairo_700Bold', fontSize: 15 },
+});

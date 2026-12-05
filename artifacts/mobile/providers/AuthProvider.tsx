@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   setAuthTokenGetter,
   setBaseUrl,
@@ -71,6 +72,7 @@ setBaseUrl(getApiOrigin());
 setAuthTokenGetter(readStoredAccessToken);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isSessionReady, setIsSessionReady] = useState(false);
   const [registrationDraft, setRegistrationDraft] =
@@ -97,9 +99,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const saveSession = useCallback(async (token: string | null) => {
+    await queryClient.cancelQueries();
     await writeStoredAccessToken(token);
+    queryClient.clear();
     setAccessToken(token);
-  }, []);
+  }, [queryClient]);
 
   const clearAuthFlow = useCallback(() => {
     setRegistrationDraft(null);

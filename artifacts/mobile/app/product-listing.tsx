@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import {
   FlatList,
   Keyboard,
@@ -69,7 +70,7 @@ export default function ProductListingScreen() {
   const insets = useSafeAreaInsets();
   const { accessToken, isSessionReady } = useAuth();
   const { addProduct: addCartProduct } = useCart();
-  const locale: Locale = lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const topInset = Platform.OS === 'web' ? 0 : insets.top;

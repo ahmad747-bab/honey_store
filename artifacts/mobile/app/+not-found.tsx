@@ -1,4 +1,5 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 
@@ -23,7 +24,7 @@ export default function NotFoundScreen() {
     verification?: string;
     contactType?: string;
   }>();
-  const isArabic = lang !== 'en';
+  const isArabic = useAppPreferences().locale === 'ar';
   const isRegisterPlaceholder = placeholder === 'register';
   const isForgotPasswordPlaceholder = placeholder === 'forgot-password';
   const isOtpPlaceholder = placeholder === 'otp-verification';

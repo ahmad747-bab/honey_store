@@ -1,3 +1,4 @@
+import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
   useEffect,
   useMemo,
@@ -82,7 +83,7 @@ export default function GuestHomeScreen() {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const { accessToken, isSessionReady, saveSession } = useAuth();
   const { addProduct: addCartProduct } = useCart();
   const queryClient = useQueryClient();
@@ -101,7 +102,7 @@ export default function GuestHomeScreen() {
     },
   });
   const logoutMutation = useLogoutUser();
-  const [locale, setLocale] = useState<Locale>(lang === 'en' ? 'en' : 'ar');
+  const { locale, setLocale } = useAppPreferences();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(
@@ -215,9 +216,6 @@ export default function GuestHomeScreen() {
     return () => clearTimeout(timeout);
   }, [query]);
 
-  useEffect(() => {
-    setLocale(lang === 'en' ? 'en' : 'ar');
-  }, [lang]);
 
   useEffect(() => {
     if (!productsQuery.data) return;
@@ -297,19 +295,7 @@ export default function GuestHomeScreen() {
   };
 
   const logout = async () => {
-    try {
-      await logoutMutation.mutateAsync();
-    } catch {
-      // Remove the local credential even when the server cannot be reached.
-    } finally {
-      await saveSession(null);
-      queryClient.clear();
-      setOverlay(null);
-      router.replace({
-        pathname: '/home',
-        params: { lang: locale },
-      });
-    }
+    router.push({ pathname: '/account', params: { action: 'logout' } });
   };
 
   const closeOverlay = () => {
@@ -1090,7 +1076,7 @@ export default function GuestHomeScreen() {
           else if (tab === 'categories') navigateToCategories();
           else if (tab === 'cart') {
             router.push({ pathname: '/cart', params: { lang: locale } });
-          } else navigateToLogin();
+          } else router.push({ pathname: '/account' });
         }}
       />
 

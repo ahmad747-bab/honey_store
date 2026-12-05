@@ -1,3 +1,4 @@
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -93,7 +94,7 @@ export default function CheckoutScreen() {
     pickupLocationId?: string | string[];
     paymentMethodCode?: string | string[];
   }>();
-  const locale = params.lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const firstParam = (value?: string | string[]) =>
     Array.isArray(value) ? value[0] : value;
   const addressIdParam = firstParam(params.addressId);

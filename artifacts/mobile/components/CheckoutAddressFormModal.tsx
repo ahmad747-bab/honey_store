@@ -26,6 +26,7 @@ type AddressFormValue = CreateDeliveryAddressRequest | UpdateDeliveryAddressRequ
 type Props = {
   visible: boolean;
   inline?: boolean;
+  saveLabel?: string;
   locale: 'ar' | 'en';
   address?: DeliveryAddress | null;
   isSaving: boolean;
@@ -102,6 +103,7 @@ export function CheckoutAddressFormModal({
   error = null,
   onClose,
   onSave,
+  saveLabel,
 }: Props) {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -381,7 +383,7 @@ export function CheckoutAddressFormModal({
       {isSaving ? (
         <ActivityIndicator color={colors.card} size="small" />
       ) : (
-        <Text style={[styles.saveText, { color: colors.card }]}>{text.save}</Text>
+        <Text style={[styles.saveText, { color: colors.card }]}>{saveLabel ?? text.save}</Text>
       )}
     </Pressable>
   );

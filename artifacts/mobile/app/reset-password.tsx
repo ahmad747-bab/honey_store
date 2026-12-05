@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
   Platform,
   Pressable,
@@ -21,12 +22,12 @@ import { useAuth } from '@/providers/AuthProvider';
 
 export default function ResetPasswordScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
-  const isArabic = lang !== 'en';
+  const isArabic = useAppPreferences().locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const { resetToken, setResetToken, setPendingVerification } = useAuth();
   const resetMutation = useCompletePasswordReset();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;

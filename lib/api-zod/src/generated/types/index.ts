@@ -6,8 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accountData';
+export * from './accountNotification';
+export * from './accountNotifications';
+export * from './accountPreferences';
 export * from './accountStatus';
 export * from './accountType';
+export * from './accountUpdate';
 export * from './addCartItemRequest';
 export * from './addressCityCode';
 export * from './addWishlistItemRequest';
@@ -44,11 +49,15 @@ export * from './guestCartLineRequest';
 export * from './guestCartMergeRequest';
 export * from './guestCartRequest';
 export * from './healthStatus';
+export * from './listMyOrdersParams';
 export * from './listProductsAvailability';
 export * from './listProductsLocale';
 export * from './listProductsParams';
 export * from './listProductsSortBy';
 export * from './loginRequest';
+export * from './myOrder';
+export * from './myOrderCurrencyCode';
+export * from './myOrders';
 export * from './orderAddressSnapshot';
 export * from './orderAddressSnapshotCountryCode';
 export * from './orderDetails';

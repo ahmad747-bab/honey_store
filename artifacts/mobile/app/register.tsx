@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
   Platform,
   Pressable,
@@ -39,12 +40,12 @@ type RegisterField = 'name' | 'phone' | 'email' | 'city' | 'password' | 'terms';
 
 export default function RegisterScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
-  const isArabic = lang !== 'en';
+  const isArabic = useAppPreferences().locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const { registrationDraft, setRegistrationDraft } = useAuth();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;

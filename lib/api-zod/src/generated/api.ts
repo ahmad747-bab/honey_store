@@ -8,6 +8,99 @@
 import * as zod from 'zod';
 
 
+export const GetAccountResponse = zod.object({
+  "user": zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "accountType": zod.enum(['customer', 'merchant', 'pharmacist', 'delivery_agent', 'admin']),
+  "status": zod.enum(['pending_verification', 'pending_approval', 'active', 'suspended']),
+  "approvalStatus": zod.union([zod.enum(['pending', 'approved', 'rejected']),zod.null()]),
+  "emailVerified": zod.boolean(),
+  "phoneVerified": zod.boolean(),
+  "professionalAccess": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "address": zod.string().nullable(),
+  "preferences": zod.object({
+  "inAppNotifications": zod.boolean(),
+  "emailNotifications": zod.boolean()
+})
+})
+
+
+export const updateAccountBodyFullNameMin = 2;
+export const updateAccountBodyFullNameMax = 160;
+
+export const updateAccountBodyPhoneMin = 8;
+export const updateAccountBodyPhoneMax = 24;
+
+export const updateAccountBodyCurrentPasswordMax = 128;
+
+export const updateAccountBodyAddressMax = 1000;
+
+
+
+export const UpdateAccountBody = zod.object({
+  "fullName": zod.string().min(updateAccountBodyFullNameMin).max(updateAccountBodyFullNameMax).optional(),
+  "phone": zod.string().min(updateAccountBodyPhoneMin).max(updateAccountBodyPhoneMax).optional(),
+  "currentPassword": zod.string().min(1).max(updateAccountBodyCurrentPasswordMax).optional(),
+  "city": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']).optional(),
+  "address": zod.string().max(updateAccountBodyAddressMax).nullish(),
+  "preferences": zod.object({
+  "inAppNotifications": zod.boolean(),
+  "emailNotifications": zod.boolean()
+}).optional()
+})
+
+export const UpdateAccountResponse = zod.object({
+  "user": zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "accountType": zod.enum(['customer', 'merchant', 'pharmacist', 'delivery_agent', 'admin']),
+  "status": zod.enum(['pending_verification', 'pending_approval', 'active', 'suspended']),
+  "approvalStatus": zod.union([zod.enum(['pending', 'approved', 'rejected']),zod.null()]),
+  "emailVerified": zod.boolean(),
+  "phoneVerified": zod.boolean(),
+  "professionalAccess": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "address": zod.string().nullable(),
+  "preferences": zod.object({
+  "inAppNotifications": zod.boolean(),
+  "emailNotifications": zod.boolean()
+})
+})
+
+
+export const ListAccountNotificationsResponse = zod.object({
+  "notifications": zod.array(zod.object({
+  "id": zod.uuid(),
+  "titleAr": zod.string(),
+  "titleEn": zod.string(),
+  "bodyAr": zod.string(),
+  "bodyEn": zod.string(),
+  "readAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const ReadAllAccountNotificationsResponse = zod.void()
+
+
+export const ReadAccountNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const ReadAccountNotificationResponse = zod.void()
+
+
 /**
  * Returns server health status
  * @summary Health check
@@ -760,6 +853,30 @@ export const GetCheckoutSummaryResponse = zod.object({
 })),
   "blockers": zod.array(zod.enum(['EMPTY_CART', 'ACCOUNT_INACTIVE', 'NO_ADDRESS', 'NO_DELIVERY_METHOD', 'NO_PAYMENT_METHOD', 'SAMPLE_PRODUCT', 'PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE'])),
   "checkoutAvailable": zod.boolean()
+})
+
+
+export const listMyOrdersQueryPageDefault = 1;
+export const listMyOrdersQueryPageMax = 100000;
+
+
+
+export const ListMyOrdersQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(listMyOrdersQueryPageMax).default(listMyOrdersQueryPageDefault)
+})
+
+export const ListMyOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "totalSyp": zod.string(),
+  "currencyCode": zod.enum(['SYP']),
+  "createdAt": zod.coerce.date(),
+  "status": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'failed', 'refunded'])
+})),
+  "page": zod.int(),
+  "hasMore": zod.boolean()
 })
 
 

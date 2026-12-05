@@ -6,6 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { CartProvider } from '@/providers/CartProvider';
+import { AppPreferencesProvider, useAppPreferences } from '@/providers/AppPreferencesProvider';
+import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -29,8 +31,10 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const { locale } = useAppPreferences();
+  const colors = useOnboardingColors();
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FBF6EE' } }}>
+    <Stack screenOptions={{ headerShown: false, animation: locale === 'ar' ? 'slide_from_left' : 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -49,6 +53,7 @@ function RootLayoutNav() {
       <Stack.Screen name="order-confirmation" options={{ headerShown: false }} />
       <Stack.Screen name="order-tracking" options={{ headerShown: false }} />
       <Stack.Screen name="payment-success" options={{ headerShown: false }} />
+      <Stack.Screen name="account" options={{ headerShown: false }} />
       <Stack.Screen name="delivery-address" options={{ headerShown: false }} />
       <Stack.Screen name="delivery-method" options={{ headerShown: false }} />
       <Stack.Screen name="payment-method" options={{ headerShown: false }} />
@@ -79,6 +84,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      <AppPreferencesProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
@@ -92,6 +98,7 @@ export default function RootLayout() {
           </AuthProvider>
         </QueryClientProvider>
       </ErrorBoundary>
+      </AppPreferencesProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import {
   getGetWishlistQueryKey,
   getListRecentSearchesQueryKey,
@@ -85,7 +86,7 @@ export default function SearchScreen() {
     q?: string;
     categorySlug?: string;
   }>();
-  const locale: 'ar' | 'en' = lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const copy = isArabic
     ? {

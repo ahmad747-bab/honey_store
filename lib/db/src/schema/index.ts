@@ -3,3 +3,4 @@ export * from "./products";
 export * from "./commerce";
 export * from "./checkout";
 export * from "./search";
+export * from "./notifications";

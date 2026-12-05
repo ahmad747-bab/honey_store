@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
   Platform,
   Pressable,
@@ -26,12 +27,12 @@ export default function LoginScreen() {
     orderId?: string | string[];
   }>();
   const orderId = Array.isArray(orderIdParam) ? orderIdParam[0] : orderIdParam;
-  const isArabic = lang !== 'en';
+  const isArabic = useAppPreferences().locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const { saveSession, clearAuthFlow } = useAuth();
   const loginMutation = useLoginUser();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
@@ -83,7 +84,9 @@ export default function LoginScreen() {
       clearAuthFlow();
       router.replace({
         pathname:
-          returnTo === 'order-confirmation' && orderId
+          returnTo === 'account'
+            ? '/account'
+          : returnTo === 'order-confirmation' && orderId
             ? '/order-confirmation'
             : returnTo === 'order-tracking' && orderId
               ? '/order-tracking'

@@ -1,3 +1,4 @@
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -38,7 +39,7 @@ export default function DeliveryMethodScreen() {
     deliveryMethodCode?: string | string[];
     pickupLocationId?: string | string[];
   }>();
-  const locale = params.lang === 'en' ? 'en' : 'ar';
+  const { locale } = useAppPreferences();
   const addressId = firstParam(params.addressId);
   const initialMethodCode = firstParam(params.deliveryMethodCode);
   const initialPickupLocationId = firstParam(params.pickupLocationId);
