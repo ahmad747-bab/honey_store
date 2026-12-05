@@ -36,7 +36,7 @@ const copy = {
     estimate: 'التسليم المتوقع',
     estimateDays: (min: number, max: number) =>
       min === max ? `خلال ${min} ${min === 1 ? 'يوم' : 'أيام'}` : `خلال ${min}–${max} أيام`,
-    estimatePending: 'سيتم تحديد موعد التوصيل بعد تحديث حالة الطلب.',
+    estimatePending: 'سيتم تحديد موعد التسليم عند تحديث حالة الطلب.',
     unpaid: 'غير مدفوع',
     paid: 'مدفوع',
     failed: 'تعذّر الدفع',
@@ -394,16 +394,16 @@ export default function OrderConfirmationScreen() {
               accessibilityRole="button"
               accessibilityLabel={text.track}
               onPress={trackOrder}
-              style={[styles.trackButton, { backgroundColor: colors.primary }]}
+                style={[styles.trackButton, { backgroundColor: colors.foreground }]}
               testID="order-confirmation-track"
             >
-              <Text style={[styles.trackButtonText, { color: colors.primaryForeground, writingDirection: textDirection }]}>
+              <Text style={[styles.trackButtonText, { color: colors.card, writingDirection: textDirection }]}>
                 {text.track}
               </Text>
               <MaterialCommunityIcons
-                name={isArabic ? 'arrow-left' : 'arrow-right'}
+                name="crosshairs-gps"
                 size={19}
-                color={colors.primaryForeground}
+                color={colors.card}
               />
             </Pressable>
             <Pressable
@@ -476,12 +476,19 @@ function InfoRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, minHeight: '100%' },
-  content: { flexGrow: 1, paddingHorizontal: 22, gap: 18 },
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 394,
+    alignSelf: 'center',
+    paddingHorizontal: 22,
+    gap: 18,
+  },
   hero: { alignItems: 'center', paddingHorizontal: 7, paddingBottom: 2 },
   successBadge: {
-    width: 116,
-    height: 116,
-    borderRadius: 58,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
@@ -491,10 +498,10 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   successInner: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 4,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,1 +1,2 @@
 - [HoneyFlow catalog rules](honeyflow-catalog-rules.md) — keep sample catalog content replaceable and expose professional prices only to approved buyers.
+- [Order confirmation rules](order-confirmation-rules.md) — distinguish recorded orders from paid payments; never invent delivery dates or live tracking.
