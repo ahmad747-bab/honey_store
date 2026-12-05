@@ -7,6 +7,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import {
   db,
   deliveryMethods,
+  deliveryMethodRoutes,
+  deliveryPickupLocations,
   paymentMethods,
   productCategories,
   products,
@@ -28,6 +30,7 @@ let customerToken = "";
 let otherCustomerToken = "";
 let addressId = "";
 let deliveryMethodId = "";
+let pickupMethodId = "";
 let ownPaymentMethodId = "";
 
 async function request(
@@ -176,6 +179,9 @@ after(async () => {
   }
   if (deliveryMethodId) {
     await db.delete(deliveryMethods).where(eq(deliveryMethods.id, deliveryMethodId));
+  }
+  if (pickupMethodId) {
+    await db.delete(deliveryMethods).where(eq(deliveryMethods.id, pickupMethodId));
   }
   if (ownPaymentMethodId) {
     await db.delete(paymentMethods).where(eq(paymentMethods.id, ownPaymentMethodId));
@@ -328,6 +334,11 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     (await readJson<{ addresses: unknown[] }>(otherAddresses)).addresses,
     [],
   );
+  const foreignAddressCheckout = await request(
+    `/checkout?addressId=${addressId}`,
+    { token: otherCustomerToken },
+  );
+  assert.equal(foreignAddressCheckout.status, 404);
 
   const updatedAddress = await request(`/addresses/${addressId}`, {
     method: "PATCH",
@@ -385,6 +396,12 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       descriptionEn: null,
       feeSyp: "2.50",
       currencyCode: "SYP",
+      kind: "standard_city",
+      coverageCityCodes: ["damascus"],
+      isOperationallyVerified: true,
+      coldChainVerified: false,
+      estimatedMinDays: 1,
+      estimatedMaxDays: 2,
       isActive: true,
       sortOrder: 999,
     })
@@ -415,16 +432,141 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     activePayment = true;
   }
 
-  const configured = await request("/checkout", { token: customerToken });
+  const configured = await request(`/checkout?addressId=${addressId}`, {
+    token: customerToken,
+  });
   assert.equal(configured.status, 200);
   const configuredData = await readJson<{
     blockers: string[];
     checkoutAvailable: boolean;
-    deliveryMethods: Array<{ code: string; feeSyp: string }>;
+    deliveryMethods: Array<{
+      code: string;
+      feeSyp: string | null;
+      kind: string | null;
+      isAvailable: boolean;
+      unavailableReason: string | null;
+      estimatedMinDays: number | null;
+      estimatedMaxDays: number | null;
+    }>;
     paymentMethods: Array<{ code: string }>;
   }>(configured);
   assert.ok(configuredData.deliveryMethods.some((row) => row.code === delivery.code));
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.feeSyp, "2.50");
+  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.kind, "standard_city");
+  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.isAvailable, true);
+  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.estimatedMinDays, 1);
+  const outsideCoverage = await request(
+    `/checkout?addressId=${secondAddress.id}`,
+    { token: customerToken },
+  );
+  assert.equal(outsideCoverage.status, 200);
+  const outsideCoverageData = await readJson<{
+    deliveryMethods: Array<{
+      code: string;
+      isAvailable: boolean;
+      unavailableReason: string | null;
+    }>;
+  }>(outsideCoverage);
+  assert.equal(
+    outsideCoverageData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.isAvailable,
+    false,
+  );
+  assert.equal(
+    outsideCoverageData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.unavailableReason,
+    "CITY_NOT_COVERED",
+  );
+  await db
+    .update(deliveryMethods)
+    .set({ feeSyp: null })
+    .where(eq(deliveryMethods.id, delivery.id));
+  const unpricedDelivery = await request(`/checkout?addressId=${addressId}`, {
+    token: customerToken,
+  });
+  const unpricedDeliveryData = await readJson<{
+    deliveryMethods: Array<{
+      code: string;
+      feeSyp: string | null;
+      isAvailable: boolean;
+      unavailableReason: string | null;
+    }>;
+  }>(unpricedDelivery);
+  const unpricedOption = unpricedDeliveryData.deliveryMethods.find(
+    (row) => row.code === delivery.code,
+  );
+  assert.equal(unpricedOption?.feeSyp, null);
+  assert.equal(unpricedOption?.isAvailable, false);
+  assert.equal(unpricedOption?.unavailableReason, "FEE_NOT_CONFIGURED");
+  await db
+    .update(deliveryMethods)
+    .set({ feeSyp: "2.50" })
+    .where(eq(deliveryMethods.id, delivery.id));
+
+  await db
+    .update(deliveryMethods)
+    .set({
+      kind: "intercity_refrigerated",
+      originCityCode: "aleppo",
+      coverageCityCodes: [],
+      coldChainVerified: false,
+      estimatedMinDays: null,
+      estimatedMaxDays: null,
+    })
+    .where(eq(deliveryMethods.id, delivery.id));
+  await db.insert(deliveryMethodRoutes).values({
+    deliveryMethodId: delivery.id,
+    destinationCityCode: "damascus",
+    feeSyp: "3.25",
+    estimatedMinDays: 2,
+    estimatedMaxDays: 3,
+    isActive: true,
+  });
+  const unverifiedColdChain = await request(`/checkout?addressId=${addressId}`, {
+    token: customerToken,
+  });
+  const unverifiedColdChainData = await readJson<{
+    deliveryMethods: Array<{
+      code: string;
+      isAvailable: boolean;
+      unavailableReason: string | null;
+    }>;
+  }>(unverifiedColdChain);
+  assert.equal(
+    unverifiedColdChainData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.isAvailable,
+    false,
+  );
+  assert.equal(
+    unverifiedColdChainData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.unavailableReason,
+    "COLD_CHAIN_NOT_VERIFIED",
+  );
+  await db
+    .update(deliveryMethods)
+    .set({ coldChainVerified: true })
+    .where(eq(deliveryMethods.id, delivery.id));
+  const eligibleIntercity = await request(`/checkout?addressId=${addressId}`, {
+    token: customerToken,
+  });
+  const eligibleIntercityData = await readJson<{
+    deliveryMethods: Array<{
+      code: string;
+      isAvailable: boolean;
+      feeSyp: string | null;
+      estimatedMinDays: number | null;
+      estimatedMaxDays: number | null;
+      originCityCode: string | null;
+    }>;
+  }>(eligibleIntercity);
+  const intercityOption = eligibleIntercityData.deliveryMethods.find(
+    (row) => row.code === delivery.code,
+  );
+  assert.equal(intercityOption?.isAvailable, true);
+  assert.equal(intercityOption?.feeSyp, "3.25");
+  assert.equal(intercityOption?.estimatedMinDays, 2);
+  assert.equal(intercityOption?.estimatedMaxDays, 3);
+  assert.equal(intercityOption?.originCityCode, "aleppo");
 
   if (!activePayment) {
     assert.ok(configuredData.blockers.includes("NO_PAYMENT_METHOD"));
@@ -515,6 +657,11 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     deliveryFeeSyp: string;
     totalSyp: string;
     currencyCode: string;
+    deliveryMethodKind: string | null;
+    deliveryOriginCityCode: string | null;
+    deliveryEstimatedMinDays: number | null;
+    deliveryEstimatedMaxDays: number | null;
+    pickupLocation: null;
     items: Array<{ productId: string | null; quantity: number; unitPriceSyp: string }>;
     address: {
       countryCode: string;
@@ -526,9 +673,14 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   }>(createdOrder);
   assert.equal(order.status, "pending_confirmation");
   assert.equal(order.subtotalSyp, "36.50");
-  assert.equal(order.deliveryFeeSyp, "2.50");
-  assert.equal(order.totalSyp, "39.00");
+  assert.equal(order.deliveryFeeSyp, "3.25");
+  assert.equal(order.totalSyp, "39.75");
   assert.equal(order.currencyCode, "SYP");
+  assert.equal(order.deliveryMethodKind, "intercity_refrigerated");
+  assert.equal(order.deliveryOriginCityCode, "aleppo");
+  assert.equal(order.deliveryEstimatedMinDays, 2);
+  assert.equal(order.deliveryEstimatedMaxDays, 3);
+  assert.equal(order.pickupLocation, null);
   assert.equal(order.items[0]?.productId, productId);
   assert.equal(order.items[0]?.quantity, 2);
   assert.equal(order.items[0]?.unitPriceSyp, "18.25");
@@ -640,4 +792,170 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   });
   assert.equal(sampleOrder.status, 409);
   assert.equal((await readJson<{ code: string }>(sampleOrder)).code, "SAMPLE_PRODUCT");
+
+  const [pickupMethod] = await db
+    .insert(deliveryMethods)
+    .values({
+      code: `test-pickup-${runId}`,
+      nameAr: "استلام اختبار",
+      nameEn: "Test pickup",
+      descriptionAr: null,
+      descriptionEn: null,
+      feeSyp: "1.75",
+      currencyCode: "SYP",
+      kind: "pickup",
+      coverageCityCodes: [],
+      isOperationallyVerified: true,
+      coldChainVerified: false,
+      estimatedMinDays: null,
+      estimatedMaxDays: null,
+      isActive: true,
+      sortOrder: 1000,
+    })
+    .returning({ id: deliveryMethods.id, code: deliveryMethods.code });
+  pickupMethodId = pickupMethod.id;
+  const [pickupLocation] = await db
+    .insert(deliveryPickupLocations)
+    .values({
+      deliveryMethodId: pickupMethod.id,
+      code: `pickup-${runId}`,
+      nameAr: "نقطة اختبار",
+      nameEn: "Test location",
+      cityCode: "damascus",
+      addressAr: "عنوان اختبار",
+      addressEn: "Test address",
+      operatingHoursAr: "ساعات اختبار",
+      operatingHoursEn: "Test hours",
+      eligibleCustomerCityCodes: ["damascus"],
+      isActive: true,
+    })
+    .returning({ id: deliveryPickupLocations.id });
+  const otherCustomerAddress = await request("/addresses", {
+    method: "POST",
+    token: otherCustomerToken,
+    body: {
+      recipientName: "Pickup Customer",
+      phone: "+963944000333",
+      cityCode: "damascus",
+      area: "Pickup test area",
+      street: "Pickup test street",
+    },
+  });
+  assert.equal(otherCustomerAddress.status, 201);
+  const otherCustomerAddressId = (
+    await readJson<{ id: string }>(otherCustomerAddress)
+  ).id;
+  const otherCartAdd = await request("/cart/items", {
+    method: "POST",
+    token: otherCustomerToken,
+    body: { productId, quantity: 1 },
+  });
+  assert.equal(otherCartAdd.status, 200);
+  const pickupCheckout = await request(
+    `/checkout?addressId=${otherCustomerAddressId}`,
+    { token: otherCustomerToken },
+  );
+  const pickupCheckoutData = await readJson<{
+    deliveryMethods: Array<{
+      code: string;
+      isAvailable: boolean;
+      pickupLocations: Array<{ id: string; addressAr: string }>;
+    }>;
+  }>(pickupCheckout);
+  const pickupOption = pickupCheckoutData.deliveryMethods.find(
+    (method) => method.code === pickupMethod.code,
+  );
+  assert.equal(pickupOption?.isAvailable, true);
+  assert.equal(pickupOption?.pickupLocations[0]?.id, pickupLocation.id);
+  assert.equal(pickupOption?.pickupLocations[0]?.addressAr, "عنوان اختبار");
+  await db
+    .update(deliveryPickupLocations)
+    .set({ isActive: false })
+    .where(eq(deliveryPickupLocations.id, pickupLocation.id));
+  const inactivePickupCheckout = await request(
+    `/checkout?addressId=${otherCustomerAddressId}`,
+    { token: otherCustomerToken },
+  );
+  const inactivePickupData = await readJson<{
+    deliveryMethods: Array<{
+      code: string;
+      isAvailable: boolean;
+      unavailableReason: string | null;
+      pickupLocations: unknown[];
+    }>;
+  }>(inactivePickupCheckout);
+  const inactivePickupOption = inactivePickupData.deliveryMethods.find(
+    (method) => method.code === pickupMethod.code,
+  );
+  assert.equal(inactivePickupOption?.isAvailable, false);
+  assert.equal(
+    inactivePickupOption?.unavailableReason,
+    "PICKUP_LOCATION_NOT_CONFIGURED",
+  );
+  assert.deepEqual(inactivePickupOption?.pickupLocations, []);
+  await db
+    .update(deliveryPickupLocations)
+    .set({ isActive: true })
+    .where(eq(deliveryPickupLocations.id, pickupLocation.id));
+
+  const missingPickup = await request("/orders", {
+    method: "POST",
+    token: otherCustomerToken,
+    body: {
+      addressId: otherCustomerAddressId,
+      deliveryMethodCode: pickupMethod.code,
+      paymentMethodCode: paymentCode,
+      idempotencyKey: `pickup-${runId}-missing`,
+    },
+  });
+  assert.equal(missingPickup.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(missingPickup)).code,
+    "DELIVERY_METHOD_UNAVAILABLE",
+  );
+  const invalidPickup = await request("/orders", {
+    method: "POST",
+    token: otherCustomerToken,
+    body: {
+      addressId: otherCustomerAddressId,
+      deliveryMethodCode: pickupMethod.code,
+      pickupLocationId: delivery.id,
+      paymentMethodCode: paymentCode,
+      idempotencyKey: `pickup-${runId}-invalid`,
+    },
+  });
+  assert.equal(invalidPickup.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(invalidPickup)).code,
+    "DELIVERY_METHOD_UNAVAILABLE",
+  );
+
+  const pickupOrderResponse = await request("/orders", {
+    method: "POST",
+    token: otherCustomerToken,
+    body: {
+      addressId: otherCustomerAddressId,
+      deliveryMethodCode: pickupMethod.code,
+      pickupLocationId: pickupLocation.id,
+      paymentMethodCode: paymentCode,
+      idempotencyKey: `pickup-${runId}-created`,
+    },
+  });
+  assert.equal(pickupOrderResponse.status, 201);
+  const pickupOrder = await readJson<{
+    deliveryMethodKind: string | null;
+    deliveryFeeSyp: string;
+    pickupLocation: {
+      id: string | null;
+      nameAr: string;
+      addressAr: string;
+      operatingHoursAr: string | null;
+    } | null;
+  }>(pickupOrderResponse);
+  assert.equal(pickupOrder.deliveryMethodKind, "pickup");
+  assert.equal(pickupOrder.deliveryFeeSyp, "1.75");
+  assert.equal(pickupOrder.pickupLocation?.id, pickupLocation.id);
+  assert.equal(pickupOrder.pickupLocation?.nameAr, "نقطة اختبار");
+  assert.equal(pickupOrder.pickupLocation?.addressAr, "عنوان اختبار");
+  assert.equal(pickupOrder.pickupLocation?.operatingHoursAr, "ساعات اختبار");
 });

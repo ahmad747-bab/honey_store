@@ -76,17 +76,25 @@ function createIdempotencyKey() {
 }
 
 export default function CheckoutScreen() {
-  const params = useLocalSearchParams<{ lang?: string; addressId?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    lang?: string;
+    addressId?: string | string[];
+    deliveryMethodCode?: string | string[];
+    pickupLocationId?: string | string[];
+  }>();
   const locale = params.lang === 'en' ? 'en' : 'ar';
   const isArabic = locale === 'ar';
-  const addressIdParam = Array.isArray(params.addressId)
-    ? params.addressId[0]
-    : params.addressId;
+  const firstParam = (value?: string | string[]) =>
+    Array.isArray(value) ? value[0] : value;
+  const addressIdParam = firstParam(params.addressId);
+  const deliveryMethodCodeParam = firstParam(params.deliveryMethodCode);
+  const pickupLocationIdParam = firstParam(params.pickupLocationId);
   const { accessToken, isSessionReady } = useAuth();
   const cart = useCart();
   const queryClient = useQueryClient();
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [selectedDeliveryCode, setSelectedDeliveryCode] = useState<string | null>(null);
+  const [selectedPickupLocationId, setSelectedPickupLocationId] = useState<string | null>(null);
   const [selectedPaymentCode, setSelectedPaymentCode] = useState<string | null>(null);
   const [acceptPriceChanges, setAcceptPriceChanges] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
@@ -97,13 +105,16 @@ export default function CheckoutScreen() {
   const idempotencyKeyRef = useRef<string | null>(null);
   const appliedAddressIdRef = useRef<string | null>(null);
 
-  const checkoutQuery = useGetCheckoutSummary({
-    query: {
-      enabled: isSessionReady && Boolean(accessToken),
-      retry: false,
-      staleTime: 0,
+  const checkoutQuery = useGetCheckoutSummary(
+    { addressId: selectedAddressId ?? undefined },
+    {
+      query: {
+        enabled: isSessionReady && Boolean(accessToken),
+        retry: false,
+        staleTime: 0,
+      },
     },
-  });
+  );
   const createAddressMutation = useCreateDeliveryAddress();
   const updateAddressMutation = useUpdateDeliveryAddress();
   const deleteAddressMutation = useDeleteDeliveryAddress();
@@ -135,10 +146,19 @@ export default function CheckoutScreen() {
       );
     });
     setSelectedDeliveryCode((current) => {
-      if (current && summary.deliveryMethods.some((method) => method.code === current)) {
-        return current;
-      }
-      return summary.deliveryMethods[0]?.code ?? null;
+      const requested = summary.deliveryMethods.find(
+        (method) =>
+          method.code === deliveryMethodCodeParam && method.isAvailable,
+      );
+      if (requested) return requested.code;
+      const currentMethod = summary.deliveryMethods.find(
+        (method) => method.code === current && method.isAvailable,
+      );
+      return (
+        currentMethod?.code ??
+        summary.deliveryMethods.find((method) => method.isAvailable)?.code ??
+        null
+      );
     });
     setSelectedPaymentCode((current) => {
       if (current && summary.paymentMethods.some((method) => method.code === current)) {
@@ -146,7 +166,24 @@ export default function CheckoutScreen() {
       }
       return summary.paymentMethods[0]?.code ?? null;
     });
-  }, [addressIdParam, summary]);
+  }, [addressIdParam, deliveryMethodCodeParam, summary]);
+
+  useEffect(() => {
+    const method = summary?.deliveryMethods.find(
+      (candidate) =>
+        candidate.code === selectedDeliveryCode && candidate.isAvailable,
+    );
+    setSelectedPickupLocationId((current) => {
+      if (method?.kind !== 'pickup') return null;
+      const requested = method.pickupLocations.find(
+        (location) => location.id === pickupLocationIdParam,
+      );
+      if (requested) return requested.id;
+      return method.pickupLocations.some((location) => location.id === current)
+        ? current
+        : null;
+    });
+  }, [pickupLocationIdParam, selectedDeliveryCode, summary]);
 
   const invalidateCheckout = useCallback(async () => {
     await Promise.all([
@@ -242,7 +279,21 @@ export default function CheckoutScreen() {
   );
 
   const confirmOrder = useCallback(async () => {
-    if (!selectedAddressId || !selectedDeliveryCode || !selectedPaymentCode) return;
+    const selectedMethod = summary?.deliveryMethods.find(
+      (method) =>
+        method.code === selectedDeliveryCode && method.isAvailable,
+    );
+    if (
+      !selectedAddressId ||
+      !selectedMethod ||
+      !selectedPaymentCode ||
+      (selectedMethod.kind === 'pickup' &&
+        !selectedMethod.pickupLocations.some(
+          (location) => location.id === selectedPickupLocationId,
+        ))
+    ) {
+      return;
+    }
     setSubmitError(null);
     const idempotencyKey = idempotencyKeyRef.current ?? createIdempotencyKey();
     idempotencyKeyRef.current = idempotencyKey;
@@ -250,7 +301,10 @@ export default function CheckoutScreen() {
       const result = await createOrderMutation.mutateAsync({
         data: {
           addressId: selectedAddressId,
-          deliveryMethodCode: selectedDeliveryCode,
+          deliveryMethodCode: selectedMethod.code,
+          ...(selectedPickupLocationId
+            ? { pickupLocationId: selectedPickupLocationId }
+            : {}),
           paymentMethodCode:
             selectedPaymentCode as CreateOrderRequest['paymentMethodCode'],
           idempotencyKey,
@@ -271,6 +325,8 @@ export default function CheckoutScreen() {
     selectedAddressId,
     selectedDeliveryCode,
     selectedPaymentCode,
+    selectedPickupLocationId,
+    summary,
   ]);
 
   const handleSignIn = useCallback(() => {
@@ -356,12 +412,18 @@ export default function CheckoutScreen() {
         onManageAddresses={handleManageAddresses}
         onRetry={() => void checkoutQuery.refetch()}
         onSelectAddress={setSelectedAddressId}
-        onSelectDelivery={setSelectedDeliveryCode}
+        onSelectDelivery={(code) => {
+          setSelectedDeliveryCode(code);
+          setSelectedPickupLocationId(null);
+        }}
+        onSelectPickupLocation={setSelectedPickupLocationId}
         onSelectPayment={setSelectedPaymentCode}
         onSignIn={handleSignIn}
         order={order}
         selectedAddressId={selectedAddressId}
         selectedDeliveryCode={selectedDeliveryCode}
+        selectedPickupLocationId={selectedPickupLocationId}
+        deliveryMethodLocked={Boolean(deliveryMethodCodeParam)}
         selectedPaymentCode={selectedPaymentCode}
         submitError={submitError}
         summary={summary}

@@ -100,10 +100,10 @@ export default function DeliveryAddressScreen() {
     [queryClient],
   );
 
-  const continueToCheckout = useCallback(
+  const continueToDeliveryMethod = useCallback(
     (addressId: string) => {
       router.navigate({
-        pathname: '/checkout',
+        pathname: '/delivery-method',
         params: { lang: locale, addressId },
       });
     },
@@ -125,13 +125,13 @@ export default function DeliveryAddressScreen() {
         setSelectedAddressId(savedAddress.id);
         setEditingAddress(null);
         await invalidateAddresses();
-        continueToCheckout(savedAddress.id);
+        continueToDeliveryMethod(savedAddress.id);
       } catch (error) {
         setFormError(apiErrorMessage(error, locale));
       }
     },
     [
-      continueToCheckout,
+      continueToDeliveryMethod,
       createAddressMutation,
       editingAddress,
       invalidateAddresses,
@@ -214,7 +214,7 @@ export default function DeliveryAddressScreen() {
         setFormError(null);
       }}
       onContinue={() => {
-        if (selectedAddressId) continueToCheckout(selectedAddressId);
+        if (selectedAddressId) continueToDeliveryMethod(selectedAddressId);
       }}
       onDeleteAddress={deleteAddress}
       onEditAddress={(address) => {

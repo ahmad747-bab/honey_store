@@ -533,9 +533,16 @@ paths:
     get:
       operationId: getCheckoutSummary
       tags: [checkout]
-      summary: Get the authenticated user's checkout data and blocking requirements
+      summary: Get checkout data and delivery options eligible for an optional saved address
       security:
         - bearerAuth: []
+      parameters:
+        - name: addressId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Current cart, saved addresses, configured methods, and checkout blockers
@@ -545,6 +552,12 @@ paths:
                 $ref: "#/components/schemas/CheckoutSummary"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Address not found or not owned by the current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /orders:
     post:
       operationId: createOrder
@@ -1779,11 +1792,98 @@ components:
         descriptionEn:
           type: [string, "null"]
         feeSyp:
-          type: string
+          type: [string, "null"]
+          description: Null means no configured fee; never treat it as zero.
         currencyCode:
           type: string
           enum: [SYP]
-      required: [code, nameAr, nameEn, descriptionAr, descriptionEn, feeSyp, currencyCode]
+        kind:
+          type: [string, "null"]
+          enum: [standard_city, intercity_refrigerated, pickup, null]
+        isAvailable:
+          type: boolean
+        unavailableReason:
+          type: [string, "null"]
+          enum:
+            - ADDRESS_REQUIRED
+            - SERVICE_NOT_VERIFIED
+            - COLD_CHAIN_NOT_VERIFIED
+            - FEE_NOT_CONFIGURED
+            - CITY_NOT_COVERED
+            - INTERCITY_ROUTE_NOT_CONFIGURED
+            - PICKUP_LOCATION_NOT_CONFIGURED
+            - METHOD_TYPE_NOT_CONFIGURED
+            - null
+        originCityCode:
+          allOf:
+            - $ref: "#/components/schemas/AddressCityCode"
+          nullable: true
+        estimatedMinDays:
+          type: [integer, "null"]
+          minimum: 1
+        estimatedMaxDays:
+          type: [integer, "null"]
+          minimum: 1
+        pickupLocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryPickupLocation"
+      required: [code, nameAr, nameEn, descriptionAr, descriptionEn, feeSyp, currencyCode, kind, isAvailable, unavailableReason, originCityCode, estimatedMinDays, estimatedMaxDays, pickupLocations]
+    DeliveryPickupLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        cityAr:
+          type: string
+        cityEn:
+          type: string
+        addressAr:
+          type: string
+        addressEn:
+          type: string
+        operatingHoursAr:
+          type: [string, "null"]
+        operatingHoursEn:
+          type: [string, "null"]
+      required: [id, code, nameAr, nameEn, cityCode, cityAr, cityEn, addressAr, addressEn, operatingHoursAr, operatingHoursEn]
+    OrderPickupSnapshot:
+      type: object
+      nullable: true
+      properties:
+        id:
+          type: [string, "null"]
+          format: uuid
+        code:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        cityAr:
+          type: string
+        cityEn:
+          type: string
+        addressAr:
+          type: string
+        addressEn:
+          type: string
+        operatingHoursAr:
+          type: [string, "null"]
+        operatingHoursEn:
+          type: [string, "null"]
+      required: [id, code, nameAr, nameEn, cityCode, cityAr, cityEn, addressAr, addressEn, operatingHoursAr, operatingHoursEn]
     PaymentMethod:
       type: object
       properties:
@@ -1868,6 +1968,9 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        pickupLocationId:
+          type: string
+          format: uuid
         paymentMethodCode:
           type: string
           enum: [cash_on_delivery]
@@ -1933,6 +2036,19 @@ components:
           type: string
         deliveryMethodNameEn:
           type: string
+        deliveryMethodKind:
+          type: [string, "null"]
+          enum: [standard_city, intercity_refrigerated, pickup, null]
+        deliveryOriginCityCode:
+          allOf:
+            - $ref: "#/components/schemas/AddressCityCode"
+          nullable: true
+        deliveryEstimatedMinDays:
+          type: [integer, "null"]
+        deliveryEstimatedMaxDays:
+          type: [integer, "null"]
+        pickupLocation:
+          $ref: "#/components/schemas/OrderPickupSnapshot"
         address:
           $ref: "#/components/schemas/OrderAddressSnapshot"
         itemCount:
@@ -1955,4 +2071,4 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, address, itemCount, subtotalSyp, deliveryFeeSyp, discountSyp, totalSyp, currencyCode, items, createdAt]
+      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, deliveryMethodKind, deliveryOriginCityCode, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, pickupLocation, address, itemCount, subtotalSyp, deliveryFeeSyp, discountSyp, totalSyp, currencyCode, items, createdAt]

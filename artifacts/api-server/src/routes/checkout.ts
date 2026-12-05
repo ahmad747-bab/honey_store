@@ -7,6 +7,7 @@ import {
   CreateOrderBody,
   CreateOrderResponse,
   DeleteDeliveryAddressParams,
+  GetCheckoutSummaryQueryParams,
   GetCheckoutSummaryResponse,
   GetDeliveryAddressesResponse,
   GetOrderParams,
@@ -112,14 +113,28 @@ router.delete("/addresses/:addressId", authenticate, async (req, res) => {
   }
 });
 
-router.get("/checkout", authenticate, async (_req, res) => {
-  const { user } = await getCurrentUser(authUserId(res));
-  const summary = await getCheckoutSummary(
-    user.id,
-    user.professionalAccess,
-    user.status === "active",
-  );
-  res.json(GetCheckoutSummaryResponse.parse(summary));
+router.get("/checkout", authenticate, async (req, res) => {
+  const parsed = GetCheckoutSummaryQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid checkout query.",
+      field: "addressId",
+    });
+    return;
+  }
+  try {
+    const { user } = await getCurrentUser(authUserId(res));
+    const summary = await getCheckoutSummary(
+      user.id,
+      user.professionalAccess,
+      user.status === "active",
+      parsed.data.addressId,
+    );
+    res.json(GetCheckoutSummaryResponse.parse(summary));
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
 });
 
 router.post(

@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type {
   CheckoutSummary,
   CreateDeliveryAddressRequest,
   CreateOrderRequest,
   DeliveryAddress as ApiDeliveryAddress,
+  DeliveryMethod as ApiDeliveryMethod,
+  DeliveryPickupLocation as ApiDeliveryPickupLocation,
   OrderDetails,
+  OrderPickupSnapshot,
   UpdateDeliveryAddressRequest,
 } from "@workspace/api-zod";
 import {
@@ -20,6 +23,8 @@ import {
   db,
   deliveryAddresses,
   deliveryMethods,
+  deliveryMethodRoutes,
+  deliveryPickupLocations,
   orderItems,
   orders,
   paymentMethods,
@@ -51,6 +56,105 @@ function cityLabel(cityCode: string) {
     throw new Error(`Unsupported delivery city code: ${cityCode}`);
   }
   return city;
+}
+
+function toApiPickupLocation(
+  row: typeof deliveryPickupLocations.$inferSelect,
+): ApiDeliveryPickupLocation {
+  const city = cityLabel(row.cityCode);
+  return {
+    id: row.id,
+    code: row.code,
+    nameAr: row.nameAr,
+    nameEn: row.nameEn,
+    cityCode: row.cityCode,
+    cityAr: city.ar,
+    cityEn: city.en,
+    addressAr: row.addressAr,
+    addressEn: row.addressEn,
+    operatingHoursAr: row.operatingHoursAr,
+    operatingHoursEn: row.operatingHoursEn,
+  };
+}
+
+function toApiDeliveryMethod(
+  row: typeof deliveryMethods.$inferSelect,
+  address: typeof deliveryAddresses.$inferSelect | null,
+  routes: Array<typeof deliveryMethodRoutes.$inferSelect>,
+  pickupRows: Array<typeof deliveryPickupLocations.$inferSelect>,
+): ApiDeliveryMethod {
+  const route =
+    row.kind === "intercity_refrigerated" && address
+      ? routes.find((candidate) => candidate.destinationCityCode === address.cityCode)
+      : undefined;
+  const eligiblePickupRows =
+    row.kind === "pickup" && address
+      ? pickupRows.filter((location) =>
+          location.eligibleCustomerCityCodes.includes(address.cityCode),
+        )
+      : [];
+  const feeValue = route?.feeSyp ?? row.feeSyp;
+  const feeMinor =
+    feeValue === null ? null : parseSypMinorUnits(feeValue);
+  const feeConfigured =
+    row.isOperationallyVerified && feeMinor !== null && feeMinor >= 0n;
+
+  let unavailableReason: ApiDeliveryMethod["unavailableReason"] = null;
+  if (!address) {
+    unavailableReason = "ADDRESS_REQUIRED";
+  } else if (!row.kind) {
+    unavailableReason = "METHOD_TYPE_NOT_CONFIGURED";
+  } else if (!row.isOperationallyVerified) {
+    unavailableReason = "SERVICE_NOT_VERIFIED";
+  } else if (
+    row.kind === "intercity_refrigerated" &&
+    !row.coldChainVerified
+  ) {
+    unavailableReason = "COLD_CHAIN_NOT_VERIFIED";
+  } else if (!feeConfigured) {
+    unavailableReason = "FEE_NOT_CONFIGURED";
+  } else if (
+    row.kind === "standard_city" &&
+    !row.coverageCityCodes.includes(address.cityCode)
+  ) {
+    unavailableReason = "CITY_NOT_COVERED";
+  } else if (
+    row.kind === "intercity_refrigerated" &&
+    (!row.originCityCode || !route)
+  ) {
+    unavailableReason = "INTERCITY_ROUTE_NOT_CONFIGURED";
+  } else if (
+    row.kind === "pickup" &&
+    eligiblePickupRows.length === 0
+  ) {
+    unavailableReason = "PICKUP_LOCATION_NOT_CONFIGURED";
+  }
+
+  const canShowFee =
+    feeConfigured &&
+    (row.kind !== "intercity_refrigerated" || Boolean(route));
+  const estimateMinDays =
+    route?.estimatedMinDays ?? row.estimatedMinDays ?? null;
+  const estimateMaxDays =
+    route?.estimatedMaxDays ?? row.estimatedMaxDays ?? null;
+
+  return {
+    code: row.code,
+    nameAr: row.nameAr,
+    nameEn: row.nameEn,
+    descriptionAr: row.descriptionAr,
+    descriptionEn: row.descriptionEn,
+    feeSyp: canShowFee && feeMinor !== null ? sypMinorUnitsToAmount(feeMinor) : null,
+    currencyCode: HONEYFLOW_CURRENCY.code,
+    kind: row.kind,
+    isAvailable: unavailableReason === null,
+    unavailableReason,
+    originCityCode:
+      row.kind === "intercity_refrigerated" ? row.originCityCode : null,
+    estimatedMinDays: canShowFee ? estimateMinDays : null,
+    estimatedMaxDays: canShowFee ? estimateMaxDays : null,
+    pickupLocations: eligiblePickupRows.map(toApiPickupLocation),
+  };
 }
 
 function toApiAddress(row: typeof deliveryAddresses.$inferSelect): ApiDeliveryAddress {
@@ -332,8 +436,15 @@ export async function getCheckoutSummary(
   userId: string,
   professionalAccess: boolean,
   accountActive = true,
+  addressId?: string,
 ): Promise<CheckoutSummary> {
-  const [cart, addresses, deliveryRows, paymentRows] = await Promise.all([
+  const [
+    cart,
+    addresses,
+    deliveryRows,
+    paymentRows,
+    selectedAddressRows,
+  ] = await Promise.all([
     getUserCart(userId, professionalAccess),
     listDeliveryAddresses(userId),
     db
@@ -356,13 +467,71 @@ export async function getCheckoutSummary(
         ),
       )
       .orderBy(asc(paymentMethods.sortOrder), asc(paymentMethods.id)),
+    addressId
+      ? db
+          .select()
+          .from(deliveryAddresses)
+          .where(
+            and(
+              eq(deliveryAddresses.id, addressId),
+              eq(deliveryAddresses.userId, userId),
+            ),
+          )
+          .limit(1)
+      : Promise.resolve([] as Array<typeof deliveryAddresses.$inferSelect>),
   ]);
+  const selectedAddress = selectedAddressRows[0] ?? null;
+  if (addressId && !selectedAddress) {
+    throw new CheckoutActionError(
+      "ADDRESS_NOT_FOUND",
+      404,
+      "Select a saved delivery address.",
+    );
+  }
+
+  const methodIds = deliveryRows.map((method) => method.id);
+  const [routeRows, pickupRows] =
+    methodIds.length > 0
+      ? await Promise.all([
+          db
+            .select()
+            .from(deliveryMethodRoutes)
+            .where(
+              and(
+                inArray(deliveryMethodRoutes.deliveryMethodId, methodIds),
+                eq(deliveryMethodRoutes.isActive, true),
+              ),
+            ),
+          db
+            .select()
+            .from(deliveryPickupLocations)
+            .where(
+              and(
+                inArray(
+                  deliveryPickupLocations.deliveryMethodId,
+                  methodIds,
+                ),
+                eq(deliveryPickupLocations.isActive, true),
+              ),
+            ),
+        ])
+      : [[], []];
+  const deliveryOptions = deliveryRows.map((method) =>
+    toApiDeliveryMethod(
+      method,
+      selectedAddress,
+      routeRows.filter((route) => route.deliveryMethodId === method.id),
+      pickupRows.filter((location) => location.deliveryMethodId === method.id),
+    ),
+  );
 
   const blockers = new Set<CheckoutSummary["blockers"][number]>();
   if (!accountActive) blockers.add("ACCOUNT_INACTIVE");
   if (cart.items.length === 0) blockers.add("EMPTY_CART");
   if (addresses.length === 0) blockers.add("NO_ADDRESS");
-  if (deliveryRows.length === 0) blockers.add("NO_DELIVERY_METHOD");
+  if (!deliveryOptions.some((method) => method.isAvailable)) {
+    blockers.add("NO_DELIVERY_METHOD");
+  }
   if (paymentRows.length === 0) blockers.add("NO_PAYMENT_METHOD");
 
   for (const item of cart.items) {
@@ -387,15 +556,7 @@ export async function getCheckoutSummary(
   return {
     cart,
     addresses,
-    deliveryMethods: deliveryRows.map((method) => ({
-      code: method.code,
-      nameAr: method.nameAr,
-      nameEn: method.nameEn,
-      descriptionAr: method.descriptionAr,
-      descriptionEn: method.descriptionEn,
-      feeSyp: method.feeSyp,
-      currencyCode: HONEYFLOW_CURRENCY.code,
-    })),
+    deliveryMethods: deliveryOptions,
     paymentMethods: paymentRows.map((method) => ({
       code: method.code,
       nameAr: method.nameAr,
@@ -426,6 +587,31 @@ async function readOrderDetails(
     .where(eq(orderItems.orderId, order.id))
     .orderBy(asc(orderItems.createdAt), asc(orderItems.id));
   const city = cityLabel(order.cityCode);
+  const pickupCity = order.pickupLocationCityCode
+    ? cityLabel(order.pickupLocationCityCode)
+    : null;
+  const pickupLocation: OrderPickupSnapshot =
+    order.pickupLocationCode &&
+    order.pickupLocationNameAr &&
+    order.pickupLocationNameEn &&
+    order.pickupLocationCityCode &&
+    pickupCity &&
+    order.pickupLocationAddressAr &&
+    order.pickupLocationAddressEn
+      ? {
+          id: order.pickupLocationId,
+          code: order.pickupLocationCode,
+          nameAr: order.pickupLocationNameAr,
+          nameEn: order.pickupLocationNameEn,
+          cityCode: order.pickupLocationCityCode,
+          cityAr: pickupCity.ar,
+          cityEn: pickupCity.en,
+          addressAr: order.pickupLocationAddressAr,
+          addressEn: order.pickupLocationAddressEn,
+          operatingHoursAr: order.pickupOperatingHoursAr,
+          operatingHoursEn: order.pickupOperatingHoursEn,
+        }
+      : null;
   return {
     id: order.id,
     reference: order.reference,
@@ -437,6 +623,11 @@ async function readOrderDetails(
     deliveryMethodCode: order.deliveryMethodCode,
     deliveryMethodNameAr: order.deliveryMethodNameAr,
     deliveryMethodNameEn: order.deliveryMethodNameEn,
+    deliveryMethodKind: order.deliveryMethodKind,
+    deliveryOriginCityCode: order.deliveryOriginCityCode,
+    deliveryEstimatedMinDays: order.deliveryEstimatedMinDays,
+    deliveryEstimatedMaxDays: order.deliveryEstimatedMaxDays,
+    pickupLocation,
     address: {
       id: order.addressSnapshotId,
       countryCode: "SY",
@@ -553,6 +744,60 @@ export async function createOrder(
       throw orderConflict(
         "DELIVERY_METHOD_UNAVAILABLE",
         "The selected delivery method is not configured.",
+      );
+    }
+    const deliveryRoutes =
+      delivery.kind === "intercity_refrigerated"
+        ? await tx
+            .select()
+            .from(deliveryMethodRoutes)
+            .where(
+              and(
+                eq(deliveryMethodRoutes.deliveryMethodId, delivery.id),
+                eq(deliveryMethodRoutes.destinationCityCode, address.cityCode),
+                eq(deliveryMethodRoutes.isActive, true),
+              ),
+            )
+        : [];
+    const activePickupLocations =
+      delivery.kind === "pickup"
+        ? await tx
+            .select()
+            .from(deliveryPickupLocations)
+            .where(
+              and(
+                eq(deliveryPickupLocations.deliveryMethodId, delivery.id),
+                eq(deliveryPickupLocations.isActive, true),
+              ),
+            )
+        : [];
+    const deliveryOption = toApiDeliveryMethod(
+      delivery,
+      address,
+      deliveryRoutes,
+      activePickupLocations,
+    );
+    if (!deliveryOption.isAvailable || !deliveryOption.feeSyp) {
+      throw orderConflict(
+        "DELIVERY_METHOD_UNAVAILABLE",
+        "The selected delivery method is not available for this address.",
+      );
+    }
+    const selectedPickupLocation =
+      delivery.kind === "pickup"
+        ? activePickupLocations.find(
+            (location) =>
+              location.id === input.pickupLocationId &&
+              location.eligibleCustomerCityCodes.includes(address.cityCode),
+          )
+        : undefined;
+    if (
+      (delivery.kind === "pickup" && !selectedPickupLocation) ||
+      (delivery.kind !== "pickup" && input.pickupLocationId)
+    ) {
+      throw orderConflict(
+        "DELIVERY_METHOD_UNAVAILABLE",
+        "Choose an available pickup location for this delivery method.",
       );
     }
 
@@ -726,7 +971,7 @@ export async function createOrder(
       });
     }
 
-    const deliveryFeeMinor = parseSypMinorUnits(delivery.feeSyp);
+    const deliveryFeeMinor = parseSypMinorUnits(deliveryOption.feeSyp);
     if (deliveryFeeMinor === null || deliveryFeeMinor < 0n) {
       throw orderConflict("DELIVERY_METHOD_UNAVAILABLE", "The delivery fee is invalid.");
     }
@@ -749,6 +994,21 @@ export async function createOrder(
         deliveryMethodCode: delivery.code,
         deliveryMethodNameAr: delivery.nameAr,
         deliveryMethodNameEn: delivery.nameEn,
+        deliveryMethodKind: delivery.kind,
+        deliveryOriginCityCode: deliveryOption.originCityCode,
+        deliveryEstimatedMinDays: deliveryOption.estimatedMinDays,
+        deliveryEstimatedMaxDays: deliveryOption.estimatedMaxDays,
+        pickupLocationId: selectedPickupLocation?.id ?? null,
+        pickupLocationCode: selectedPickupLocation?.code ?? null,
+        pickupLocationNameAr: selectedPickupLocation?.nameAr ?? null,
+        pickupLocationNameEn: selectedPickupLocation?.nameEn ?? null,
+        pickupLocationCityCode: selectedPickupLocation?.cityCode ?? null,
+        pickupLocationAddressAr: selectedPickupLocation?.addressAr ?? null,
+        pickupLocationAddressEn: selectedPickupLocation?.addressEn ?? null,
+        pickupOperatingHoursAr:
+          selectedPickupLocation?.operatingHoursAr ?? null,
+        pickupOperatingHoursEn:
+          selectedPickupLocation?.operatingHoursEn ?? null,
         recipientName: address.recipientName,
         recipientPhone: address.phone,
         cityCode: address.cityCode,

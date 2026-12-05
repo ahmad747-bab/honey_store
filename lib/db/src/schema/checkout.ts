@@ -37,6 +37,11 @@ export const paymentMethodCodeEnum = pgEnum("honeyflow_payment_method_code", [
   "cash_on_delivery",
 ]);
 
+export const deliveryMethodKindEnum = pgEnum(
+  "honeyflow_delivery_method_kind",
+  ["standard_city", "intercity_refrigerated", "pickup"],
+);
+
 export const orderStatusEnum = pgEnum("honeyflow_order_status", [
   "pending_confirmation",
   "cancelled",
@@ -101,8 +106,20 @@ export const deliveryMethods = pgTable(
     nameEn: varchar("name_en", { length: 160 }).notNull(),
     descriptionAr: text("description_ar"),
     descriptionEn: text("description_en"),
-    feeSyp: numeric("fee_syp", { precision: 12, scale: 2, mode: "string" }).notNull(),
+    feeSyp: numeric("fee_syp", { precision: 12, scale: 2, mode: "string" }),
     currencyCode: productPriceCurrencyEnum("currency_code").default("SYP").notNull(),
+    kind: deliveryMethodKindEnum("kind"),
+    coverageCityCodes: deliveryCityCodeEnum("coverage_city_codes")
+      .array()
+      .default(sql`ARRAY[]::honeyflow_delivery_city_code[]`)
+      .notNull(),
+    originCityCode: deliveryCityCodeEnum("origin_city_code"),
+    isOperationallyVerified: boolean("is_operationally_verified")
+      .default(false)
+      .notNull(),
+    coldChainVerified: boolean("cold_chain_verified").default(false).notNull(),
+    estimatedMinDays: integer("estimated_min_days"),
+    estimatedMaxDays: integer("estimated_max_days"),
     isActive: boolean("is_active").default(false).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: createdAt(),
@@ -115,7 +132,94 @@ export const deliveryMethods = pgTable(
       table.sortOrder,
       table.id,
     ),
-    check("honeyflow_delivery_methods_fee_nonnegative", sql`${table.feeSyp} >= 0`),
+    check(
+      "honeyflow_delivery_methods_fee_nonnegative",
+      sql`${table.feeSyp} IS NULL OR ${table.feeSyp} >= 0`,
+    ),
+    check(
+      "honeyflow_delivery_methods_estimate_valid",
+      sql`(${table.estimatedMinDays} IS NULL OR ${table.estimatedMinDays} > 0)
+        AND (${table.estimatedMaxDays} IS NULL OR ${table.estimatedMaxDays} > 0)
+        AND (${table.estimatedMinDays} IS NULL OR ${table.estimatedMaxDays} IS NULL
+          OR ${table.estimatedMinDays} <= ${table.estimatedMaxDays})`,
+    ),
+  ],
+);
+
+export const deliveryMethodRoutes = pgTable(
+  "honeyflow_delivery_method_routes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    deliveryMethodId: uuid("delivery_method_id")
+      .notNull()
+      .references(() => deliveryMethods.id, { onDelete: "cascade" }),
+    destinationCityCode: deliveryCityCodeEnum("destination_city_code").notNull(),
+    feeSyp: numeric("fee_syp", { precision: 12, scale: 2, mode: "string" }),
+    estimatedMinDays: integer("estimated_min_days"),
+    estimatedMaxDays: integer("estimated_max_days"),
+    isActive: boolean("is_active").default(false).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("honeyflow_delivery_method_routes_destination_uq").on(
+      table.deliveryMethodId,
+      table.destinationCityCode,
+    ),
+    index("honeyflow_delivery_method_routes_active_idx").on(
+      table.deliveryMethodId,
+      table.isActive,
+      table.destinationCityCode,
+    ),
+    check(
+      "honeyflow_delivery_method_routes_fee_nonnegative",
+      sql`${table.feeSyp} IS NULL OR ${table.feeSyp} >= 0`,
+    ),
+    check(
+      "honeyflow_delivery_method_routes_estimate_valid",
+      sql`(${table.estimatedMinDays} IS NULL OR ${table.estimatedMinDays} > 0)
+        AND (${table.estimatedMaxDays} IS NULL OR ${table.estimatedMaxDays} > 0)
+        AND (${table.estimatedMinDays} IS NULL OR ${table.estimatedMaxDays} IS NULL
+          OR ${table.estimatedMinDays} <= ${table.estimatedMaxDays})`,
+    ),
+  ],
+);
+
+export const deliveryPickupLocations = pgTable(
+  "honeyflow_delivery_pickup_locations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    deliveryMethodId: uuid("delivery_method_id")
+      .notNull()
+      .references(() => deliveryMethods.id, { onDelete: "cascade" }),
+    code: varchar("code", { length: 64 }).notNull(),
+    nameAr: varchar("name_ar", { length: 160 }).notNull(),
+    nameEn: varchar("name_en", { length: 160 }).notNull(),
+    cityCode: deliveryCityCodeEnum("city_code").notNull(),
+    addressAr: text("address_ar").notNull(),
+    addressEn: text("address_en").notNull(),
+    operatingHoursAr: text("operating_hours_ar"),
+    operatingHoursEn: text("operating_hours_en"),
+    eligibleCustomerCityCodes: deliveryCityCodeEnum(
+      "eligible_customer_city_codes",
+    )
+      .array()
+      .default(sql`ARRAY[]::honeyflow_delivery_city_code[]`)
+      .notNull(),
+    isActive: boolean("is_active").default(false).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("honeyflow_delivery_pickup_locations_method_code_uq").on(
+      table.deliveryMethodId,
+      table.code,
+    ),
+    index("honeyflow_delivery_pickup_locations_active_city_idx").on(
+      table.deliveryMethodId,
+      table.isActive,
+      table.cityCode,
+    ),
   ],
 );
 
@@ -170,6 +274,22 @@ export const orders = pgTable(
     deliveryMethodCode: varchar("delivery_method_code", { length: 64 }).notNull(),
     deliveryMethodNameAr: varchar("delivery_method_name_ar", { length: 160 }).notNull(),
     deliveryMethodNameEn: varchar("delivery_method_name_en", { length: 160 }).notNull(),
+    deliveryMethodKind: deliveryMethodKindEnum("delivery_method_kind"),
+    deliveryOriginCityCode: deliveryCityCodeEnum("delivery_origin_city_code"),
+    deliveryEstimatedMinDays: integer("delivery_estimated_min_days"),
+    deliveryEstimatedMaxDays: integer("delivery_estimated_max_days"),
+    pickupLocationId: uuid("pickup_location_id").references(
+      () => deliveryPickupLocations.id,
+      { onDelete: "set null" },
+    ),
+    pickupLocationCode: varchar("pickup_location_code", { length: 64 }),
+    pickupLocationNameAr: varchar("pickup_location_name_ar", { length: 160 }),
+    pickupLocationNameEn: varchar("pickup_location_name_en", { length: 160 }),
+    pickupLocationCityCode: deliveryCityCodeEnum("pickup_location_city_code"),
+    pickupLocationAddressAr: text("pickup_location_address_ar"),
+    pickupLocationAddressEn: text("pickup_location_address_en"),
+    pickupOperatingHoursAr: text("pickup_operating_hours_ar"),
+    pickupOperatingHoursEn: text("pickup_operating_hours_en"),
     recipientName: varchar("recipient_name", { length: 160 }).notNull(),
     recipientPhone: varchar("recipient_phone", { length: 20 }).notNull(),
     cityCode: deliveryCityCodeEnum("city_code").notNull(),
@@ -241,6 +361,8 @@ export const orderItems = pgTable(
 
 export type DeliveryAddress = typeof deliveryAddresses.$inferSelect;
 export type DeliveryMethod = typeof deliveryMethods.$inferSelect;
+export type DeliveryMethodRoute = typeof deliveryMethodRoutes.$inferSelect;
+export type DeliveryPickupLocation = typeof deliveryPickupLocations.$inferSelect;
 export type PaymentMethod = typeof paymentMethods.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;

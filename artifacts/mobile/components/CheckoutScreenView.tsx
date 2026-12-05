@@ -34,6 +34,8 @@ type Props = {
   guestCart: CartResult | null;
   selectedAddressId: string | null;
   selectedDeliveryCode: string | null;
+  selectedPickupLocationId: string | null;
+  deliveryMethodLocked: boolean;
   selectedPaymentCode: string | null;
   acceptPriceChanges: boolean;
   order: OrderDetails | null;
@@ -49,6 +51,7 @@ type Props = {
   onEditAddress: (address: DeliveryAddress) => void;
   onDeleteAddress: (address: DeliveryAddress) => void;
   onSelectDelivery: (code: string) => void;
+  onSelectPickupLocation: (id: string) => void;
   onSelectPayment: (code: string) => void;
   onAcceptPriceChanges: (accepted: boolean) => void;
   onConfirm: () => void;
@@ -70,6 +73,18 @@ const copy = {
     noAddress: 'لا يوجد عنوان محفوظ.',
     delivery: 'طريقة التوصيل',
     deliveryPending: 'لم يتم إعداد طرق التوصيل بعد.',
+    deliveryLocked: 'للتحرير، ارجع إلى الخطوة السابقة.',
+    unavailableReasons: {
+      ADDRESS_REQUIRED: 'اختر عنوان التوصيل أولاً.',
+      SERVICE_NOT_VERIFIED: 'الخدمة بانتظار التحقق من إعداداتها.',
+      COLD_CHAIN_NOT_VERIFIED: 'لم يتم التحقق من توفر النقل المبرد.',
+      FEE_NOT_CONFIGURED: 'رسوم التوصيل تحدد لاحقاً.',
+      CITY_NOT_COVERED: 'هذه الطريقة لا تغطي مدينة العنوان.',
+      INTERCITY_ROUTE_NOT_CONFIGURED: 'المسار بين المحافظات غير مهيأ.',
+      PICKUP_LOCATION_NOT_CONFIGURED: 'لا توجد نقطة استلام مؤهلة لهذا العنوان.',
+      METHOD_TYPE_NOT_CONFIGURED: 'نوع طريقة التوصيل غير مهيأ.',
+    },
+    pickup: 'نقطة الاستلام',
     payment: 'طريقة الدفع',
     paymentPending: 'خيارات الدفع غير مهيأة بعد.',
     invoice: 'ملخص الفاتورة',
@@ -128,6 +143,18 @@ const copy = {
     noAddress: 'No saved address.',
     delivery: 'Delivery method',
     deliveryPending: 'Delivery methods have not been configured.',
+    deliveryLocked: 'Go back to the previous step to change this method.',
+    unavailableReasons: {
+      ADDRESS_REQUIRED: 'Choose a delivery address first.',
+      SERVICE_NOT_VERIFIED: 'This service has not been operationally verified.',
+      COLD_CHAIN_NOT_VERIFIED: 'Refrigerated transport has not been verified.',
+      FEE_NOT_CONFIGURED: 'Delivery fees are not configured yet.',
+      CITY_NOT_COVERED: 'This method does not cover the address city.',
+      INTERCITY_ROUTE_NOT_CONFIGURED: 'The intercity route is not configured.',
+      PICKUP_LOCATION_NOT_CONFIGURED: 'No pickup point is available for this address.',
+      METHOD_TYPE_NOT_CONFIGURED: 'This delivery method is not fully configured.',
+    },
+    pickup: 'Pickup point',
     payment: 'Payment method',
     paymentPending: 'Payment options have not been configured.',
     invoice: 'Invoice summary',
@@ -187,6 +214,8 @@ export function CheckoutScreenView({
   guestCart,
   selectedAddressId,
   selectedDeliveryCode,
+  selectedPickupLocationId,
+  deliveryMethodLocked,
   selectedPaymentCode,
   acceptPriceChanges,
   order,
@@ -202,6 +231,7 @@ export function CheckoutScreenView({
   onEditAddress,
   onDeleteAddress,
   onSelectDelivery,
+  onSelectPickupLocation,
   onSelectPayment,
   onAcceptPriceChanges,
   onConfirm,
@@ -226,7 +256,10 @@ export function CheckoutScreenView({
     : preferredAddress
       ? [preferredAddress]
       : [];
-  const activeDelivery = deliveryMethods.find((method) => method.code === selectedDeliveryCode) ?? null;
+  const activeDelivery =
+    deliveryMethods.find(
+      (method) => method.code === selectedDeliveryCode && method.isAvailable,
+    ) ?? null;
   const activePayment = paymentMethods.find((method) => method.code === selectedPaymentCode) ?? null;
   const blockers = summary?.blockers ?? [];
   const nonPriceBlockers = blockers.filter((code) => code !== 'PRICE_CHANGED');
@@ -236,6 +269,7 @@ export function CheckoutScreenView({
   const totalSyp = useMemo(() => {
     if (!validSubtotal || !activeDelivery) return null;
     const subtotalMinor = parseSypMinorUnits(validSubtotal);
+    if (!activeDelivery.feeSyp) return null;
     const feeMinor = parseSypMinorUnits(activeDelivery.feeSyp);
     if (subtotalMinor === null || feeMinor === null) return null;
     return sypMinorUnitsToAmount(subtotalMinor + feeMinor);
@@ -246,6 +280,12 @@ export function CheckoutScreenView({
     nonPriceBlockers.length === 0 &&
     !priceChangeNeedsConsent &&
     Boolean(activeAddress && activeDelivery && activePayment) &&
+    (activeDelivery?.kind !== 'pickup' ||
+      Boolean(
+        activeDelivery.pickupLocations.some(
+          (location) => location.id === selectedPickupLocationId,
+        ),
+      )) &&
     !isSubmitting &&
     !order;
   const canShowTotal =
@@ -590,38 +630,138 @@ export function CheckoutScreenView({
               <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: textDirection }]}>
                 {text.delivery}
               </Text>
+              {deliveryMethodLocked ? (
+                <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                  {text.deliveryLocked}
+                </Text>
+              ) : null}
               {deliveryMethods.length === 0 ? (
                 <Text style={[styles.pendingText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
                   {text.deliveryPending}
                 </Text>
               ) : (
                 deliveryMethods.map((method) => {
-                  const selected = method.code === selectedDeliveryCode;
+                  const selected =
+                    method.code === selectedDeliveryCode && method.isAvailable;
+                  const disabled = !method.isAvailable || deliveryMethodLocked;
+                  const unavailableReason = method.unavailableReason
+                    ? text.unavailableReasons[method.unavailableReason]
+                    : null;
                   return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={method.code}
-                      onPress={() => onSelectDelivery(method.code)}
-                      style={[styles.methodRow, { borderColor: selected ? colors.primary : colors.border, flexDirection: direction }]}
-                    >
-                      <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
-                        <MaterialCommunityIcons name="truck-outline" size={18} color={colors.primary} />
-                      </View>
-                      <View style={styles.methodCopy}>
-                        <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                          {isArabic ? method.nameAr : method.nameEn}
-                        </Text>
-                        {method.descriptionAr || method.descriptionEn ? (
-                          <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                            {isArabic ? method.descriptionAr : method.descriptionEn}
+                    <View key={method.code} style={styles.methodOptionGroup}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected, disabled }}
+                        disabled={disabled}
+                        onPress={() => {
+                          if (!disabled) onSelectDelivery(method.code);
+                        }}
+                        style={[
+                          styles.methodRow,
+                          {
+                            borderColor: selected ? colors.primary : colors.border,
+                            flexDirection: direction,
+                            opacity: disabled ? 0.58 : 1,
+                          },
+                        ]}
+                      >
+                        <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
+                          <MaterialCommunityIcons
+                            name={
+                              method.kind === 'pickup'
+                                ? 'storefront-outline'
+                                : method.kind === 'intercity_refrigerated'
+                                  ? 'snowflake'
+                                  : 'truck-outline'
+                            }
+                            size={18}
+                            color={colors.primary}
+                          />
+                        </View>
+                        <View style={styles.methodCopy}>
+                          <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
+                            {isArabic ? method.nameAr : method.nameEn}
                           </Text>
-                        ) : null}
-                      </View>
-                      <Text style={[styles.methodPrice, { color: colors.foreground, writingDirection: textDirection }]}>
-                        {formatSypAmount(method.feeSyp, locale)}
-                      </Text>
-                    </Pressable>
+                          {method.descriptionAr || method.descriptionEn ? (
+                            <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                              {isArabic ? method.descriptionAr : method.descriptionEn}
+                            </Text>
+                          ) : null}
+                          {unavailableReason ? (
+                            <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                              {unavailableReason}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Text style={[styles.methodPrice, { color: colors.foreground, writingDirection: textDirection }]}>
+                          {method.feeSyp
+                            ? formatSypAmount(method.feeSyp, locale)
+                            : text.pending}
+                        </Text>
+                      </Pressable>
+                      {method.kind === 'pickup' && method.isAvailable
+                        ? method.pickupLocations.map((location) => {
+                            const pickupSelected =
+                              selected &&
+                              location.id === selectedPickupLocationId;
+                            return (
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: pickupSelected, disabled: deliveryMethodLocked }}
+                                disabled={deliveryMethodLocked}
+                                key={location.id}
+                                onPress={() => {
+                                  onSelectDelivery(method.code);
+                                  onSelectPickupLocation(location.id);
+                                }}
+                                style={[
+                                  styles.pickupOption,
+                                  {
+                                    borderColor: pickupSelected
+                                      ? colors.primary
+                                      : colors.border,
+                                    backgroundColor: colors.background,
+                                    flexDirection: direction,
+                                  },
+                                ]}
+                                testID={`checkout-pickup-location-${location.id}`}
+                              >
+                                <View style={styles.methodCopy}>
+                                  <Text style={[styles.methodMeta, { color: colors.foreground, writingDirection: textDirection }]}>
+                                    {isArabic ? location.nameAr : location.nameEn}
+                                  </Text>
+                                  <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                                    {isArabic
+                                      ? `${location.addressAr} · ${location.cityAr}`
+                                      : `${location.addressEn} · ${location.cityEn}`}
+                                  </Text>
+                                  {location.operatingHoursAr ||
+                                  location.operatingHoursEn ? (
+                                    <Text style={[styles.methodMeta, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                                      {isArabic
+                                        ? location.operatingHoursAr
+                                        : location.operatingHoursEn}
+                                    </Text>
+                                  ) : null}
+                                </View>
+                                <MaterialCommunityIcons
+                                  name={
+                                    pickupSelected
+                                      ? 'radiobox-marked'
+                                      : 'radiobox-blank'
+                                  }
+                                  size={17}
+                                  color={
+                                    pickupSelected
+                                      ? colors.primary
+                                      : colors.mutedForeground
+                                  }
+                                />
+                              </Pressable>
+                            );
+                          })
+                        : null}
+                    </View>
                   );
                 })
               )}
@@ -683,7 +823,9 @@ export function CheckoutScreenView({
               <View style={[styles.invoiceRow, { flexDirection: direction }]}>
                 <Text style={[styles.invoiceLabel, { color: colors.mutedForeground, writingDirection: textDirection }]}>{text.deliveryFee}</Text>
                 <Text style={[styles.invoiceValue, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {activeDelivery ? formatSypAmount(activeDelivery.feeSyp, locale) : text.pending}
+                  {activeDelivery?.feeSyp
+                    ? formatSypAmount(activeDelivery.feeSyp, locale)
+                    : text.pending}
                 </Text>
               </View>
               <View style={[styles.invoiceRow, { flexDirection: direction }]}>
@@ -842,7 +984,9 @@ const styles = StyleSheet.create({
   smallAction: { width: 25, height: 25, alignItems: 'center', justifyContent: 'center' },
   addressChoice: { minHeight: 43, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: 'center', gap: 8, paddingHorizontal: 10 },
   addressChoiceText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 10, textAlign: 'left' },
+  methodOptionGroup: { gap: 6 },
   methodRow: { minHeight: 58, borderWidth: StyleSheet.hairlineWidth, borderRadius: 15, padding: 9, alignItems: 'center', gap: 8 },
+  pickupOption: { minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 9, alignItems: 'center', gap: 8 },
   methodIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   methodCopy: { flex: 1, gap: 2 },
   methodTitle: { fontFamily: 'Inter_500Medium', fontSize: 12 },

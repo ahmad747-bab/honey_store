@@ -5,7 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AddressCityCode } from './addressCityCode';
 import type { DeliveryMethodCurrencyCode } from './deliveryMethodCurrencyCode';
+import type { DeliveryMethodKind } from './deliveryMethodKind';
+import type { DeliveryMethodUnavailableReason } from './deliveryMethodUnavailableReason';
+import type { DeliveryPickupLocation } from './deliveryPickupLocation';
 
 export interface DeliveryMethod {
   code: string;
@@ -15,6 +19,27 @@ export interface DeliveryMethod {
   descriptionAr: string | null;
   /** @nullable */
   descriptionEn: string | null;
-  feeSyp: string;
+  /**
+     * Null means no configured fee; never treat it as zero.
+     * @nullable
+     */
+  feeSyp: string | null;
   currencyCode: DeliveryMethodCurrencyCode;
+  /** @nullable */
+  kind: DeliveryMethodKind;
+  isAvailable: boolean;
+  /** @nullable */
+  unavailableReason: DeliveryMethodUnavailableReason;
+  originCityCode: AddressCityCode | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  estimatedMinDays: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  estimatedMaxDays: number | null;
+  pickupLocations: DeliveryPickupLocation[];
 }

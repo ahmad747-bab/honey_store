@@ -14,6 +14,7 @@ export interface CreateOrderRequest {
      * @maxLength 64
      */
   deliveryMethodCode: string;
+  pickupLocationId?: string;
   paymentMethodCode: CreateOrderRequestPaymentMethodCode;
   /**
      * @minLength 12

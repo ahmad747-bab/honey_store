@@ -40,6 +40,7 @@ import type {
   DeliveryAddressList,
   DeliveryUnavailableResponse,
   ForbiddenResponse,
+  GetCheckoutSummaryParams,
   GetProductFilterOptionsParams,
   GuestCartMergeRequest,
   GuestCartRequest,
@@ -1845,20 +1846,27 @@ export const useDeleteDeliveryAddress = <TError = ErrorType<UnauthorizedResponse
       return useMutation(getDeleteDeliveryAddressMutationOptions(options), queryClient);
     }
 
-export const getGetCheckoutSummaryUrl = () => {
+export const getGetCheckoutSummaryUrl = (params?: GetCheckoutSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/checkout`
+  return stringifiedParams.length > 0 ? `/api/checkout?${stringifiedParams}` : `/api/checkout`
 }
 
 /**
- * @summary Get the authenticated user's checkout data and blocking requirements
+ * @summary Get checkout data and delivery options eligible for an optional saved address
  */
-export const getCheckoutSummary = async ( options?: Parameters<typeof customFetch>[1]): Promise<CheckoutSummary> => {
+export const getCheckoutSummary = async (params?: GetCheckoutSummaryParams, options?: Parameters<typeof customFetch>[1]): Promise<CheckoutSummary> => {
 
-  return customFetch<CheckoutSummary>(getGetCheckoutSummaryUrl(),
+  return customFetch<CheckoutSummary>(getGetCheckoutSummaryUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1871,23 +1879,23 @@ export const getCheckoutSummary = async ( options?: Parameters<typeof customFetc
 
 
 
-export const getGetCheckoutSummaryQueryKey = () => {
+export const getGetCheckoutSummaryQueryKey = (params?: GetCheckoutSummaryParams,) => {
     return [
-    `/api/checkout`
+    `/api/checkout`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetCheckoutSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetCheckoutSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(params?: GetCheckoutSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetCheckoutSummaryQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetCheckoutSummaryQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCheckoutSummary>>> = ({ signal }) => getCheckoutSummary({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCheckoutSummary>>> = ({ signal }) => getCheckoutSummary(params, { signal, ...requestOptions });
 
 
 
@@ -1897,11 +1905,11 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetCheckoutSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getCheckoutSummary>>>
-export type GetCheckoutSummaryQueryError = ErrorType<UnauthorizedResponse>
+export type GetCheckoutSummaryQueryError = ErrorType<UnauthorizedResponse | ApiError>
 
 
-export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>> & Pick<
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params: undefined |  GetCheckoutSummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCheckoutSummary>>,
           TError,
@@ -1910,8 +1918,8 @@ export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheck
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>> & Pick<
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params?: GetCheckoutSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCheckoutSummary>>,
           TError,
@@ -1920,20 +1928,20 @@ export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheck
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params?: GetCheckoutSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get the authenticated user's checkout data and blocking requirements
+ * @summary Get checkout data and delivery options eligible for an optional saved address
  */
 
-export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export function useGetCheckoutSummary<TData = Awaited<ReturnType<typeof getCheckoutSummary>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params?: GetCheckoutSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetCheckoutSummaryQueryOptions(options)
+  const queryOptions = getGetCheckoutSummaryQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

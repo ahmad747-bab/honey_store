@@ -5,11 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AddressCityCode } from './addressCityCode';
 import type { OrderAddressSnapshot } from './orderAddressSnapshot';
 import type { OrderDetailsCurrencyCode } from './orderDetailsCurrencyCode';
+import type { OrderDetailsDeliveryMethodKind } from './orderDetailsDeliveryMethodKind';
 import type { OrderDetailsPaymentMethodCode } from './orderDetailsPaymentMethodCode';
 import type { OrderItem } from './orderItem';
 import type { OrderPaymentStatus } from './orderPaymentStatus';
+import type { OrderPickupSnapshot } from './orderPickupSnapshot';
 import type { OrderStatus } from './orderStatus';
 
 export interface OrderDetails {
@@ -23,6 +26,14 @@ export interface OrderDetails {
   deliveryMethodCode: string;
   deliveryMethodNameAr: string;
   deliveryMethodNameEn: string;
+  /** @nullable */
+  deliveryMethodKind: OrderDetailsDeliveryMethodKind;
+  deliveryOriginCityCode: AddressCityCode | null;
+  /** @nullable */
+  deliveryEstimatedMinDays: number | null;
+  /** @nullable */
+  deliveryEstimatedMaxDays: number | null;
+  pickupLocation: OrderPickupSnapshot | null;
   address: OrderAddressSnapshot;
   itemCount: number;
   subtotalSyp: string;

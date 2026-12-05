@@ -662,6 +662,51 @@ export const DeliveryMethodCurrencyCode = {
   SYP: 'SYP',
 } as const;
 
+/**
+ * @nullable
+ */
+export type DeliveryMethodKind = typeof DeliveryMethodKind[keyof typeof DeliveryMethodKind] | null;
+
+
+export const DeliveryMethodKind = {
+  standard_city: 'standard_city',
+  intercity_refrigerated: 'intercity_refrigerated',
+  pickup: 'pickup',
+} as const;
+
+/**
+ * @nullable
+ */
+export type DeliveryMethodUnavailableReason = typeof DeliveryMethodUnavailableReason[keyof typeof DeliveryMethodUnavailableReason] | null;
+
+
+export const DeliveryMethodUnavailableReason = {
+  ADDRESS_REQUIRED: 'ADDRESS_REQUIRED',
+  SERVICE_NOT_VERIFIED: 'SERVICE_NOT_VERIFIED',
+  COLD_CHAIN_NOT_VERIFIED: 'COLD_CHAIN_NOT_VERIFIED',
+  FEE_NOT_CONFIGURED: 'FEE_NOT_CONFIGURED',
+  CITY_NOT_COVERED: 'CITY_NOT_COVERED',
+  INTERCITY_ROUTE_NOT_CONFIGURED: 'INTERCITY_ROUTE_NOT_CONFIGURED',
+  PICKUP_LOCATION_NOT_CONFIGURED: 'PICKUP_LOCATION_NOT_CONFIGURED',
+  METHOD_TYPE_NOT_CONFIGURED: 'METHOD_TYPE_NOT_CONFIGURED',
+} as const;
+
+export interface DeliveryPickupLocation {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  cityCode: AddressCityCode;
+  cityAr: string;
+  cityEn: string;
+  addressAr: string;
+  addressEn: string;
+  /** @nullable */
+  operatingHoursAr: string | null;
+  /** @nullable */
+  operatingHoursEn: string | null;
+}
+
 export interface DeliveryMethod {
   code: string;
   nameAr: string;
@@ -670,9 +715,50 @@ export interface DeliveryMethod {
   descriptionAr: string | null;
   /** @nullable */
   descriptionEn: string | null;
-  feeSyp: string;
+  /**
+     * Null means no configured fee; never treat it as zero.
+     * @nullable
+     */
+  feeSyp: string | null;
   currencyCode: DeliveryMethodCurrencyCode;
+  /** @nullable */
+  kind: DeliveryMethodKind;
+  isAvailable: boolean;
+  /** @nullable */
+  unavailableReason: DeliveryMethodUnavailableReason;
+  originCityCode: AddressCityCode | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  estimatedMinDays: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  estimatedMaxDays: number | null;
+  pickupLocations: DeliveryPickupLocation[];
 }
+
+/**
+ * @nullable
+ */
+export type OrderPickupSnapshot = {
+  /** @nullable */
+  id: string | null;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  cityCode: AddressCityCode;
+  cityAr: string;
+  cityEn: string;
+  addressAr: string;
+  addressEn: string;
+  /** @nullable */
+  operatingHoursAr: string | null;
+  /** @nullable */
+  operatingHoursEn: string | null;
+} | null;
 
 export type PaymentMethodCode = typeof PaymentMethodCode[keyof typeof PaymentMethodCode];
 
@@ -760,6 +846,7 @@ export interface CreateOrderRequest {
      * @maxLength 64
      */
   deliveryMethodCode: string;
+  pickupLocationId?: string;
   paymentMethodCode: CreateOrderRequestPaymentMethodCode;
   /**
      * @minLength 12
@@ -809,6 +896,18 @@ export const OrderDetailsPaymentMethodCode = {
   cash_on_delivery: 'cash_on_delivery',
 } as const;
 
+/**
+ * @nullable
+ */
+export type OrderDetailsDeliveryMethodKind = typeof OrderDetailsDeliveryMethodKind[keyof typeof OrderDetailsDeliveryMethodKind] | null;
+
+
+export const OrderDetailsDeliveryMethodKind = {
+  standard_city: 'standard_city',
+  intercity_refrigerated: 'intercity_refrigerated',
+  pickup: 'pickup',
+} as const;
+
 export type OrderDetailsCurrencyCode = typeof OrderDetailsCurrencyCode[keyof typeof OrderDetailsCurrencyCode];
 
 
@@ -827,6 +926,14 @@ export interface OrderDetails {
   deliveryMethodCode: string;
   deliveryMethodNameAr: string;
   deliveryMethodNameEn: string;
+  /** @nullable */
+  deliveryMethodKind: OrderDetailsDeliveryMethodKind;
+  deliveryOriginCityCode: AddressCityCode | null;
+  /** @nullable */
+  deliveryEstimatedMinDays: number | null;
+  /** @nullable */
+  deliveryEstimatedMaxDays: number | null;
+  pickupLocation: OrderPickupSnapshot | null;
   address: OrderAddressSnapshot;
   itemCount: number;
   subtotalSyp: string;
@@ -967,6 +1074,10 @@ export const ListProductsLocale = {
 
 export type RemoveCartItemParams = {
 productId: string;
+};
+
+export type GetCheckoutSummaryParams = {
+addressId?: string;
 };
 
 export type RemoveWishlistItemParams = {

@@ -664,10 +664,16 @@ export const DeleteDeliveryAddressResponse = zod.void()
 
 
 /**
- * @summary Get the authenticated user's checkout data and blocking requirements
+ * @summary Get checkout data and delivery options eligible for an optional saved address
  */
+export const GetCheckoutSummaryQueryParams = zod.object({
+  "addressId": zod.uuid().optional()
+})
+
 
 export const getCheckoutSummaryResponseCartItemCountMin = 0;
+
+
 
 
 
@@ -722,8 +728,27 @@ export const GetCheckoutSummaryResponse = zod.object({
   "nameEn": zod.string(),
   "descriptionAr": zod.string().nullable(),
   "descriptionEn": zod.string().nullable(),
-  "feeSyp": zod.string(),
-  "currencyCode": zod.enum(['SYP'])
+  "feeSyp": zod.string().nullable().describe('Null means no configured fee; never treat it as zero.'),
+  "currencyCode": zod.enum(['SYP']),
+  "kind": zod.union([zod.literal('standard_city'),zod.literal('intercity_refrigerated'),zod.literal('pickup'),zod.literal(null)]).nullable(),
+  "isAvailable": zod.boolean(),
+  "unavailableReason": zod.union([zod.literal('ADDRESS_REQUIRED'),zod.literal('SERVICE_NOT_VERIFIED'),zod.literal('COLD_CHAIN_NOT_VERIFIED'),zod.literal('FEE_NOT_CONFIGURED'),zod.literal('CITY_NOT_COVERED'),zod.literal('INTERCITY_ROUTE_NOT_CONFIGURED'),zod.literal('PICKUP_LOCATION_NOT_CONFIGURED'),zod.literal('METHOD_TYPE_NOT_CONFIGURED'),zod.literal(null)]).nullable(),
+  "originCityCode": zod.union([zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),zod.null()]),
+  "estimatedMinDays": zod.int().min(1).nullable(),
+  "estimatedMaxDays": zod.int().min(1).nullable(),
+  "pickupLocations": zod.array(zod.object({
+  "id": zod.uuid(),
+  "code": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "addressAr": zod.string(),
+  "addressEn": zod.string(),
+  "operatingHoursAr": zod.string().nullable(),
+  "operatingHoursEn": zod.string().nullable()
+}))
 })),
   "paymentMethods": zod.array(zod.object({
   "code": zod.enum(['cash_on_delivery']),
@@ -750,6 +775,7 @@ export const createOrderBodyAcceptPriceChangesDefault = false;
 export const CreateOrderBody = zod.object({
   "addressId": zod.uuid(),
   "deliveryMethodCode": zod.string().min(1).max(createOrderBodyDeliveryMethodCodeMax),
+  "pickupLocationId": zod.uuid().optional(),
   "paymentMethodCode": zod.enum(['cash_on_delivery']),
   "idempotencyKey": zod.string().min(createOrderBodyIdempotencyKeyMin).max(createOrderBodyIdempotencyKeyMax),
   "acceptPriceChanges": zod.boolean().default(createOrderBodyAcceptPriceChangesDefault)
@@ -769,6 +795,23 @@ export const CreateOrderResponse = zod.object({
   "deliveryMethodCode": zod.string(),
   "deliveryMethodNameAr": zod.string(),
   "deliveryMethodNameEn": zod.string(),
+  "deliveryMethodKind": zod.union([zod.literal('standard_city'),zod.literal('intercity_refrigerated'),zod.literal('pickup'),zod.literal(null)]).nullable(),
+  "deliveryOriginCityCode": zod.union([zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),zod.null()]),
+  "deliveryEstimatedMinDays": zod.int().nullable(),
+  "deliveryEstimatedMaxDays": zod.int().nullable(),
+  "pickupLocation": zod.object({
+  "id": zod.uuid().nullable(),
+  "code": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "addressAr": zod.string(),
+  "addressEn": zod.string(),
+  "operatingHoursAr": zod.string().nullable(),
+  "operatingHoursEn": zod.string().nullable()
+}).nullable(),
   "address": zod.object({
   "id": zod.uuid(),
   "countryCode": zod.enum(['SY']),
@@ -825,6 +868,23 @@ export const GetOrderResponse = zod.object({
   "deliveryMethodCode": zod.string(),
   "deliveryMethodNameAr": zod.string(),
   "deliveryMethodNameEn": zod.string(),
+  "deliveryMethodKind": zod.union([zod.literal('standard_city'),zod.literal('intercity_refrigerated'),zod.literal('pickup'),zod.literal(null)]).nullable(),
+  "deliveryOriginCityCode": zod.union([zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),zod.null()]),
+  "deliveryEstimatedMinDays": zod.int().nullable(),
+  "deliveryEstimatedMaxDays": zod.int().nullable(),
+  "pickupLocation": zod.object({
+  "id": zod.uuid().nullable(),
+  "code": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "addressAr": zod.string(),
+  "addressEn": zod.string(),
+  "operatingHoursAr": zod.string().nullable(),
+  "operatingHoursEn": zod.string().nullable()
+}).nullable(),
   "address": zod.object({
   "id": zod.uuid(),
   "countryCode": zod.enum(['SY']),
@@ -881,6 +941,23 @@ export const CancelOrderResponse = zod.object({
   "deliveryMethodCode": zod.string(),
   "deliveryMethodNameAr": zod.string(),
   "deliveryMethodNameEn": zod.string(),
+  "deliveryMethodKind": zod.union([zod.literal('standard_city'),zod.literal('intercity_refrigerated'),zod.literal('pickup'),zod.literal(null)]).nullable(),
+  "deliveryOriginCityCode": zod.union([zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),zod.null()]),
+  "deliveryEstimatedMinDays": zod.int().nullable(),
+  "deliveryEstimatedMaxDays": zod.int().nullable(),
+  "pickupLocation": zod.object({
+  "id": zod.uuid().nullable(),
+  "code": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "addressAr": zod.string(),
+  "addressEn": zod.string(),
+  "operatingHoursAr": zod.string().nullable(),
+  "operatingHoursEn": zod.string().nullable()
+}).nullable(),
   "address": zod.object({
   "id": zod.uuid(),
   "countryCode": zod.enum(['SY']),
