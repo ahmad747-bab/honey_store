@@ -3,6 +3,9 @@ import { and, asc, desc, eq, exists, ilike, inArray, isNull, or } from "drizzle-
 import { db, users, userProfiles, orders, orderItems, accountNotifications } from "@workspace/db";
 import {
   GetAccountResponse, UpdateAccountBody, UpdateAccountResponse,
+  GetProfessionalApplicationResponse,
+  SubmitProfessionalApplicationBody,
+  SubmitProfessionalApplicationResponse,
   ListMyOrdersQueryParams, ListMyOrdersResponse,
   ListAccountNotificationsResponse, ReadAccountNotificationParams,
   findSyrianCity,
@@ -10,11 +13,15 @@ import {
 import { authenticate, type AuthContext } from "../middlewares/authenticate";
 import { validateBody, validatedBody } from "../middlewares/validate-body";
 import { getCurrentUser } from "../services/auth-service";
+import {
+  getProfessionalApplication,
+  submitProfessionalApplication,
+} from "../services/professional-registration-service";
 import { AuthError } from "../lib/auth/errors";
 import { verifyPassword } from "../lib/auth/crypto";
 import { normalizePhone, isValidContact } from "../lib/auth/identity";
 import { enforceRateLimit } from "../lib/auth/rate-limit";
-import type { AccountUpdate } from "@workspace/api-zod";
+import type { AccountUpdate, ProfessionalApplicationRequest } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 router.use("/account", authenticate);
@@ -35,6 +42,28 @@ router.get("/account", async (_req, res) => {
   const { userId } = res.locals.auth as AuthContext;
   res.json(GetAccountResponse.parse(await readAccount(userId)));
 });
+
+router.get("/account/professional-application", async (_req, res) => {
+  const { userId } = res.locals.auth as AuthContext;
+  res.json(
+    GetProfessionalApplicationResponse.parse(
+      await getProfessionalApplication(userId),
+    ),
+  );
+});
+
+router.post(
+  "/account/professional-application",
+  validateBody(SubmitProfessionalApplicationBody.strict()),
+  async (_req, res) => {
+    const { userId } = res.locals.auth as AuthContext;
+    const result = await submitProfessionalApplication(
+      userId,
+      validatedBody<ProfessionalApplicationRequest>(res),
+    );
+    res.status(201).json(SubmitProfessionalApplicationResponse.parse(result));
+  },
+);
 
 router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, res) => {
   const { userId } = res.locals.auth as AuthContext;

@@ -1404,6 +1404,106 @@ export const CompletePasswordResetResponse = zod.object({
 
 
 /**
+ * @summary Get the authenticated user's professional registration application status
+ */
+export const GetProfessionalApplicationResponse = zod.object({
+  "user": zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "accountType": zod.enum(['customer', 'merchant', 'pharmacist', 'delivery_agent', 'admin']),
+  "status": zod.enum(['pending_verification', 'pending_approval', 'active', 'suspended']),
+  "approvalStatus": zod.union([zod.enum(['pending', 'approved', 'rejected']),zod.null()]),
+  "emailVerified": zod.boolean(),
+  "phoneVerified": zod.boolean(),
+  "professionalAccess": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "application": zod.union([zod.object({
+  "accountType": zod.enum(['merchant', 'pharmacist']),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "detailedAddress": zod.string(),
+  "additionalInfo": zod.string().nullable(),
+  "approvalStatus": zod.enum(['pending', 'approved', 'rejected']),
+  "submittedAt": zod.coerce.date()
+}),zod.null()]),
+  "nextStep": zod.enum(['pharmacist_license_upload', 'verification_status', 'none'])
+})
+
+
+/**
+ * @summary Submit a merchant or pharmacist professional registration application
+ */
+export const submitProfessionalApplicationBodyFullNameMin = 2;
+export const submitProfessionalApplicationBodyFullNameMax = 160;
+
+export const submitProfessionalApplicationBodyEmailMax = 254;
+
+export const submitProfessionalApplicationBodyPhoneMin = 9;
+export const submitProfessionalApplicationBodyPhoneMax = 20;
+
+export const submitProfessionalApplicationBodyBusinessNameMin = 2;
+export const submitProfessionalApplicationBodyBusinessNameMax = 180;
+
+export const submitProfessionalApplicationBodyCityMin = 2;
+export const submitProfessionalApplicationBodyCityMax = 120;
+
+export const submitProfessionalApplicationBodyDetailedAddressMin = 3;
+export const submitProfessionalApplicationBodyDetailedAddressMax = 400;
+
+export const submitProfessionalApplicationBodyAdditionalInfoMax = 500;
+
+
+
+export const SubmitProfessionalApplicationBody = zod.object({
+  "accountType": zod.enum(['merchant', 'pharmacist']),
+  "fullName": zod.string().min(submitProfessionalApplicationBodyFullNameMin).max(submitProfessionalApplicationBodyFullNameMax),
+  "email": zod.email().max(submitProfessionalApplicationBodyEmailMax),
+  "phone": zod.string().min(submitProfessionalApplicationBodyPhoneMin).max(submitProfessionalApplicationBodyPhoneMax),
+  "businessName": zod.string().min(submitProfessionalApplicationBodyBusinessNameMin).max(submitProfessionalApplicationBodyBusinessNameMax),
+  "city": zod.string().min(submitProfessionalApplicationBodyCityMin).max(submitProfessionalApplicationBodyCityMax),
+  "detailedAddress": zod.string().min(submitProfessionalApplicationBodyDetailedAddressMin).max(submitProfessionalApplicationBodyDetailedAddressMax),
+  "additionalInfo": zod.string().max(submitProfessionalApplicationBodyAdditionalInfoMax).nullish()
+})
+
+export const SubmitProfessionalApplicationResponse = zod.object({
+  "user": zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "accountType": zod.enum(['customer', 'merchant', 'pharmacist', 'delivery_agent', 'admin']),
+  "status": zod.enum(['pending_verification', 'pending_approval', 'active', 'suspended']),
+  "approvalStatus": zod.union([zod.enum(['pending', 'approved', 'rejected']),zod.null()]),
+  "emailVerified": zod.boolean(),
+  "phoneVerified": zod.boolean(),
+  "professionalAccess": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "application": zod.union([zod.object({
+  "accountType": zod.enum(['merchant', 'pharmacist']),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "detailedAddress": zod.string(),
+  "additionalInfo": zod.string().nullable(),
+  "approvalStatus": zod.enum(['pending', 'approved', 'rejected']),
+  "submittedAt": zod.coerce.date()
+}),zod.null()]),
+  "nextStep": zod.enum(['pharmacist_license_upload', 'verification_status', 'none'])
+})
+
+
+/**
  * @summary Get live tracking snapshot for a customer order
  */
 export const GetOrderTrackingParams = zod.object({

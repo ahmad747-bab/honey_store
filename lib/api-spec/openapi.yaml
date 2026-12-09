@@ -1011,6 +1011,57 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "429":
           $ref: "#/components/responses/RateLimited"
+  /account/professional-application:
+    get:
+      operationId: getProfessionalApplication
+      tags: [account]
+      summary: Get the authenticated user's professional registration application status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current professional application state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfessionalApplicationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: submitProfessionalApplication
+      tags: [account]
+      summary: Submit a merchant or pharmacist professional registration application
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfessionalApplicationRequest"
+      responses:
+        "201":
+          description: Professional application submitted and set to pending approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfessionalApplicationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Account role cannot submit a professional application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: A pending or approved professional application already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /orders/{orderId}/tracking:
     get:
       operationId: getOrderTracking
@@ -2743,3 +2794,80 @@ components:
           maximum: 180
       required: [deliveryAgentId]
       additionalProperties: false
+    ProfessionalAccountType:
+      type: string
+      enum: [merchant, pharmacist]
+    ProfessionalApplicationRequest:
+      type: object
+      properties:
+        accountType:
+          $ref: "#/components/schemas/ProfessionalAccountType"
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 160
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          minLength: 9
+          maxLength: 20
+        businessName:
+          type: string
+          minLength: 2
+          maxLength: 180
+        city:
+          type: string
+          minLength: 2
+          maxLength: 120
+        detailedAddress:
+          type: string
+          minLength: 3
+          maxLength: 400
+        additionalInfo:
+          type: [string, "null"]
+          maxLength: 500
+      required: [accountType, fullName, email, phone, businessName, city, detailedAddress]
+      additionalProperties: false
+    ProfessionalApplicationDetails:
+      type: object
+      properties:
+        accountType:
+          $ref: "#/components/schemas/ProfessionalAccountType"
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        businessName:
+          type: string
+        city:
+          type: string
+        detailedAddress:
+          type: string
+        additionalInfo:
+          type: [string, "null"]
+        approvalStatus:
+          $ref: "#/components/schemas/ApprovalStatus"
+        submittedAt:
+          type: string
+          format: date-time
+      required: [accountType, fullName, email, phone, businessName, city, detailedAddress, additionalInfo, approvalStatus, submittedAt]
+    ProfessionalApplicationNextStep:
+      type: string
+      enum: [pharmacist_license_upload, verification_status, none]
+    ProfessionalApplicationResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        application:
+          allOf:
+            - $ref: "#/components/schemas/ProfessionalApplicationDetails"
+          nullable: true
+        nextStep:
+          $ref: "#/components/schemas/ProfessionalApplicationNextStep"
+      required: [user, application, nextStep]

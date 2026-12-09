@@ -96,6 +96,8 @@ export default function LoginScreen() {
             ? '/checkout'
             : returnTo === 'delivery-address'
               ? '/delivery-address'
+            : returnTo === 'professional-registration'
+              ? '/professional-registration'
               : '/home',
         params: {
           lang: isArabic ? 'ar' : 'en',

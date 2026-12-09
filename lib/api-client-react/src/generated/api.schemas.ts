@@ -1193,6 +1193,79 @@ export interface AssignOrderDeliveryRequest {
   destinationLongitude?: number | null;
 }
 
+export type ProfessionalAccountType = typeof ProfessionalAccountType[keyof typeof ProfessionalAccountType];
+
+
+export const ProfessionalAccountType = {
+  merchant: 'merchant',
+  pharmacist: 'pharmacist',
+} as const;
+
+export interface ProfessionalApplicationRequest {
+  accountType: ProfessionalAccountType;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 9
+     * @maxLength 20
+     */
+  phone: string;
+  /**
+     * @minLength 2
+     * @maxLength 180
+     */
+  businessName: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  city: string;
+  /**
+     * @minLength 3
+     * @maxLength 400
+     */
+  detailedAddress: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  additionalInfo?: string | null;
+}
+
+export interface ProfessionalApplicationDetails {
+  accountType: ProfessionalAccountType;
+  fullName: string;
+  email: string;
+  phone: string;
+  businessName: string;
+  city: string;
+  detailedAddress: string;
+  /** @nullable */
+  additionalInfo: string | null;
+  approvalStatus: ApprovalStatus;
+  submittedAt: string;
+}
+
+export type ProfessionalApplicationNextStep = typeof ProfessionalApplicationNextStep[keyof typeof ProfessionalApplicationNextStep];
+
+
+export const ProfessionalApplicationNextStep = {
+  pharmacist_license_upload: 'pharmacist_license_upload',
+  verification_status: 'verification_status',
+  none: 'none',
+} as const;
+
+export interface ProfessionalApplicationResponse {
+  user: PublicUser;
+  application: ProfessionalApplicationDetails | null;
+  nextStep: ProfessionalApplicationNextStep;
+}
+
 /**
  * Request validation failed
  */
