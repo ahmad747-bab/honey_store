@@ -2,31 +2,36 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class CustomerTier extends Model
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    public $timestamps = false;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
+    protected $table = 'customer_tiers';
+
+    protected $fillable = [
+        'name',
+        'description',
+        'discount_percentage',
+        'is_wholesale',
+        'created_at',
+    ];
+
+    protected $casts = [
+        'discount_percentage' => 'decimal:2',
+        'is_wholesale' => 'boolean',
+        'created_at' => 'datetime',
+    ];
+
+    public function users(): HasMany
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return $this->hasMany(User::class, 'tier_id');
+    }
+
+    public function tierPrices(): HasMany
+    {
+        return $this->hasMany(TierPrice::class, 'tier_id');
     }
 }

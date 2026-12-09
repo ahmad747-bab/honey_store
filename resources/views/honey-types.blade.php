@@ -1141,43 +1141,246 @@
 
         </div>
 
+        <!-- شريط ملخص المنتجات المختارة -->
+        <section class="fixed bottom-[70px] left-0 right-0 z-40 px-3"
+                 x-show="selectedCount > 0">
 
-        <!-- زر الانتقال إلى الصفحة الثالثة -->
-        <div class="fixed bottom-20 left-0 right-0 z-30 flex justify-center px-4">
-            <a href="{{ url('/page3') }}"
-               class="bg-amber-800 hover:bg-amber-900 text-white font-extrabold px-8 py-3 rounded-2xl shadow-xl transition transform hover:scale-105 text-center">
-                <span x-text="lang === 'ar' ? 'الانتقال إلى الصفحة الثالثة' : 'Go to Page 3'"></span>
-            </a>
-        </div>
+            <div class="max-w-3xl mx-auto rounded-2xl bg-white/95 backdrop-blur border border-amber-300 shadow-xl px-4 py-3 flex items-center justify-between gap-3">
 
-        <!-- Floating Cart Bar (شريط سلة المشتريات العائم الثابت بالأسفل) -->
-        <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-amber-300 shadow-2xl p-4 z-40">
-            <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div class="flex items-center gap-6 text-center sm:text-right">
-                    <div>
-                        <span class="text-xs text-gray-500 block">إجمالي القطع المختارة</span>
-                        <span class="text-lg font-extrabold text-amber-900" x-text="getTotalItems() + ' قطع'"></span>
-                    </div>
-                    <div class="border-r border-amber-200 pr-6">
-                        <span class="text-xs text-gray-500 block">المجموع الكلي</span>
-                        <span class="text-xl font-extrabold text-amber-700" x-text="getTotalPrice() + ' ليرة سورية'"></span>
-                    </div>
+                <div>
+                    <p class="text-xs text-gray-500"
+                       x-text="lang === 'ar' ? 'القطع المختارة والمجموع' : 'Selected items and total'">
+                    </p>
+
+                    <p class="font-extrabold text-amber-900 text-sm sm:text-base">
+                        <span x-text="selectedCount"></span>
+                        —
+                        <span x-text="selectedTotal + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')"></span>
+                    </p>
                 </div>
-                <button type="button" @click="addToCart()" class="w-full sm:w-auto bg-gradient-to-r from-amber-600 to-amber-800 hover:from-amber-700 hover:to-amber-900 text-white font-extrabold px-8 py-3 rounded-2xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-3 cursor-pointer">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                    <span>إضافة إلى السلة وإتمام الطلب</span>
+
+                <button type="button"
+                        @click="addSelectedToCart()"
+                        class="bg-amber-800 hover:bg-amber-900 text-white font-extrabold rounded-xl px-4 py-3 text-xs sm:text-sm"
+                        x-text="lang === 'ar' ? 'إضافة إلى السلة' : 'Add to Cart'">
                 </button>
+
             </div>
+        </section>
+
+
+        <!-- شريط التنقل السفلي الثابت -->
+    <nav class="fixed bottom-0 left-0 right-0 z-[70] bg-white/95 backdrop-blur border-t border-amber-300 shadow-[0_-4px_16px_rgba(120,53,15,.12)]">
+
+        <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1 px-2 py-2 text-center">
+
+            <a href="{{ url('/') }}" class="rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+                <span class="block text-lg">⌂</span>
+                <span x-text="lang === 'ar' ? 'الرئيسية' : 'Home'"></span>
+            </a>
+
+            <a href="{{ url('/honey-types') }}" class="rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+                <span class="block text-lg">🍯</span>
+                <span x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey Types'"></span>
+            </a>
+
+            <a href="{{ url('/bee-products') }}" class="rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+                <span class="block text-lg">🐝</span>
+                <span x-text="lang === 'ar' ? 'منتجات الخلية' : 'Bee Products'"></span>
+            </a>
+
+            <button type="button"
+                    @click="$store.cart.isOpen = true; $store.cart.checkout = false"
+                    class="relative rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+
+                <span class="block text-lg">🛒</span>
+                <span x-text="lang === 'ar' ? 'السلة' : 'Cart'"></span>
+
+                <span x-show="$store.cart.count > 0"
+                      x-text="$store.cart.count"
+                      class="absolute top-0 right-1/2 translate-x-7 -translate-y-1 bg-red-600 text-white text-[10px] min-w-5 h-5 px-1 rounded-full flex items-center justify-center">
+                </span>
+
+            </button>
+
         </div>
+    </nav>
+
+        <!-- نافذة السلة وإتمام الطلب المشتركة -->
+    <div x-show="$store.cart.isOpen"
+         x-cloak
+         class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center"
+         style="display:none">
+
+        <div class="absolute inset-0 bg-black/50"
+             @click="$store.cart.isOpen = false">
+        </div>
+
+        <section class="relative bg-white w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl p-4 sm:p-6"
+                 dir="auto">
+
+            <div class="flex items-center justify-between gap-3 border-b border-amber-100 pb-3 mb-4">
+
+                <h2 class="text-xl font-extrabold text-amber-900"
+                    x-text="lang === 'ar' ? 'سلة المشتريات' : 'Shopping Cart'">
+                </h2>
+
+                <button type="button"
+                        @click="$store.cart.isOpen = false"
+                        class="w-9 h-9 rounded-full bg-amber-50 text-amber-900 font-bold">
+                    ✕
+                </button>
+
+            </div>
+
+            <template x-if="$store.cart.items.length === 0">
+                <p class="text-center text-gray-500 py-8"
+                   x-text="lang === 'ar' ? 'السلة فارغة حالياً.' : 'Your cart is empty.'">
+                </p>
+            </template>
+
+            <div class="space-y-3"
+                 x-show="$store.cart.items.length > 0">
+
+                <template x-for="item in $store.cart.items" :key="item.id">
+
+                    <div class="border border-amber-100 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+
+                        <div class="min-w-0">
+
+                            <p class="font-extrabold text-amber-900"
+                               x-text="lang === 'ar' ? (item.nameAr || item.nameEn) : (item.nameEn || item.nameAr)">
+                            </p>
+
+                            <p class="text-xs text-gray-500"
+                               x-text="lang === 'ar' ? (item.variantAr || '') : (item.variantEn || item.variantAr || '')">
+                            </p>
+
+                            <p class="text-sm font-bold text-amber-700"
+                               x-text="(item.price * item.qty) + (lang === 'ar' ? ' ليرة جديدة' : ' new Syrian pounds')">
+                            </p>
+
+                        </div>
+
+                        <div class="flex items-center gap-2">
+
+                            <button type="button"
+                                    @click="$store.cart.decrease(item.id)"
+                                    class="w-8 h-8 rounded-lg bg-amber-100 text-amber-900 font-extrabold">
+                                −
+                            </button>
+
+                            <span class="w-7 text-center font-bold"
+                                  x-text="item.qty">
+                            </span>
+
+                            <button type="button"
+                                    @click="$store.cart.increase(item.id)"
+                                    class="w-8 h-8 rounded-lg bg-amber-700 text-white font-extrabold">
+                                +
+                            </button>
+
+                            <button type="button"
+                                    @click="$store.cart.remove(item.id)"
+                                    class="text-red-600 text-xs font-bold px-2"
+                                    x-text="lang === 'ar' ? 'حذف' : 'Remove'">
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </template>
+
+            </div>
+
+            <div class="mt-4 border-t border-amber-100 pt-4 flex items-center justify-between gap-3">
+
+                <span class="font-bold text-gray-700"
+                      x-text="lang === 'ar' ? 'المجموع الكلي' : 'Grand Total'">
+                </span>
+
+                <strong class="text-xl text-amber-800"
+                        x-text="$store.cart.total + (lang === 'ar' ? ' ليرة جديدة' : ' new Syrian pounds')">
+                </strong>
+
+            </div>
+
+            <div class="mt-4"
+                 x-show="$store.cart.items.length > 0 && !$store.cart.checkout">
+
+                <button type="button"
+                        @click="$store.cart.checkout = true"
+                        class="w-full rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-extrabold py-3"
+                        x-text="lang === 'ar' ? 'متابعة لإتمام الطلب' : 'Continue to Checkout'">
+                </button>
+
+            </div>
+
+            <div x-show="$store.cart.checkout"
+                 x-cloak
+                 class="mt-5 border-t border-amber-100 pt-4 space-y-3">
+
+                <h3 class="font-extrabold text-amber-900"
+                    x-text="lang === 'ar' ? 'بيانات التوصيل والدفع' : 'Delivery & Payment Details'">
+                </h3>
+
+                <label class="block text-sm font-bold text-gray-700">
+                    <span x-text="lang === 'ar' ? 'الاسم الكامل' : 'Full Name'"></span>
+                    <input type="text"
+                           x-model="$store.cart.customer.name"
+                           required
+                           class="mt-1 w-full border border-amber-200 rounded-xl p-3 outline-none focus:border-amber-500">
+                </label>
+
+                <label class="block text-sm font-bold text-gray-700">
+                    <span x-text="lang === 'ar' ? 'رقم الهاتف' : 'Phone Number'"></span>
+                    <input type="tel"
+                           x-model="$store.cart.customer.phone"
+                           required
+                           class="mt-1 w-full border border-amber-200 rounded-xl p-3 outline-none focus:border-amber-500">
+                </label>
+
+                <label class="block text-sm font-bold text-gray-700">
+                    <span x-text="lang === 'ar' ? 'عنوان التوصيل بالتفصيل' : 'Delivery Address'"></span>
+                    <textarea x-model="$store.cart.customer.address"
+                              required
+                              rows="2"
+                              class="mt-1 w-full border border-amber-200 rounded-xl p-3 outline-none focus:border-amber-500"></textarea>
+                </label>
+
+                <label class="block text-sm font-bold text-gray-700">
+                    <span x-text="lang === 'ar' ? 'طريقة الدفع' : 'Payment Method'"></span>
+                    <select x-model="$store.cart.customer.payment"
+                            class="mt-1 w-full border border-amber-200 rounded-xl p-3 bg-white outline-none focus:border-amber-500">
+                        <option value="shamcash">شام كاش</option>
+                        <option value="cod">الدفع عند الاستلام</option>
+                    </select>
+                </label>
+
+                <button type="button"
+                        @click="$store.cart.sendToWhatsApp()"
+                        class="w-full rounded-xl bg-green-700 hover:bg-green-800 text-white font-extrabold py-3"
+                        x-text="lang === 'ar' ? 'إرسال تفاصيل الطلب عبر واتساب' : 'Send Order Details via WhatsApp'">
+                </button>
+
+                <p class="text-[11px] leading-relaxed text-gray-500"
+                   x-text="lang === 'ar' ? 'سيُفتح واتساب برسالة جاهزة. راجع الرسالة ثم اضغط إرسال بنفسك لتأكيد الطلب.' : 'WhatsApp will open with a prepared message. Review it and press Send to confirm your order.'">
+                </p>
+
+                <button type="button"
+                        @click="$store.cart.checkout = false"
+                        class="text-amber-800 text-sm font-bold"
+                        x-text="lang === 'ar' ? 'العودة إلى السلة' : 'Back to Cart'">
+                </button>
+
+            </div>
+
+        </section>
+    </div>
 
     </main>
 
-    <div class="flex justify-center px-4 pb-6">
-        <a href="{{ url('/') }}" class="bg-amber-700 hover:bg-amber-800 text-white font-extrabold px-8 py-3 rounded-2xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-3">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10h14V10M10 20v-6h4v6"></path></svg>
-            <span x-text="lang === 'ar' ? 'العودة إلى الصفحة الرئيسية' : 'Back to Home Page'"></span>
-        </a>
-    </div>
 
     <!-- Footer -->
     <footer class="bg-amber-950 text-amber-100 py-8 mt-20 mb-20 text-center text-sm border-t border-amber-900">

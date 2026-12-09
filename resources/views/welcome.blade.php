@@ -141,13 +141,42 @@
             </button>
         </div>
 
-        <!-- Banner Footer -->
-        <div class="bg-gradient-to-r from-amber-700 to-amber-900 text-white p-8 rounded-2xl shadow-lg text-center space-y-4">
-            <h3 class="text-2xl font-bold" x-text="lang === 'ar' ? 'هل تريد استكشاف أنواع العسل وفوائدها؟' : 'Want to explore honey types and benefits?'"></h3>
-            <p class="text-amber-100 text-sm max-w-xl mx-auto" x-text="lang === 'ar' ? 'تعرف على تفاصيل وفوائد 16 نوعًا ملكيًا علاجيًا نقدمها خصيصاً لتلبية احتياجاتك الصحية والغذائية.' : 'Discover the details and benefits of 16 royal therapeutic honey types we offer to meet your health needs.'"></p>
-            <a href="#" class="inline-block bg-white text-amber-900 font-bold px-8 py-3 rounded-xl shadow hover:bg-amber-50 transition" x-text="lang === 'ar' ? 'انتقل إلى أنواع العسل' : 'Go to Honey Types'">
+        <!-- شريط التنقل السفلي الثابت -->
+    <nav class="fixed bottom-0 left-0 right-0 z-[70] bg-white/95 backdrop-blur border-t border-amber-300 shadow-[0_-4px_16px_rgba(120,53,15,.12)]">
+
+        <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1 px-2 py-2 text-center">
+
+            <a href="{{ url('/') }}" class="rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+                <span class="block text-lg">⌂</span>
+                <span x-text="lang === 'ar' ? 'الرئيسية' : 'Home'"></span>
             </a>
+
+            <a href="{{ url('/honey-types') }}" class="rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+                <span class="block text-lg">🍯</span>
+                <span x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey Types'"></span>
+            </a>
+
+            <a href="{{ url('/bee-products') }}" class="rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+                <span class="block text-lg">🐝</span>
+                <span x-text="lang === 'ar' ? 'منتجات الخلية' : 'Bee Products'"></span>
+            </a>
+
+            <button type="button"
+                    @click="$store.cart.isOpen = true; $store.cart.checkout = false"
+                    class="relative rounded-xl px-1 py-2 text-amber-900 hover:bg-amber-50 text-xs sm:text-sm font-bold">
+
+                <span class="block text-lg">🛒</span>
+                <span x-text="lang === 'ar' ? 'السلة' : 'Cart'"></span>
+
+                <span x-show="$store.cart.count > 0"
+                      x-text="$store.cart.count"
+                      class="absolute top-0 right-1/2 translate-x-7 -translate-y-1 bg-red-600 text-white text-[10px] min-w-5 h-5 px-1 rounded-full flex items-center justify-center">
+                </span>
+
+            </button>
+
         </div>
+    </nav>
 
     </main>
 
