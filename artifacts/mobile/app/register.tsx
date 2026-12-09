@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
+import { WebAwareForm } from '@/components/WebAwareForm';
 
 const syrianCities = [
   { ar: 'دمشق', en: 'Damascus' },
@@ -219,7 +220,8 @@ export default function RegisterScreen() {
         </View>
 
         <View style={styles.centerArea}>
-          <View
+          <WebAwareForm
+            onSubmit={continueToAccountType}
             style={[
               styles.card,
               {
@@ -269,6 +271,9 @@ export default function RegisterScreen() {
                   setFullName(value);
                   clearFeedback();
                 }}
+                onSubmitEditing={
+                  Platform.OS === 'web' ? continueToAccountType : undefined
+                }
                 placeholder={isArabic ? 'مثال: سارة عبدالعزيز' : 'Example: Sara Aziz'}
                 placeholderTextColor={colors.mutedForeground}
                 style={[
@@ -308,6 +313,9 @@ export default function RegisterScreen() {
                     setPhone(value);
                     clearFeedback();
                   }}
+                  onSubmitEditing={
+                    Platform.OS === 'web' ? continueToAccountType : undefined
+                  }
                   placeholder="05XXXXXXXX"
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="next"
@@ -350,6 +358,9 @@ export default function RegisterScreen() {
                     setEmail(value);
                     clearFeedback();
                   }}
+                  onSubmitEditing={
+                    Platform.OS === 'web' ? continueToAccountType : undefined
+                  }
                   placeholder="you@domain.com"
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="next"
@@ -487,6 +498,9 @@ export default function RegisterScreen() {
                     setPassword(value);
                     clearFeedback();
                   }}
+                  onSubmitEditing={
+                    Platform.OS === 'web' ? continueToAccountType : undefined
+                  }
                   placeholder={isArabic ? '8 أحرف على الأقل' : 'At least 8 characters'}
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="done"
@@ -593,7 +607,7 @@ export default function RegisterScreen() {
                 />
               </View>
             </Pressable>
-          </View>
+          </WebAwareForm>
         </View>
 
         <View

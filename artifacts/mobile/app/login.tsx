@@ -19,6 +19,7 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useLoginUser } from '@workspace/api-client-react';
 import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
+import { WebAwareForm } from '@/components/WebAwareForm';
 
 export default function LoginScreen() {
   const { lang, returnTo, orderId: orderIdParam } = useLocalSearchParams<{
@@ -201,7 +202,8 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.centerArea}>
-          <View
+          <WebAwareForm
+            onSubmit={handleLogin}
             style={[
               styles.card,
               {
@@ -278,6 +280,9 @@ export default function LoginScreen() {
                     setContact(value);
                     setFeedback('');
                   }}
+                  onSubmitEditing={
+                    Platform.OS === 'web' ? handleLogin : undefined
+                  }
                   placeholder={
                     isArabic
                       ? '05XXXXXXXX أو name@domain.com'
@@ -437,7 +442,7 @@ export default function LoginScreen() {
                 {feedback}
               </Text>
             ) : null}
-          </View>
+          </WebAwareForm>
         </View>
 
         <View
