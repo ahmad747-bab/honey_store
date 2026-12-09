@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AccountData } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -62,6 +63,9 @@ export function ProfileHome({
       <Card>
         <MenuRow locale={locale} icon="card-account-details-outline" label={d.t('بياناتي الشخصية', 'Personal details')} onPress={() => onOpen('personal')} testID="profile-row-personal" />
         <MenuRow locale={locale} icon="receipt-text-outline" label={d.t('طلباتي', 'My orders')} onPress={() => onOpen('orders')} testID="profile-row-orders" />
+        {u.accountType === 'delivery_agent' ? (
+          <MenuRow locale={locale} icon="truck-delivery-outline" label={d.t('مهام التوصيل ومشاركة الموقع', 'Delivery tasks & live location')} onPress={() => router.push({ pathname: '/delivery-agent', params: { lang: locale } } as never)} testID="profile-row-delivery-agent" />
+        ) : null}
         <MenuRow locale={locale} icon="map-marker-outline" label={d.t('عناوين التوصيل', 'Delivery addresses')} onPress={() => onOpen('addresses')} testID="profile-row-addresses" last />
       </Card>
       <Card>

@@ -6,6 +6,7 @@ import commerceRouter from "./commerce";
 import healthRouter from "./health";
 import searchRouter from "./search";
 import accountRouter from "./account";
+import trackingRouter from "./tracking";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(commerceRouter);
 router.use(checkoutRouter);
 router.use(authRouter);
 router.use(accountRouter);
+router.use(trackingRouter);
 
 export default router;

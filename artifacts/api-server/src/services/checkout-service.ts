@@ -1153,5 +1153,14 @@ export async function cancelOrder(
       })
       .where(eq(orders.id, order.id));
   });
+  const { stopTrackingForCancelledOrder } = await import("./tracking-service");
+  const { broadcastOrderStatusUpdate } = await import("../lib/tracking-realtime");
+  await stopTrackingForCancelledOrder(orderId);
+  broadcastOrderStatusUpdate(orderId, {
+    orderStatus: "cancelled",
+    assignmentStatus: "cancelled",
+    trackingActive: false,
+    updatedAt: new Date().toISOString(),
+  });
   return readOrderDetails(userId, orderId);
 }

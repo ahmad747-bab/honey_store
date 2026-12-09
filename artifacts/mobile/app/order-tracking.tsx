@@ -1,8 +1,20 @@
-import { useAppPreferences } from '@/providers/AppPreferencesProvider';
-import { useCallback } from 'react';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getGetCartQueryKey,
+  getGetOrderQueryKey,
+  getGetOrderTrackingQueryKey,
+  useCancelOrder,
+  useGetOrderTracking,
+  type DeliveryLocationSnapshot,
+  type OrderTrackingSnapshot,
+} from '@workspace/api-client-react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -10,85 +22,128 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  getGetCartQueryKey,
-  getGetOrderQueryKey,
-  useCancelOrder,
-  useGetOrder,
-} from '@workspace/api-client-react';
+import type { Socket } from 'socket.io-client';
+import { TrackingMap } from '@/components/tracking/TrackingMap';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { createTrackingSocket } from '@/lib/trackingSocket';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
+
+const STALE_LOCATION_MS = 120_000;
+
+type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
 const copy = {
   ar: {
     title: 'تتبع الطلب',
-    reference: 'رقم مرجع الطلب',
-    latestStatus: 'آخر حالة مسجلة',
-    status: {
-      pending_confirmation: 'بانتظار تأكيد الطلب',
-      fulfilled: 'مكتمل',
-      cancelled: 'ملغي',
+    broadcast: {
+      live: 'بث مباشر',
+      connecting: 'جارٍ الاتصال',
+      reconnecting: 'إعادة الاتصال',
+      offline: 'تحديث دوري',
     },
-    statusNote: 'تعرض هذه الصفحة آخر حالة محفوظة للطلب. لا تتوفر بيانات موقع مباشر حاليًا.',
-    delivery: 'طريقة التوصيل',
-    estimate: 'التسليم المتوقع',
-    estimateRange: (min: number, max: number) =>
-      min === max
-        ? `خلال ${min} يوم${min === 1 ? '' : 'ًا'} تقريبًا`
-        : `خلال ${min} إلى ${max} أيام تقريبًا`,
-    noEstimate: 'سيتم تحديد موعد التسليم عند تحديث حالة الطلب.',
-    cancelledEstimate: 'لا يوجد موعد توصيل لأن الطلب ملغي.',
-    refresh: 'تحديث الحالة',
-    home: 'العودة للرئيسية',
+    etaTitle: 'الوقت التقديري للوصول',
+    etaFallback: 'يتم تحديد الوقت حسب مسار التوصيل',
+    etaDelivered: 'تم تسليم الطلب',
+    etaCancelled: 'تم إلغاء الطلب',
+    etaMinutes: (minutes: number) => `خلال ${minutes} دقيقة تقريبًا`,
+    agentTitle: 'مندوب التوصيل',
+    noAgent: 'لم يُعيّن مندوب توصيل بعد',
+    noAgentHint: 'سيظهر اسم المندوب ووسيلة التواصل فور تعيينه من الإدارة.',
+    call: 'اتصال',
+    stagesTitle: 'مراحل التوصيل',
+    stages: [
+      '1. تم استلام الطلب',
+      '2. جارٍ تجهيز الطلب',
+      '3. خرج الطلب للتوصيل',
+      '4. وصل المندوب',
+      '5. تم تسليم الطلب',
+    ],
+    statusBanner: {
+      pending_confirmation: 'تم استلام الطلب • بانتظار التأكيد',
+      assigned: 'تم تعيين مندوب التوصيل',
+      preparing: 'جارٍ تجهيز الطلب',
+      out_for_delivery: 'خرج الطلب للتوصيل',
+      arrived: 'وصل المندوب إلى العنوان',
+      delivered: 'تم تسليم الطلب بنجاح',
+      cancelled: 'تم إلغاء الطلب',
+    },
+    lastUpdate: 'آخر تحديث للموقع',
+    staleWarning: 'آخر موقع مسجل قديم (منذ أكثر من دقيقتين). بانتظار تحديث جديد من المندوب.',
+    reconnectingNotice: 'انقطع الاتصال المباشر مؤقتًا؛ تتم إعادة الاتصال وتحديث الحالة تلقائيًا.',
+    cancelledNotice: 'تم إلغاء هذا الطلب وتوقفت عملية التوصيل والتتبع.',
+    deliveredNotice: 'تم تسليم الطلب بنجاح وأُوقفت مشاركة الموقع تلقائيًا.',
+    refresh: 'تحديث الآن',
     backToOrder: 'تفاصيل الطلب',
+    home: 'العودة للرئيسية',
     cancel: 'إلغاء الطلب',
     cancelPrompt: 'هل تريد إلغاء الطلب وإعادة الكمية إلى المخزون؟',
     keep: 'الاحتفاظ بالطلب',
     cancelError: 'تعذر إلغاء الطلب.',
-    loading: 'جارٍ تحميل حالة الطلب',
+    loading: 'جارٍ تحميل بيانات التتبع...',
     missing: 'لم يتم العثور على رقم الطلب.',
     invalid: 'رقم الطلب غير صالح.',
-    error: 'تعذر تحميل حالة الطلب. تحقق من الاتصال وحاول مرة أخرى.',
+    error: 'تعذر تحميل بيانات التتبع. تحقق من الاتصال وحاول مرة أخرى.',
     notFound: 'هذا الطلب غير موجود أو لا تملك صلاحية عرضه.',
-    signIn: 'سجّل الدخول لعرض حالة الطلب',
-    signInNote: 'يلزم تسجيل الدخول للوصول إلى هذا الطلب.',
+    signIn: 'سجّل الدخول لتتبع طلبك',
+    signInNote: 'يلزم تسجيل الدخول بحساب مالك الطلب لعرض التتبع.',
     login: 'تسجيل الدخول',
     retry: 'إعادة المحاولة',
   },
   en: {
     title: 'Track order',
-    reference: 'Order reference',
-    latestStatus: 'Latest recorded status',
-    status: {
-      pending_confirmation: 'Awaiting order confirmation',
-      fulfilled: 'Fulfilled',
-      cancelled: 'Cancelled',
+    broadcast: {
+      live: 'Live',
+      connecting: 'Connecting',
+      reconnecting: 'Reconnecting',
+      offline: 'Polling',
     },
-    statusNote: 'This page shows the latest saved order status. Live location is not available.',
-    delivery: 'Delivery method',
-    estimate: 'Estimated delivery',
-    estimateRange: (min: number, max: number) =>
-      min === max ? `About ${min} day${min === 1 ? '' : 's'}` : `About ${min}–${max} days`,
-    noEstimate: 'A delivery estimate will be set when the order status is updated.',
-    cancelledEstimate: 'There is no delivery estimate because this order was cancelled.',
-    refresh: 'Refresh status',
-    home: 'Back to home',
+    etaTitle: 'Estimated arrival',
+    etaFallback: 'Determined by delivery route',
+    etaDelivered: 'Order delivered',
+    etaCancelled: 'Order cancelled',
+    etaMinutes: (minutes: number) => `About ${minutes} min`,
+    agentTitle: 'Delivery agent',
+    noAgent: 'No delivery agent assigned yet',
+    noAgentHint: 'The assigned agent details will appear here once dispatched.',
+    call: 'Call',
+    stagesTitle: 'Delivery progress',
+    stages: [
+      '1. Order received',
+      '2. Preparing order',
+      '3. Out for delivery',
+      '4. Agent arrived',
+      '5. Order delivered',
+    ],
+    statusBanner: {
+      pending_confirmation: 'Order received • Awaiting confirmation',
+      assigned: 'Delivery agent assigned',
+      preparing: 'Preparing your order',
+      out_for_delivery: 'Out for delivery',
+      arrived: 'Delivery agent arrived',
+      delivered: 'Order delivered',
+      cancelled: 'Order cancelled',
+    },
+    lastUpdate: 'Last location update',
+    staleWarning: 'Last recorded location is stale (over 2 minutes old). Waiting for a new update.',
+    reconnectingNotice: 'Live connection was interrupted; reconnecting and polling automatically.',
+    cancelledNotice: 'This order was cancelled and delivery tracking has stopped.',
+    deliveredNotice: 'This order has been delivered and location sharing has stopped.',
+    refresh: 'Refresh now',
     backToOrder: 'Order details',
+    home: 'Back to home',
     cancel: 'Cancel order',
     cancelPrompt: 'Cancel this order and restore its reserved stock?',
     keep: 'Keep order',
     cancelError: 'The order could not be cancelled.',
-    loading: 'Loading order status',
+    loading: 'Loading tracking data...',
     missing: 'An order reference is missing.',
     invalid: 'The order ID is invalid.',
-    error: 'The order status could not be loaded. Check your connection and try again.',
+    error: 'Tracking data could not be loaded. Check your connection and try again.',
     notFound: 'This order does not exist or you do not have access to it.',
-    signIn: 'Sign in to view order status',
-    signInNote: 'Sign in is required to access this order.',
+    signIn: 'Sign in to track your order',
+    signInNote: 'You must sign in with the order owner account to view tracking.',
     login: 'Sign in',
     retry: 'Try again',
   },
@@ -107,6 +162,37 @@ function isUuid(value: string | undefined): value is string {
   );
 }
 
+function formatTime(value: string, locale: 'ar' | 'en'): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return value;
+  try {
+    return date.toLocaleTimeString(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return value;
+  }
+}
+
+function computeStageState(
+  snapshot: OrderTrackingSnapshot,
+): { completedCount: number; activeIndex: number | null } {
+  if (snapshot.orderStatus === 'cancelled' || snapshot.assignment?.status === 'cancelled') {
+    return { completedCount: 0, activeIndex: null };
+  }
+  if (snapshot.orderStatus === 'fulfilled' || snapshot.assignment?.status === 'delivered') {
+    return { completedCount: 5, activeIndex: null };
+  }
+  const stage = snapshot.assignment?.status;
+  if (stage === 'arrived') return { completedCount: 3, activeIndex: 3 };
+  if (stage === 'out_for_delivery') return { completedCount: 2, activeIndex: 2 };
+  if (stage === 'preparing') return { completedCount: 1, activeIndex: 1 };
+  // Order exists in backend (pending_confirmation / assigned): only Stage 1 is confirmed.
+  return { completedCount: 1, activeIndex: null };
+}
+
 export default function OrderTrackingScreen() {
   const params = useLocalSearchParams<{
     lang?: string;
@@ -122,20 +208,133 @@ export default function OrderTrackingScreen() {
   const queryClient = useQueryClient();
   const { accessToken, isSessionReady } = useAuth();
   const authenticated = isSessionReady && Boolean(accessToken);
-  const orderQuery = useGetOrder(orderId ?? '', {
+
+  const [connectionState, setConnectionState] = useState<ConnectionState>('offline');
+  const [liveLocation, setLiveLocation] = useState<DeliveryLocationSnapshot | null>(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const socketRef = useRef<Socket | null>(null);
+
+  const trackingQuery = useGetOrderTracking(orderId ?? '', {
     query: {
       enabled: Boolean(validOrderId && authenticated),
       retry: false,
+      // Secure polling fallback when Socket.IO is disconnected or reconnecting
+      refetchInterval: connectionState === 'live' ? false : 15_000,
     },
   });
+
   const cancelMutation = useCancelOrder();
-  const order = orderQuery.data;
+  const snapshot = trackingQuery.data;
+
+  // Periodic clock tick so stale-location detection updates smoothly even between events
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Sync REST snapshot location into state when newer
+  useEffect(() => {
+    if (!snapshot?.latestLocation) return;
+    setLiveLocation((prev) => {
+      if (!prev) return snapshot.latestLocation;
+      const prevTime = new Date(prev.recordedAt).getTime();
+      const nextTime = new Date(snapshot.latestLocation!.recordedAt).getTime();
+      return nextTime >= prevTime ? snapshot.latestLocation : prev;
+    });
+  }, [snapshot?.latestLocation]);
+
+  const isTerminal =
+    snapshot?.orderStatus === 'cancelled' ||
+    snapshot?.orderStatus === 'fulfilled' ||
+    snapshot?.assignment?.status === 'delivered' ||
+    snapshot?.assignment?.status === 'cancelled';
+
+  // Connect authenticated Socket.IO channel for real-time order updates
+  useEffect(() => {
+    if (!authenticated || !accessToken || !validOrderId || !orderId || isTerminal) {
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+      setConnectionState('offline');
+      return;
+    }
+
+    const socket = createTrackingSocket(accessToken);
+    if (!socket) {
+      setConnectionState('offline');
+      return;
+    }
+
+    socketRef.current = socket;
+    setConnectionState('connecting');
+
+    const subscribe = () => {
+      socket.emit(
+        'tracking:subscribe',
+        { orderId },
+        (ack?: { ok?: boolean; snapshot?: OrderTrackingSnapshot }) => {
+          if (ack?.ok) {
+            setConnectionState('live');
+            if (ack.snapshot) {
+              queryClient.setQueryData(
+                getGetOrderTrackingQueryKey(orderId),
+                ack.snapshot,
+              );
+              if (ack.snapshot.latestLocation) {
+                setLiveLocation(ack.snapshot.latestLocation);
+              }
+            }
+          } else {
+            setConnectionState('offline');
+          }
+        },
+      );
+    };
+
+    socket.on('connect', subscribe);
+    socket.on('disconnect', () => setConnectionState('reconnecting'));
+    socket.on('connect_error', () => setConnectionState('reconnecting'));
+    socket.on(
+      'tracking:location',
+      (event: { orderId?: string; location?: DeliveryLocationSnapshot }) => {
+        if (event?.orderId === orderId && event.location) {
+          setLiveLocation(event.location);
+        }
+      },
+    );
+    socket.on('tracking:status', (event: { orderId?: string }) => {
+      if (event?.orderId === orderId) {
+        void queryClient.invalidateQueries({
+          queryKey: getGetOrderTrackingQueryKey(orderId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: getGetOrderQueryKey(orderId),
+        });
+      }
+    });
+
+    return () => {
+      socket.emit('tracking:unsubscribe', { orderId });
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [accessToken, authenticated, isTerminal, orderId, queryClient, validOrderId]);
+
+  const effectiveLocation = useMemo(() => {
+    const loc = liveLocation ?? snapshot?.latestLocation ?? null;
+    if (!loc) return null;
+    const recordedMs = new Date(loc.recordedAt).getTime();
+    const isStale =
+      loc.isStale ||
+      (Number.isFinite(recordedMs) && nowTick - recordedMs > STALE_LOCATION_MS);
+    return { ...loc, isStale };
+  }, [liveLocation, nowTick, snapshot?.latestLocation]);
+
   const direction = isArabic ? 'row-reverse' : 'row';
   const textDirection = isArabic ? 'rtl' : 'ltr';
   const bottomInset =
     Platform.OS === 'web'
       ? Math.max(insets.bottom, 34)
-      : Math.max(insets.bottom, 8);
+      : Math.max(insets.bottom, 10);
   const statusBarTop =
     Platform.OS === 'web'
       ? Math.max(insets.top, 67)
@@ -143,9 +342,7 @@ export default function OrderTrackingScreen() {
 
   const goHome = useCallback(() => {
     if (orderId) {
-      void queryClient.invalidateQueries({
-        queryKey: getGetOrderQueryKey(orderId),
-      });
+      void queryClient.invalidateQueries({ queryKey: getGetOrderQueryKey(orderId) });
     }
     void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
     router.replace({ pathname: '/home', params: { lang: locale } });
@@ -173,8 +370,12 @@ export default function OrderTrackingScreen() {
     });
   }, [locale, orderId]);
 
+  const callAgent = useCallback((phone: string) => {
+    void Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`);
+  }, []);
+
   const cancelOrder = useCallback(() => {
-    if (!orderId || !order) return;
+    if (!orderId || !snapshot) return;
     Alert.alert(text.cancel, text.cancelPrompt, [
       { text: text.keep, style: 'cancel' },
       {
@@ -185,6 +386,9 @@ export default function OrderTrackingScreen() {
             .mutateAsync({ orderId })
             .then(async () => {
               await queryClient.invalidateQueries({
+                queryKey: getGetOrderTrackingQueryKey(orderId),
+              });
+              await queryClient.invalidateQueries({
                 queryKey: getGetOrderQueryKey(orderId),
               });
             })
@@ -192,26 +396,35 @@ export default function OrderTrackingScreen() {
         },
       },
     ]);
-  }, [cancelMutation, order, orderId, queryClient, text]);
+  }, [cancelMutation, orderId, queryClient, snapshot, text]);
 
   const errorCode =
-    orderQuery.error &&
-    typeof orderQuery.error === 'object' &&
-    'data' in orderQuery.error &&
-    orderQuery.error.data &&
-    typeof orderQuery.error.data === 'object' &&
-    'code' in orderQuery.error.data
-      ? String(orderQuery.error.data.code)
+    trackingQuery.error &&
+    typeof trackingQuery.error === 'object' &&
+    'data' in trackingQuery.error &&
+    trackingQuery.error.data &&
+    typeof trackingQuery.error.data === 'object' &&
+    'code' in trackingQuery.error.data
+      ? String(trackingQuery.error.data.code)
       : null;
 
-  const estimatedMin = order?.deliveryEstimatedMinDays;
-  const estimatedMax = order?.deliveryEstimatedMaxDays;
-  const hasEstimate =
-    order?.status !== 'cancelled' &&
-    typeof estimatedMin === 'number' &&
-    typeof estimatedMax === 'number' &&
-    estimatedMin >= 0 &&
-    estimatedMax >= estimatedMin;
+  const stageState = snapshot ? computeStageState(snapshot) : null;
+  const isCancelled =
+    snapshot?.orderStatus === 'cancelled' ||
+    snapshot?.assignment?.status === 'cancelled';
+  const isDelivered =
+    snapshot?.orderStatus === 'fulfilled' ||
+    snapshot?.assignment?.status === 'delivered';
+
+  const statusBannerText = snapshot
+    ? isCancelled
+      ? text.statusBanner.cancelled
+      : isDelivered
+        ? text.statusBanner.delivered
+        : snapshot.assignment
+          ? text.statusBanner[snapshot.assignment.status]
+          : text.statusBanner.pending_confirmation
+    : '';
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -241,19 +454,56 @@ export default function OrderTrackingScreen() {
             color={colors.foreground}
           />
         </Pressable>
-        <Text
-          accessibilityRole="header"
+
+        <View style={styles.headerCenter}>
+          <Text
+            accessibilityRole="header"
+            style={[
+              styles.headerTitle,
+              { color: colors.foreground, writingDirection: textDirection },
+            ]}
+          >
+            {text.title}
+          </Text>
+          {snapshot?.orderReference ? (
+            <Text
+              selectable
+              style={[styles.headerRef, { color: colors.mutedForeground }]}
+              testID="order-tracking-reference"
+            >
+              {snapshot.orderReference}
+            </Text>
+          ) : null}
+        </View>
+
+        <View
           style={[
-            styles.headerTitle,
-            { color: colors.foreground, writingDirection: textDirection },
+            styles.broadcastBadge,
+            {
+              backgroundColor:
+                connectionState === 'live' ? colors.success : colors.accent,
+            },
           ]}
+          testID="order-tracking-connection-state"
         >
-          {text.title}
-        </Text>
-        <View style={styles.headerSpacer} />
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.broadcastBadgeText,
+              {
+                color:
+                  connectionState === 'live'
+                    ? colors.successForeground
+                    : colors.accentForeground,
+              },
+            ]}
+          >
+            {text.broadcast[connectionState]}
+          </Text>
+        </View>
       </View>
 
-      {!isSessionReady || (authenticated && orderQuery.isLoading) ? (
+      {!isSessionReady || (authenticated && trackingQuery.isLoading) ? (
         <View style={styles.stateWrap} accessibilityRole="progressbar">
           <ActivityIndicator color={colors.primary} size="large" />
           <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
@@ -302,7 +552,7 @@ export default function OrderTrackingScreen() {
           onHome={goHome}
           homeLabel={text.home}
         />
-      ) : orderQuery.isError || !order ? (
+      ) : trackingQuery.isError || !snapshot ? (
         <StateMessage
           icon="cloud-alert-outline"
           message={errorCode === 'ORDER_NOT_FOUND' ? text.notFound : text.error}
@@ -311,7 +561,7 @@ export default function OrderTrackingScreen() {
           onRetry={
             errorCode === 'UNAUTHENTICATED' || errorCode === 'UNAUTHORIZED'
               ? signIn
-              : () => void orderQuery.refetch()
+              : () => void trackingQuery.refetch()
           }
           retryLabel={
             errorCode === 'UNAUTHENTICATED' || errorCode === 'UNAUTHORIZED'
@@ -326,139 +576,362 @@ export default function OrderTrackingScreen() {
           <ScrollView
             contentContainerStyle={[
               styles.content,
-              { paddingBottom: bottomInset + 116 },
+              { paddingBottom: bottomInset + 96 },
             ]}
             showsVerticalScrollIndicator={false}
           >
-            <View
-              style={[
-                styles.referenceCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>
-                {text.reference}
-              </Text>
-              <Text
-                selectable
-                style={[
-                  styles.reference,
-                  { color: colors.foreground, writingDirection: 'ltr' },
-                ]}
-              >
-                {order.reference}
-              </Text>
-            </View>
+            <TrackingMap
+              locale={locale}
+              agentLocation={effectiveLocation}
+              destination={snapshot.assignment?.destination ?? null}
+              statusBanner={statusBannerText}
+              isLiveConnected={connectionState === 'live'}
+              trackingActive={Boolean(snapshot.assignment?.trackingActive)}
+              isCancelled={isCancelled}
+              isDelivered={isDelivered}
+              hasAssignment={Boolean(snapshot.assignment)}
+            />
 
-            <View
-              style={[
-                styles.statusCard,
-                { backgroundColor: colors.card, borderColor: colors.border, flexDirection: direction },
-              ]}
-            >
+            {effectiveLocation ? (
               <View
                 style={[
-                  styles.statusIcon,
+                  styles.updateStrip,
                   {
-                    backgroundColor:
-                      order.status === 'cancelled'
-                        ? colors.muted
-                        : colors.success,
+                    backgroundColor: effectiveLocation.isStale
+                      ? colors.accent
+                      : colors.card,
+                    borderColor: colors.border,
+                    flexDirection: direction,
                   },
                 ]}
+                testID="order-tracking-last-update"
               >
                 <MaterialCommunityIcons
-                  name={
-                    order.status === 'cancelled'
-                      ? 'close'
-                      : order.status === 'fulfilled'
-                        ? 'check'
-                        : 'clock-outline'
-                  }
-                  size={25}
+                  name={effectiveLocation.isStale ? 'clock-alert-outline' : 'clock-check-outline'}
+                  size={16}
                   color={
-                    order.status === 'cancelled'
+                    effectiveLocation.isStale
                       ? colors.destructive
-                      : colors.successForeground
+                      : colors.primary
                   }
                 />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={[
+                      styles.updateText,
+                      {
+                        color: colors.foreground,
+                        textAlign: isArabic ? 'right' : 'left',
+                      },
+                    ]}
+                  >
+                    {text.lastUpdate}: {formatTime(effectiveLocation.recordedAt, locale)}
+                  </Text>
+                  {effectiveLocation.isStale ? (
+                    <Text
+                      style={[
+                        styles.helperText,
+                        {
+                          color: colors.destructive,
+                          textAlign: isArabic ? 'right' : 'left',
+                        },
+                      ]}
+                    >
+                      {text.staleWarning}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-              <View style={styles.statusCopy}>
-                <Text
-                  style={[
-                    styles.label,
-                    { color: colors.mutedForeground, writingDirection: textDirection },
-                  ]}
-                >
-                  {text.latestStatus}
-                </Text>
-                <Text
-                  style={[
-                    styles.statusTitle,
-                    { color: colors.foreground, writingDirection: textDirection },
-                  ]}
-                >
-                  {text.status[order.status]}
-                </Text>
+            ) : null}
+
+            {connectionState === 'reconnecting' && !isTerminal ? (
+              <View
+                style={[
+                  styles.noticeBox,
+                  { backgroundColor: colors.accent, borderColor: colors.border },
+                ]}
+              >
                 <Text
                   style={[
                     styles.helperText,
-                    { color: colors.mutedForeground, writingDirection: textDirection },
+                    {
+                      color: colors.accentForeground,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
                   ]}
                 >
-                  {text.statusNote}
+                  {text.reconnectingNotice}
                 </Text>
               </View>
-            </View>
+            ) : null}
 
+            {isCancelled ? (
+              <View
+                style={[
+                  styles.noticeBox,
+                  { backgroundColor: colors.secondary, borderColor: colors.destructive },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.helperText,
+                    {
+                      color: colors.destructive,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
+                  ]}
+                >
+                  {text.cancelledNotice}
+                </Text>
+              </View>
+            ) : isDelivered ? (
+              <View
+                style={[
+                  styles.noticeBox,
+                  { backgroundColor: colors.success, borderColor: colors.border },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.helperText,
+                    {
+                      color: colors.successForeground,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
+                  ]}
+                >
+                  {text.deliveredNotice}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Estimated arrival card */}
             <View
               style={[
-                styles.infoCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
+                styles.etaCard,
+                {
+                  backgroundColor: colors.accent,
+                  borderColor: colors.primary,
+                  flexDirection: direction,
+                },
               ]}
+              testID="order-tracking-eta"
             >
-              <View style={[styles.infoRow, { flexDirection: direction }]}>
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>
-                  {text.delivery}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: colors.mutedForeground,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
+                  ]}
+                >
+                  {text.etaTitle}
                 </Text>
                 <Text
                   style={[
-                    styles.value,
-                    { color: colors.foreground, writingDirection: textDirection },
+                    styles.etaValue,
+                    {
+                      color: colors.foreground,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
                   ]}
                 >
-                  {isArabic ? order.deliveryMethodNameAr : order.deliveryMethodNameEn}
+                  {isCancelled
+                    ? text.etaCancelled
+                    : isDelivered
+                      ? text.etaDelivered
+                      : snapshot.etaAvailable &&
+                          typeof snapshot.etaMinutes === 'number'
+                        ? text.etaMinutes(snapshot.etaMinutes)
+                        : text.etaFallback}
                 </Text>
               </View>
-              <View style={[styles.infoRow, { flexDirection: direction }]}>
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>
-                  {text.estimate}
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={24}
+                color={colors.foreground}
+              />
+            </View>
+
+            {/* Delivery agent card */}
+            <View
+              style={[
+                styles.agentCard,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  flexDirection: direction,
+                },
+              ]}
+              testID="order-tracking-agent"
+            >
+              <View style={[styles.agentIcon, { backgroundColor: colors.accent }]}>
+                <MaterialCommunityIcons
+                  name="truck-delivery-outline"
+                  size={22}
+                  color={colors.foreground}
+                />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: colors.mutedForeground,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
+                  ]}
+                >
+                  {text.agentTitle}
                 </Text>
                 <Text
                   style={[
-                    styles.value,
-                    { color: colors.foreground, writingDirection: textDirection },
+                    styles.agentName,
+                    {
+                      color: colors.foreground,
+                      textAlign: isArabic ? 'right' : 'left',
+                    },
                   ]}
                 >
-                  {order.status === 'cancelled'
-                    ? text.cancelledEstimate
-                    : hasEstimate
-                    ? text.estimateRange(estimatedMin, estimatedMax)
-                    : text.noEstimate}
+                  {snapshot.assignment?.agentName || text.noAgent}
                 </Text>
+                {!snapshot.assignment ? (
+                  <Text
+                    style={[
+                      styles.helperText,
+                      {
+                        color: colors.mutedForeground,
+                        textAlign: isArabic ? 'right' : 'left',
+                      },
+                    ]}
+                  >
+                    {text.noAgentHint}
+                  </Text>
+                ) : null}
+              </View>
+              {snapshot.assignment?.agentPhone && !isCancelled && !isDelivered ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={text.call}
+                  onPress={() => callAgent(snapshot.assignment!.agentPhone!)}
+                  style={[styles.callButton, { backgroundColor: colors.foreground }]}
+                  testID="order-tracking-call-agent"
+                >
+                  <MaterialCommunityIcons
+                    name="phone-outline"
+                    size={16}
+                    color={colors.card}
+                  />
+                  <Text style={[styles.callButtonText, { color: colors.card }]}>
+                    {text.call}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* 5-stage Delivery Progress card */}
+            <View
+              style={[
+                styles.stagesCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              testID="order-tracking-stages"
+            >
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  {
+                    color: colors.foreground,
+                    textAlign: isArabic ? 'right' : 'left',
+                  },
+                ]}
+              >
+                {text.stagesTitle}
+              </Text>
+              <View style={styles.stagesList}>
+                {text.stages.map((label, index) => {
+                  const completed =
+                    stageState !== null && index < stageState.completedCount;
+                  const active =
+                    stageState !== null && stageState.activeIndex === index;
+                  return (
+                    <View
+                      key={label}
+                      style={[styles.stageRow, { flexDirection: direction }]}
+                      testID={`order-tracking-stage-${index + 1}`}
+                    >
+                      <View
+                        style={[
+                          styles.stageIndicator,
+                          completed
+                            ? {
+                                backgroundColor: colors.successForeground,
+                                borderColor: colors.successForeground,
+                              }
+                            : active
+                              ? {
+                                  backgroundColor: colors.accent,
+                                  borderColor: colors.primary,
+                                  borderWidth: 2,
+                                }
+                              : {
+                                  backgroundColor: 'transparent',
+                                  borderColor: colors.border,
+                                  borderWidth: 1.5,
+                                },
+                        ]}
+                      >
+                        {completed ? (
+                          <MaterialCommunityIcons
+                            name="check"
+                            size={13}
+                            color="#FFFFFF"
+                          />
+                        ) : active ? (
+                          <View
+                            style={[
+                              styles.stageActiveDot,
+                              { backgroundColor: colors.primary },
+                            ]}
+                          />
+                        ) : null}
+                      </View>
+                      <Text
+                        style={[
+                          styles.stageLabel,
+                          {
+                            color:
+                              completed || active
+                                ? colors.foreground
+                                : colors.mutedForeground,
+                            fontFamily:
+                              completed || active
+                                ? 'Cairo_700Bold'
+                                : 'Cairo_400Regular',
+                            textAlign: isArabic ? 'right' : 'left',
+                          },
+                        ]}
+                      >
+                        {label}
+                      </Text>
+                    </View>
+                  );
+                })}
               </View>
             </View>
 
             <Pressable
               accessibilityRole="button"
-              onPress={() => void orderQuery.refetch()}
+              onPress={() => void trackingQuery.refetch()}
               style={[
                 styles.secondaryButton,
                 { borderColor: colors.border, backgroundColor: colors.card },
               ]}
               testID="order-tracking-refresh"
             >
-              {orderQuery.isFetching ? (
+              {trackingQuery.isFetching ? (
                 <ActivityIndicator color={colors.primary} size="small" />
               ) : (
                 <MaterialCommunityIcons
@@ -483,8 +956,8 @@ export default function OrderTrackingScreen() {
               },
             ]}
           >
-            {order.status === 'pending_confirmation' &&
-            order.paymentStatus === 'unpaid' ? (
+            {snapshot.orderStatus === 'pending_confirmation' &&
+            snapshot.paymentStatus === 'unpaid' ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: cancelMutation.isPending }}
@@ -504,12 +977,12 @@ export default function OrderTrackingScreen() {
             ) : null}
             <Pressable
               accessibilityRole="button"
-              onPress={goHome}
+              onPress={goToOrder}
               style={[styles.primaryButton, { backgroundColor: colors.foreground }]}
-              testID="order-tracking-home"
+              testID="order-tracking-details"
             >
               <Text style={[styles.primaryButtonText, { color: colors.card }]}>
-                {text.home}
+                {text.backToOrder}
               </Text>
             </Pressable>
           </View>
@@ -578,78 +1051,154 @@ function StateMessage({
 const styles = StyleSheet.create({
   screen: { flex: 1, minHeight: '100%' },
   header: {
-    minHeight: 57,
+    minHeight: 62,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingBottom: 9,
+    paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 8,
   },
   headerButton: {
     width: 38,
     height: 38,
-    borderRadius: 20,
+    borderRadius: 19,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerSpacer: { width: 38, height: 38 },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  headerRef: {
+    fontFamily: 'Cairo_600SemiBold',
+    fontSize: 11,
+    writingDirection: 'ltr',
+  },
+  broadcastBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    maxWidth: 96,
+  },
+  broadcastBadgeText: {
+    fontFamily: 'Cairo_600SemiBold',
+    fontSize: 10,
+    textAlign: 'center',
+  },
   content: {
     flexGrow: 1,
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
-    paddingHorizontal: 22,
-    paddingTop: 18,
-    gap: 14,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    gap: 12,
   },
-  referenceCard: {
+  updateStrip: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
+    gap: 10,
+  },
+  updateText: {
+    fontFamily: 'Cairo_600SemiBold',
+    fontSize: 11,
+  },
+  noticeBox: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  etaCard: {
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+    gap: 12,
+  },
+  etaValue: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 14,
+    lineHeight: 22,
+  },
+  agentCard: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 20,
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    gap: 5,
+    alignItems: 'center',
+    gap: 12,
   },
-  reference: { fontFamily: 'Cairo_700Bold', fontSize: 15, textAlign: 'left' },
-  statusCard: {
-    borderWidth: StyleSheet.hairlineWidth,
+  agentIcon: {
+    width: 44,
+    height: 44,
     borderRadius: 22,
-    padding: 18,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-  },
-  statusIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statusCopy: { flex: 1, gap: 4 },
-  statusTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16, lineHeight: 25 },
-  infoCard: {
+  agentName: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 14,
+  },
+  callButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 14,
+  },
+  callButtonText: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 12,
+  },
+  stagesCard: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  infoRow: {
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    padding: 16,
     gap: 12,
   },
-  label: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 19 },
-  value: {
+  sectionTitle: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 14,
+  },
+  stagesList: {
+    gap: 11,
+  },
+  stageRow: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  stageIndicator: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stageActiveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  stageLabel: {
     flex: 1,
-    fontFamily: 'Cairo_600SemiBold',
     fontSize: 13,
     lineHeight: 20,
-    textAlign: 'left',
   },
+  label: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 18 },
   helperText: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 18 },
   stateWrap: {
     flex: 1,
@@ -665,8 +1214,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   primaryButton: {
-    minHeight: 48,
-    borderRadius: 13,
+    minHeight: 46,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
@@ -674,13 +1223,13 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: { fontFamily: 'Cairo_700Bold', fontSize: 13 },
   secondaryButton: {
-    minHeight: 46,
+    minHeight: 44,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 13,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 9,
+    gap: 8,
     paddingHorizontal: 16,
   },
   secondaryButtonText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
@@ -694,9 +1243,9 @@ const styles = StyleSheet.create({
   cancelText: { fontFamily: 'Cairo_600SemiBold', fontSize: 11 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    gap: 9,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    gap: 8,
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',

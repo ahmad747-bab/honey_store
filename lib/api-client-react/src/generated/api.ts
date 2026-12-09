@@ -31,6 +31,7 @@ import type {
   AddCartItemRequest,
   AddWishlistItemRequest,
   ApiError,
+  AssignOrderDeliveryRequest,
   BadRequestResponse,
   CartMutationResult,
   CartResult,
@@ -41,6 +42,9 @@ import type {
   CurrentUserResult,
   DeliveryAddress,
   DeliveryAddressList,
+  DeliveryAgentAssignmentItem,
+  DeliveryAgentAssignmentListResponse,
+  DeliveryLocationSnapshot,
   DeliveryUnavailableResponse,
   ForbiddenResponse,
   GetCheckoutSummaryParams,
@@ -53,6 +57,7 @@ import type {
   LoginRequest,
   MyOrders,
   OrderDetails,
+  OrderTrackingSnapshot,
   PasswordRecoveryRequest,
   PasswordResetRequest,
   ProductCategoriesResult,
@@ -73,6 +78,8 @@ import type {
   UnauthorizedResponse,
   UpdateCartItemRequest,
   UpdateDeliveryAddressRequest,
+  UpdateDeliveryAssignmentStatusRequest,
+  UpdateDeliveryLocationRequest,
   VerificationOutcome,
   VerificationResult,
   VerifyCodeRequest,
@@ -3703,5 +3710,622 @@ export const useCompletePasswordReset = <TError = ErrorType<BadRequestResponse |
         TContext
       > => {
       return useMutation(getCompletePasswordResetMutationOptions(options), queryClient);
+    }
+
+export const getGetOrderTrackingUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/orders/${orderId}/tracking`
+}
+
+/**
+ * @summary Get live tracking snapshot for a customer order
+ */
+export const getOrderTracking = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<OrderTrackingSnapshot> => {
+
+  return customFetch<OrderTrackingSnapshot>(getGetOrderTrackingUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderTrackingQueryKey = (orderId: string,) => {
+    return [
+    `/api/orders/${orderId}/tracking`
+    ] as const;
+    }
+
+
+export const getGetOrderTrackingQueryOptions = <TData = Awaited<ReturnType<typeof getOrderTracking>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderTracking>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderTrackingQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderTracking>>> = ({ signal }) => getOrderTracking(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderTracking>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderTrackingQueryResult = NonNullable<Awaited<ReturnType<typeof getOrderTracking>>>
+export type GetOrderTrackingQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+
+
+export function useGetOrderTracking<TData = Awaited<ReturnType<typeof getOrderTracking>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderTracking>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderTracking>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderTracking>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderTracking<TData = Awaited<ReturnType<typeof getOrderTracking>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderTracking>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderTracking>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderTracking>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderTracking<TData = Awaited<ReturnType<typeof getOrderTracking>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderTracking>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get live tracking snapshot for a customer order
+ */
+
+export function useGetOrderTracking<TData = Awaited<ReturnType<typeof getOrderTracking>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderTracking>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderTrackingQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListDeliveryAssignmentsUrl = () => {
+
+
+
+
+  return `/api/delivery/assignments`
+}
+
+/**
+ * @summary List orders assigned to the authenticated delivery agent
+ */
+export const listDeliveryAssignments = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAgentAssignmentListResponse> => {
+
+  return customFetch<DeliveryAgentAssignmentListResponse>(getListDeliveryAssignmentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeliveryAssignmentsQueryKey = () => {
+    return [
+    `/api/delivery/assignments`
+    ] as const;
+    }
+
+
+export const getListDeliveryAssignmentsQueryOptions = <TData = Awaited<ReturnType<typeof listDeliveryAssignments>>, TError = ErrorType<UnauthorizedResponse | ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAssignments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeliveryAssignmentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeliveryAssignments>>> = ({ signal }) => listDeliveryAssignments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAssignments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDeliveryAssignmentsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeliveryAssignments>>>
+export type ListDeliveryAssignmentsQueryError = ErrorType<UnauthorizedResponse | ApiError>
+
+
+export function useListDeliveryAssignments<TData = Awaited<ReturnType<typeof listDeliveryAssignments>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAssignments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeliveryAssignments>>,
+          TError,
+          Awaited<ReturnType<typeof listDeliveryAssignments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeliveryAssignments<TData = Awaited<ReturnType<typeof listDeliveryAssignments>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAssignments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeliveryAssignments>>,
+          TError,
+          Awaited<ReturnType<typeof listDeliveryAssignments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeliveryAssignments<TData = Awaited<ReturnType<typeof listDeliveryAssignments>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAssignments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List orders assigned to the authenticated delivery agent
+ */
+
+export function useListDeliveryAssignments<TData = Awaited<ReturnType<typeof listDeliveryAssignments>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAssignments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDeliveryAssignmentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartDeliveryTrackingUrl = (assignmentId: string,) => {
+
+
+
+
+  return `/api/delivery/assignments/${assignmentId}/tracking/start`
+}
+
+/**
+ * @summary Start an authorized live tracking session for an assigned delivery
+ */
+export const startDeliveryTracking = async (assignmentId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAgentAssignmentItem> => {
+
+  return customFetch<DeliveryAgentAssignmentItem>(getStartDeliveryTrackingUrl(assignmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartDeliveryTrackingMutationKey = () => ['startDeliveryTracking'] as const;
+
+export const getStartDeliveryTrackingMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startDeliveryTracking>>, TError,StartDeliveryTrackingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startDeliveryTracking>>, TError,StartDeliveryTrackingMutationVariables, TContext> => {
+
+const mutationKey = getStartDeliveryTrackingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startDeliveryTracking>>, StartDeliveryTrackingMutationVariables> = (props) => {
+          const {assignmentId} = props ?? {};
+
+          return  startDeliveryTracking(assignmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartDeliveryTrackingMutationResult = NonNullable<Awaited<ReturnType<typeof startDeliveryTracking>>>
+
+    export type StartDeliveryTrackingMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type StartDeliveryTrackingMutationVariables = {assignmentId: string}
+
+    /**
+ * @summary Start an authorized live tracking session for an assigned delivery
+ */
+export const useStartDeliveryTracking = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startDeliveryTracking>>, TError,StartDeliveryTrackingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startDeliveryTracking>>,
+        TError,
+        StartDeliveryTrackingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartDeliveryTrackingMutationOptions(options), queryClient);
+    }
+
+export const getUpdateDeliveryLocationUrl = (assignmentId: string,) => {
+
+
+
+
+  return `/api/delivery/assignments/${assignmentId}/location`
+}
+
+/**
+ * @summary Publish an authenticated GPS location update for an active assigned delivery
+ */
+export const updateDeliveryLocation = async (assignmentId: string,
+    updateDeliveryLocationRequest: UpdateDeliveryLocationRequest, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryLocationSnapshot> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeliveryLocationSnapshot>(getUpdateDeliveryLocationUrl(assignmentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateDeliveryLocationRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateDeliveryLocationMutationKey = () => ['updateDeliveryLocation'] as const;
+
+export const getUpdateDeliveryLocationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryLocation>>, TError,UpdateDeliveryLocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryLocation>>, TError,UpdateDeliveryLocationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDeliveryLocationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeliveryLocation>>, UpdateDeliveryLocationMutationVariables> = (props) => {
+          const {assignmentId,data} = props ?? {};
+
+          return  updateDeliveryLocation(assignmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeliveryLocationMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeliveryLocation>>>
+    export type UpdateDeliveryLocationMutationBody = BodyType<UpdateDeliveryLocationRequest>
+    export type UpdateDeliveryLocationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type UpdateDeliveryLocationMutationVariables = {assignmentId: string;data: BodyType<UpdateDeliveryLocationRequest>}
+
+    /**
+ * @summary Publish an authenticated GPS location update for an active assigned delivery
+ */
+export const useUpdateDeliveryLocation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryLocation>>, TError,UpdateDeliveryLocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeliveryLocation>>,
+        TError,
+        UpdateDeliveryLocationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDeliveryLocationMutationOptions(options), queryClient);
+    }
+
+export const getEndDeliveryTrackingUrl = (assignmentId: string,) => {
+
+
+
+
+  return `/api/delivery/assignments/${assignmentId}/tracking/end`
+}
+
+/**
+ * @summary End an active live tracking session for an assigned delivery
+ */
+export const endDeliveryTracking = async (assignmentId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAgentAssignmentItem> => {
+
+  return customFetch<DeliveryAgentAssignmentItem>(getEndDeliveryTrackingUrl(assignmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getEndDeliveryTrackingMutationKey = () => ['endDeliveryTracking'] as const;
+
+export const getEndDeliveryTrackingMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof endDeliveryTracking>>, TError,EndDeliveryTrackingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof endDeliveryTracking>>, TError,EndDeliveryTrackingMutationVariables, TContext> => {
+
+const mutationKey = getEndDeliveryTrackingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof endDeliveryTracking>>, EndDeliveryTrackingMutationVariables> = (props) => {
+          const {assignmentId} = props ?? {};
+
+          return  endDeliveryTracking(assignmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EndDeliveryTrackingMutationResult = NonNullable<Awaited<ReturnType<typeof endDeliveryTracking>>>
+
+    export type EndDeliveryTrackingMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type EndDeliveryTrackingMutationVariables = {assignmentId: string}
+
+    /**
+ * @summary End an active live tracking session for an assigned delivery
+ */
+export const useEndDeliveryTracking = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof endDeliveryTracking>>, TError,EndDeliveryTrackingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof endDeliveryTracking>>,
+        TError,
+        EndDeliveryTrackingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEndDeliveryTrackingMutationOptions(options), queryClient);
+    }
+
+export const getUpdateDeliveryAssignmentStatusUrl = (assignmentId: string,) => {
+
+
+
+
+  return `/api/delivery/assignments/${assignmentId}/status`
+}
+
+/**
+ * @summary Update the delivery stage for an assigned order
+ */
+export const updateDeliveryAssignmentStatus = async (assignmentId: string,
+    updateDeliveryAssignmentStatusRequest: UpdateDeliveryAssignmentStatusRequest, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAgentAssignmentItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeliveryAgentAssignmentItem>(getUpdateDeliveryAssignmentStatusUrl(assignmentId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateDeliveryAssignmentStatusRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateDeliveryAssignmentStatusMutationKey = () => ['updateDeliveryAssignmentStatus'] as const;
+
+export const getUpdateDeliveryAssignmentStatusMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryAssignmentStatus>>, TError,UpdateDeliveryAssignmentStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryAssignmentStatus>>, TError,UpdateDeliveryAssignmentStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDeliveryAssignmentStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeliveryAssignmentStatus>>, UpdateDeliveryAssignmentStatusMutationVariables> = (props) => {
+          const {assignmentId,data} = props ?? {};
+
+          return  updateDeliveryAssignmentStatus(assignmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeliveryAssignmentStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeliveryAssignmentStatus>>>
+    export type UpdateDeliveryAssignmentStatusMutationBody = BodyType<UpdateDeliveryAssignmentStatusRequest>
+    export type UpdateDeliveryAssignmentStatusMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type UpdateDeliveryAssignmentStatusMutationVariables = {assignmentId: string;data: BodyType<UpdateDeliveryAssignmentStatusRequest>}
+
+    /**
+ * @summary Update the delivery stage for an assigned order
+ */
+export const useUpdateDeliveryAssignmentStatus = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryAssignmentStatus>>, TError,UpdateDeliveryAssignmentStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeliveryAssignmentStatus>>,
+        TError,
+        UpdateDeliveryAssignmentStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDeliveryAssignmentStatusMutationOptions(options), queryClient);
+    }
+
+export const getAssignOrderDeliveryUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/admin/orders/${orderId}/assign-delivery`
+}
+
+/**
+ * @summary Assign an active delivery agent to an order (admin only)
+ */
+export const assignOrderDelivery = async (orderId: string,
+    assignOrderDeliveryRequest: AssignOrderDeliveryRequest, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAgentAssignmentItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeliveryAgentAssignmentItem>(getAssignOrderDeliveryUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(assignOrderDeliveryRequest)
+  }
+);}
+
+
+
+
+
+export const getAssignOrderDeliveryMutationKey = () => ['assignOrderDelivery'] as const;
+
+export const getAssignOrderDeliveryMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignOrderDelivery>>, TError,AssignOrderDeliveryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignOrderDelivery>>, TError,AssignOrderDeliveryMutationVariables, TContext> => {
+
+const mutationKey = getAssignOrderDeliveryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignOrderDelivery>>, AssignOrderDeliveryMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  assignOrderDelivery(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignOrderDeliveryMutationResult = NonNullable<Awaited<ReturnType<typeof assignOrderDelivery>>>
+    export type AssignOrderDeliveryMutationBody = BodyType<AssignOrderDeliveryRequest>
+    export type AssignOrderDeliveryMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type AssignOrderDeliveryMutationVariables = {orderId: string;data: BodyType<AssignOrderDeliveryRequest>}
+
+    /**
+ * @summary Assign an active delivery agent to an order (admin only)
+ */
+export const useAssignOrderDelivery = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignOrderDelivery>>, TError,AssignOrderDeliveryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof assignOrderDelivery>>,
+        TError,
+        AssignOrderDeliveryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAssignOrderDeliveryMutationOptions(options), queryClient);
     }
 

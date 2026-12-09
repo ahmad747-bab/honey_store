@@ -1037,6 +1037,162 @@ export interface OrderDetails {
   createdAt: string;
 }
 
+export type DeliveryAssignmentStatus = typeof DeliveryAssignmentStatus[keyof typeof DeliveryAssignmentStatus];
+
+
+export const DeliveryAssignmentStatus = {
+  assigned: 'assigned',
+  preparing: 'preparing',
+  out_for_delivery: 'out_for_delivery',
+  arrived: 'arrived',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export interface GeoPoint {
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  latitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude: number;
+}
+
+export interface DeliveryLocationSnapshot {
+  deliveryAssignmentId: string;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  latitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  accuracy: number | null;
+  recordedAt: string;
+  isStale: boolean;
+}
+
+export interface OrderTrackingAssignment {
+  id: string;
+  status: DeliveryAssignmentStatus;
+  trackingActive: boolean;
+  /** @nullable */
+  trackingStartedAt: string | null;
+  /** @nullable */
+  trackingEndedAt: string | null;
+  agentName: string;
+  /** @nullable */
+  agentPhone: string | null;
+  destination: GeoPoint | null;
+  updatedAt: string;
+}
+
+export interface OrderTrackingSnapshot {
+  orderId: string;
+  orderReference: string;
+  orderStatus: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  deliveryMethodNameAr: string;
+  deliveryMethodNameEn: string;
+  /** @nullable */
+  deliveryEstimatedMinDays: number | null;
+  /** @nullable */
+  deliveryEstimatedMaxDays: number | null;
+  assignment: OrderTrackingAssignment | null;
+  latestLocation: DeliveryLocationSnapshot | null;
+  realtimeChannel: string;
+  etaAvailable: boolean;
+  /** @nullable */
+  etaMinutes: number | null;
+  serverTime: string;
+}
+
+export interface DeliveryAgentAssignmentItem {
+  id: string;
+  orderId: string;
+  orderReference: string;
+  orderStatus: OrderStatus;
+  status: DeliveryAssignmentStatus;
+  trackingActive: boolean;
+  /** @nullable */
+  trackingStartedAt: string | null;
+  /** @nullable */
+  trackingEndedAt: string | null;
+  recipientName: string;
+  recipientPhone: string;
+  cityAr: string;
+  cityEn: string;
+  area: string;
+  street: string;
+  destination: GeoPoint | null;
+  latestLocation: DeliveryLocationSnapshot | null;
+  updatedAt: string;
+}
+
+export interface DeliveryAgentAssignmentListResponse {
+  assignments: DeliveryAgentAssignmentItem[];
+}
+
+export interface UpdateDeliveryLocationRequest {
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  latitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  accuracy?: number | null;
+  recordedAt: string;
+}
+
+export type UpdateDeliveryAssignmentStatusRequestStatus = typeof UpdateDeliveryAssignmentStatusRequestStatus[keyof typeof UpdateDeliveryAssignmentStatusRequestStatus];
+
+
+export const UpdateDeliveryAssignmentStatusRequestStatus = {
+  preparing: 'preparing',
+  out_for_delivery: 'out_for_delivery',
+  arrived: 'arrived',
+  delivered: 'delivered',
+} as const;
+
+export interface UpdateDeliveryAssignmentStatusRequest {
+  status: UpdateDeliveryAssignmentStatusRequestStatus;
+}
+
+export interface AssignOrderDeliveryRequest {
+  deliveryAgentId: string;
+  /**
+     * @minimum -90
+     * @maximum 90
+     * @nullable
+     */
+  destinationLatitude?: number | null;
+  /**
+     * @minimum -180
+     * @maximum 180
+     * @nullable
+     */
+  destinationLongitude?: number | null;
+}
+
 /**
  * Request validation failed
  */

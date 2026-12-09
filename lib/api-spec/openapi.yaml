@@ -1011,6 +1011,286 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "429":
           $ref: "#/components/responses/RateLimited"
+  /orders/{orderId}/tracking:
+    get:
+      operationId: getOrderTracking
+      tags: [tracking]
+      summary: Get live tracking snapshot for a customer order
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Latest verified order tracking state and location
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderTrackingSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Order not found for the authenticated customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /delivery/assignments:
+    get:
+      operationId: listDeliveryAssignments
+      tags: [tracking]
+      summary: List orders assigned to the authenticated delivery agent
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Assigned deliveries for the authenticated delivery agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAgentAssignmentListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Only active delivery agents can access assignments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /delivery/assignments/{assignmentId}/tracking/start:
+    post:
+      operationId: startDeliveryTracking
+      tags: [tracking]
+      summary: Start an authorized live tracking session for an assigned delivery
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Tracking session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAgentAssignmentItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Delivery is not active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /delivery/assignments/{assignmentId}/location:
+    post:
+      operationId: updateDeliveryLocation
+      tags: [tracking]
+      summary: Publish an authenticated GPS location update for an active assigned delivery
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDeliveryLocationRequest"
+      responses:
+        "200":
+          description: Latest valid location recorded and broadcast
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryLocationSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Tracking session is not active or delivery has ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /delivery/assignments/{assignmentId}/tracking/end:
+    post:
+      operationId: endDeliveryTracking
+      tags: [tracking]
+      summary: End an active live tracking session for an assigned delivery
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Tracking session ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAgentAssignmentItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /delivery/assignments/{assignmentId}/status:
+    patch:
+      operationId: updateDeliveryAssignmentStatus
+      tags: [tracking]
+      summary: Update the delivery stage for an assigned order
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDeliveryAssignmentStatusRequest"
+      responses:
+        "200":
+          description: Delivery stage updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAgentAssignmentItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/orders/{orderId}/assign-delivery:
+    post:
+      operationId: assignOrderDelivery
+      tags: [tracking]
+      summary: Assign an active delivery agent to an order (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignOrderDeliveryRequest"
+      responses:
+        "200":
+          description: Order assigned to delivery agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAgentAssignmentItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Order or delivery agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Order cannot be assigned in its current state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   securitySchemes:
     bearerAuth:
@@ -2261,3 +2541,205 @@ components:
           type: string
           format: date-time
       required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, deliveryMethodKind, deliveryOriginCityCode, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, pickupLocation, address, itemCount, subtotalSyp, deliveryFeeSyp, discountSyp, totalSyp, currencyCode, items, createdAt]
+    DeliveryAssignmentStatus:
+      type: string
+      enum: [assigned, preparing, out_for_delivery, arrived, delivered, cancelled]
+    GeoPoint:
+      type: object
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+      required: [latitude, longitude]
+    DeliveryLocationSnapshot:
+      type: object
+      properties:
+        deliveryAssignmentId:
+          type: string
+          format: uuid
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        accuracy:
+          type: [number, "null"]
+          minimum: 0
+        recordedAt:
+          type: string
+          format: date-time
+        isStale:
+          type: boolean
+      required: [deliveryAssignmentId, latitude, longitude, accuracy, recordedAt, isStale]
+    OrderTrackingAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/DeliveryAssignmentStatus"
+        trackingActive:
+          type: boolean
+        trackingStartedAt:
+          type: [string, "null"]
+          format: date-time
+        trackingEndedAt:
+          type: [string, "null"]
+          format: date-time
+        agentName:
+          type: string
+        agentPhone:
+          type: [string, "null"]
+        destination:
+          allOf:
+            - $ref: "#/components/schemas/GeoPoint"
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, status, trackingActive, trackingStartedAt, trackingEndedAt, agentName, agentPhone, destination, updatedAt]
+    OrderTrackingSnapshot:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderReference:
+          type: string
+        orderStatus:
+          $ref: "#/components/schemas/OrderStatus"
+        paymentStatus:
+          $ref: "#/components/schemas/OrderPaymentStatus"
+        deliveryMethodNameAr:
+          type: string
+        deliveryMethodNameEn:
+          type: string
+        deliveryEstimatedMinDays:
+          type: [integer, "null"]
+        deliveryEstimatedMaxDays:
+          type: [integer, "null"]
+        assignment:
+          allOf:
+            - $ref: "#/components/schemas/OrderTrackingAssignment"
+          nullable: true
+        latestLocation:
+          allOf:
+            - $ref: "#/components/schemas/DeliveryLocationSnapshot"
+          nullable: true
+        realtimeChannel:
+          type: string
+        etaAvailable:
+          type: boolean
+        etaMinutes:
+          type: [integer, "null"]
+        serverTime:
+          type: string
+          format: date-time
+      required: [orderId, orderReference, orderStatus, paymentStatus, deliveryMethodNameAr, deliveryMethodNameEn, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, assignment, latestLocation, realtimeChannel, etaAvailable, etaMinutes, serverTime]
+    DeliveryAgentAssignmentItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        orderReference:
+          type: string
+        orderStatus:
+          $ref: "#/components/schemas/OrderStatus"
+        status:
+          $ref: "#/components/schemas/DeliveryAssignmentStatus"
+        trackingActive:
+          type: boolean
+        trackingStartedAt:
+          type: [string, "null"]
+          format: date-time
+        trackingEndedAt:
+          type: [string, "null"]
+          format: date-time
+        recipientName:
+          type: string
+        recipientPhone:
+          type: string
+        cityAr:
+          type: string
+        cityEn:
+          type: string
+        area:
+          type: string
+        street:
+          type: string
+        destination:
+          allOf:
+            - $ref: "#/components/schemas/GeoPoint"
+          nullable: true
+        latestLocation:
+          allOf:
+            - $ref: "#/components/schemas/DeliveryLocationSnapshot"
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, orderId, orderReference, orderStatus, status, trackingActive, trackingStartedAt, trackingEndedAt, recipientName, recipientPhone, cityAr, cityEn, area, street, destination, latestLocation, updatedAt]
+    DeliveryAgentAssignmentListResponse:
+      type: object
+      properties:
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryAgentAssignmentItem"
+      required: [assignments]
+    UpdateDeliveryLocationRequest:
+      type: object
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        accuracy:
+          type: [number, "null"]
+          minimum: 0
+        recordedAt:
+          type: string
+          format: date-time
+      required: [latitude, longitude, recordedAt]
+      additionalProperties: false
+    UpdateDeliveryAssignmentStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [preparing, out_for_delivery, arrived, delivered]
+      required: [status]
+      additionalProperties: false
+    AssignOrderDeliveryRequest:
+      type: object
+      properties:
+        deliveryAgentId:
+          type: string
+          format: uuid
+        destinationLatitude:
+          type: [number, "null"]
+          minimum: -90
+          maximum: 90
+        destinationLongitude:
+          type: [number, "null"]
+          minimum: -180
+          maximum: 180
+      required: [deliveryAgentId]
+      additionalProperties: false

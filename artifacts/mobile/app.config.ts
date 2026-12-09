@@ -1,0 +1,73 @@
+import type { ConfigContext, ExpoConfig } from "expo/config";
+
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const androidMapsApiKey =
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY?.trim() || undefined;
+  const iosMapsApiKey =
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_API_KEY?.trim() || undefined;
+
+  return {
+    ...config,
+    name: "HoneyFlow",
+    slug: "mobile",
+    version: "1.0.0",
+    orientation: "portrait",
+    icon: "./assets/images/icon.png",
+    scheme: "mobile",
+    userInterfaceStyle: "automatic",
+    ios: {
+      ...config.ios,
+      supportsTablet: false,
+      ...(iosMapsApiKey
+        ? {
+            config: {
+              googleMapsApiKey: iosMapsApiKey,
+            },
+          }
+        : {}),
+      infoPlist: {
+        NSLocationWhenInUseUsageDescription:
+          "HoneyFlow uses your location only while you are actively delivering an assigned order so the customer can see verified delivery progress.",
+      },
+    },
+    android: {
+      ...config.android,
+      ...(androidMapsApiKey
+        ? {
+            config: {
+              googleMaps: {
+                apiKey: androidMapsApiKey,
+              },
+            },
+          }
+        : {}),
+      permissions: ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+    },
+    web: {
+      favicon: "./assets/images/icon.png",
+      output: "static",
+    },
+    plugins: [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          locationWhenInUsePermission:
+            "HoneyFlow uses your location only during active assigned deliveries.",
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+        },
+      ],
+    ],
+    extra: {
+      ...config.extra,
+      googleMapsAndroidConfigured: Boolean(androidMapsApiKey),
+      googleMapsIosConfigured: Boolean(iosMapsApiKey),
+    },
+    experiments: {
+      typedRoutes: true,
+      reactCompiler: true,
+    },
+  };
+};
