@@ -645,6 +645,14 @@ paths:
         - name: page
           in: query
           schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+        - name: search
+          in: query
+          description: Search this customer's orders by reference or product name.
+          schema: { type: string, maxLength: 100 }
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
       responses:
         "200":
           description: Current user's orders, 20 per page
@@ -1106,7 +1114,20 @@ components:
           $ref: "#/components/schemas/OrderStatus"
         paymentStatus:
           $ref: "#/components/schemas/OrderPaymentStatus"
-      required: [id, reference, totalSyp, currencyCode, createdAt, status, paymentStatus]
+        itemCount: { type: integer, minimum: 0 }
+        previewItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/MyOrderPreviewItem"
+      required: [id, reference, totalSyp, currencyCode, createdAt, status, paymentStatus, itemCount, previewItems]
+    MyOrderPreviewItem:
+      type: object
+      properties:
+        nameAr: { type: string }
+        nameEn: { type: string }
+        imageRef: { type: [string, "null"] }
+        quantity: { type: integer, minimum: 1 }
+      required: [nameAr, nameEn, imageRef, quantity]
     MyOrders:
       type: object
       properties:

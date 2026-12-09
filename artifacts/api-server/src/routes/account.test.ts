@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
 import { eq, inArray } from "drizzle-orm";
-import { db, users, userProfiles, orders, accountNotifications } from "@workspace/db";
+import { db, users, userProfiles, orders, orderItems, accountNotifications } from "@workspace/db";
 import app from "../app";
 import type { AccountData, MyOrders, AccountNotifications, RegistrationResult, SessionResult } from "@workspace/api-zod";
 
@@ -110,11 +110,27 @@ test("orders and notifications cannot leak between customers, with stable read a
     street: "Fixture", subtotalSyp: "100.00", deliveryFeeSyp: "0.00",
     discountSyp: "0.00", totalSyp: "100.00", currencyCode: "SYP",
   }).returning();
+  await db.insert(orderItems).values({
+    orderId: order.id, slug: `fixture-honey-${runId}`,
+    nameAr: "عسل اختبار الزيزفون", nameEn: "Fixture Linden honey",
+    imageRef: "https://images.example.test/fixture-honey.jpg",
+    unitPriceSyp: "50.00", quantity: 2, lineTotalSyp: "100.00",
+  });
   const mine = await (await request("/orders")).json();
   assert.equal(mine.orders.length, 1);
   assert.equal(mine.orders[0].id, order.id);
   assert.equal(mine.orders[0].totalSyp, "100.00");
   assert.equal(mine.orders[0].paymentStatus, "unpaid");
+  assert.equal(mine.orders[0].itemCount, 2);
+  assert.equal(mine.orders[0].previewItems[0].imageRef, "https://images.example.test/fixture-honey.jpg");
+  assert.equal((await (await request(`/orders?search=${encodeURIComponent(order.reference)}`)).json()).orders.length, 1);
+  assert.equal((await (await request("/orders?search=Linden")).json()).orders.length, 1);
+  assert.equal((await (await request("/orders?search=%D8%B2%D9%8A%D8%AA%D9%88%D9%86")).json()).orders.length, 0);
+  assert.equal((await (await request("/orders?search=%D8%B9%D8%B3%D9%84%20%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1")).json()).orders.length, 1);
+  assert.equal((await (await request("/orders?status=pending_confirmation&search=Linden")).json()).orders.length, 1);
+  assert.equal((await (await request("/orders?status=fulfilled&search=Linden")).json()).orders.length, 0);
+  assert.equal((await request("/orders?status=in_delivery")).status, 400);
+  assert.deepEqual((await (await request(`/orders?search=${encodeURIComponent(order.reference)}`, "GET", undefined, tokens[1])).json()).orders, []);
   assert.deepEqual((await (await request("/orders", "GET", undefined, tokens[1])).json()).orders, []);
   assert.equal((await request(`/orders/${order.id}`, "GET", undefined, tokens[1])).status, 404);
   assert.deepEqual((await (await request("/account/notifications")).json()).notifications, []);

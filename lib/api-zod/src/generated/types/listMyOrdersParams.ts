@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderStatus } from './orderStatus';
 
 export type ListMyOrdersParams = {
 /**
@@ -12,4 +13,10 @@ export type ListMyOrdersParams = {
  * @maximum 100000
  */
 page?: number;
+/**
+ * Search this customer's orders by reference or product name.
+ * @maxLength 100
+ */
+search?: string;
+status?: OrderStatus;
 };

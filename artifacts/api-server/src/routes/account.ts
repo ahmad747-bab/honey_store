@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, isNull } from "drizzle-orm";
-import { db, users, userProfiles, orders, accountNotifications } from "@workspace/db";
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, or } from "drizzle-orm";
+import { db, users, userProfiles, orders, orderItems, accountNotifications } from "@workspace/db";
 import {
   GetAccountResponse, UpdateAccountBody, UpdateAccountResponse,
   ListMyOrdersQueryParams, ListMyOrdersResponse,
@@ -103,15 +103,71 @@ router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, 
 router.get("/orders", authenticate, async (req, res) => {
   const { userId } = res.locals.auth as AuthContext;
   const query = ListMyOrdersQueryParams.safeParse(req.query);
-  if (!query.success) throw new AuthError(400, "VALIDATION_ERROR", "Invalid page.");
+  if (!query.success) throw new AuthError(400, "VALIDATION_ERROR", "Invalid order filters.");
   const page = query.data.page ?? 1;
+  const clauses = [eq(orders.userId, userId)];
+  if (query.data.status) clauses.push(eq(orders.status, query.data.status));
+  const search = query.data.search?.trim();
+  if (search) {
+    const escaped = search.replace(/[\\%_]/g, "\\$&");
+    const pattern = `%${escaped}%`;
+    const matchingItem = exists(
+      db.select({ id: orderItems.id }).from(orderItems).where(and(
+        eq(orderItems.orderId, orders.id),
+        or(
+          ilike(orderItems.nameAr, pattern),
+          ilike(orderItems.nameEn, pattern),
+          ilike(orderItems.slug, pattern),
+        ),
+      )),
+    );
+    clauses.push(or(ilike(orders.reference, pattern), matchingItem)!);
+  }
   const rows = await db.select({
     id: orders.id, reference: orders.reference, totalSyp: orders.totalSyp,
     currencyCode: orders.currencyCode, createdAt: orders.createdAt,
     status: orders.status, paymentStatus: orders.paymentStatus,
-  }).from(orders).where(eq(orders.userId, userId))
+  }).from(orders).where(and(...clauses))
     .orderBy(desc(orders.createdAt), desc(orders.id)).limit(21).offset((page - 1) * 20);
-  res.json(ListMyOrdersResponse.parse({ orders: rows.slice(0, 20), page, hasMore: rows.length > 20 }));
+  const pageRows = rows.slice(0, 20);
+  const itemRows = pageRows.length
+    ? await db.select({
+        orderId: orderItems.orderId,
+        nameAr: orderItems.nameAr,
+        nameEn: orderItems.nameEn,
+        imageRef: orderItems.imageRef,
+        quantity: orderItems.quantity,
+        createdAt: orderItems.createdAt,
+        id: orderItems.id,
+      }).from(orderItems)
+        .where(inArray(orderItems.orderId, pageRows.map((order) => order.id)))
+        .orderBy(asc(orderItems.createdAt), asc(orderItems.id))
+    : [];
+  const itemsByOrder = new Map<string, {
+    itemCount: number;
+    previewItems: { nameAr: string; nameEn: string; imageRef: string | null; quantity: number }[];
+  }>();
+  for (const item of itemRows) {
+    const summary = itemsByOrder.get(item.orderId) ?? { itemCount: 0, previewItems: [] };
+    summary.itemCount += item.quantity;
+    if (summary.previewItems.length < 2) {
+      summary.previewItems.push({
+        nameAr: item.nameAr,
+        nameEn: item.nameEn,
+        imageRef: item.imageRef,
+        quantity: item.quantity,
+      });
+    }
+    itemsByOrder.set(item.orderId, summary);
+  }
+  res.json(ListMyOrdersResponse.parse({
+    orders: pageRows.map((order) => ({
+      ...order,
+      ...(itemsByOrder.get(order.id) ?? { itemCount: 0, previewItems: [] }),
+    })),
+    page,
+    hasMore: rows.length > 20,
+  }));
 });
 
 router.get("/account/notifications", async (_req, res) => {

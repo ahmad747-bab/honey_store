@@ -148,6 +148,15 @@ export const OrderPaymentStatus = {
   refunded: 'refunded',
 } as const;
 
+export interface MyOrderPreviewItem {
+  nameAr: string;
+  nameEn: string;
+  /** @nullable */
+  imageRef: string | null;
+  /** @minimum 1 */
+  quantity: number;
+}
+
 export interface MyOrder {
   id: string;
   reference: string;
@@ -156,6 +165,9 @@ export interface MyOrder {
   createdAt: string;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
+  /** @minimum 0 */
+  itemCount: number;
+  previewItems: MyOrderPreviewItem[];
 }
 
 export interface MyOrders {
@@ -1166,6 +1178,12 @@ export type ListMyOrdersParams = {
  * @maximum 100000
  */
 page?: number;
+/**
+ * Search this customer's orders by reference or product name.
+ * @maxLength 100
+ */
+search?: string;
+status?: OrderStatus;
 };
 
 export type RemoveWishlistItemParams = {

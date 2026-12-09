@@ -859,11 +859,20 @@ export const GetCheckoutSummaryResponse = zod.object({
 export const listMyOrdersQueryPageDefault = 1;
 export const listMyOrdersQueryPageMax = 100000;
 
+export const listMyOrdersQuerySearchMax = 100;
+
 
 
 export const ListMyOrdersQueryParams = zod.object({
-  "page": zod.coerce.number().int().min(1).max(listMyOrdersQueryPageMax).default(listMyOrdersQueryPageDefault)
+  "page": zod.coerce.number().int().min(1).max(listMyOrdersQueryPageMax).default(listMyOrdersQueryPageDefault),
+  "search": zod.coerce.string().max(listMyOrdersQuerySearchMax).optional().describe('Search this customer\'s orders by reference or product name.'),
+  "status": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']).optional()
 })
+
+export const listMyOrdersResponseOrdersItemItemCountMin = 0;
+
+
+
 
 export const ListMyOrdersResponse = zod.object({
   "orders": zod.array(zod.object({
@@ -873,7 +882,14 @@ export const ListMyOrdersResponse = zod.object({
   "currencyCode": zod.enum(['SYP']),
   "createdAt": zod.coerce.date(),
   "status": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
-  "paymentStatus": zod.enum(['unpaid', 'paid', 'failed', 'refunded'])
+  "paymentStatus": zod.enum(['unpaid', 'paid', 'failed', 'refunded']),
+  "itemCount": zod.int().min(listMyOrdersResponseOrdersItemItemCountMin),
+  "previewItems": zod.array(zod.object({
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "imageRef": zod.string().nullable(),
+  "quantity": zod.int().min(1)
+}))
 })),
   "page": zod.int(),
   "hasMore": zod.boolean()

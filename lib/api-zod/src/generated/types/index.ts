@@ -57,6 +57,7 @@ export * from './listProductsSortBy';
 export * from './loginRequest';
 export * from './myOrder';
 export * from './myOrderCurrencyCode';
+export * from './myOrderPreviewItem';
 export * from './myOrders';
 export * from './orderAddressSnapshot';
 export * from './orderAddressSnapshotCountryCode';

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MyOrderCurrencyCode } from './myOrderCurrencyCode';
+import type { MyOrderPreviewItem } from './myOrderPreviewItem';
 import type { OrderPaymentStatus } from './orderPaymentStatus';
 import type { OrderStatus } from './orderStatus';
 
@@ -17,4 +18,7 @@ export interface MyOrder {
   createdAt: Date;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
+  /** @minimum 0 */
+  itemCount: number;
+  previewItems: MyOrderPreviewItem[];
 }
