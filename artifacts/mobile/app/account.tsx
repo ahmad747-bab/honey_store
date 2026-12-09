@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetAccount, useListAccountNotifications, useLogoutUser } from '@workspace/api-client-react';
 import { GuestBottomNavigation, type GuestNavigationTab } from '@/components/GuestBottomNavigation';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
@@ -113,9 +114,22 @@ export default function AccountScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: topPad + 6 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {content}
-      </ScrollView>
+      {section === 'personal' ? (
+        <KeyboardAwareScrollViewCompat
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.content, { paddingTop: topPad + 6, flexGrow: 1 }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={88}
+          testID="personal-form-scroll"
+        >
+          {content}
+        </KeyboardAwareScrollViewCompat>
+      ) : (
+        <ScrollView contentContainerStyle={[styles.content, { paddingTop: topPad + 6 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {content}
+        </ScrollView>
+      )}
       <GuestBottomNavigation activeTab="account" locale={locale} bottomInset={bottomInset} onNavigate={nav} />
       <ConfirmModal visible={confirmLogout && authed} locale={locale} testID="logout-dialog"
         title={d.t('تسجيل الخروج؟', 'Log out?')}

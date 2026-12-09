@@ -156,18 +156,52 @@ export function Button({
 }
 
 export function Field({
-  locale, label, hint, ...input
-}: { locale: Locale; label: string; hint?: string } & TextInputProps) {
+  locale, label, hint, trailingIcon, ...input
+}: { locale: Locale; label: string; hint?: string; trailingIcon?: IconName } & TextInputProps) {
   const c = useOnboardingColors();
   const d = useDir(locale);
+  const inputAppearance = {
+    backgroundColor: input.editable === false ? c.muted : c.card,
+    borderColor: c.border,
+    color: c.foreground,
+    textAlign: d.textAlign,
+    writingDirection: d.writingDirection,
+  } as const;
   return (
     <View style={{ gap: 6 }}>
       <Text style={[s.fieldLabel, { color: c.foreground, writingDirection: d.writingDirection, textAlign: d.textAlign }]}>{label}</Text>
-      <TextInput
-        placeholderTextColor={c.mutedForeground}
-        {...input}
-        style={[s.input, { backgroundColor: input.editable === false ? c.muted : c.card, borderColor: c.border, color: c.foreground, textAlign: d.textAlign, writingDirection: d.writingDirection }]}
-      />
+      {trailingIcon ? (
+        <View style={[s.input, inputAppearance, { flexDirection: d.row, alignItems: 'center', gap: 8 }]}>
+          <TextInput
+            placeholderTextColor={c.mutedForeground}
+            {...input}
+            style={[
+              input.style,
+              {
+                flex: 1,
+                minHeight: 46,
+                paddingHorizontal: 0,
+                paddingVertical: 0,
+                borderWidth: 0,
+                borderRadius: 0,
+                backgroundColor: 'transparent',
+                color: c.foreground,
+                fontFamily: 'Cairo_400Regular',
+                fontSize: 14,
+                textAlign: d.textAlign,
+                writingDirection: d.writingDirection,
+              },
+            ]}
+          />
+          <MaterialCommunityIcons accessible={false} name={trailingIcon} size={18} color={c.mutedForeground} />
+        </View>
+      ) : (
+        <TextInput
+          placeholderTextColor={c.mutedForeground}
+          {...input}
+          style={[s.input, inputAppearance]}
+        />
+      )}
       {hint ? <Text style={[s.hint, { color: c.mutedForeground, writingDirection: d.writingDirection, textAlign: d.textAlign }]}>{hint}</Text> : null}
     </View>
   );
