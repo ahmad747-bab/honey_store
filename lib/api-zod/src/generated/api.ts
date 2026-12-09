@@ -1504,6 +1504,63 @@ export const SubmitProfessionalApplicationResponse = zod.object({
 
 
 /**
+ * @summary Get the authenticated pharmacist's license document submission status
+ */
+export const GetPharmacistLicenseResponse = zod.object({
+  "document": zod.union([zod.object({
+  "id": zod.uuid(),
+  "approvalId": zod.uuid(),
+  "documentType": zod.string(),
+  "originalFilename": zod.string(),
+  "mimeType": zod.string(),
+  "fileSizeBytes": zod.int(),
+  "reviewStatus": zod.enum(['submitted', 'approved', 'rejected']),
+  "reviewNotes": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "submittedAt": zod.coerce.date()
+}),zod.null()]),
+  "historyCount": zod.int(),
+  "approvalStatus": zod.union([zod.enum(['pending', 'approved', 'rejected']),zod.null()]),
+  "professionalAccess": zod.boolean(),
+  "maxFileSizeBytes": zod.int(),
+  "allowedMimeTypes": zod.array(zod.string()),
+  "storageProvider": zod.string(),
+  "storageConfigured": zod.boolean(),
+  "canUpload": zod.boolean()
+})
+
+
+/**
+ * @summary Admin-only review of a submitted pharmacist license document
+ */
+export const ReviewPharmacistLicenseParams = zod.object({
+  "documentId": zod.uuid()
+})
+
+export const reviewPharmacistLicenseBodyReviewNotesMax = 500;
+
+
+
+export const ReviewPharmacistLicenseBody = zod.object({
+  "decision": zod.enum(['approved', 'rejected']),
+  "reviewNotes": zod.string().max(reviewPharmacistLicenseBodyReviewNotesMax).nullish()
+})
+
+export const ReviewPharmacistLicenseResponse = zod.object({
+  "id": zod.uuid(),
+  "approvalId": zod.uuid(),
+  "documentType": zod.string(),
+  "originalFilename": zod.string(),
+  "mimeType": zod.string(),
+  "fileSizeBytes": zod.int(),
+  "reviewStatus": zod.enum(['submitted', 'approved', 'rejected']),
+  "reviewNotes": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "submittedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get live tracking snapshot for a customer order
  */
 export const GetOrderTrackingParams = zod.object({

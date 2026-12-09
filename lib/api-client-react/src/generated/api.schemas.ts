@@ -1266,6 +1266,59 @@ export interface ProfessionalApplicationResponse {
   nextStep: ProfessionalApplicationNextStep;
 }
 
+export type DocumentReviewStatus = typeof DocumentReviewStatus[keyof typeof DocumentReviewStatus];
+
+
+export const DocumentReviewStatus = {
+  submitted: 'submitted',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface PharmacistLicenseDocument {
+  id: string;
+  approvalId: string;
+  documentType: string;
+  originalFilename: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  reviewStatus: DocumentReviewStatus;
+  /** @nullable */
+  reviewNotes: string | null;
+  /** @nullable */
+  reviewedAt: string | null;
+  submittedAt: string;
+}
+
+export interface PharmacistLicenseStatusResponse {
+  document: PharmacistLicenseDocument | null;
+  historyCount: number;
+  approvalStatus: ApprovalStatus | null;
+  professionalAccess: boolean;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: string[];
+  storageProvider: string;
+  storageConfigured: boolean;
+  canUpload: boolean;
+}
+
+export type ReviewPharmacistLicenseRequestDecision = typeof ReviewPharmacistLicenseRequestDecision[keyof typeof ReviewPharmacistLicenseRequestDecision];
+
+
+export const ReviewPharmacistLicenseRequestDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface ReviewPharmacistLicenseRequest {
+  decision: ReviewPharmacistLicenseRequestDecision;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reviewNotes?: string | null;
+}
+
 /**
  * Request validation failed
  */

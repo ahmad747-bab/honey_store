@@ -1,5 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useGetProfessionalApplication } from '@workspace/api-client-react';
+import {
+  useGetPharmacistLicense,
+  useGetProfessionalApplication,
+} from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +21,10 @@ export default function AccountVerificationStatusScreen() {
   const query = useGetProfessionalApplication({
     query: { enabled: authenticated, retry: false },
   });
+  const isPharmacist = query.data?.user.accountType === 'pharmacist';
+  const licenseQuery = useGetPharmacistLicense({
+    query: { enabled: authenticated && isPharmacist, retry: false },
+  });
 
   const statusBarTop =
     Platform.OS === 'web'
@@ -26,6 +33,7 @@ export default function AccountVerificationStatusScreen() {
 
   const app = query.data?.application ?? null;
   const approvalStatus = app?.approvalStatus ?? query.data?.user.approvalStatus ?? null;
+  const licenseDoc = licenseQuery.data?.document ?? null;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -98,6 +106,21 @@ export default function AccountVerificationStatusScreen() {
             {app ? (
               <Text style={[styles.meta, { color: colors.mutedForeground }]}>
                 {app.businessName} • {app.city}
+              </Text>
+            ) : null}
+            {isPharmacist && licenseDoc ? (
+              <Text style={[styles.meta, { color: colors.primary }]}>
+                {licenseDoc.reviewStatus === 'approved'
+                  ? isArabic
+                    ? `وثيقة الترخيص: معتمدة (${licenseDoc.originalFilename})`
+                    : `License document: approved (${licenseDoc.originalFilename})`
+                  : licenseDoc.reviewStatus === 'rejected'
+                    ? isArabic
+                      ? `وثيقة الترخيص: مرفوضة — مطلوب إعادة الرفع`
+                      : `License document: rejected — resubmission required`
+                    : isArabic
+                      ? `وثيقة الترخيص: تم الإرسال وبانتظار المراجعة (${licenseDoc.originalFilename})`
+                      : `License document: submitted and awaiting review (${licenseDoc.originalFilename})`}
               </Text>
             ) : null}
             <Text style={[styles.desc, { color: colors.mutedForeground }]}>

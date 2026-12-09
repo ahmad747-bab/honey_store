@@ -1062,6 +1062,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /account/pharmacist-license:
+    get:
+      operationId: getPharmacistLicense
+      tags: [account]
+      summary: Get the authenticated pharmacist's license document submission status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Pharmacist license document status and upload policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PharmacistLicenseStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Only pharmacist accounts can access pharmacist license uploads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/pharmacist-licenses/{documentId}/review:
+    post:
+      operationId: reviewPharmacistLicense
+      tags: [account]
+      summary: Admin-only review of a submitted pharmacist license document
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewPharmacistLicenseRequest"
+      responses:
+        "200":
+          description: Document review recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PharmacistLicenseDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Admin privileges required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /orders/{orderId}/tracking:
     get:
       operationId: getOrderTracking
@@ -2871,3 +2936,92 @@ components:
         nextStep:
           $ref: "#/components/schemas/ProfessionalApplicationNextStep"
       required: [user, application, nextStep]
+    DocumentReviewStatus:
+      type: string
+      enum: [submitted, approved, rejected]
+    PharmacistLicenseDocument:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        approvalId:
+          type: string
+          format: uuid
+        documentType:
+          type: string
+        originalFilename:
+          type: string
+        mimeType:
+          type: string
+        fileSizeBytes:
+          type: integer
+        reviewStatus:
+          $ref: "#/components/schemas/DocumentReviewStatus"
+        reviewNotes:
+          type: [string, "null"]
+        reviewedAt:
+          type: [string, "null"]
+          format: date-time
+        submittedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - approvalId
+        - documentType
+        - originalFilename
+        - mimeType
+        - fileSizeBytes
+        - reviewStatus
+        - reviewNotes
+        - reviewedAt
+        - submittedAt
+    PharmacistLicenseStatusResponse:
+      type: object
+      properties:
+        document:
+          allOf:
+            - $ref: "#/components/schemas/PharmacistLicenseDocument"
+          nullable: true
+        historyCount:
+          type: integer
+        approvalStatus:
+          allOf:
+            - $ref: "#/components/schemas/ApprovalStatus"
+          nullable: true
+        professionalAccess:
+          type: boolean
+        maxFileSizeBytes:
+          type: integer
+        allowedMimeTypes:
+          type: array
+          items:
+            type: string
+        storageProvider:
+          type: string
+        storageConfigured:
+          type: boolean
+        canUpload:
+          type: boolean
+      required:
+        - document
+        - historyCount
+        - approvalStatus
+        - professionalAccess
+        - maxFileSizeBytes
+        - allowedMimeTypes
+        - storageProvider
+        - storageConfigured
+        - canUpload
+    ReviewPharmacistLicenseRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
+        reviewNotes:
+          type: [string, "null"]
+          maxLength: 500
+      required: [decision]
+      additionalProperties: false
