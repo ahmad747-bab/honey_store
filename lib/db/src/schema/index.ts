@@ -6,3 +6,4 @@ export * from "./search";
 export * from "./notifications";
 export * from "./delivery-tracking";
 export * from "./professional-documents";
+export * from "./quotations";

@@ -18,6 +18,8 @@ tags:
     description: Authenticated cart and wishlist actions
   - name: search
     description: Search and per-user recent search history
+  - name: quotations
+    description: Quotation requests submitted by approved professional buyers
 paths:
   /account:
     get:
@@ -1474,6 +1476,130 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "409":
           description: Order cannot be assigned in its current state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /quotation-requests:
+    get:
+      operationId: listMyQuotationRequests
+      tags: [quotations]
+      summary: List quotation requests submitted by the authenticated professional buyer
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Quotation requests belonging to the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuotationRequestsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Approved merchant or pharmacist account required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createQuotationRequest
+      tags: [quotations]
+      summary: Submit a quotation request as an approved merchant or pharmacist
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitQuotationPayload"
+      responses:
+        "201":
+          description: Persisted quotation request with Pending Review status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuotationRequestResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Approved merchant or pharmacist account required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "422":
+          description: A requested product, city, or quantity is not eligible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /quotation-requests/{id}:
+    get:
+      operationId: getMyQuotationRequest
+      tags: [quotations]
+      summary: Get a quotation request owned by the authenticated user or accessible to an admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Quotation request details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuotationRequestResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Approved professional account or administrator required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Request not found or not owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/quotation-requests:
+    get:
+      operationId: listAdminQuotationRequests
+      tags: [quotations]
+      summary: List quotation requests for administrator review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/QuotationRequestStatus"
+      responses:
+        "200":
+          description: Requests available for authorized administrator review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuotationRequestsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Admin access required
           content:
             application/json:
               schema:
@@ -3149,3 +3275,179 @@ components:
           maxLength: 500
       required: [decision]
       additionalProperties: false
+    QuotationRequestStatus:
+      type: string
+      enum: [pending_review, in_review, quoted, closed, cancelled]
+    SubmitQuotationItem:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+      required: [productId, quantity]
+      additionalProperties: false
+    SubmitQuotationPayload:
+      type: object
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/SubmitQuotationItem"
+        deliveryCityCode:
+          type: string
+          minLength: 2
+          maxLength: 40
+        deliveryAddress:
+          type: string
+          minLength: 5
+          maxLength: 500
+        deliveryNotes:
+          type: [string, "null"]
+          maxLength: 500
+        additionalRequirements:
+          type: [string, "null"]
+          maxLength: 1000
+        idempotencyKey:
+          type: [string, "null"]
+          minLength: 8
+          maxLength: 128
+      required: [items, deliveryCityCode, deliveryAddress]
+      additionalProperties: false
+    QuotationRequestItemDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productSlug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        weight:
+          type: integer
+        weightUnit:
+          type: string
+          enum: [g, kg, ml]
+        categoryNameAr:
+          type: string
+        categoryNameEn:
+          type: string
+        primaryImageRef:
+          type: [string, "null"]
+        quantity:
+          type: integer
+      required:
+        - id
+        - productId
+        - productSlug
+        - nameAr
+        - nameEn
+        - weight
+        - weightUnit
+        - categoryNameAr
+        - categoryNameEn
+        - primaryImageRef
+        - quantity
+    QuotationRequestRequester:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+      required: [id, fullName, email, phone]
+    QuotationRequestDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        referenceNumber:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        requester:
+          allOf:
+            - $ref: "#/components/schemas/QuotationRequestRequester"
+          nullable: true
+        professionalAccountType:
+          type: string
+          enum: [merchant, pharmacist]
+        deliveryCityCode:
+          type: string
+        deliveryCityNameAr:
+          type: string
+        deliveryCityNameEn:
+          type: string
+        deliveryAddress:
+          type: string
+        deliveryNotes:
+          type: [string, "null"]
+        additionalRequirements:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/QuotationRequestStatus"
+        selectedProductCount:
+          type: integer
+        totalQuantity:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuotationRequestItemDetails"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - referenceNumber
+        - userId
+        - requester
+        - professionalAccountType
+        - deliveryCityCode
+        - deliveryCityNameAr
+        - deliveryCityNameEn
+        - deliveryAddress
+        - deliveryNotes
+        - additionalRequirements
+        - status
+        - selectedProductCount
+        - totalQuantity
+        - items
+        - createdAt
+        - updatedAt
+    QuotationRequestResponse:
+      type: object
+      properties:
+        quotationRequest:
+          $ref: "#/components/schemas/QuotationRequestDetails"
+      required: [quotationRequest]
+    QuotationRequestsResponse:
+      type: object
+      properties:
+        quotationRequests:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuotationRequestDetails"
+      required: [quotationRequests]

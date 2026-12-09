@@ -2064,3 +2064,214 @@ export const AssignOrderDeliveryResponse = zod.object({
 })
 
 
+/**
+ * @summary List quotation requests submitted by the authenticated professional buyer
+ */
+export const ListMyQuotationRequestsResponse = zod.object({
+  "quotationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "status": zod.enum(['pending_review', 'in_review', 'quoted', 'closed', 'cancelled']),
+  "selectedProductCount": zod.int(),
+  "totalQuantity": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "quantity": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Submit a quotation request as an approved merchant or pharmacist
+ */
+export const createQuotationRequestBodyItemsItemQuantityMax = 100000;
+
+export const createQuotationRequestBodyItemsMax = 50;
+
+export const createQuotationRequestBodyDeliveryCityCodeMin = 2;
+export const createQuotationRequestBodyDeliveryCityCodeMax = 40;
+
+export const createQuotationRequestBodyDeliveryAddressMin = 5;
+export const createQuotationRequestBodyDeliveryAddressMax = 500;
+
+export const createQuotationRequestBodyDeliveryNotesMax = 500;
+
+export const createQuotationRequestBodyAdditionalRequirementsMax = 1000;
+
+export const createQuotationRequestBodyIdempotencyKeyMin = 8;
+export const createQuotationRequestBodyIdempotencyKeyMax = 128;
+
+
+
+export const CreateQuotationRequestBody = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "quantity": zod.int().min(1).max(createQuotationRequestBodyItemsItemQuantityMax)
+})).min(1).max(createQuotationRequestBodyItemsMax),
+  "deliveryCityCode": zod.string().min(createQuotationRequestBodyDeliveryCityCodeMin).max(createQuotationRequestBodyDeliveryCityCodeMax),
+  "deliveryAddress": zod.string().min(createQuotationRequestBodyDeliveryAddressMin).max(createQuotationRequestBodyDeliveryAddressMax),
+  "deliveryNotes": zod.string().max(createQuotationRequestBodyDeliveryNotesMax).nullish(),
+  "additionalRequirements": zod.string().max(createQuotationRequestBodyAdditionalRequirementsMax).nullish(),
+  "idempotencyKey": zod.string().min(createQuotationRequestBodyIdempotencyKeyMin).max(createQuotationRequestBodyIdempotencyKeyMax).nullish()
+})
+
+export const CreateQuotationRequestResponse = zod.object({
+  "quotationRequest": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "status": zod.enum(['pending_review', 'in_review', 'quoted', 'closed', 'cancelled']),
+  "selectedProductCount": zod.int(),
+  "totalQuantity": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "quantity": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Get a quotation request owned by the authenticated user or accessible to an admin
+ */
+export const GetMyQuotationRequestParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const GetMyQuotationRequestResponse = zod.object({
+  "quotationRequest": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "status": zod.enum(['pending_review', 'in_review', 'quoted', 'closed', 'cancelled']),
+  "selectedProductCount": zod.int(),
+  "totalQuantity": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "quantity": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary List quotation requests for administrator review
+ */
+export const ListAdminQuotationRequestsQueryParams = zod.object({
+  "status": zod.enum(['pending_review', 'in_review', 'quoted', 'closed', 'cancelled']).optional()
+})
+
+export const ListAdminQuotationRequestsResponse = zod.object({
+  "quotationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "status": zod.enum(['pending_review', 'in_review', 'quoted', 'closed', 'cancelled']),
+  "selectedProductCount": zod.int(),
+  "totalQuantity": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "quantity": zod.int()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+

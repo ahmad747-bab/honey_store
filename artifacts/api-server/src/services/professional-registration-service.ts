@@ -188,7 +188,7 @@ export async function listProfessionalApplicationsForReview(
               )
               .orderBy(desc(professionalDocuments.createdAt))
               .limit(10)
-          : Promise.resolve([]),
+          : Promise.resolve([] as (typeof professionalDocuments.$inferSelect)[]),
       ]);
       const activeDoc = docs.find((doc) => doc.supersededAt === null) ?? null;
       return {

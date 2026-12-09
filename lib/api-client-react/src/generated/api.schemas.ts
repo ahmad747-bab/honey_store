@@ -1356,6 +1356,129 @@ export interface ReviewPharmacistLicenseRequest {
   reviewNotes?: string | null;
 }
 
+export type QuotationRequestStatus = typeof QuotationRequestStatus[keyof typeof QuotationRequestStatus];
+
+
+export const QuotationRequestStatus = {
+  pending_review: 'pending_review',
+  in_review: 'in_review',
+  quoted: 'quoted',
+  closed: 'closed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface SubmitQuotationItem {
+  productId: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  quantity: number;
+}
+
+export interface SubmitQuotationPayload {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: SubmitQuotationItem[];
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  deliveryCityCode: string;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  deliveryAddress: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  deliveryNotes?: string | null;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  additionalRequirements?: string | null;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     * @nullable
+     */
+  idempotencyKey?: string | null;
+}
+
+export type QuotationRequestItemDetailsWeightUnit = typeof QuotationRequestItemDetailsWeightUnit[keyof typeof QuotationRequestItemDetailsWeightUnit];
+
+
+export const QuotationRequestItemDetailsWeightUnit = {
+  g: 'g',
+  kg: 'kg',
+  ml: 'ml',
+} as const;
+
+export interface QuotationRequestItemDetails {
+  id: string;
+  productId: string;
+  productSlug: string;
+  nameAr: string;
+  nameEn: string;
+  weight: number;
+  weightUnit: QuotationRequestItemDetailsWeightUnit;
+  categoryNameAr: string;
+  categoryNameEn: string;
+  /** @nullable */
+  primaryImageRef: string | null;
+  quantity: number;
+}
+
+export interface QuotationRequestRequester {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+}
+
+export type QuotationRequestDetailsProfessionalAccountType = typeof QuotationRequestDetailsProfessionalAccountType[keyof typeof QuotationRequestDetailsProfessionalAccountType];
+
+
+export const QuotationRequestDetailsProfessionalAccountType = {
+  merchant: 'merchant',
+  pharmacist: 'pharmacist',
+} as const;
+
+export interface QuotationRequestDetails {
+  id: string;
+  referenceNumber: string;
+  userId: string;
+  requester: QuotationRequestRequester | null;
+  professionalAccountType: QuotationRequestDetailsProfessionalAccountType;
+  deliveryCityCode: string;
+  deliveryCityNameAr: string;
+  deliveryCityNameEn: string;
+  deliveryAddress: string;
+  /** @nullable */
+  deliveryNotes: string | null;
+  /** @nullable */
+  additionalRequirements: string | null;
+  status: QuotationRequestStatus;
+  selectedProductCount: number;
+  totalQuantity: number;
+  items: QuotationRequestItemDetails[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuotationRequestResponse {
+  quotationRequest: QuotationRequestDetails;
+}
+
+export interface QuotationRequestsResponse {
+  quotationRequests: QuotationRequestDetails[];
+}
+
 /**
  * Request validation failed
  */
@@ -1511,5 +1634,9 @@ productId: string;
 
 export type ListProfessionalApplicationsForReviewParams = {
 status?: ApprovalStatus;
+};
+
+export type ListAdminQuotationRequestsParams = {
+status?: QuotationRequestStatus;
 };
 

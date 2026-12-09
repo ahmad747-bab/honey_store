@@ -100,6 +100,8 @@ export default function LoginScreen() {
               ? '/professional-registration'
             : returnTo === 'account-verification-status'
               ? '/account-verification-status'
+            : returnTo === 'quotation-request'
+              ? '/quotation-request'
               : '/home',
         params: {
           lang: isArabic ? 'ar' : 'en',

@@ -335,16 +335,23 @@ function buildCatalogConditions(
   }
   if (filters.q) {
     const search = `%${escapeLike(filters.q)}%`;
+    const exactProductId =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        filters.q,
+      );
     conditions.push(
       or(
         ilike(products.nameAr, search),
         ilike(products.nameEn, search),
+        ilike(products.slug, search),
         ilike(products.descriptionAr, search),
         ilike(products.descriptionEn, search),
         ilike(products.originAr, search),
         ilike(products.originEn, search),
         ilike(productCategories.nameAr, search),
         ilike(productCategories.nameEn, search),
+        sql`${products.weight}::text ilike ${search}`,
+        ...(exactProductId ? [eq(products.id, filters.q)] : []),
       )!,
     );
   }
