@@ -7,6 +7,7 @@
  */
 import type { ApprovalStatus } from './approvalStatus';
 import type { ProfessionalAccountType } from './professionalAccountType';
+import type { ProfessionalApplicationReview } from './professionalApplicationReview';
 
 export interface ProfessionalApplicationDetails {
   accountType: ProfessionalAccountType;
@@ -20,4 +21,9 @@ export interface ProfessionalApplicationDetails {
   additionalInfo: string | null;
   approvalStatus: ApprovalStatus;
   submittedAt: Date;
+  /** @nullable */
+  reviewedAt: Date | null;
+  /** @nullable */
+  reviewNotes: string | null;
+  reviewHistory: ProfessionalApplicationReview[];
 }

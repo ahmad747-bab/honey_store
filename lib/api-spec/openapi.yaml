@@ -1062,6 +1062,77 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /admin/professional-applications:
+    get:
+      operationId: listProfessionalApplicationsForReview
+      tags: [account]
+      summary: Admin-only list of professional applications for review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ApprovalStatus"
+      responses:
+        "200":
+          description: Applications visible to the authenticated administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProfessionalApplicationsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Admin privileges required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/professional-applications/{userId}/review:
+    post:
+      operationId: reviewProfessionalApplication
+      tags: [account]
+      summary: Admin-only approve or reject a professional application
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewProfessionalApplicationRequest"
+      responses:
+        "200":
+          description: Application decision and authenticated user state after review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfessionalApplicationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Admin privileges required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Professional application not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /account/pharmacist-license:
     get:
       operationId: getPharmacistLicense
@@ -2920,7 +2991,16 @@ components:
         submittedAt:
           type: string
           format: date-time
-      required: [accountType, fullName, email, phone, businessName, city, detailedAddress, additionalInfo, approvalStatus, submittedAt]
+        reviewedAt:
+          type: [string, "null"]
+          format: date-time
+        reviewNotes:
+          type: [string, "null"]
+        reviewHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfessionalApplicationReview"
+      required: [accountType, fullName, email, phone, businessName, city, detailedAddress, additionalInfo, approvalStatus, submittedAt, reviewedAt, reviewNotes, reviewHistory]
     ProfessionalApplicationNextStep:
       type: string
       enum: [pharmacist_license_upload, verification_status, none]
@@ -2936,6 +3016,50 @@ components:
         nextStep:
           $ref: "#/components/schemas/ProfessionalApplicationNextStep"
       required: [user, application, nextStep]
+    ProfessionalApplicationReview:
+      type: object
+      properties:
+        decision:
+          $ref: "#/components/schemas/ApprovalStatus"
+        reviewNotes:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+      required: [decision, reviewNotes, reviewedAt]
+    AdminProfessionalApplication:
+      allOf:
+        - $ref: "#/components/schemas/ProfessionalApplicationDetails"
+        - type: object
+          properties:
+            userId:
+              type: string
+              format: uuid
+            licenseDocument:
+              allOf:
+                - $ref: "#/components/schemas/PharmacistLicenseDocument"
+              nullable: true
+          required: [userId, licenseDocument]
+    AdminProfessionalApplicationsResponse:
+      type: object
+      properties:
+        applications:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProfessionalApplication"
+      required: [applications]
+    ReviewProfessionalApplicationRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
+        reviewNotes:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required: [decision, reviewNotes]
+      additionalProperties: false
     DocumentReviewStatus:
       type: string
       enum: [submitted, approved, rejected]

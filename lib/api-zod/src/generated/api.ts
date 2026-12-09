@@ -1431,7 +1431,14 @@ export const GetProfessionalApplicationResponse = zod.object({
   "detailedAddress": zod.string(),
   "additionalInfo": zod.string().nullable(),
   "approvalStatus": zod.enum(['pending', 'approved', 'rejected']),
-  "submittedAt": zod.coerce.date()
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNotes": zod.string().nullable(),
+  "reviewHistory": zod.array(zod.object({
+  "decision": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNotes": zod.string(),
+  "reviewedAt": zod.coerce.date()
+}))
 }),zod.null()]),
   "nextStep": zod.enum(['pharmacist_license_upload', 'verification_status', 'none'])
 })
@@ -1497,7 +1504,113 @@ export const SubmitProfessionalApplicationResponse = zod.object({
   "detailedAddress": zod.string(),
   "additionalInfo": zod.string().nullable(),
   "approvalStatus": zod.enum(['pending', 'approved', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNotes": zod.string().nullable(),
+  "reviewHistory": zod.array(zod.object({
+  "decision": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNotes": zod.string(),
+  "reviewedAt": zod.coerce.date()
+}))
+}),zod.null()]),
+  "nextStep": zod.enum(['pharmacist_license_upload', 'verification_status', 'none'])
+})
+
+
+/**
+ * @summary Admin-only list of professional applications for review
+ */
+export const ListProfessionalApplicationsForReviewQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected']).optional()
+})
+
+export const ListProfessionalApplicationsForReviewResponse = zod.object({
+  "applications": zod.array(zod.object({
+  "accountType": zod.enum(['merchant', 'pharmacist']),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "detailedAddress": zod.string(),
+  "additionalInfo": zod.string().nullable(),
+  "approvalStatus": zod.enum(['pending', 'approved', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNotes": zod.string().nullable(),
+  "reviewHistory": zod.array(zod.object({
+  "decision": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNotes": zod.string(),
+  "reviewedAt": zod.coerce.date()
+}))
+}).and(zod.object({
+  "userId": zod.uuid(),
+  "licenseDocument": zod.union([zod.object({
+  "id": zod.uuid(),
+  "approvalId": zod.uuid(),
+  "documentType": zod.string(),
+  "originalFilename": zod.string(),
+  "mimeType": zod.string(),
+  "fileSizeBytes": zod.int(),
+  "reviewStatus": zod.enum(['submitted', 'approved', 'rejected']),
+  "reviewNotes": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
   "submittedAt": zod.coerce.date()
+}),zod.null()])
+})))
+})
+
+
+/**
+ * @summary Admin-only approve or reject a professional application
+ */
+export const ReviewProfessionalApplicationParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const reviewProfessionalApplicationBodyReviewNotesMin = 5;
+export const reviewProfessionalApplicationBodyReviewNotesMax = 500;
+
+
+
+export const ReviewProfessionalApplicationBody = zod.object({
+  "decision": zod.enum(['approved', 'rejected']),
+  "reviewNotes": zod.string().min(reviewProfessionalApplicationBodyReviewNotesMin).max(reviewProfessionalApplicationBodyReviewNotesMax)
+})
+
+export const ReviewProfessionalApplicationResponse = zod.object({
+  "user": zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "accountType": zod.enum(['customer', 'merchant', 'pharmacist', 'delivery_agent', 'admin']),
+  "status": zod.enum(['pending_verification', 'pending_approval', 'active', 'suspended']),
+  "approvalStatus": zod.union([zod.enum(['pending', 'approved', 'rejected']),zod.null()]),
+  "emailVerified": zod.boolean(),
+  "phoneVerified": zod.boolean(),
+  "professionalAccess": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "application": zod.union([zod.object({
+  "accountType": zod.enum(['merchant', 'pharmacist']),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "detailedAddress": zod.string(),
+  "additionalInfo": zod.string().nullable(),
+  "approvalStatus": zod.enum(['pending', 'approved', 'rejected']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "reviewNotes": zod.string().nullable(),
+  "reviewHistory": zod.array(zod.object({
+  "decision": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNotes": zod.string(),
+  "reviewedAt": zod.coerce.date()
+}))
 }),zod.null()]),
   "nextStep": zod.enum(['pharmacist_license_upload', 'verification_status', 'none'])
 })

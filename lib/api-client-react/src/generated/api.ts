@@ -30,6 +30,7 @@ import type {
   AccountUpdate,
   AddCartItemRequest,
   AddWishlistItemRequest,
+  AdminProfessionalApplicationsResponse,
   ApiError,
   AssignOrderDeliveryRequest,
   BadRequestResponse,
@@ -54,6 +55,7 @@ import type {
   HealthStatus,
   ListMyOrdersParams,
   ListProductsParams,
+  ListProfessionalApplicationsForReviewParams,
   LoginRequest,
   MyOrders,
   OrderDetails,
@@ -77,6 +79,7 @@ import type {
   RemoveWishlistItemParams,
   ResendVerificationRequest,
   ReviewPharmacistLicenseRequest,
+  ReviewProfessionalApplicationRequest,
   SaveRecentSearchRequest,
   SessionResult,
   SuccessResult,
@@ -3904,6 +3907,203 @@ export const useSubmitProfessionalApplication = <TError = ErrorType<BadRequestRe
         TContext
       > => {
       return useMutation(getSubmitProfessionalApplicationMutationOptions(options), queryClient);
+    }
+
+export const getListProfessionalApplicationsForReviewUrl = (params?: ListProfessionalApplicationsForReviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/professional-applications?${stringifiedParams}` : `/api/admin/professional-applications`
+}
+
+/**
+ * @summary Admin-only list of professional applications for review
+ */
+export const listProfessionalApplicationsForReview = async (params?: ListProfessionalApplicationsForReviewParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminProfessionalApplicationsResponse> => {
+
+  return customFetch<AdminProfessionalApplicationsResponse>(getListProfessionalApplicationsForReviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProfessionalApplicationsForReviewQueryKey = (params?: ListProfessionalApplicationsForReviewParams,) => {
+    return [
+    `/api/admin/professional-applications`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListProfessionalApplicationsForReviewQueryOptions = <TData = Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(params?: ListProfessionalApplicationsForReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProfessionalApplicationsForReviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>> = ({ signal }) => listProfessionalApplicationsForReview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProfessionalApplicationsForReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>>
+export type ListProfessionalApplicationsForReviewQueryError = ErrorType<UnauthorizedResponse | ApiError>
+
+
+export function useListProfessionalApplicationsForReview<TData = Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params: undefined |  ListProfessionalApplicationsForReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>,
+          TError,
+          Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProfessionalApplicationsForReview<TData = Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params?: ListProfessionalApplicationsForReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>,
+          TError,
+          Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProfessionalApplicationsForReview<TData = Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params?: ListProfessionalApplicationsForReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Admin-only list of professional applications for review
+ */
+
+export function useListProfessionalApplicationsForReview<TData = Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ params?: ListProfessionalApplicationsForReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProfessionalApplicationsForReview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProfessionalApplicationsForReviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewProfessionalApplicationUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/professional-applications/${userId}/review`
+}
+
+/**
+ * @summary Admin-only approve or reject a professional application
+ */
+export const reviewProfessionalApplication = async (userId: string,
+    reviewProfessionalApplicationRequest: ReviewProfessionalApplicationRequest, options?: Parameters<typeof customFetch>[1]): Promise<ProfessionalApplicationResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProfessionalApplicationResponse>(getReviewProfessionalApplicationUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reviewProfessionalApplicationRequest)
+  }
+);}
+
+
+
+
+
+export const getReviewProfessionalApplicationMutationKey = () => ['reviewProfessionalApplication'] as const;
+
+export const getReviewProfessionalApplicationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProfessionalApplication>>, TError,ReviewProfessionalApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewProfessionalApplication>>, TError,ReviewProfessionalApplicationMutationVariables, TContext> => {
+
+const mutationKey = getReviewProfessionalApplicationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewProfessionalApplication>>, ReviewProfessionalApplicationMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  reviewProfessionalApplication(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewProfessionalApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof reviewProfessionalApplication>>>
+    export type ReviewProfessionalApplicationMutationBody = BodyType<ReviewProfessionalApplicationRequest>
+    export type ReviewProfessionalApplicationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type ReviewProfessionalApplicationMutationVariables = {userId: string;data: BodyType<ReviewProfessionalApplicationRequest>}
+
+    /**
+ * @summary Admin-only approve or reject a professional application
+ */
+export const useReviewProfessionalApplication = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProfessionalApplication>>, TError,ReviewProfessionalApplicationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewProfessionalApplication>>,
+        TError,
+        ReviewProfessionalApplicationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewProfessionalApplicationMutationOptions(options), queryClient);
     }
 
 export const getGetPharmacistLicenseUrl = () => {

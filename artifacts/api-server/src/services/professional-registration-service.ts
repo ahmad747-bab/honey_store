@@ -1,14 +1,19 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   accountApprovals,
   db,
+  professionalApplicationReviews,
+  professionalDocuments,
   userProfiles,
   users,
 } from "@workspace/db";
 import {
+  type ApprovalStatus,
   SYRIAN_CITIES,
+  type AdminProfessionalApplicationsResponse,
   type ProfessionalApplicationRequest,
   type ProfessionalApplicationResponse,
+  type ReviewProfessionalApplicationRequest,
 } from "@workspace/api-zod";
 import { AuthError } from "../lib/auth/errors";
 import { isValidContact, normalizeEmail, normalizePhone } from "../lib/auth/identity";
@@ -63,7 +68,7 @@ export async function getProfessionalApplication(
   userId: string,
 ): Promise<ProfessionalApplicationResponse> {
   const { user } = await getCurrentUser(userId);
-  const [profile, approval] = await Promise.all([
+  const [profile, approval, reviewHistory] = await Promise.all([
     db
       .select()
       .from(userProfiles)
@@ -76,6 +81,15 @@ export async function getProfessionalApplication(
       .where(eq(accountApprovals.userId, userId))
       .limit(1)
       .then((rows) => rows[0] ?? null),
+    db
+      .select({
+        decision: professionalApplicationReviews.decision,
+        reviewNotes: professionalApplicationReviews.reviewNotes,
+        reviewedAt: professionalApplicationReviews.reviewedAt,
+      })
+      .from(professionalApplicationReviews)
+      .where(eq(professionalApplicationReviews.userId, userId))
+      .orderBy(desc(professionalApplicationReviews.reviewedAt)),
   ]);
 
   const stored =
@@ -116,9 +130,234 @@ export async function getProfessionalApplication(
       additionalInfo: stored?.additionalInfo ?? profile?.licenseNumber ?? null,
       approvalStatus: approval.status,
       submittedAt,
+      reviewedAt: approval.reviewedAt,
+      reviewNotes: approval.reviewNotes,
+      reviewHistory: reviewHistory.map((review) => ({
+        decision: review.decision as ApprovalStatus,
+        reviewNotes: review.reviewNotes,
+        reviewedAt: review.reviewedAt,
+      })),
     },
     nextStep: determineNextStep(user.accountType, approval.status),
   };
+}
+
+export async function listProfessionalApplicationsForReview(
+  adminUserId: string,
+  status?: ApprovalStatus,
+): Promise<AdminProfessionalApplicationsResponse> {
+  const [admin] = await db
+    .select({ id: users.id, accountType: users.accountType })
+    .from(users)
+    .where(eq(users.id, adminUserId))
+    .limit(1);
+  if (!admin || admin.accountType !== "admin") {
+    throw new AuthError(403, "ADMIN_ONLY", "Administrator access is required.");
+  }
+
+  const conditions = [
+    inArray(users.accountType, ["merchant", "pharmacist"] as const),
+  ];
+  if (status) conditions.push(eq(accountApprovals.status, status) as never);
+
+  const rows = await db
+    .select({
+      userId: users.id,
+      accountType: users.accountType,
+      approvalId: accountApprovals.id,
+    })
+    .from(accountApprovals)
+    .innerJoin(users, eq(accountApprovals.userId, users.id))
+    .where(and(...conditions))
+    .orderBy(desc(accountApprovals.updatedAt))
+    .limit(100);
+
+  const applications = await Promise.all(
+    rows.map(async (row) => {
+      const [application, docs] = await Promise.all([
+        getProfessionalApplication(row.userId),
+        row.accountType === "pharmacist"
+          ? db
+              .select()
+              .from(professionalDocuments)
+              .where(
+                and(
+                  eq(professionalDocuments.approvalId, row.approvalId),
+                  eq(professionalDocuments.documentType, "pharmacist_license"),
+                ),
+              )
+              .orderBy(desc(professionalDocuments.createdAt))
+              .limit(10)
+          : Promise.resolve([]),
+      ]);
+      const activeDoc = docs.find((doc) => doc.supersededAt === null) ?? null;
+      return {
+        userId: row.userId,
+        ...(application.application ?? {
+          accountType: row.accountType as "merchant" | "pharmacist",
+          fullName: application.user.fullName,
+          email: application.user.email,
+          phone: application.user.phone,
+          businessName: "",
+          city: application.user.city,
+          detailedAddress: "",
+          additionalInfo: null,
+          approvalStatus: "pending" as const,
+          submittedAt: new Date(0),
+          reviewedAt: null,
+          reviewNotes: null,
+          reviewHistory: [],
+        }),
+        licenseDocument: activeDoc
+          ? {
+              id: activeDoc.id,
+              approvalId: activeDoc.approvalId,
+              documentType: activeDoc.documentType,
+              originalFilename: activeDoc.originalFilename,
+              mimeType: activeDoc.mimeType,
+              fileSizeBytes: activeDoc.fileSizeBytes,
+              reviewStatus: activeDoc.reviewStatus,
+              reviewNotes: activeDoc.reviewNotes,
+              reviewedAt: activeDoc.reviewedAt,
+              submittedAt: activeDoc.createdAt,
+            }
+          : null,
+      };
+    }),
+  );
+
+  return { applications };
+}
+
+export async function reviewProfessionalApplication(params: {
+  adminUserId: string;
+  targetUserId: string;
+  input: ReviewProfessionalApplicationRequest;
+}): Promise<ProfessionalApplicationResponse> {
+  const reviewNotes = params.input.reviewNotes.trim();
+  if (reviewNotes.length < 5) {
+    throw new AuthError(
+      400,
+      "REVIEW_REASON_REQUIRED",
+      "Provide a meaningful review note of at least five characters.",
+      "reviewNotes",
+    );
+  }
+
+  await db.transaction(async (tx) => {
+    const [admin] = await tx
+      .select({ id: users.id, accountType: users.accountType })
+      .from(users)
+      .where(eq(users.id, params.adminUserId))
+      .for("update");
+    if (!admin || admin.accountType !== "admin") {
+      throw new AuthError(
+        403,
+        "ADMIN_ONLY",
+        "Only authorized administrators can review applications.",
+      );
+    }
+
+    const [target] = await tx
+      .select()
+      .from(users)
+      .where(eq(users.id, params.targetUserId))
+      .for("update");
+    if (
+      !target ||
+      (target.accountType !== "merchant" && target.accountType !== "pharmacist")
+    ) {
+      throw new AuthError(
+        404,
+        "APPLICATION_NOT_FOUND",
+        "Professional application not found.",
+      );
+    }
+
+    const [approval] = await tx
+      .select()
+      .from(accountApprovals)
+      .where(eq(accountApprovals.userId, params.targetUserId))
+      .for("update");
+    if (!approval) {
+      throw new AuthError(
+        404,
+        "APPLICATION_NOT_FOUND",
+        "Professional application not found.",
+      );
+    }
+    if (approval.status !== "pending") {
+      throw new AuthError(
+        409,
+        "APPLICATION_NOT_PENDING",
+        "Only pending applications can receive a new review decision.",
+      );
+    }
+
+    if (
+      params.input.decision === "approved" &&
+      (!target.emailVerified || !target.phoneVerified)
+    ) {
+      throw new AuthError(
+        409,
+        "CONTACT_VERIFICATION_REQUIRED",
+        "The applicant must verify their email address and phone number before approval.",
+      );
+    }
+
+    if (params.input.decision === "approved" && target.accountType === "pharmacist") {
+      const [approvedLicense] = await tx
+        .select({ id: professionalDocuments.id })
+        .from(professionalDocuments)
+        .where(
+          and(
+            eq(professionalDocuments.approvalId, approval.id),
+            eq(professionalDocuments.documentType, "pharmacist_license"),
+            eq(professionalDocuments.reviewStatus, "approved"),
+          ),
+        )
+        .limit(1);
+      if (!approvedLicense) {
+        throw new AuthError(
+          409,
+          "LICENSE_NOT_APPROVED",
+          "Approve a pharmacist license document before approving the account.",
+        );
+      }
+    }
+
+    const now = new Date();
+    await tx.insert(professionalApplicationReviews).values({
+      approvalId: approval.id,
+      userId: target.id,
+      reviewerId: admin.id,
+      decision: params.input.decision,
+      reviewNotes,
+      reviewedAt: now,
+    });
+    await tx
+      .update(accountApprovals)
+      .set({
+        status: params.input.decision,
+        reviewNotes,
+        reviewedBy: admin.id,
+        reviewedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(accountApprovals.id, approval.id));
+    await tx
+      .update(users)
+      .set({
+        status:
+          params.input.decision === "approved"
+            ? "active"
+            : "pending_approval",
+        updatedAt: now,
+      })
+      .where(eq(users.id, target.id));
+  });
+
+  return getProfessionalApplication(params.targetUserId);
 }
 
 export async function submitProfessionalApplication(

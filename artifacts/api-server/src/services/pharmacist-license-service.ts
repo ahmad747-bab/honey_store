@@ -323,21 +323,47 @@ export async function reviewPharmacistLicenseDocument(params: {
     );
   }
 
-  const [updated] = await db
-    .update(professionalDocuments)
-    .set({
-      reviewStatus: params.input.decision,
-      reviewNotes: params.input.reviewNotes?.trim() || null,
-      reviewedBy: admin.id,
-      reviewedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(professionalDocuments.id, params.documentId))
-    .returning();
-
-  if (!updated) {
-    throw new AuthError(404, "DOCUMENT_NOT_FOUND", "Document not found.");
+  const reviewNotes = params.input.reviewNotes?.trim() || null;
+  if (params.input.decision === "rejected" && (!reviewNotes || reviewNotes.length < 5)) {
+    throw new AuthError(
+      400,
+      "REVIEW_REASON_REQUIRED",
+      "Provide a meaningful reason when rejecting a license document.",
+      "reviewNotes",
+    );
   }
+
+  const updated = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(professionalDocuments)
+      .where(eq(professionalDocuments.id, params.documentId))
+      .for("update");
+    if (!current) {
+      throw new AuthError(404, "DOCUMENT_NOT_FOUND", "Document not found.");
+    }
+    if (current.reviewStatus !== "submitted") {
+      throw new AuthError(
+        409,
+        "DOCUMENT_ALREADY_REVIEWED",
+        "Only submitted license documents can be reviewed.",
+      );
+    }
+
+    const now = new Date();
+    const [result] = await tx
+      .update(professionalDocuments)
+      .set({
+        reviewStatus: params.input.decision,
+        reviewNotes,
+        reviewedBy: admin.id,
+        reviewedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(professionalDocuments.id, params.documentId))
+      .returning();
+    return result;
+  });
 
   return toPublicDocument(updated);
 }

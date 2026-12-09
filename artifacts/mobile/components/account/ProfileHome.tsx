@@ -66,6 +66,9 @@ export function ProfileHome({
         {u.accountType === 'customer' ? (
           <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('التسجيل المهني (تاجر / صيدلي)', 'Professional registration')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-registration" />
         ) : null}
+        {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
+          <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />
+        ) : null}
         {u.accountType === 'delivery_agent' ? (
           <MenuRow locale={locale} icon="truck-delivery-outline" label={d.t('مهام التوصيل ومشاركة الموقع', 'Delivery tasks & live location')} onPress={() => router.push({ pathname: '/delivery-agent', params: { lang: locale } } as never)} testID="profile-row-delivery-agent" />
         ) : null}

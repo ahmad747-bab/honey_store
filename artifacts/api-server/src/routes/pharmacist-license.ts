@@ -1,10 +1,17 @@
 import { Router, type IRouter, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import {
+  AdminProfessionalApplicationsResponse,
   GetPharmacistLicenseResponse,
+  ListProfessionalApplicationsForReviewQueryParams,
   ReviewPharmacistLicenseBody,
   ReviewPharmacistLicenseParams,
   ReviewPharmacistLicenseResponse,
+  ReviewProfessionalApplicationBody,
+  ReviewProfessionalApplicationParams,
+  ReviewProfessionalApplicationResponse,
+  type ApprovalStatus,
+  type ReviewProfessionalApplicationRequest,
   type ReviewPharmacistLicenseRequest,
 } from "@workspace/api-zod";
 import { authenticate, type AuthContext } from "../middlewares/authenticate";
@@ -17,8 +24,52 @@ import {
   reviewPharmacistLicenseDocument,
   uploadPharmacistLicenseDocument,
 } from "../services/pharmacist-license-service";
+import {
+  listProfessionalApplicationsForReview,
+  reviewProfessionalApplication,
+} from "../services/professional-registration-service";
 
 const router: IRouter = Router();
+
+router.get("/admin/professional-applications", authenticate, async (req, res) => {
+  const { userId } = res.locals.auth as AuthContext;
+  const parsed = ListProfessionalApplicationsForReviewQueryParams.safeParse(
+    req.query,
+  );
+  if (!parsed.success) {
+    throw new AuthError(400, "INVALID_STATUS", "Invalid application status.");
+  }
+  const response: AdminProfessionalApplicationsResponse =
+    await listProfessionalApplicationsForReview(
+      userId,
+      parsed.data.status as ApprovalStatus | undefined,
+    );
+  res.json(
+    response,
+  );
+});
+
+router.post(
+  "/admin/professional-applications/:userId/review",
+  authenticate,
+  validateBody(ReviewProfessionalApplicationBody.strict()),
+  async (req, res) => {
+    const { userId: adminUserId } = res.locals.auth as AuthContext;
+    const parsed = ReviewProfessionalApplicationParams.safeParse(req.params);
+    if (!parsed.success) {
+      throw new AuthError(400, "INVALID_USER_ID", "Invalid application ID.");
+    }
+    res.json(
+      ReviewProfessionalApplicationResponse.parse(
+        await reviewProfessionalApplication({
+          adminUserId,
+          targetUserId: parsed.data.userId,
+          input: validatedBody<ReviewProfessionalApplicationRequest>(res),
+        }),
+      ),
+    );
+  },
+);
 
 function handleMultipartUpload(req: Request, res: Response, next: NextFunction) {
   const maxBytes = getMaxLicenseFileSizeBytes();

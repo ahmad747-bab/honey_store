@@ -98,6 +98,8 @@ export default function LoginScreen() {
               ? '/delivery-address'
             : returnTo === 'professional-registration'
               ? '/professional-registration'
+            : returnTo === 'account-verification-status'
+              ? '/account-verification-status'
               : '/home',
         params: {
           lang: isArabic ? 'ar' : 'en',

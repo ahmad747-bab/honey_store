@@ -59,6 +59,34 @@ export const professionalDocuments = pgTable(
   ],
 );
 
+export const professionalApplicationReviews = pgTable(
+  "honeyflow_professional_application_reviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    approvalId: uuid("approval_id")
+      .notNull()
+      .references(() => accountApprovals.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reviewerId: uuid("reviewer_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    decision: varchar("decision", { length: 16 }).notNull(),
+    reviewNotes: text("review_notes").notNull(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("honeyflow_pro_app_reviews_approval_idx").on(
+      table.approvalId,
+      table.reviewedAt,
+    ),
+    index("honeyflow_pro_app_reviews_user_idx").on(table.userId, table.reviewedAt),
+  ],
+);
+
 export type ProfessionalDocument = typeof professionalDocuments.$inferSelect;
 export type DocumentReviewStatus =
   (typeof documentReviewStatusEnum.enumValues)[number];

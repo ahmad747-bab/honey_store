@@ -1237,6 +1237,12 @@ export interface ProfessionalApplicationRequest {
   additionalInfo?: string | null;
 }
 
+export interface ProfessionalApplicationReview {
+  decision: ApprovalStatus;
+  reviewNotes: string;
+  reviewedAt: string;
+}
+
 export interface ProfessionalApplicationDetails {
   accountType: ProfessionalAccountType;
   fullName: string;
@@ -1249,6 +1255,11 @@ export interface ProfessionalApplicationDetails {
   additionalInfo: string | null;
   approvalStatus: ApprovalStatus;
   submittedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  reviewNotes: string | null;
+  reviewHistory: ProfessionalApplicationReview[];
 }
 
 export type ProfessionalApplicationNextStep = typeof ProfessionalApplicationNextStep[keyof typeof ProfessionalApplicationNextStep];
@@ -1288,6 +1299,32 @@ export interface PharmacistLicenseDocument {
   /** @nullable */
   reviewedAt: string | null;
   submittedAt: string;
+}
+
+export type AdminProfessionalApplication = ProfessionalApplicationDetails & ({
+  userId: string;
+  licenseDocument: PharmacistLicenseDocument | null;
+});
+
+export interface AdminProfessionalApplicationsResponse {
+  applications: AdminProfessionalApplication[];
+}
+
+export type ReviewProfessionalApplicationRequestDecision = typeof ReviewProfessionalApplicationRequestDecision[keyof typeof ReviewProfessionalApplicationRequestDecision];
+
+
+export const ReviewProfessionalApplicationRequestDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface ReviewProfessionalApplicationRequest {
+  decision: ReviewProfessionalApplicationRequestDecision;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reviewNotes: string;
 }
 
 export interface PharmacistLicenseStatusResponse {
@@ -1470,5 +1507,9 @@ status?: OrderStatus;
 
 export type RemoveWishlistItemParams = {
 productId: string;
+};
+
+export type ListProfessionalApplicationsForReviewParams = {
+status?: ApprovalStatus;
 };
 
