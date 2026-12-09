@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -120,6 +120,7 @@ export default function QuotationRequestScreen() {
     null,
   );
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
+  const searchInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     const timeout = setTimeout(
@@ -327,25 +328,6 @@ export default function QuotationRequestScreen() {
         },
       ]}
     >
-      <View style={styles.headerTitleWrap}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.headerTitle, { color: colors.foreground, writingDirection }]}
-        >
-          {isArabic ? 'طلب عرض سعر' : 'Request a Quotation'}
-        </Text>
-        {canRequest ? (
-          <Text style={[styles.headerSubtitle, { color: colors.mutedForeground }]}>
-            {account?.accountType === 'merchant'
-              ? isArabic
-                ? 'حساب تاجر معتمد'
-                : 'Approved merchant account'
-              : isArabic
-                ? 'حساب صيدلي معتمد'
-                : 'Approved pharmacist account'}
-          </Text>
-        ) : null}
-      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isArabic ? 'رجوع' : 'Back'}
@@ -357,12 +339,68 @@ export default function QuotationRequestScreen() {
         testID="quotation-back"
       >
         <MaterialCommunityIcons
-          name="arrow-left"
+          name={isArabic ? 'arrow-right' : 'arrow-left'}
           size={20}
           color={colors.foreground}
-          style={{ transform: [{ scaleX: isArabic ? 1 : -1 }] }}
         />
       </Pressable>
+      <View
+        style={[
+          styles.headerTitleWrap,
+          { alignItems: isArabic ? 'flex-end' : 'flex-start' },
+        ]}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.headerTitle,
+            {
+              color: colors.foreground,
+              textAlign: isArabic ? 'right' : 'left',
+              writingDirection,
+            },
+          ]}
+        >
+          {isArabic ? 'طلب عرض سعر' : 'Request a Quotation'}
+        </Text>
+        {canRequest ? (
+          <Text
+            style={[
+              styles.headerSubtitle,
+              {
+                color: colors.mutedForeground,
+                textAlign: isArabic ? 'right' : 'left',
+                writingDirection,
+              },
+            ]}
+          >
+            {account?.accountType === 'merchant'
+              ? isArabic
+                ? 'حساب تاجر معتمد'
+                : 'Approved merchant account'
+              : isArabic
+                ? 'حساب صيدلي معتمد'
+                : 'Approved pharmacist account'}
+          </Text>
+        ) : null}
+      </View>
+      {canRequest ? (
+        <View
+          style={[styles.approvedBadge, { backgroundColor: colors.success }]}
+          testID="quotation-approved-badge"
+        >
+          <Text
+            style={[
+              styles.approvedBadgeText,
+              { color: colors.successForeground },
+            ]}
+          >
+            {isArabic ? 'معتمد' : 'Approved'}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.headerSpacer} />
+      )}
     </View>
   );
 
@@ -387,6 +425,7 @@ export default function QuotationRequestScreen() {
     title: string,
     children: React.ReactNode,
     icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'],
+    headerAction?: React.ReactNode,
   ) => (
     <View
       style={[
@@ -395,15 +434,20 @@ export default function QuotationRequestScreen() {
       ]}
     >
       <View style={[styles.panelHeading, { flexDirection: direction }]}>
-        {icon ? <MaterialCommunityIcons name={icon} size={20} color={colors.primary} /> : null}
-        <Text
-          style={[
-            styles.panelTitle,
-            { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' },
-          ]}
-        >
-          {title}
-        </Text>
+        <View style={[styles.panelTitleGroup, { flexDirection: direction }]}>
+          {icon ? (
+            <MaterialCommunityIcons name={icon} size={20} color={colors.primary} />
+          ) : null}
+          <Text
+            style={[
+              styles.panelTitle,
+              { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' },
+            ]}
+          >
+            {title}
+          </Text>
+        </View>
+        {headerAction ?? null}
       </View>
       {children}
     </View>
@@ -526,6 +570,7 @@ export default function QuotationRequestScreen() {
           <View style={[styles.searchWrap, { flexDirection: direction, backgroundColor: colors.muted, borderColor: colors.border }]}>
             <MaterialCommunityIcons name="magnify" size={20} color={colors.mutedForeground} />
             <TextInput
+              ref={searchInputRef}
               accessibilityLabel={isArabic ? 'ابحث لإضافة منتج للعرض' : 'Search products to add'}
               onChangeText={setSearch}
               placeholder={isArabic ? 'ابحث لإضافة منتج للعرض…' : 'Search products to add…'}
@@ -683,6 +728,22 @@ export default function QuotationRequestScreen() {
           )}
         </>,
         'basket-outline',
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isArabic ? 'إضافة منتج آخر' : 'Add another product'}
+          onPress={() => searchInputRef.current?.focus()}
+          style={[styles.addProductAction, { flexDirection: direction }]}
+          testID="quotation-add-product-action"
+        >
+          <MaterialCommunityIcons
+            name="plus-circle-outline"
+            size={17}
+            color={colors.foreground}
+          />
+          <Text style={[styles.addProductActionText, { color: colors.foreground }]}>
+            {isArabic ? 'إضافة منتج آخر' : 'Add product'}
+          </Text>
+        </Pressable>,
       )}
       {panel(
         isArabic ? 'معلومات التوصيل' : 'Delivery information',
@@ -769,12 +830,32 @@ export default function QuotationRequestScreen() {
           {isArabic ? 'ملخص الطلب' : 'Request summary'}
         </Text>
         <View style={[styles.summaryRow, { flexDirection: direction }]}>
-          <Text style={[styles.summaryLabel, { color: colors.foreground }]}>{isArabic ? 'عدد المنتجات المختارة' : 'Selected products'}</Text>
-          <Text style={[styles.summaryValue, { color: colors.foreground }]}>{selectedProducts.length.toLocaleString(isArabic ? 'ar-SY' : 'en')}</Text>
+          <Text style={[styles.summaryLabel, { color: colors.foreground }]}>
+            {isArabic ? 'عدد المنتجات المختارة' : 'Selected products'}
+          </Text>
+          <Text style={[styles.summaryValue, { color: colors.foreground }]}>
+            {`${selectedProducts.length.toLocaleString(isArabic ? 'ar-SY' : 'en')} ${
+              isArabic
+                ? 'منتج'
+                : selectedProducts.length === 1
+                  ? 'product'
+                  : 'products'
+            }`}
+          </Text>
         </View>
         <View style={[styles.summaryRow, { flexDirection: direction }]}>
-          <Text style={[styles.summaryLabel, { color: colors.foreground }]}>{isArabic ? 'إجمالي الكميات المطلوبة' : 'Total quantity'}</Text>
-          <Text style={[styles.summaryValue, { color: colors.foreground }]}>{totalQuantity.toLocaleString(isArabic ? 'ar-SY' : 'en')}</Text>
+          <Text style={[styles.summaryLabel, { color: colors.foreground }]}>
+            {isArabic ? 'إجمالي الكميات المطلوبة' : 'Total quantity'}
+          </Text>
+          <Text style={[styles.summaryValue, { color: colors.foreground }]}>
+            {`${totalQuantity.toLocaleString(isArabic ? 'ar-SY' : 'en')} ${
+              isArabic
+                ? 'عبوة'
+                : totalQuantity === 1
+                  ? 'unit'
+                  : 'units'
+            }`}
+          </Text>
         </View>
         <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
         <Text style={[styles.summaryFootnote, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left', writingDirection }]}>
@@ -943,9 +1024,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingBottom: 12,
   },
-  headerTitleWrap: { flex: 1, alignItems: 'center', gap: 1 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 19, textAlign: 'center' },
+  headerTitleWrap: { flex: 1, gap: 1, paddingHorizontal: 10 },
+  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 19 },
   headerSubtitle: { fontFamily: 'Cairo_400Regular', fontSize: 12 },
+  approvedBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  approvedBadgeText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
+  headerSpacer: { width: 46 },
   backButton: {
     width: 46,
     height: 46,
@@ -969,7 +1059,10 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   panelHeading: { alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 28 },
-  panelTitle: { flex: 1, fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  panelTitleGroup: { alignItems: 'center', gap: 8, flexShrink: 1 },
+  panelTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  addProductAction: { alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 4 },
+  addProductActionText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
   searchWrap: {
     minHeight: 48,
     borderWidth: StyleSheet.hairlineWidth,
@@ -979,7 +1072,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   searchInput: { flex: 1, minHeight: 46, fontFamily: 'Cairo_400Regular', fontSize: 14, paddingVertical: 8 },
-  searchResults: { gap: 8, maxHeight: 260 },
+  searchResults: { gap: 8 },
   searchResult: {
     minHeight: 66,
     borderWidth: StyleSheet.hairlineWidth,
