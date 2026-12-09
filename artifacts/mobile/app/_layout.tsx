@@ -89,19 +89,19 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppPreferencesProvider>
-      <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <CartProvider>
               <GestureHandlerRootView>
                 <KeyboardProvider>
-                  <RootLayoutNav />
+                  <ErrorBoundary>
+                    <RootLayoutNav />
+                  </ErrorBoundary>
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </CartProvider>
           </AuthProvider>
         </QueryClientProvider>
-      </ErrorBoundary>
       </AppPreferencesProvider>
     </SafeAreaProvider>
   );
