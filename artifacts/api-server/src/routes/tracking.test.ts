@@ -234,6 +234,38 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   assert.equal(assigned.json.status, "assigned");
   assert.equal(assigned.json.trackingActive, false);
 
+  // The authenticated agent sees their own assignment and its true creation time.
+  const agentAssignments = await apiRequest(
+    "/delivery/assignments",
+    "GET",
+    agentAToken,
+  );
+  assert.equal(agentAssignments.status, 200);
+  const listedAssignment = (agentAssignments.json.assignments as Array<Record<string, unknown>>)
+    .find((item) => item.id === assignmentId);
+  assert.ok(listedAssignment);
+  assert.equal(listedAssignment.orderId, order.id);
+  assert.ok(Number.isFinite(Date.parse(String(listedAssignment.assignedAt))));
+
+  // Another agent cannot see this order; non-agents cannot use the dashboard API.
+  const agentBOwnAssignments = await apiRequest(
+    "/delivery/assignments",
+    "GET",
+    agentBToken,
+  );
+  assert.equal(agentBOwnAssignments.status, 200);
+  assert.equal(
+    (agentBOwnAssignments.json.assignments as Array<Record<string, unknown>>)
+      .some((item) => item.orderId === order.id),
+    false,
+  );
+  const customerAssignments = await apiRequest(
+    "/delivery/assignments",
+    "GET",
+    customerAToken,
+  );
+  assert.equal(customerAssignments.status, 403);
+
   // 6. Agent B cannot start tracking or publish location for Agent A's assignment
   const agentBStart = await apiRequest(
     `/delivery/assignments/${assignmentId}/tracking/start`,

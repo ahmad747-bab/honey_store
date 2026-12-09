@@ -139,6 +139,7 @@ async function buildAgentAssignmentItem(
   const city = cityLabel(order.cityCode);
   return {
     id: assignment.id,
+    assignedAt: assignment.createdAt,
     orderId: order.id,
     orderReference: order.reference,
     orderStatus: order.status,

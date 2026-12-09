@@ -1120,6 +1120,7 @@ export interface OrderTrackingSnapshot {
 
 export interface DeliveryAgentAssignmentItem {
   id: string;
+  assignedAt: string;
   orderId: string;
   orderReference: string;
   orderStatus: OrderStatus;

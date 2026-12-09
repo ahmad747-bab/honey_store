@@ -254,6 +254,12 @@ export default function GuestHomeScreen() {
   }, [currentUserQuery.error, saveSession]);
 
   useEffect(() => {
+    if (currentUserQuery.data?.user.accountType === 'delivery_agent') {
+      router.replace({ pathname: '/delivery-dashboard', params: { lang: locale } } as never);
+    }
+  }, [currentUserQuery.data?.user.accountType, locale]);
+
+  useEffect(() => {
     setSelectedCategory(routedCategorySlug);
     setSelectedTab(routedCategorySlug ? 'categories' : 'home');
   }, [routedCategorySlug]);

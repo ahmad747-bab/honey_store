@@ -1756,6 +1756,7 @@ export const listDeliveryAssignmentsResponseAssignmentsItemLatestLocationOneAccu
 export const ListDeliveryAssignmentsResponse = zod.object({
   "assignments": zod.array(zod.object({
   "id": zod.uuid(),
+  "assignedAt": zod.coerce.date(),
   "orderId": zod.uuid(),
   "orderReference": zod.string(),
   "orderStatus": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
@@ -1811,6 +1812,7 @@ export const startDeliveryTrackingResponseLatestLocationOneAccuracyMin = 0;
 
 export const StartDeliveryTrackingResponse = zod.object({
   "id": zod.uuid(),
+  "assignedAt": zod.coerce.date(),
   "orderId": zod.uuid(),
   "orderReference": zod.string(),
   "orderStatus": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
@@ -1909,6 +1911,7 @@ export const endDeliveryTrackingResponseLatestLocationOneAccuracyMin = 0;
 
 export const EndDeliveryTrackingResponse = zod.object({
   "id": zod.uuid(),
+  "assignedAt": zod.coerce.date(),
   "orderId": zod.uuid(),
   "orderReference": zod.string(),
   "orderStatus": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
@@ -1967,6 +1970,7 @@ export const updateDeliveryAssignmentStatusResponseLatestLocationOneAccuracyMin 
 
 export const UpdateDeliveryAssignmentStatusResponse = zod.object({
   "id": zod.uuid(),
+  "assignedAt": zod.coerce.date(),
   "orderId": zod.uuid(),
   "orderReference": zod.string(),
   "orderStatus": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
@@ -2035,6 +2039,7 @@ export const assignOrderDeliveryResponseLatestLocationOneAccuracyMin = 0;
 
 export const AssignOrderDeliveryResponse = zod.object({
   "id": zod.uuid(),
+  "assignedAt": zod.coerce.date(),
   "orderId": zod.uuid(),
   "orderReference": zod.string(),
   "orderStatus": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),

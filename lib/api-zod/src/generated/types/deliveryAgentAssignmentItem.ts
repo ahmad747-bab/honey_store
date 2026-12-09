@@ -12,6 +12,7 @@ import type { OrderStatus } from './orderStatus';
 
 export interface DeliveryAgentAssignmentItem {
   id: string;
+  assignedAt: Date;
   orderId: string;
   orderReference: string;
   orderStatus: OrderStatus;
