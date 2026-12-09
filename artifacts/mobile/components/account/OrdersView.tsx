@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   getGetOrderQueryKey,
@@ -13,6 +13,7 @@ import {
 } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
+import { CartActionError, useCart } from '@/providers/CartProvider';
 import {
   Button, Card, EmptyState, ErrorState, LoadingState, Notice, SectionHeader, errorMessage, formatDate, formatSyp, s, useDir, type Locale,
 } from './shared';
@@ -350,71 +351,314 @@ const orderStyles = StyleSheet.create({
   pagination: { gap: 10, alignItems: 'center' },
 });
 
-function Line({ locale, k, v, bold }: { locale: Locale; k: string; v: string; bold?: boolean }) {
+function DetailLine({ locale, title, value, emphasis = false }: { locale: Locale; title: string; value: string; emphasis?: boolean }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
   return (
-    <View style={{ flexDirection: d.row, justifyContent: 'space-between', gap: 10 }}>
-      <Text style={[s.body, { color: c.mutedForeground }]}>{k}</Text>
-      <Text style={[s.body, { color: c.foreground, flexShrink: 1, textAlign: d.isArabic ? 'left' : 'right', fontFamily: bold ? 'Cairo_700Bold' : 'Cairo_400Regular' }]}>{v}</Text>
+    <View style={[detailStyles.line, { flexDirection: d.row }]}>
+      <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign, flexShrink: 0 }]}>{title}</Text>
+      <Text selectable style={[s.body, { color: c.foreground, flexShrink: 1, textAlign: d.isArabic ? 'left' : 'right', fontFamily: emphasis ? 'Cairo_700Bold' : 'Cairo_400Regular' }]}>{value}</Text>
     </View>
   );
 }
 
-function OrderBody({ locale, o }: { locale: Locale; o: OrderDetails }) {
+function ProductRow({ locale, item, index }: { locale: Locale; item: OrderDetails['items'][number]; index: number }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
-  const a = o.address;
+  const title = d.isArabic ? item.nameAr : item.nameEn;
+  const image = resolveCatalogImage(item.imageRef);
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [item.imageRef]);
   return (
-    <>
-      <Card style={{ padding: 16, gap: 6 }}>
-        <Line locale={locale} k={d.t('المرجع', 'Reference')} v={o.reference} bold />
-        <Line locale={locale} k={d.t('التاريخ', 'Date')} v={formatDate(o.createdAt, locale)} />
-        <Line locale={locale} k={d.t('الحالة', 'Status')} v={label(o.status, d.isArabic)} />
-        <Line locale={locale} k={d.t('الدفع', 'Payment')} v={`${d.isArabic ? o.paymentMethodNameAr : o.paymentMethodNameEn} - ${label(o.paymentStatus, d.isArabic)}`} />
-        <Line locale={locale} k={d.t('التوصيل', 'Delivery')} v={d.isArabic ? o.deliveryMethodNameAr : o.deliveryMethodNameEn} />
-      </Card>
-      <Card style={{ padding: 16, gap: 10 }}>
-        <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t(`المنتجات (${o.itemCount})`, `Items (${o.itemCount})`)}</Text>
-        {o.items.map((it, i) => (
-          <Line key={`${it.slug}-${i}`} locale={locale} k={`${d.isArabic ? it.nameAr : it.nameEn} x${it.quantity}`} v={formatSyp(it.lineTotalSyp, locale)} />
-        ))}
-      </Card>
-      <Card style={{ padding: 16, gap: 6 }}>
-        <Line locale={locale} k={d.t('المجموع الفرعي', 'Subtotal')} v={formatSyp(o.subtotalSyp, locale)} />
-        <Line locale={locale} k={d.t('رسوم التوصيل', 'Delivery fee')} v={formatSyp(o.deliveryFeeSyp, locale)} />
-        {Number(o.discountSyp) > 0 ? <Line locale={locale} k={d.t('الخصم', 'Discount')} v={formatSyp(o.discountSyp, locale)} /> : null}
-        <Line locale={locale} k={d.t('الإجمالي', 'Total')} v={formatSyp(o.totalSyp, locale)} bold />
-      </Card>
-      <Card style={{ padding: 16, gap: 4 }}>
-        <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{o.pickupLocation ? d.t('موقع الاستلام', 'Pickup location') : d.t('عنوان التوصيل', 'Delivery address')}</Text>
-        {o.pickupLocation ? (
-          <Text style={[s.body, { color: c.foreground, textAlign: d.textAlign }]}>
-            {d.isArabic ? `${o.pickupLocation.nameAr} - ${o.pickupLocation.addressAr}` : `${o.pickupLocation.nameEn} - ${o.pickupLocation.addressEn}`}
-          </Text>
-        ) : null}
-        <Text style={[s.body, { color: c.foreground, textAlign: d.textAlign }]}>{a.recipientName} - {a.phone}</Text>
-        <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>
-          {[d.isArabic ? a.cityAr : a.cityEn, a.area, a.street, a.buildingApartment].filter(Boolean).join(d.isArabic ? '، ' : ', ')}
-        </Text>
-      </Card>
-    </>
+    <View style={[detailStyles.productRow, { flexDirection: d.row }]} testID={`order-detail-item-${index}`}>
+      <View style={[detailStyles.productImage, { backgroundColor: c.muted, borderColor: c.border }]}>
+        {image && !imageFailed ? <Image source={image} resizeMode="cover" style={detailStyles.productImageFill} accessibilityLabel={title} onError={() => setImageFailed(true)} /> : <MaterialCommunityIcons name="image-outline" size={24} color={c.mutedForeground} accessibilityLabel={d.t('الصورة غير متاحة', 'Image unavailable')} />}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text numberOfLines={2} style={[detailStyles.productTitle, { color: c.foreground, textAlign: d.textAlign, writingDirection: d.writingDirection }]}>{title}</Text>
+        <Text style={[s.body, { color: c.mutedForeground, fontSize: 11, textAlign: d.textAlign, writingDirection: d.writingDirection }]}>{d.t(`الكمية ${item.quantity}`, `Qty ${item.quantity}`)} · {formatSyp(item.unitPriceSyp, locale)} {d.t('للوحدة', 'each')}</Text>
+      </View>
+      <Text style={[detailStyles.productTotal, { color: c.foreground, writingDirection: 'ltr' }]}>{formatSyp(item.lineTotalSyp, locale)}</Text>
+    </View>
   );
 }
 
-export function OrderDetailView({ locale, enabled, orderId, onBack }: { locale: Locale; enabled: boolean; orderId: string | null; onBack: () => void }) {
+function orderStatusCopy(status: OrderDetails['status'], locale: Locale) {
+  const ar = locale === 'ar';
+  if (status === 'fulfilled') return ar ? 'مكتمل' : 'Fulfilled';
+  if (status === 'cancelled') return ar ? 'ملغى' : 'Cancelled';
+  return ar ? 'بانتظار التأكيد' : 'Awaiting confirmation';
+}
+
+function formatOrderDateTime(value: string, locale: Locale): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return formatDate(value, locale);
+  try {
+    return date.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return formatDate(value, locale);
+  }
+}
+
+function paymentStatusCopy(status: OrderDetails['paymentStatus'], locale: Locale) {
+  const ar = locale === 'ar';
+  const values = {
+    unpaid: ar ? 'غير مدفوع' : 'Unpaid',
+    paid: ar ? 'مدفوع' : 'Paid',
+    failed: ar ? 'فشل الدفع' : 'Payment failed',
+    refunded: ar ? 'مسترد' : 'Refunded',
+  };
+  return values[status];
+}
+
+function OrderProgress({ status, locale }: { status: OrderDetails['status']; locale: Locale }) {
+  const c = useOnboardingColors();
   const d = useDir(locale);
+  const cancelled = status === 'cancelled';
+  const fulfilled = status === 'fulfilled';
+  const stages = [
+    d.t('تم التسجيل', 'Recorded'),
+    fulfilled ? d.t('مكتمل', 'Fulfilled') : cancelled ? d.t('ملغى', 'Cancelled') : d.t('بانتظار التأكيد', 'Awaiting confirmation'),
+  ];
+  return (
+    <View accessibilityLabel={d.t(`حالة الطلب: ${orderStatusCopy(status, locale)}`, `Order status: ${orderStatusCopy(status, locale)}`)} style={{ gap: 9 }} testID="order-progress">
+      <View style={[detailStyles.progressBars, { flexDirection: d.row }]}>
+        <View style={[detailStyles.progressBar, { backgroundColor: cancelled ? c.destructive : c.primary }]} />
+        <View style={[detailStyles.progressBar, { backgroundColor: fulfilled ? c.success : cancelled ? c.destructive : c.border }]} />
+      </View>
+      <View style={[detailStyles.progressLabels, { flexDirection: d.row }]}>
+        {stages.map((stage, index) => (
+          <Text key={stage} style={[detailStyles.progressLabel, { color: cancelled ? c.destructive : (index === 0 || fulfilled) ? c.foreground : c.mutedForeground, textAlign: index === 0 ? d.textAlign : (d.isArabic ? 'left' : 'right'), flex: 1 }]}>{stage}</Text>
+        ))}
+      </View>
+      <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign, fontSize: 11 }]}>
+        {cancelled
+          ? d.t('تم تسجيل إلغاء الطلب.', 'The order is recorded as cancelled.')
+          : fulfilled
+            ? d.t('تم تسجيل اكتمال الطلب.', 'The order is recorded as fulfilled.')
+            : d.t('هذا هو آخر وضع مسجل؛ لا توجد مراحل تجهيز أو توصيل مؤكدة.', 'This is the latest recorded state; no preparation or delivery stages are confirmed.')}
+      </Text>
+    </View>
+  );
+}
+
+type ReorderOutcome = { name: string; message: string; added: boolean };
+
+function getReorderReason(error: unknown, locale: Locale): string {
+  const ar = locale === 'ar';
+  const code = error instanceof CartActionError ? error.code : (() => {
+    const data = error && typeof error === 'object' && 'data' in error ? error.data : null;
+    return data && typeof data === 'object' && 'code' in data ? String(data.code) : '';
+  })();
+  if (['PRICE_CHANGED', 'CART_PRICE_CHANGED'].includes(code)) return ar ? 'تغيّر السعر؛ لم تتم إضافته. راجع السعر في السلة قبل المتابعة.' : 'Price changed; not added. Review the current price in your cart before continuing.';
+  if (['OUT_OF_STOCK', 'INSUFFICIENT_STOCK'].includes(code)) return ar ? 'الكمية المطلوبة غير متوفرة حاليًا.' : 'The requested quantity is not currently in stock.';
+  if (['PRODUCT_UNAVAILABLE', 'PRODUCT_NOT_FOUND', 'PRODUCT_INACTIVE'].includes(code)) return ar ? 'المنتج غير متاح حاليًا.' : 'This product is currently unavailable.';
+  if (code === 'PRICE_UNVERIFIED' || code === 'PRICE_UNAVAILABLE') return ar ? 'السعر الحالي غير متاح للتحقق.' : 'A current price could not be verified.';
+  return ar ? 'تعذرت الإضافة؛ لم يتغير الطلب السابق.' : 'Could not add this item; the original order is unchanged.';
+}
+
+function isPriceChangeError(error: unknown): boolean {
+  const code = error instanceof CartActionError ? error.code : (() => {
+    const data = error && typeof error === 'object' && 'data' in error ? error.data : null;
+    return data && typeof data === 'object' && 'code' in data ? String(data.code) : '';
+  })();
+  return code === 'PRICE_CHANGED' || code === 'CART_PRICE_CHANGED';
+}
+
+export function OrderDetailView({
+  locale, enabled, orderId, onBack, onCart, onHelp, onTrack,
+}: {
+  locale: Locale; enabled: boolean; orderId: string | null; onBack: () => void;
+  onCart: () => void; onHelp: () => void; onTrack: (orderId: string) => void;
+}) {
+  const c = useOnboardingColors();
+  const d = useDir(locale);
+  const cart = useCart();
   const id = orderId ?? '';
   const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
   const q = useGetOrder(id, { query: { enabled: enabled && validId, queryKey: getGetOrderQueryKey(id), retry: false } });
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const [outcomes, setOutcomes] = useState<ReorderOutcome[] | null>(null);
+  const [addedCount, setAddedCount] = useState(0);
+  const [needsPriceReview, setNeedsPriceReview] = useState(false);
+  const order = q.data;
+
+  const reorder = async () => {
+    if (!order || running.current) return;
+    running.current = true;
+    setBusy(true);
+    setOutcomes(null);
+    setAddedCount(0);
+    setNeedsPriceReview(false);
+    const results: ReorderOutcome[] = [];
+    let added = 0;
+    let priceReviewRequired = false;
+    for (const item of order.items) {
+      const name = d.isArabic ? item.nameAr : item.nameEn;
+      if (!item.productId) {
+        results.push({ name, message: d.t('لا يوجد معرّف منتج محفوظ؛ تم تخطيه.', 'No product ID was saved; skipped.'), added: false });
+        continue;
+      }
+      try {
+        await cart.addProduct(item.productId, item.quantity);
+        added += 1;
+        results.push({ name, message: d.t('أُضيف بالسعر الحالي المعتمد.', 'Added using the current authorized price.'), added: true });
+      } catch (error) {
+        if (isPriceChangeError(error)) priceReviewRequired = true;
+        results.push({ name, message: getReorderReason(error, locale), added: false });
+      }
+    }
+    setOutcomes(results);
+    setAddedCount(added);
+    setNeedsPriceReview(priceReviewRequired);
+    setBusy(false);
+    running.current = false;
+  };
+
+  const footer = order && order.status !== 'cancelled' ? (
+    <View style={[detailStyles.footer, { backgroundColor: c.background, borderTopColor: c.border }]}>
+      <Button label={d.t('تتبع الطلب', 'Track order')} onPress={() => onTrack(order.id)} icon="map-marker-path" testID="order-detail-track" />
+    </View>
+  ) : null;
+
   return (
-    <View style={{ gap: 14 }}>
-      <SectionHeader locale={locale} title={d.t('تفاصيل الطلب', 'Order details')} onBack={onBack} />
-      {!validId ? (
-        <EmptyState locale={locale} icon="file-search-outline" title={d.t('لم يتم تحديد طلب', 'No order selected')} body={d.t('ارجع إلى قائمة طلباتك واختر طلبًا.', 'Go back to your orders and pick one.')} />
-      ) : q.isLoading ? <LoadingState /> : q.isError || !q.data ? (
-        <ErrorState locale={locale} message={errorMessage(q.error, d.t('تعذر تحميل الطلب أو أنه غير متاح لحسابك.', 'Could not load this order, or it is not available to your account.'))} onRetry={() => q.refetch()} />
-      ) : <OrderBody locale={locale} o={q.data} />}
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={detailStyles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={undefined}
+      >
+        <SectionHeader locale={locale} title={d.t('تفاصيل الطلب', 'Order details')} onBack={onBack}
+          action={order ? <Pressable accessibilityRole="button" accessibilityLabel={d.t('تحديث الطلب', 'Refresh order')} accessibilityState={{ busy: q.isFetching }} disabled={q.isFetching} onPress={() => void q.refetch()} style={detailStyles.refresh} testID="order-detail-refresh"><MaterialCommunityIcons name="refresh" size={20} color={c.primary} /></Pressable> : null}
+        />
+        {!validId ? (
+          <EmptyState locale={locale} icon="file-search-outline" title={d.t('لم يتم تحديد طلب', 'No order selected')} body={d.t('ارجع إلى قائمة طلباتك واختر طلبًا.', 'Go back to your orders and pick one.')} />
+        ) : q.isLoading ? <LoadingState /> : q.isError || !order ? (
+          <ErrorState locale={locale} message={errorMessage(q.error, d.t('تعذر تحميل الطلب أو أنه غير متاح لحسابك.', 'Could not load this order, or it is not available to your account.'))} onRetry={() => void q.refetch()} />
+        ) : (
+          <View style={{ gap: 12 }}>
+            {q.isFetching ? <Text accessibilityRole="alert" style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.t('جارٍ تحديث الحالة…', 'Refreshing order…')}</Text> : null}
+            <Card style={detailStyles.summaryCard}>
+              <View style={[detailStyles.summaryHead, { flexDirection: d.row }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[detailStyles.eyebrow, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.t('رقم الطلب', 'ORDER REFERENCE')}</Text>
+                  <Text selectable style={[detailStyles.reference, { color: c.foreground, textAlign: d.textAlign }]}>{order.reference}</Text>
+                  <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign, fontSize: 11 }]}>{formatOrderDateTime(order.createdAt, locale)}</Text>
+                </View>
+                <View style={[detailStyles.statusPill, { backgroundColor: order.status === 'cancelled' ? c.secondary : order.status === 'fulfilled' ? c.success : c.accent }]}>
+                  <Text style={[detailStyles.statusText, { color: order.status === 'cancelled' ? c.destructive : order.status === 'fulfilled' ? c.successForeground : c.accentForeground }]}>{orderStatusCopy(order.status, locale)}</Text>
+                </View>
+              </View>
+              <View style={[detailStyles.separator, { backgroundColor: c.border }]} />
+              <OrderProgress status={order.status} locale={locale} />
+            </Card>
+
+            <Card style={detailStyles.sectionCard}>
+              <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t(`المنتجات · ${order.items.length}`, `Products · ${order.items.length}`)}</Text>
+              {order.items.length ? order.items.map((item, index) => <ProductRow key={`${item.slug}-${index}`} locale={locale} item={item} index={index} />) : <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.t('لا توجد منتجات مسجلة لهذا الطلب.', 'No recorded products for this order.')}</Text>}
+              <View style={[detailStyles.separator, { backgroundColor: c.border }]} />
+              <DetailLine locale={locale} title={d.t('المجموع الفرعي', 'Subtotal')} value={formatSyp(order.subtotalSyp, locale)} />
+              <DetailLine locale={locale} title={d.t('رسوم التوصيل', 'Delivery fee')} value={formatSyp(order.deliveryFeeSyp, locale)} />
+              {Number(order.discountSyp) > 0 ? <DetailLine locale={locale} title={d.t('الخصم', 'Discount')} value={`−${formatSyp(order.discountSyp, locale)}`} /> : null}
+              <View style={[detailStyles.totalRow, { borderTopColor: c.border, flexDirection: d.row }]}>
+                <Text style={[detailStyles.totalLabel, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('الإجمالي المحفوظ', 'Recorded total')}</Text>
+                <Text style={[detailStyles.totalValue, { color: c.foreground }]}>{formatSyp(order.totalSyp, locale)}</Text>
+              </View>
+            </Card>
+
+            <Card style={detailStyles.sectionCard}>
+              <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('معلومات التوصيل', 'Delivery information')}</Text>
+              <DetailLine locale={locale} title={d.t('طريقة التوصيل', 'Delivery method')} value={d.isArabic ? order.deliveryMethodNameAr : order.deliveryMethodNameEn} />
+              {typeof order.deliveryEstimatedMinDays === 'number' && typeof order.deliveryEstimatedMaxDays === 'number' ? <DetailLine locale={locale} title={d.t('التقدير المسجل', 'Recorded estimate')} value={order.deliveryEstimatedMinDays === order.deliveryEstimatedMaxDays ? d.t(`${order.deliveryEstimatedMinDays} يوم`, `${order.deliveryEstimatedMinDays} day${order.deliveryEstimatedMinDays === 1 ? '' : 's'}`) : d.t(`${order.deliveryEstimatedMinDays}–${order.deliveryEstimatedMaxDays} أيام`, `${order.deliveryEstimatedMinDays}–${order.deliveryEstimatedMaxDays} days`)} /> : null}
+              {order.pickupLocation ? (
+                <>
+                  <DetailLine locale={locale} title={d.t('موقع الاستلام', 'Pickup location')} value={`${d.isArabic ? order.pickupLocation.nameAr : order.pickupLocation.nameEn} · ${d.isArabic ? order.pickupLocation.addressAr : order.pickupLocation.addressEn}`} />
+                </>
+              ) : null}
+              {order.address ? (
+                <>
+                  <DetailLine locale={locale} title={d.t('المستلم', 'Recipient')} value={order.address.recipientName} />
+                  <DetailLine locale={locale} title={d.t('رقم الهاتف', 'Phone')} value={order.address.phone} />
+                  <DetailLine locale={locale} title={d.t('العنوان المحفوظ', 'Saved address')} value={[d.isArabic ? order.address.cityAr : order.address.cityEn, order.address.area, order.address.street, order.address.buildingApartment].filter(Boolean).join(d.isArabic ? '، ' : ', ')} />
+                </>
+              ) : <Notice locale={locale} text={d.t('لا يتوفر عنوان توصيل محفوظ لهذا الطلب.', 'No saved delivery address is available for this order.')} />}
+              {order.address?.details ? <DetailLine locale={locale} title={d.t('تفاصيل إضافية', 'Additional details')} value={order.address.details} /> : null}
+              {order.address?.instructions ? <DetailLine locale={locale} title={d.t('تعليمات التوصيل', 'Delivery instructions')} value={order.address.instructions} /> : null}
+            </Card>
+
+            <Card style={detailStyles.sectionCard}>
+              <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('معلومات الدفع', 'Payment information')}</Text>
+              <DetailLine locale={locale} title={d.t('وسيلة الدفع', 'Payment method')} value={d.isArabic ? order.paymentMethodNameAr : order.paymentMethodNameEn} />
+              <DetailLine locale={locale} title={d.t('حالة الدفع', 'Payment status')} value={paymentStatusCopy(order.paymentStatus, locale)} />
+              {order.paymentMethodCode === 'cash_on_delivery' && order.paymentStatus === 'unpaid' ? <Notice locale={locale} text={d.t('الدفع عند الاستلام مسجل كغير مدفوع حتى يؤكد النظام خلاف ذلك.', 'Cash on delivery remains unpaid until the system records otherwise.')} /> : null}
+            </Card>
+
+            <View style={[detailStyles.actions, { flexDirection: d.row }]}>
+              <View style={{ flex: 1 }}><Button label={d.t('إعادة الطلب', 'Reorder')} onPress={() => void reorder()} loading={busy} disabled={order.items.length === 0} icon="cart-plus" testID="order-detail-reorder" /></View>
+              <View style={{ flex: 1 }}><Button label={d.t('تواصل مع الدعم', 'Contact support')} onPress={onHelp} variant="outline" icon="help-circle-outline" testID="order-detail-support" /></View>
+            </View>
+            {outcomes ? (
+              <View testID="order-detail-reorder-results">
+              <Card style={detailStyles.outcomeCard}>
+                <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t(`نتيجة الإضافة · ${addedCount} من ${order.items.length}`, `Reorder results · ${addedCount} of ${order.items.length} added`)}</Text>
+                {outcomes.map((item, index) => (
+                  <View key={`${item.name}-${index}`} style={[detailStyles.outcomeRow, { flexDirection: d.row }]}>
+                    <MaterialCommunityIcons name={item.added ? 'check-circle-outline' : 'alert-circle-outline'} size={18} color={item.added ? c.successForeground : c.destructive} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[detailStyles.outcomeName, { color: c.foreground, textAlign: d.textAlign }]}>{item.name}</Text>
+                      <Text style={[s.body, { color: c.mutedForeground, fontSize: 11, textAlign: d.textAlign }]}>{item.message}</Text>
+                    </View>
+                  </View>
+                ))}
+                {addedCount > 0 || needsPriceReview ? <Button label={d.t('عرض السلة', 'View cart')} onPress={onCart} icon="cart-outline" testID="order-detail-view-cart" /> : null}
+              </Card>
+              </View>
+            ) : null}
+            {order.status === 'cancelled' ? <Notice locale={locale} tone="error" text={d.t('تم إلغاء هذا الطلب؛ التتبع غير متاح.', 'This order was cancelled; tracking is unavailable.')} /> : null}
+          </View>
+        )}
+      </ScrollView>
+      {footer}
     </View>
   );
 }
+
+const detailStyles = StyleSheet.create({
+  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 18, gap: 12 },
+  refresh: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  summaryCard: { padding: 16, gap: 13, borderRadius: 20 },
+  summaryHead: { alignItems: 'flex-start', gap: 10 },
+  eyebrow: { fontFamily: 'Cairo_600SemiBold', fontSize: 9, letterSpacing: 0.8 },
+  reference: { fontFamily: 'Cairo_700Bold', fontSize: 16, writingDirection: 'ltr' },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, maxWidth: '46%' },
+  statusText: { fontFamily: 'Cairo_600SemiBold', fontSize: 10, textAlign: 'center' },
+  separator: { height: StyleSheet.hairlineWidth, width: '100%' },
+  progressBars: { gap: 7 },
+  progressBar: { height: 4, borderRadius: 4, flex: 1 },
+  progressLabels: { justifyContent: 'space-between' },
+  progressLabel: { fontFamily: 'Cairo_500Medium', fontSize: 10 },
+  sectionCard: { padding: 15, gap: 9, borderRadius: 20 },
+  line: { minHeight: 26, justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
+  productRow: { alignItems: 'center', gap: 10, paddingVertical: 6 },
+  productImage: { width: 58, height: 58, borderWidth: StyleSheet.hairlineWidth, borderRadius: 15, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  productImageFill: { width: '100%', height: '100%' },
+  productTitle: { fontFamily: 'Cairo_600SemiBold', fontSize: 12, lineHeight: 18 },
+  productTotal: { fontFamily: 'Cairo_700Bold', fontSize: 11, textAlign: 'right', flexShrink: 0 },
+  totalRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, marginTop: 2, justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  totalLabel: { fontFamily: 'Cairo_700Bold', fontSize: 13 },
+  totalValue: { fontFamily: 'Cairo_700Bold', fontSize: 15, writingDirection: 'ltr' },
+  actions: { gap: 9, alignItems: 'stretch' },
+  outcomeCard: { padding: 14, gap: 10, borderRadius: 18 },
+  outcomeRow: { gap: 9, alignItems: 'flex-start' },
+  outcomeName: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, paddingHorizontal: 18, paddingBottom: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
+});

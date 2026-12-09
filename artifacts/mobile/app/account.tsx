@@ -101,7 +101,15 @@ export default function AccountScreen() {
     switch (section) {
       case 'personal': content = <PersonalView locale={locale} account={data} onBack={back} />; break;
       case 'orders': content = <OrdersView locale={locale} enabled={authed} page={ordersPage} onPage={(p) => setOrdersPage(Math.max(1, p))} onOpenOrder={(id) => open('order', { orderId: id })} onBack={back} onShop={() => nav('categories')} />; break;
-      case 'order': content = <OrderDetailView locale={locale} enabled={authed} orderId={orderId} onBack={back} />; break;
+      case 'order': content = <OrderDetailView
+        locale={locale}
+        enabled={authed}
+        orderId={orderId}
+        onBack={back}
+        onCart={() => router.push({ pathname: '/cart', params: { lang: locale } } as never)}
+        onHelp={() => open('help')}
+        onTrack={(id) => router.push({ pathname: '/order-tracking', params: { lang: locale, orderId: id } } as never)}
+      />; break;
       case 'addresses': content = <AddressesView locale={locale} enabled={authed} onBack={back} />; break;
       case 'notifications': content = <NotificationsView locale={locale} enabled={authed} account={data} onBack={back} />; break;
       case 'language': content = <LanguageView locale={locale} onBack={back} />; break;
@@ -114,7 +122,11 @@ export default function AccountScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      {section === 'personal' ? (
+      {section === 'order' ? (
+        <View style={{ flex: 1, paddingTop: topPad + 6 }}>
+          {content}
+        </View>
+      ) : section === 'personal' ? (
         <KeyboardAwareScrollViewCompat
           style={{ flex: 1 }}
           contentContainerStyle={[styles.content, { paddingTop: topPad + 6, flexGrow: 1 }]}
