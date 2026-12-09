@@ -1479,6 +1479,205 @@ export interface QuotationRequestsResponse {
   quotationRequests: QuotationRequestDetails[];
 }
 
+export type QuotationStatus = typeof QuotationStatus[keyof typeof QuotationStatus];
+
+
+export const QuotationStatus = {
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  READY_FOR_CUSTOMER: 'READY_FOR_CUSTOMER',
+  ACCEPTED: 'ACCEPTED',
+  REVISION_REQUESTED: 'REVISION_REQUESTED',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export type QuotationItemDetailsWeightUnit = typeof QuotationItemDetailsWeightUnit[keyof typeof QuotationItemDetailsWeightUnit];
+
+
+export const QuotationItemDetailsWeightUnit = {
+  g: 'g',
+  kg: 'kg',
+  ml: 'ml',
+} as const;
+
+export interface QuotationItemDetails {
+  id: string;
+  productId: string;
+  productSlug: string;
+  nameAr: string;
+  nameEn: string;
+  weight: number;
+  weightUnit: QuotationItemDetailsWeightUnit;
+  categoryNameAr: string;
+  categoryNameEn: string;
+  /** @nullable */
+  primaryImageRef: string | null;
+  requestedQuantity: number;
+  /** @nullable */
+  approvedQuantity: number | null;
+  /** @nullable */
+  unitPriceSyp: string | null;
+  /** @nullable */
+  lineTotalSyp: string | null;
+}
+
+export type QuotationFinancialSummaryCurrencyCode = typeof QuotationFinancialSummaryCurrencyCode[keyof typeof QuotationFinancialSummaryCurrencyCode];
+
+
+export const QuotationFinancialSummaryCurrencyCode = {
+  SYP: 'SYP',
+} as const;
+
+export interface QuotationFinancialSummary {
+  currencyCode: QuotationFinancialSummaryCurrencyCode;
+  isPriced: boolean;
+  /** @nullable */
+  subtotalSyp: string | null;
+  /** @nullable */
+  discountSyp: string | null;
+  /** @nullable */
+  deliveryFeeSyp: string | null;
+  /** @nullable */
+  additionalChargesSyp: string | null;
+  /** @nullable */
+  totalSyp: string | null;
+}
+
+export interface QuotationModificationRequestEntry {
+  id: string;
+  userId: string;
+  message: string;
+  previousStatus: QuotationStatus;
+  createdAt: string;
+}
+
+export interface QuotationStatusHistoryItem {
+  id: string;
+  fromStatus: QuotationStatus | null;
+  toStatus: QuotationStatus;
+  /** @nullable */
+  actorUserId: string | null;
+  /** @nullable */
+  note: string | null;
+  createdAt: string;
+}
+
+export type QuotationDetailsProfessionalAccountType = typeof QuotationDetailsProfessionalAccountType[keyof typeof QuotationDetailsProfessionalAccountType];
+
+
+export const QuotationDetailsProfessionalAccountType = {
+  merchant: 'merchant',
+  pharmacist: 'pharmacist',
+} as const;
+
+export interface QuotationDetails {
+  id: string;
+  referenceNumber: string;
+  userId: string;
+  requester: QuotationRequestRequester | null;
+  professionalAccountType: QuotationDetailsProfessionalAccountType;
+  quotationStatus: QuotationStatus;
+  isExpired: boolean;
+  deliveryCityCode: string;
+  deliveryCityNameAr: string;
+  deliveryCityNameEn: string;
+  deliveryAddress: string;
+  /** @nullable */
+  deliveryNotes: string | null;
+  /** @nullable */
+  additionalRequirements: string | null;
+  /** @nullable */
+  adminNotes: string | null;
+  /** @nullable */
+  expiresAt: string | null;
+  /** @nullable */
+  pricedAt: string | null;
+  /** @nullable */
+  acceptedAt: string | null;
+  /** @nullable */
+  rejectedAt: string | null;
+  /** @nullable */
+  rejectionReason: string | null;
+  financialSummary: QuotationFinancialSummary;
+  items: QuotationItemDetails[];
+  modificationRequests: QuotationModificationRequestEntry[];
+  statusHistory: QuotationStatusHistoryItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuotationDetailsResponse {
+  quotation: QuotationDetails;
+}
+
+export interface QuotationsListResponse {
+  quotations: QuotationDetails[];
+}
+
+export interface QuotationHistoryResponse {
+  quotationId: string;
+  referenceNumber: string;
+  currentStatus: QuotationStatus;
+  statusHistory: QuotationStatusHistoryItem[];
+  modificationRequests: QuotationModificationRequestEntry[];
+}
+
+export interface RequestQuotationModificationPayload {
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  message: string;
+}
+
+export interface RejectQuotationPayload {
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export interface PrepareQuotationItemInput {
+  productId: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  approvedQuantity: number;
+  /** @pattern ^[0-9]+(\.[0-9]{1,2})?$ */
+  unitPriceSyp: string;
+}
+
+export interface PrepareQuotationPayload {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: PrepareQuotationItemInput[];
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,2})?$
+     */
+  discountSyp?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,2})?$
+     */
+  deliveryFeeSyp?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]+(\.[0-9]{1,2})?$
+     */
+  additionalChargesSyp?: string | null;
+  expiresAt: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  adminNotes?: string | null;
+}
+
 /**
  * Request validation failed
  */

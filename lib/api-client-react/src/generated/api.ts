@@ -65,21 +65,27 @@ import type {
   PasswordResetRequest,
   PharmacistLicenseDocument,
   PharmacistLicenseStatusResponse,
+  PrepareQuotationPayload,
   ProductCategoriesResult,
   ProductDetailResult,
   ProductFilterOptionsResult,
   ProductPageResult,
   ProfessionalApplicationRequest,
   ProfessionalApplicationResponse,
+  QuotationDetailsResponse,
+  QuotationHistoryResponse,
   QuotationRequestResponse,
   QuotationRequestsResponse,
+  QuotationsListResponse,
   RateLimitedResponse,
   RecentSearchMutationResult,
   RecentSearchesResult,
   RegistrationRequest,
   RegistrationResult,
+  RejectQuotationPayload,
   RemoveCartItemParams,
   RemoveWishlistItemParams,
+  RequestQuotationModificationPayload,
   ResendVerificationRequest,
   ReviewPharmacistLicenseRequest,
   ReviewProfessionalApplicationRequest,
@@ -5314,4 +5320,648 @@ export function useListAdminQuotationRequests<TData = Awaited<ReturnType<typeof 
 
 
 
+
+export const getListMyQuotationsUrl = () => {
+
+
+
+
+  return `/api/quotations`
+}
+
+/**
+ * @summary List quotations for the authenticated approved professional buyer
+ */
+export const listMyQuotations = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuotationsListResponse> => {
+
+  return customFetch<QuotationsListResponse>(getListMyQuotationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyQuotationsQueryKey = () => {
+    return [
+    `/api/quotations`
+    ] as const;
+    }
+
+
+export const getListMyQuotationsQueryOptions = <TData = Awaited<ReturnType<typeof listMyQuotations>>, TError = ErrorType<UnauthorizedResponse | ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyQuotations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyQuotationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyQuotations>>> = ({ signal }) => listMyQuotations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyQuotations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyQuotationsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyQuotations>>>
+export type ListMyQuotationsQueryError = ErrorType<UnauthorizedResponse | ApiError>
+
+
+export function useListMyQuotations<TData = Awaited<ReturnType<typeof listMyQuotations>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyQuotations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyQuotations>>,
+          TError,
+          Awaited<ReturnType<typeof listMyQuotations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyQuotations<TData = Awaited<ReturnType<typeof listMyQuotations>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyQuotations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyQuotations>>,
+          TError,
+          Awaited<ReturnType<typeof listMyQuotations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyQuotations<TData = Awaited<ReturnType<typeof listMyQuotations>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyQuotations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List quotations for the authenticated approved professional buyer
+ */
+
+export function useListMyQuotations<TData = Awaited<ReturnType<typeof listMyQuotations>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyQuotations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyQuotationsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetQuotationDetailsUrl = (id: string,) => {
+
+
+
+
+  return `/api/quotations/${id}`
+}
+
+/**
+ * @summary Get full quotation details including items, financial summary, and history
+ */
+export const getQuotationDetails = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<QuotationDetailsResponse> => {
+
+  return customFetch<QuotationDetailsResponse>(getGetQuotationDetailsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuotationDetailsQueryKey = (id: string,) => {
+    return [
+    `/api/quotations/${id}`
+    ] as const;
+    }
+
+
+export const getGetQuotationDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getQuotationDetails>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuotationDetailsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuotationDetails>>> = ({ signal }) => getQuotationDetails(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuotationDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuotationDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getQuotationDetails>>>
+export type GetQuotationDetailsQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+
+
+export function useGetQuotationDetails<TData = Awaited<ReturnType<typeof getQuotationDetails>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuotationDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getQuotationDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuotationDetails<TData = Awaited<ReturnType<typeof getQuotationDetails>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuotationDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getQuotationDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuotationDetails<TData = Awaited<ReturnType<typeof getQuotationDetails>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get full quotation details including items, financial summary, and history
+ */
+
+export function useGetQuotationDetails<TData = Awaited<ReturnType<typeof getQuotationDetails>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuotationDetailsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetQuotationHistoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/quotations/${id}/history`
+}
+
+/**
+ * @summary Get status transition history and modification requests for a quotation
+ */
+export const getQuotationHistory = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<QuotationHistoryResponse> => {
+
+  return customFetch<QuotationHistoryResponse>(getGetQuotationHistoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuotationHistoryQueryKey = (id: string,) => {
+    return [
+    `/api/quotations/${id}/history`
+    ] as const;
+    }
+
+
+export const getGetQuotationHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getQuotationHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuotationHistoryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuotationHistory>>> = ({ signal }) => getQuotationHistory(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuotationHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuotationHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getQuotationHistory>>>
+export type GetQuotationHistoryQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+
+
+export function useGetQuotationHistory<TData = Awaited<ReturnType<typeof getQuotationHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuotationHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getQuotationHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuotationHistory<TData = Awaited<ReturnType<typeof getQuotationHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuotationHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getQuotationHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuotationHistory<TData = Awaited<ReturnType<typeof getQuotationHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get status transition history and modification requests for a quotation
+ */
+
+export function useGetQuotationHistory<TData = Awaited<ReturnType<typeof getQuotationHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotationHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuotationHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAcceptQuotationUrl = (id: string,) => {
+
+
+
+
+  return `/api/quotations/${id}/accept`
+}
+
+/**
+ * @summary Accept a quotation that is ready for customer decision
+ */
+export const acceptQuotation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<QuotationDetailsResponse> => {
+
+  return customFetch<QuotationDetailsResponse>(getAcceptQuotationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAcceptQuotationMutationKey = () => ['acceptQuotation'] as const;
+
+export const getAcceptQuotationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptQuotation>>, TError,AcceptQuotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptQuotation>>, TError,AcceptQuotationMutationVariables, TContext> => {
+
+const mutationKey = getAcceptQuotationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptQuotation>>, AcceptQuotationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  acceptQuotation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptQuotationMutationResult = NonNullable<Awaited<ReturnType<typeof acceptQuotation>>>
+
+    export type AcceptQuotationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type AcceptQuotationMutationVariables = {id: string}
+
+    /**
+ * @summary Accept a quotation that is ready for customer decision
+ */
+export const useAcceptQuotation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptQuotation>>, TError,AcceptQuotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptQuotation>>,
+        TError,
+        AcceptQuotationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcceptQuotationMutationOptions(options), queryClient);
+    }
+
+export const getRequestQuotationModificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/quotations/${id}/request-modification`
+}
+
+/**
+ * @summary Request modification on a quotation ready for customer review
+ */
+export const requestQuotationModification = async (id: string,
+    requestQuotationModificationPayload: RequestQuotationModificationPayload, options?: Parameters<typeof customFetch>[1]): Promise<QuotationDetailsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuotationDetailsResponse>(getRequestQuotationModificationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(requestQuotationModificationPayload)
+  }
+);}
+
+
+
+
+
+export const getRequestQuotationModificationMutationKey = () => ['requestQuotationModification'] as const;
+
+export const getRequestQuotationModificationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestQuotationModification>>, TError,RequestQuotationModificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestQuotationModification>>, TError,RequestQuotationModificationMutationVariables, TContext> => {
+
+const mutationKey = getRequestQuotationModificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestQuotationModification>>, RequestQuotationModificationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestQuotationModification(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestQuotationModificationMutationResult = NonNullable<Awaited<ReturnType<typeof requestQuotationModification>>>
+    export type RequestQuotationModificationMutationBody = BodyType<RequestQuotationModificationPayload>
+    export type RequestQuotationModificationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type RequestQuotationModificationMutationVariables = {id: string;data: BodyType<RequestQuotationModificationPayload>}
+
+    /**
+ * @summary Request modification on a quotation ready for customer review
+ */
+export const useRequestQuotationModification = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestQuotationModification>>, TError,RequestQuotationModificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestQuotationModification>>,
+        TError,
+        RequestQuotationModificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestQuotationModificationMutationOptions(options), queryClient);
+    }
+
+export const getRejectQuotationUrl = (id: string,) => {
+
+
+
+
+  return `/api/quotations/${id}/reject`
+}
+
+/**
+ * @summary Reject a quotation ready for customer decision
+ */
+export const rejectQuotation = async (id: string,
+    rejectQuotationPayload?: RejectQuotationPayload, options?: Parameters<typeof customFetch>[1]): Promise<QuotationDetailsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuotationDetailsResponse>(getRejectQuotationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rejectQuotationPayload)
+  }
+);}
+
+
+
+
+
+export const getRejectQuotationMutationKey = () => ['rejectQuotation'] as const;
+
+export const getRejectQuotationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectQuotation>>, TError,RejectQuotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectQuotation>>, TError,RejectQuotationMutationVariables, TContext> => {
+
+const mutationKey = getRejectQuotationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectQuotation>>, RejectQuotationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rejectQuotation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectQuotationMutationResult = NonNullable<Awaited<ReturnType<typeof rejectQuotation>>>
+    export type RejectQuotationMutationBody = BodyType<RejectQuotationPayload> | undefined
+    export type RejectQuotationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type RejectQuotationMutationVariables = {id: string;data?: BodyType<RejectQuotationPayload>}
+
+    /**
+ * @summary Reject a quotation ready for customer decision
+ */
+export const useRejectQuotation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectQuotation>>, TError,RejectQuotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rejectQuotation>>,
+        TError,
+        RejectQuotationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRejectQuotationMutationOptions(options), queryClient);
+    }
+
+export const getPrepareAdminQuotationUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/quotations/${id}/prepare`
+}
+
+/**
+ * @summary Admin prices and publishes a quotation ready for customer review
+ */
+export const prepareAdminQuotation = async (id: string,
+    prepareQuotationPayload: PrepareQuotationPayload, options?: Parameters<typeof customFetch>[1]): Promise<QuotationDetailsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuotationDetailsResponse>(getPrepareAdminQuotationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(prepareQuotationPayload)
+  }
+);}
+
+
+
+
+
+export const getPrepareAdminQuotationMutationKey = () => ['prepareAdminQuotation'] as const;
+
+export const getPrepareAdminQuotationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prepareAdminQuotation>>, TError,PrepareAdminQuotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof prepareAdminQuotation>>, TError,PrepareAdminQuotationMutationVariables, TContext> => {
+
+const mutationKey = getPrepareAdminQuotationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof prepareAdminQuotation>>, PrepareAdminQuotationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  prepareAdminQuotation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrepareAdminQuotationMutationResult = NonNullable<Awaited<ReturnType<typeof prepareAdminQuotation>>>
+    export type PrepareAdminQuotationMutationBody = BodyType<PrepareQuotationPayload>
+    export type PrepareAdminQuotationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type PrepareAdminQuotationMutationVariables = {id: string;data: BodyType<PrepareQuotationPayload>}
+
+    /**
+ * @summary Admin prices and publishes a quotation ready for customer review
+ */
+export const usePrepareAdminQuotation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prepareAdminQuotation>>, TError,PrepareAdminQuotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof prepareAdminQuotation>>,
+        TError,
+        PrepareAdminQuotationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPrepareAdminQuotationMutationOptions(options), queryClient);
+    }
 

@@ -2275,3 +2275,544 @@ export const ListAdminQuotationRequestsResponse = zod.object({
 })
 
 
+/**
+ * @summary List quotations for the authenticated approved professional buyer
+ */
+export const ListMyQuotationsResponse = zod.object({
+  "quotations": zod.array(zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "quotationStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "isExpired": zod.boolean(),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "adminNotes": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "pricedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "rejectedAt": zod.coerce.date().nullable(),
+  "rejectionReason": zod.string().nullable(),
+  "financialSummary": zod.object({
+  "currencyCode": zod.enum(['SYP']),
+  "isPriced": zod.boolean(),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string().nullable(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "additionalChargesSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "requestedQuantity": zod.int(),
+  "approvedQuantity": zod.int().nullable(),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+})),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Get full quotation details including items, financial summary, and history
+ */
+export const GetQuotationDetailsParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const GetQuotationDetailsResponse = zod.object({
+  "quotation": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "quotationStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "isExpired": zod.boolean(),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "adminNotes": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "pricedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "rejectedAt": zod.coerce.date().nullable(),
+  "rejectionReason": zod.string().nullable(),
+  "financialSummary": zod.object({
+  "currencyCode": zod.enum(['SYP']),
+  "isPriced": zod.boolean(),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string().nullable(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "additionalChargesSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "requestedQuantity": zod.int(),
+  "approvedQuantity": zod.int().nullable(),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+})),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Get status transition history and modification requests for a quotation
+ */
+export const GetQuotationHistoryParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const GetQuotationHistoryResponse = zod.object({
+  "quotationId": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "currentStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Accept a quotation that is ready for customer decision
+ */
+export const AcceptQuotationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const AcceptQuotationResponse = zod.object({
+  "quotation": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "quotationStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "isExpired": zod.boolean(),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "adminNotes": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "pricedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "rejectedAt": zod.coerce.date().nullable(),
+  "rejectionReason": zod.string().nullable(),
+  "financialSummary": zod.object({
+  "currencyCode": zod.enum(['SYP']),
+  "isPriced": zod.boolean(),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string().nullable(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "additionalChargesSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "requestedQuantity": zod.int(),
+  "approvedQuantity": zod.int().nullable(),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+})),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Request modification on a quotation ready for customer review
+ */
+export const RequestQuotationModificationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const requestQuotationModificationBodyMessageMin = 5;
+export const requestQuotationModificationBodyMessageMax = 1000;
+
+
+
+export const RequestQuotationModificationBody = zod.object({
+  "message": zod.string().min(requestQuotationModificationBodyMessageMin).max(requestQuotationModificationBodyMessageMax)
+})
+
+export const RequestQuotationModificationResponse = zod.object({
+  "quotation": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "quotationStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "isExpired": zod.boolean(),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "adminNotes": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "pricedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "rejectedAt": zod.coerce.date().nullable(),
+  "rejectionReason": zod.string().nullable(),
+  "financialSummary": zod.object({
+  "currencyCode": zod.enum(['SYP']),
+  "isPriced": zod.boolean(),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string().nullable(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "additionalChargesSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "requestedQuantity": zod.int(),
+  "approvedQuantity": zod.int().nullable(),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+})),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Reject a quotation ready for customer decision
+ */
+export const RejectQuotationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const rejectQuotationBodyReasonMax = 500;
+
+
+
+export const RejectQuotationBody = zod.object({
+  "reason": zod.string().max(rejectQuotationBodyReasonMax).nullish()
+})
+
+export const RejectQuotationResponse = zod.object({
+  "quotation": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "quotationStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "isExpired": zod.boolean(),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "adminNotes": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "pricedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "rejectedAt": zod.coerce.date().nullable(),
+  "rejectionReason": zod.string().nullable(),
+  "financialSummary": zod.object({
+  "currencyCode": zod.enum(['SYP']),
+  "isPriced": zod.boolean(),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string().nullable(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "additionalChargesSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "requestedQuantity": zod.int(),
+  "approvedQuantity": zod.int().nullable(),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+})),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Admin prices and publishes a quotation ready for customer review
+ */
+export const PrepareAdminQuotationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const prepareAdminQuotationBodyItemsItemApprovedQuantityMax = 100000;
+
+export const prepareAdminQuotationBodyItemsItemUnitPriceSypRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,2})?$');
+export const prepareAdminQuotationBodyItemsMax = 50;
+
+export const prepareAdminQuotationBodyDiscountSypRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,2})?$');
+export const prepareAdminQuotationBodyDeliveryFeeSypRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,2})?$');
+export const prepareAdminQuotationBodyAdditionalChargesSypRegExp = new RegExp('^[0-9]+(\\.[0-9]{1,2})?$');
+export const prepareAdminQuotationBodyAdminNotesMax = 1000;
+
+
+
+export const PrepareAdminQuotationBody = zod.object({
+  "items": zod.array(zod.object({
+  "productId": zod.uuid(),
+  "approvedQuantity": zod.int().min(1).max(prepareAdminQuotationBodyItemsItemApprovedQuantityMax),
+  "unitPriceSyp": zod.string().regex(prepareAdminQuotationBodyItemsItemUnitPriceSypRegExp)
+})).min(1).max(prepareAdminQuotationBodyItemsMax),
+  "discountSyp": zod.string().regex(prepareAdminQuotationBodyDiscountSypRegExp).nullish(),
+  "deliveryFeeSyp": zod.string().regex(prepareAdminQuotationBodyDeliveryFeeSypRegExp).nullish(),
+  "additionalChargesSyp": zod.string().regex(prepareAdminQuotationBodyAdditionalChargesSypRegExp).nullish(),
+  "expiresAt": zod.coerce.date(),
+  "adminNotes": zod.string().max(prepareAdminQuotationBodyAdminNotesMax).nullish()
+})
+
+export const PrepareAdminQuotationResponse = zod.object({
+  "quotation": zod.object({
+  "id": zod.uuid(),
+  "referenceNumber": zod.string(),
+  "userId": zod.uuid(),
+  "requester": zod.union([zod.object({
+  "id": zod.uuid(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "phone": zod.string()
+}),zod.null()]),
+  "professionalAccountType": zod.enum(['merchant', 'pharmacist']),
+  "quotationStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "isExpired": zod.boolean(),
+  "deliveryCityCode": zod.string(),
+  "deliveryCityNameAr": zod.string(),
+  "deliveryCityNameEn": zod.string(),
+  "deliveryAddress": zod.string(),
+  "deliveryNotes": zod.string().nullable(),
+  "additionalRequirements": zod.string().nullable(),
+  "adminNotes": zod.string().nullable(),
+  "expiresAt": zod.coerce.date().nullable(),
+  "pricedAt": zod.coerce.date().nullable(),
+  "acceptedAt": zod.coerce.date().nullable(),
+  "rejectedAt": zod.coerce.date().nullable(),
+  "rejectionReason": zod.string().nullable(),
+  "financialSummary": zod.object({
+  "currencyCode": zod.enum(['SYP']),
+  "isPriced": zod.boolean(),
+  "subtotalSyp": zod.string().nullable(),
+  "discountSyp": zod.string().nullable(),
+  "deliveryFeeSyp": zod.string().nullable(),
+  "additionalChargesSyp": zod.string().nullable(),
+  "totalSyp": zod.string().nullable()
+}),
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "productId": zod.uuid(),
+  "productSlug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "primaryImageRef": zod.string().nullable(),
+  "requestedQuantity": zod.int(),
+  "approvedQuantity": zod.int().nullable(),
+  "unitPriceSyp": zod.string().nullable(),
+  "lineTotalSyp": zod.string().nullable()
+})),
+  "modificationRequests": zod.array(zod.object({
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
+  "message": zod.string(),
+  "previousStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "createdAt": zod.coerce.date()
+})),
+  "statusHistory": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromStatus": zod.union([zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),zod.null()]),
+  "toStatus": zod.enum(['PENDING_REVIEW', 'READY_FOR_CUSTOMER', 'ACCEPTED', 'REVISION_REQUESTED', 'REJECTED', 'EXPIRED']),
+  "actorUserId": zod.uuid().nullable(),
+  "note": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+

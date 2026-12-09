@@ -72,6 +72,9 @@ export function ProfileHome({
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="file-document-edit-outline" label={d.t('طلب عرض سعر', 'Request a quotation')} onPress={() => router.push({ pathname: '/quotation-request', params: { lang: locale } } as never)} testID="profile-row-quotation-request" />
         ) : null}
+        {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
+          <MenuRow locale={locale} icon="file-document-check-outline" label={d.t('عروض الأسعار', 'Quotations')} onPress={() => router.push({ pathname: '/quotation-details', params: { lang: locale } } as never)} testID="profile-row-quotation-details" />
+        ) : null}
         {u.accountType === 'delivery_agent' ? (
           <MenuRow locale={locale} icon="truck-delivery-outline" label={d.t('مهام التوصيل ومشاركة الموقع', 'Delivery tasks & live location')} onPress={() => router.push({ pathname: '/delivery-agent', params: { lang: locale } } as never)} testID="profile-row-delivery-agent" />
         ) : null}

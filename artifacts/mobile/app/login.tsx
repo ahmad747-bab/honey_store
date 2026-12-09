@@ -103,6 +103,8 @@ export default function LoginScreen() {
               ? '/account-verification-status'
             : returnTo === 'quotation-request'
               ? '/quotation-request'
+            : returnTo === 'quotation-details'
+              ? '/quotation-details'
               : '/home',
         params: {
           lang: isArabic ? 'ar' : 'en',

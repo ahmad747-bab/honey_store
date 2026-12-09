@@ -119,6 +119,7 @@ export default function QuotationRequestScreen() {
   const [submittedReference, setSubmittedReference] = useState<string | null>(
     null,
   );
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
   const searchInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -261,6 +262,7 @@ export default function QuotationRequestScreen() {
     try {
       const result = await createMutation.mutateAsync({ data: payload });
       setSubmittedReference(result.quotationRequest.referenceNumber);
+      setSubmittedId(result.quotationRequest.id);
     } catch (error) {
       setFormError(messageForError(error, locale));
     }
@@ -274,6 +276,7 @@ export default function QuotationRequestScreen() {
     setDeliveryNotes('');
     setAdditionalRequirements('');
     setSubmittedReference(null);
+    setSubmittedId(null);
     setFormError(null);
     setIdempotencyKey(createIdempotencyKey());
   };
@@ -907,16 +910,35 @@ export default function QuotationRequestScreen() {
         </Pressable>
       )}
       {submittedReference ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={startNewRequest}
-          style={[styles.secondaryButton, { borderColor: colors.border }]}
-          testID="quotation-new-request"
-        >
-          <Text style={[styles.secondaryButtonText, { color: colors.foreground }]}>
-            {isArabic ? 'إنشاء طلب جديد' : 'Create another request'}
-          </Text>
-        </Pressable>
+        <View style={{ gap: 10 }}>
+          {submittedId ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({
+                  pathname: '/quotation-details',
+                  params: { id: submittedId, lang: locale },
+                })
+              }
+              style={[styles.primaryButton, { backgroundColor: colors.foreground }]}
+              testID="quotation-view-details"
+            >
+              <Text style={[styles.primaryButtonText, { color: colors.card }]}>
+                {isArabic ? 'عرض تفاصيل الطلب' : 'View quotation details'}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={startNewRequest}
+            style={[styles.secondaryButton, { borderColor: colors.border }]}
+            testID="quotation-new-request"
+          >
+            <Text style={[styles.secondaryButtonText, { color: colors.foreground }]}>
+              {isArabic ? 'إنشاء طلب جديد' : 'Create another request'}
+            </Text>
+          </Pressable>
+        </View>
       ) : (
         <Text style={[styles.submitHint, { color: colors.mutedForeground, textAlign: 'center', writingDirection }]}>
           {isArabic
