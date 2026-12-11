@@ -9,8 +9,8 @@ const translations: Record<string, { ar: string; en: string }> = {
     en: 'The email, phone number, or password is incorrect.',
   },
   ACCOUNT_PENDING_VERIFICATION: {
-    ar: 'تحقق من رقم الجوال قبل تسجيل الدخول.',
-    en: 'Verify your phone number before signing in.',
+    ar: 'تحقق من بريدك الإلكتروني أو رقم جوالك قبل تسجيل الدخول.',
+    en: 'Verify your email address or phone number before signing in.',
   },
   ACCOUNT_SUSPENDED: {
     ar: 'هذا الحساب غير متاح حاليًا.',
@@ -52,6 +52,10 @@ const translations: Record<string, { ar: string; en: string }> = {
     ar: 'لم يتم إعداد إرسال الرسائل لهذا النظام بعد.',
     en: 'Message delivery is not configured for this environment.',
   },
+  EMAIL_SENDER_NOT_CONFIGURED: {
+    ar: 'لم يتم إعداد بريد إرسال رمز التحقق. تواصل مع الدعم لإكمال الإعداد.',
+    en: 'The verification sender is not configured. Contact support for setup.',
+  },
   VERIFICATION_DELIVERY_MISCONFIGURED: {
     ar: 'إعدادات إرسال الرسائل غير مكتملة.',
     en: 'Message delivery is not configured correctly.',
@@ -63,6 +67,30 @@ const translations: Record<string, { ar: string; en: string }> = {
   INVALID_CONTACT: {
     ar: 'أدخل بريدًا إلكترونيًا أو رقم جوال صحيحًا.',
     en: 'Enter a valid email address or phone number.',
+  },
+  INVALID_PHONE: {
+    ar: 'أدخل رقم جوال صحيحًا.',
+    en: 'Enter a valid phone number.',
+  },
+  INVALID_EMAIL: {
+    ar: 'أدخل بريدًا إلكترونيًا صحيحًا.',
+    en: 'Enter a valid email address.',
+  },
+  INVALID_FULL_NAME: {
+    ar: 'أدخل الاسم الكامل بشكل صحيح.',
+    en: 'Enter a valid full name.',
+  },
+  INVALID_CITY: {
+    ar: 'اختر مدينة صحيحة.',
+    en: 'Select a valid city.',
+  },
+  INTERNAL_ERROR: {
+    ar: 'تعذر حفظ الحساب بسبب مشكلة في الخادم أو قاعدة البيانات. حاول مجددًا لاحقًا.',
+    en: 'The server or database could not save the account. Try again later.',
+  },
+  VALIDATION_ERROR: {
+    ar: 'تحقق من بيانات التسجيل المطلوبة وحاول مجددًا.',
+    en: 'Check the required registration details and try again.',
   },
 };
 
@@ -78,6 +106,17 @@ export function getAuthErrorMessage(
       : undefined;
   const localized = data?.code ? translations[data.code] : undefined;
   if (localized) return isArabic ? localized.ar : localized.en;
+  const rawMessage = value?.message?.toLowerCase() ?? '';
+  if (
+    rawMessage.includes('network request failed') ||
+    rawMessage.includes('failed to fetch') ||
+    rawMessage.includes('networkerror') ||
+    rawMessage.includes('timeout')
+  ) {
+    return isArabic
+      ? 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجددًا.'
+      : 'Could not connect to the server. Check your internet connection and try again.';
+  }
   if (!isArabic && data?.message) return data.message;
   return fallback;
 }

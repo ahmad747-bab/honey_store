@@ -204,14 +204,14 @@ export default function AccountTypeScreen() {
       });
       setRegistrationDraft(null);
       setPendingVerification({
-        contact: registrationDraft.phone,
-        channel: 'phone',
+        contact: registrationDraft.email,
+        channel: 'email',
         purpose: 'registration',
         delivery: result.verification,
       });
       router.replace({
         pathname: '/otp-verification',
-        params: { contactType: 'phone', lang: isArabic ? 'ar' : 'en' },
+        params: { contactType: 'email', lang: isArabic ? 'ar' : 'en' },
       });
     } catch (error) {
       setFeedback(

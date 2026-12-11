@@ -225,6 +225,7 @@ async function sendCode(
       contact,
       code,
       purpose,
+      tokenId,
     );
     return {
       channel,
@@ -270,8 +271,16 @@ export async function registerUser(
   input: RegistrationRequest,
   metadata: RequestMetadata,
 ): Promise<RegistrationResult> {
+  const fullName = input.fullName.trim();
   const email = normalizeEmail(input.email);
   const phone = normalizePhone(input.phone);
+  const city = input.city.trim();
+  if (fullName.length < 2) {
+    throw new AuthError(400, "INVALID_FULL_NAME", "Enter your full name.", "fullName");
+  }
+  if (!isValidContact(email, "email")) {
+    throw new AuthError(400, "INVALID_EMAIL", "Enter a valid email address.", "email");
+  }
   if (!isValidContact(phone, "phone")) {
     throw new AuthError(
       400,
@@ -280,7 +289,10 @@ export async function registerUser(
       "phone",
     );
   }
-  assertDeliveryConfigured("phone");
+  if (city.length < 2) {
+    throw new AuthError(400, "INVALID_CITY", "Select a valid city.", "city");
+  }
+  assertDeliveryConfigured("email");
   await enforceRateLimit({
     action: "registration_ip",
     subject: metadata.ip,
@@ -318,7 +330,7 @@ export async function registerUser(
       const [createdUser] = await tx
         .insert(users)
         .values({
-          fullName: input.fullName.trim(),
+          fullName,
           email,
           phone,
           passwordHash,
@@ -331,7 +343,7 @@ export async function registerUser(
       if (!createdUser) throw new Error("User insert returned no record.");
       await tx.insert(userProfiles).values({
         userId: createdUser.id,
-        city: input.city.trim(),
+        city,
         address: input.address?.trim() || null,
       });
       if (isProfessionalAccount(createdUser.accountType)) {
@@ -355,7 +367,7 @@ export async function registerUser(
 
   let verification: VerificationDelivery;
   try {
-    verification = await sendCode(user.id, phone, "phone", "registration");
+    verification = await sendCode(user.id, email, "email", "registration");
   } catch (error) {
     await db.delete(users).where(eq(users.id, user.id));
     throw error;
@@ -581,7 +593,7 @@ export async function loginUser(
     throw new AuthError(
       403,
       "ACCOUNT_PENDING_VERIFICATION",
-      "Verify your contact before signing in.",
+      "Verify your email address or phone number before signing in.",
     );
   }
   if (user.status === "suspended") {

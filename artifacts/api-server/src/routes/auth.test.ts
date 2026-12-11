@@ -4,7 +4,14 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { and, eq, like } from "drizzle-orm";
-import { accountNotifications, db, pool, users, verificationTokens } from "@workspace/db";
+import {
+  accountNotifications,
+  db,
+  pool,
+  userProfiles,
+  users,
+  verificationTokens,
+} from "@workspace/db";
 import app from "../app";
 
 const runId = randomBytes(5).toString("hex");
@@ -12,6 +19,15 @@ const testPrefix = `hf-test-${runId}`;
 const testIp = `198.18.${Number.parseInt(runId.slice(0, 2), 16)}.${Number.parseInt(runId.slice(2, 4), 16)}`;
 const server = app.listen(0);
 let baseUrl = "";
+const deliveryEnvironmentKeys = [
+  "HONEYFLOW_EMAIL_FROM_ADDRESS",
+  "HONEYFLOW_EMAIL_WEBHOOK_URL",
+  "HONEYFLOW_EMAIL_WEBHOOK_TOKEN",
+  "HONEYFLOW_SMS_WEBHOOK_URL",
+  "HONEYFLOW_SMS_WEBHOOK_TOKEN",
+] as const;
+const savedDeliveryEnvironment = deliveryEnvironmentKeys.map((key) => process.env[key]);
+deliveryEnvironmentKeys.forEach((key) => delete process.env[key]);
 
 type AccountType = "customer" | "merchant" | "pharmacist";
 type RegistrationInput = {
@@ -72,7 +88,7 @@ async function register(input: RegistrationInput) {
     user: { id: string; status: string; approvalStatus: string | null };
     verification: { channel: string; developmentCode?: string };
   }>(response);
-  assert.equal(payload.verification.channel, "phone");
+  assert.equal(payload.verification.channel, "email");
   assert.match(payload.verification.developmentCode ?? "", /^\d{4}$/);
   return payload;
 }
@@ -81,15 +97,20 @@ async function verifyRegistration(input: RegistrationInput, code: string) {
   const response = await request("/auth/verification/verify", {
     method: "POST",
     body: {
-      contact: input.phone,
-      channel: "phone",
+      contact: input.email,
+      channel: "email",
       purpose: "registration",
       code,
     },
   });
   assert.equal(response.status, 200);
   return readJson<{
-    user: { status: string; phoneVerified: boolean; professionalAccess: boolean };
+    user: {
+      status: string;
+      emailVerified: boolean;
+      phoneVerified: boolean;
+      professionalAccess: boolean;
+    };
     session: { accessToken: string };
   }>(response);
 }
@@ -106,11 +127,60 @@ after(async () => {
   });
   await db.delete(users).where(like(users.email, `${testPrefix}%`));
   await pool.end();
+  deliveryEnvironmentKeys.forEach((key, index) => {
+    const value = savedDeliveryEnvironment[index];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  });
 });
 
 test("authentication and verification flows", async (t) => {
   const customer = registrationInput("customer");
   const registeredCustomer = await register(customer);
+  const [persistedCustomer] = await db
+    .select({
+      fullName: users.fullName,
+      email: users.email,
+      phone: users.phone,
+      passwordHash: users.passwordHash,
+      accountType: users.accountType,
+      status: users.status,
+      termsAcceptedAt: users.termsAcceptedAt,
+    })
+    .from(users)
+    .where(eq(users.id, registeredCustomer.user.id))
+    .limit(1);
+  assert.ok(persistedCustomer);
+  assert.equal(persistedCustomer.email, customer.email);
+  assert.equal(persistedCustomer.phone, customer.phone);
+  assert.equal(persistedCustomer.accountType, "customer");
+  assert.equal(persistedCustomer.status, "pending_verification");
+  assert.notEqual(persistedCustomer.passwordHash, customer.password);
+  assert.ok(persistedCustomer.termsAcceptedAt);
+  const [persistedProfile] = await db
+    .select({ city: userProfiles.city })
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, registeredCustomer.user.id))
+    .limit(1);
+  assert.equal(persistedProfile?.city, customer.city);
+
+  await t.test("rejects malformed or incomplete registration details", async () => {
+    const invalidInputs = [
+      { ...registrationInput("invalid-email"), email: "not-an-email" },
+      { ...registrationInput("invalid-phone"), phone: "not-a-phone" },
+      { ...registrationInput("weak-password"), password: "short" },
+      { ...registrationInput("blank-name"), fullName: " " },
+      { ...registrationInput("blank-city"), city: "" },
+      { ...registrationInput("terms-not-accepted"), acceptedTerms: false },
+    ];
+    for (const body of invalidInputs) {
+      const response = await request("/auth/register", {
+        method: "POST",
+        body,
+      });
+      assert.equal(response.status, 400);
+    }
+  });
 
   await t.test("blocks login until registration code is verified", async () => {
     const response = await request("/auth/login", {
@@ -162,7 +232,8 @@ test("authentication and verification flows", async (t) => {
     registeredCustomer.verification.developmentCode!,
   );
   assert.equal(verifiedCustomer.user.status, "active");
-  assert.equal(verifiedCustomer.user.phoneVerified, true);
+  assert.equal(verifiedCustomer.user.emailVerified, true);
+  assert.equal(verifiedCustomer.user.phoneVerified, false);
 
   await t.test("supports login, protected profile, and logout", async () => {
     const login = await request("/auth/login", {
@@ -191,6 +262,12 @@ test("authentication and verification flows", async (t) => {
       token: session.session.accessToken,
     });
     assert.equal(revoked.status, 401);
+
+    const reauthenticated = await request("/auth/login", {
+      method: "POST",
+      body: { identifier: customer.email, password: customer.password },
+    });
+    assert.equal(reauthenticated.status, 200);
   });
 
   await t.test("rejects invalid credentials and protected access", async () => {
@@ -223,7 +300,7 @@ test("authentication and verification flows", async (t) => {
   await t.test("rejects incorrect and expired verification codes", async () => {
     const recovery = await request("/auth/password-reset/request", {
       method: "POST",
-      body: { contact: customer.phone, channel: "phone" },
+      body: { contact: customer.email, channel: "email" },
     });
     assert.equal(recovery.status, 202);
     const recoveryPayload = await readJson<{
@@ -237,8 +314,8 @@ test("authentication and verification flows", async (t) => {
       const incorrect = await request("/auth/verification/verify", {
         method: "POST",
         body: {
-          contact: customer.phone,
-          channel: "phone",
+          contact: customer.email,
+          channel: "email",
           purpose: "password_reset",
           code: incorrectCode,
         },
@@ -248,8 +325,8 @@ test("authentication and verification flows", async (t) => {
     const exhausted = await request("/auth/verification/verify", {
       method: "POST",
       body: {
-        contact: customer.phone,
-        channel: "phone",
+        contact: customer.email,
+        channel: "email",
         purpose: "password_reset",
         code: incorrectCode,
       },
@@ -258,7 +335,7 @@ test("authentication and verification flows", async (t) => {
 
     const expiredRequest = await request("/auth/password-reset/request", {
       method: "POST",
-      body: { contact: customer.phone, channel: "phone" },
+      body: { contact: customer.email, channel: "email" },
     });
     assert.equal(expiredRequest.status, 202);
     const expiredPayload = await readJson<{
@@ -277,8 +354,8 @@ test("authentication and verification flows", async (t) => {
     const expired = await request("/auth/verification/verify", {
       method: "POST",
       body: {
-        contact: customer.phone,
-        channel: "phone",
+        contact: customer.email,
+        channel: "email",
         purpose: "password_reset",
         code: expiredPayload.verification.developmentCode,
       },
@@ -289,6 +366,7 @@ test("authentication and verification flows", async (t) => {
   await t.test("requires a provider in production", async () => {
     const previousNodeEnv = process.env.NODE_ENV;
     const providerKeys = [
+      "HONEYFLOW_EMAIL_FROM_ADDRESS",
       "HONEYFLOW_EMAIL_WEBHOOK_URL",
       "HONEYFLOW_EMAIL_WEBHOOK_TOKEN",
       "HONEYFLOW_SMS_WEBHOOK_URL",
@@ -309,6 +387,15 @@ test("authentication and verification flows", async (t) => {
       assert.equal(
         (await readJson<{ code: string }>(response)).code,
         "VERIFICATION_DELIVERY_NOT_CONFIGURED",
+      );
+      const unconfiguredRegistration = await request("/auth/register", {
+        method: "POST",
+        body: registrationInput("email-sender-unconfigured"),
+      });
+      assert.equal(unconfiguredRegistration.status, 503);
+      assert.equal(
+        (await readJson<{ code: string }>(unconfiguredRegistration)).code,
+        "EMAIL_SENDER_NOT_CONFIGURED",
       );
     } finally {
       process.env.NODE_ENV = previousNodeEnv;
@@ -331,7 +418,7 @@ test("authentication and verification flows", async (t) => {
 
     const recovery = await request("/auth/password-reset/request", {
       method: "POST",
-      body: { contact: customer.phone, channel: "phone" },
+      body: { contact: customer.email, channel: "email" },
     });
     assert.equal(recovery.status, 202);
     const recoveryPayload = await readJson<{
@@ -340,8 +427,8 @@ test("authentication and verification flows", async (t) => {
     const verified = await request("/auth/verification/verify", {
       method: "POST",
       body: {
-        contact: customer.phone,
-        channel: "phone",
+        contact: customer.email,
+        channel: "email",
         purpose: "password_reset",
         code: recoveryPayload.verification.developmentCode,
       },

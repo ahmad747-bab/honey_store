@@ -13,6 +13,7 @@ HoneyFlow is a honey marketplace app for customers and professional buyers.
 - `pnpm --filter @workspace/api-server run test` — test authentication against the development database
 - Required env: `DATABASE_URL`, `SESSION_SECRET`, `PORT`
 - Optional delivery env: `HONEYFLOW_EMAIL_WEBHOOK_URL`, `HONEYFLOW_EMAIL_WEBHOOK_TOKEN`, `HONEYFLOW_SMS_WEBHOOK_URL`, `HONEYFLOW_SMS_WEBHOOK_TOKEN`
+- Resend verification sender: `HONEYFLOW_EMAIL_FROM_ADDRESS` (address on a verified sending domain)
 - Optional mobile env: `EXPO_PUBLIC_API_URL` (falls back to `EXPO_PUBLIC_DOMAIN` in Replit preview)
 
 ## Stack

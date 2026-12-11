@@ -8,7 +8,7 @@ regenerated with `pnpm --filter @workspace/api-spec run codegen`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Create a customer, merchant, or pharmacist account and request a phone verification code. |
+| `POST` | `/api/auth/register` | Create a customer, merchant, or pharmacist account and request an email verification code. |
 | `POST` | `/api/auth/login` | Sign in with an email address or phone number and password. |
 | `GET` | `/api/auth/me` | Return the current user. Requires `Authorization: Bearer <token>`. |
 | `POST` | `/api/auth/logout` | Revoke the current bearer session. |
@@ -39,8 +39,12 @@ four-digit code in the API response and labels it as development-only. The app
 shows that code only in its development build. No email or SMS is claimed to
 have been sent.
 
-Production requires one configured delivery provider for each channel in use:
+Production email verification uses the connected Resend integration when
+`HONEYFLOW_EMAIL_FROM_ADDRESS` is set to an address on a verified sending
+domain. Existing email webhooks remain available as a fallback. Production
+requires a configured delivery provider for each channel in use:
 
+- `HONEYFLOW_EMAIL_FROM_ADDRESS` (Resend sender address)
 - `HONEYFLOW_EMAIL_WEBHOOK_URL`
 - `HONEYFLOW_EMAIL_WEBHOOK_TOKEN`
 - `HONEYFLOW_SMS_WEBHOOK_URL`

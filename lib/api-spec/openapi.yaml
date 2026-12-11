@@ -1091,7 +1091,7 @@ paths:
     post:
       operationId: registerUser
       tags: [auth]
-      summary: Register a customer or professional account
+      summary: Register a customer or professional account and verify by email
       requestBody:
         required: true
         content:
@@ -1100,7 +1100,7 @@ paths:
               $ref: "#/components/schemas/RegistrationRequest"
       responses:
         "201":
-          description: Account created and verification requested
+          description: Account created and email verification requested
           content:
             application/json:
               schema:
