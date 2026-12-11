@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   setAuthTokenGetter,
   setBaseUrl,
+  setFetchDiagnosticsEnabled,
   type RegistrationRequest,
   type VerificationChannel,
   type VerificationDelivery,
@@ -70,6 +71,7 @@ async function writeStoredAccessToken(token: string | null): Promise<void> {
 
 setBaseUrl(getApiOrigin());
 setAuthTokenGetter(readStoredAccessToken);
+setFetchDiagnosticsEnabled(__DEV__);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();

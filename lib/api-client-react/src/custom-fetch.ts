@@ -17,6 +17,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _fetchDiagnosticsEnabled = false;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +43,10 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+export function setFetchDiagnosticsEnabled(enabled: boolean): void {
+  _fetchDiagnosticsEnabled = enabled;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -473,7 +478,7 @@ export async function customFetch<T = unknown>(
       requestInfo,
     )) as T;
 
-    if (isRegistrationRequest && process.env.NODE_ENV !== "production") {
+    if (isRegistrationRequest && _fetchDiagnosticsEnabled) {
       console.info("[HoneyFlow] Registration fetch completed", {
         timestamp,
         durationMs: Date.now() - startedAt,
@@ -489,7 +494,7 @@ export async function customFetch<T = unknown>(
 
     return result;
   } catch (error) {
-    if (isRegistrationRequest && process.env.NODE_ENV !== "production") {
+    if (isRegistrationRequest && _fetchDiagnosticsEnabled) {
       const details = getSafeErrorDetails(error);
       console.error("[HoneyFlow] Registration fetch failed", {
         timestamp,
