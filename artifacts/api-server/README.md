@@ -41,7 +41,8 @@ have been sent.
 
 Production email verification uses the connected Resend integration when
 `HONEYFLOW_EMAIL_FROM_ADDRESS` is set to an address on a verified sending
-domain. Existing email webhooks remain available as a fallback. Production
+domain. If that sender is unset, a configured email webhook can deliver the
+message instead. Production
 requires a configured delivery provider for each channel in use:
 
 - `HONEYFLOW_EMAIL_FROM_ADDRESS` (Resend sender address)

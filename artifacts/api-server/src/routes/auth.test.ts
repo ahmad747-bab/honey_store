@@ -251,6 +251,8 @@ test("authentication and verification flows", async (t) => {
       token: session.session.accessToken,
     });
     assert.equal(currentUser.status, 200);
+    const currentUserPayload = await readJson<{ user: { id: string } }>(currentUser);
+    assert.equal(currentUserPayload.user.id, registeredCustomer.user.id);
 
     const logout = await request("/auth/logout", {
       method: "POST",
@@ -524,7 +526,7 @@ test("authentication and verification flows", async (t) => {
     assert.equal(securityNotifications.length, 1);
     assert.equal((await request("/auth/login", {
       method: "POST",
-      body: { identifier: customer.email, password: currentPassword },
+      body: { identifier: customer.phone, password: currentPassword },
     })).status, 401);
     assert.equal((await request("/auth/login", {
       method: "POST",
