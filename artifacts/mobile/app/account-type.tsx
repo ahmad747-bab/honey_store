@@ -222,6 +222,7 @@ export default function AccountTypeScreen() {
           data?: { code?: string } | null;
         };
         console.error('[HoneyFlow] Account registration request failed', {
+          timestamp: new Date().toISOString(),
           method: apiError?.method ?? 'POST',
           path: '/api/auth/register',
           status: apiError?.status ?? null,

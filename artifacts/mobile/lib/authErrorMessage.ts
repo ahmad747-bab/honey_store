@@ -1,6 +1,7 @@
 type ApiErrorShape = {
   data?: unknown;
   message?: string;
+  name?: string;
   status?: number;
 };
 
@@ -20,6 +21,14 @@ const translations: Record<string, { ar: string; en: string }> = {
   DATABASE_ERROR: {
     ar: 'تعذر حفظ الحساب في قاعدة البيانات. حاول مجددًا لاحقًا.',
     en: 'The account could not be saved to the database. Try again later.',
+  },
+  REQUEST_TIMEOUT: {
+    ar: 'انتهت مهلة الاتصال بالخادم. حاول مجددًا.',
+    en: 'The server request timed out. Try again.',
+  },
+  INVALID_RESPONSE: {
+    ar: 'أعاد الخادم استجابة غير متوقعة. حاول مجددًا لاحقًا.',
+    en: 'The server returned an unexpected response. Try again later.',
   },
   INVALID_JSON: {
     ar: 'تعذر قراءة بيانات الطلب. حدّث التطبيق وحاول مجددًا.',
@@ -129,14 +138,32 @@ export function getAuthErrorMessage(
   if (localized) return isArabic ? localized.ar : localized.en;
   const rawMessage = value?.message?.toLowerCase() ?? '';
   if (
+    value?.name === 'ResponseParseError' ||
+    rawMessage.includes('failed to parse response') ||
+    rawMessage.includes('invalid json')
+  ) {
+    return isArabic
+      ? translations.INVALID_RESPONSE.ar
+      : translations.INVALID_RESPONSE.en;
+  }
+  if (
+    value?.name === 'AbortError' ||
+    rawMessage.includes('timeout') ||
+    rawMessage.includes('timed out')
+  ) {
+    return isArabic
+      ? translations.REQUEST_TIMEOUT.ar
+      : translations.REQUEST_TIMEOUT.en;
+  }
+  if (
     rawMessage.includes('network request failed') ||
     rawMessage.includes('failed to fetch') ||
     rawMessage.includes('networkerror') ||
     rawMessage.includes('timeout')
   ) {
     return isArabic
-      ? 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجددًا.'
-      : 'Could not connect to the server. Check your internet connection and try again.';
+      ? 'تعذر الوصول إلى خدمة التسجيل. تحقق من اتصال التطبيق بالخادم وحاول مجددًا.'
+      : 'Could not reach the registration service. Check the app-to-server connection and try again.';
   }
 
   const status = value?.status;
@@ -152,6 +179,11 @@ export function getAuthErrorMessage(
     return isArabic
       ? translations.ENDPOINT_NOT_FOUND.ar
       : translations.ENDPOINT_NOT_FOUND.en;
+  }
+  if (status === 409) {
+    return isArabic
+      ? 'يوجد تعارض في بيانات التسجيل. تحقق من البريد أو رقم الجوال.'
+      : 'The registration details conflict with an existing account. Check the email or phone number.';
   }
   if (status === 400 || status === 422) {
     return isArabic
