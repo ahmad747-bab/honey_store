@@ -1145,6 +1145,44 @@ export interface DeliveryAgentAssignmentListResponse {
   assignments: DeliveryAgentAssignmentItem[];
 }
 
+export interface DeliveryAgentOrderItem {
+  nameAr: string;
+  nameEn: string;
+  /** @minimum 1 */
+  quantity: number;
+  /** @nullable */
+  imageRef: string | null;
+}
+
+export interface DeliveryAgentOrderDetails {
+  orderId: string;
+  assignmentId: string;
+  orderReference: string;
+  orderStatus: OrderStatus;
+  assignedAt: string;
+  status: DeliveryAssignmentStatus;
+  trackingActive: boolean;
+  /** @nullable */
+  trackingStartedAt: string | null;
+  /** @nullable */
+  trackingEndedAt: string | null;
+  destination: GeoPoint | null;
+  latestLocation: DeliveryLocationSnapshot | null;
+  recipientName: string;
+  recipientPhone: string;
+  cityAr: string;
+  cityEn: string;
+  area: string;
+  street: string;
+  /** @nullable */
+  buildingApartment: string | null;
+  /** @nullable */
+  addressDetails: string | null;
+  /** @nullable */
+  deliveryInstructions: string | null;
+  items: DeliveryAgentOrderItem[];
+}
+
 export interface UpdateDeliveryLocationRequest {
   /**
      * @minimum -90

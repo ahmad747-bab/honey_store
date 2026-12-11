@@ -3,6 +3,8 @@ import {
   AssignOrderDeliveryBody,
   AssignOrderDeliveryParams,
   AssignOrderDeliveryResponse,
+  GetDeliveryAgentOrderDetailsParams,
+  GetDeliveryAgentOrderDetailsResponse,
   EndDeliveryTrackingParams,
   EndDeliveryTrackingResponse,
   GetOrderTrackingParams,
@@ -26,6 +28,7 @@ import { validateBody, validatedBody } from "../middlewares/validate-body";
 import {
   assignOrderDelivery,
   endDeliveryTracking,
+  getDeliveryAgentOrderDetails,
   getOrderTrackingSnapshot,
   listDeliveryAgentAssignments,
   recordDeliveryLocation,
@@ -74,6 +77,28 @@ router.get("/delivery/assignments", authenticate, async (_req, res) => {
   try {
     const assignments = await listDeliveryAgentAssignments(authUserId(res));
     res.json(ListDeliveryAssignmentsResponse.parse({ assignments }));
+  } catch (error) {
+    sendTrackingError(res, error);
+  }
+});
+
+router.get("/delivery/orders/:orderId", authenticate, async (req, res) => {
+  const parsed = GetDeliveryAgentOrderDetailsParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid order ID.",
+      field: "orderId",
+    });
+    return;
+  }
+
+  try {
+    const details = await getDeliveryAgentOrderDetails(
+      authUserId(res),
+      parsed.data.orderId,
+    );
+    res.json(GetDeliveryAgentOrderDetailsResponse.parse(details));
   } catch (error) {
     sendTrackingError(res, error);
   }

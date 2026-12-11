@@ -101,6 +101,8 @@ export default function LoginScreen() {
               ? '/delivery-dashboard'
             : returnTo === 'delivery-history'
               ? '/delivery-history'
+            : returnTo === 'delivery-details' && orderId
+              ? '/delivery-details'
             : returnTo === 'professional-registration'
               ? '/professional-registration'
             : returnTo === 'account-verification-status'
@@ -115,7 +117,8 @@ export default function LoginScreen() {
           ...(orderId &&
           (returnTo === 'order-confirmation' ||
             returnTo === 'order-tracking' ||
-            returnTo === 'payment-success')
+            returnTo === 'payment-success' ||
+            returnTo === 'delivery-details')
             ? { orderId }
             : {}),
         },

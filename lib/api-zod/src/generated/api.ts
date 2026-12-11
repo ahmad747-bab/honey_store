@@ -1735,6 +1735,70 @@ export const GetOrderTrackingResponse = zod.object({
 
 
 /**
+ * @summary Get an order assigned to the authenticated delivery agent
+ */
+export const GetDeliveryAgentOrderDetailsParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const getDeliveryAgentOrderDetailsResponseDestinationOneLatitudeMin = -90;
+export const getDeliveryAgentOrderDetailsResponseDestinationOneLatitudeMax = 90;
+
+export const getDeliveryAgentOrderDetailsResponseDestinationOneLongitudeMin = -180;
+export const getDeliveryAgentOrderDetailsResponseDestinationOneLongitudeMax = 180;
+
+export const getDeliveryAgentOrderDetailsResponseLatestLocationOneLatitudeMin = -90;
+export const getDeliveryAgentOrderDetailsResponseLatestLocationOneLatitudeMax = 90;
+
+export const getDeliveryAgentOrderDetailsResponseLatestLocationOneLongitudeMin = -180;
+export const getDeliveryAgentOrderDetailsResponseLatestLocationOneLongitudeMax = 180;
+
+export const getDeliveryAgentOrderDetailsResponseLatestLocationOneAccuracyMin = 0;
+
+
+
+
+export const GetDeliveryAgentOrderDetailsResponse = zod.object({
+  "orderId": zod.uuid(),
+  "assignmentId": zod.uuid(),
+  "orderReference": zod.string(),
+  "orderStatus": zod.enum(['pending_confirmation', 'cancelled', 'fulfilled']),
+  "assignedAt": zod.coerce.date(),
+  "status": zod.enum(['assigned', 'preparing', 'out_for_delivery', 'arrived', 'delivered', 'cancelled']),
+  "trackingActive": zod.boolean(),
+  "trackingStartedAt": zod.coerce.date().nullable(),
+  "trackingEndedAt": zod.coerce.date().nullable(),
+  "destination": zod.union([zod.object({
+  "latitude": zod.number().min(getDeliveryAgentOrderDetailsResponseDestinationOneLatitudeMin).max(getDeliveryAgentOrderDetailsResponseDestinationOneLatitudeMax),
+  "longitude": zod.number().min(getDeliveryAgentOrderDetailsResponseDestinationOneLongitudeMin).max(getDeliveryAgentOrderDetailsResponseDestinationOneLongitudeMax)
+}),zod.null()]),
+  "latestLocation": zod.union([zod.object({
+  "deliveryAssignmentId": zod.uuid(),
+  "latitude": zod.number().min(getDeliveryAgentOrderDetailsResponseLatestLocationOneLatitudeMin).max(getDeliveryAgentOrderDetailsResponseLatestLocationOneLatitudeMax),
+  "longitude": zod.number().min(getDeliveryAgentOrderDetailsResponseLatestLocationOneLongitudeMin).max(getDeliveryAgentOrderDetailsResponseLatestLocationOneLongitudeMax),
+  "accuracy": zod.number().min(getDeliveryAgentOrderDetailsResponseLatestLocationOneAccuracyMin).nullable(),
+  "recordedAt": zod.coerce.date(),
+  "isStale": zod.boolean()
+}),zod.null()]),
+  "recipientName": zod.string(),
+  "recipientPhone": zod.string(),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "buildingApartment": zod.string().nullable(),
+  "addressDetails": zod.string().nullable(),
+  "deliveryInstructions": zod.string().nullable(),
+  "items": zod.array(zod.object({
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "quantity": zod.int().min(1),
+  "imageRef": zod.string().nullable()
+}))
+})
+
+
+/**
  * @summary List orders assigned to the authenticated delivery agent
  */
 export const listDeliveryAssignmentsResponseAssignmentsItemDestinationOneLatitudeMin = -90;

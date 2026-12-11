@@ -45,6 +45,7 @@ import type {
   DeliveryAddressList,
   DeliveryAgentAssignmentItem,
   DeliveryAgentAssignmentListResponse,
+  DeliveryAgentOrderDetails,
   DeliveryLocationSnapshot,
   DeliveryUnavailableResponse,
   ForbiddenResponse,
@@ -4395,6 +4396,107 @@ export function useGetOrderTracking<TData = Awaited<ReturnType<typeof getOrderTr
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetOrderTrackingQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetDeliveryAgentOrderDetailsUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/delivery/orders/${orderId}`
+}
+
+/**
+ * @summary Get an order assigned to the authenticated delivery agent
+ */
+export const getDeliveryAgentOrderDetails = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryAgentOrderDetails> => {
+
+  return customFetch<DeliveryAgentOrderDetails>(getGetDeliveryAgentOrderDetailsUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeliveryAgentOrderDetailsQueryKey = (orderId: string,) => {
+    return [
+    `/api/delivery/orders/${orderId}`
+    ] as const;
+    }
+
+
+export const getGetDeliveryAgentOrderDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeliveryAgentOrderDetailsQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>> = ({ signal }) => getDeliveryAgentOrderDetails(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeliveryAgentOrderDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>>
+export type GetDeliveryAgentOrderDetailsQueryError = ErrorType<UnauthorizedResponse | ApiError>
+
+
+export function useGetDeliveryAgentOrderDetails<TData = Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryAgentOrderDetails<TData = Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryAgentOrderDetails<TData = Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get an order assigned to the authenticated delivery agent
+ */
+
+export function useGetDeliveryAgentOrderDetails<TData = Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError = ErrorType<UnauthorizedResponse | ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryAgentOrderDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeliveryAgentOrderDetailsQueryOptions(orderId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -1,13 +1,15 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import {
   db,
   deliveryAssignments,
   deliveryLocations,
   orders,
+  orderItems,
   users,
 } from "@workspace/db";
 import type {
   DeliveryAgentAssignmentItem,
+  DeliveryAgentOrderDetails,
   DeliveryLocationSnapshot,
   OrderTrackingSnapshot,
 } from "@workspace/api-zod";
@@ -258,6 +260,101 @@ export async function listDeliveryAgentAssignments(
     .orderBy(desc(deliveryAssignments.updatedAt));
 
   return Promise.all(rows.map((row) => buildAgentAssignmentItem(row)));
+}
+
+export async function getDeliveryAgentOrderDetails(
+  agentId: string,
+  orderId: string,
+): Promise<DeliveryAgentOrderDetails> {
+  await requireActiveRole(agentId, "delivery_agent");
+
+  const [assignment] = await db
+    .select()
+    .from(deliveryAssignments)
+    .where(
+      and(
+        eq(deliveryAssignments.orderId, orderId),
+        eq(deliveryAssignments.deliveryAgentId, agentId),
+      ),
+    )
+    .limit(1);
+
+  if (!assignment) {
+    throw new TrackingActionError(
+      "ASSIGNMENT_NOT_FOUND",
+      404,
+      "Order is not assigned to this delivery agent.",
+    );
+  }
+
+  const [order] = await db
+    .select({
+      id: orders.id,
+      reference: orders.reference,
+      status: orders.status,
+      recipientName: orders.recipientName,
+      recipientPhone: orders.recipientPhone,
+      cityCode: orders.cityCode,
+      area: orders.area,
+      street: orders.street,
+      buildingApartment: orders.buildingApartment,
+      addressDetails: orders.addressDetails,
+      deliveryInstructions: orders.deliveryInstructions,
+    })
+    .from(orders)
+    .where(eq(orders.id, assignment.orderId))
+    .limit(1);
+
+  if (!order) {
+    throw new TrackingActionError("ORDER_NOT_FOUND", 404, "Order not found.");
+  }
+
+  const [items, location] = await Promise.all([
+    db
+      .select({
+        nameAr: orderItems.nameAr,
+        nameEn: orderItems.nameEn,
+        quantity: orderItems.quantity,
+        imageRef: orderItems.imageRef,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id))
+      .orderBy(asc(orderItems.createdAt)),
+    db
+      .select()
+      .from(deliveryLocations)
+      .where(eq(deliveryLocations.deliveryAssignmentId, assignment.id))
+      .limit(1)
+      .then((rows) => rows[0]),
+  ]);
+
+  const city = cityLabel(order.cityCode);
+  return {
+    orderId: order.id,
+    assignmentId: assignment.id,
+    orderReference: order.reference,
+    orderStatus: order.status,
+    assignedAt: assignment.createdAt,
+    status: assignment.status,
+    trackingActive: assignment.trackingActive,
+    trackingStartedAt: assignment.trackingStartedAt ?? null,
+    trackingEndedAt: assignment.trackingEndedAt ?? null,
+    destination: serializeDestination(
+      assignment.destinationLatitude,
+      assignment.destinationLongitude,
+    ),
+    latestLocation: location ? serializeLocation(location) : null,
+    recipientName: order.recipientName,
+    recipientPhone: order.recipientPhone,
+    cityAr: city.ar,
+    cityEn: city.en,
+    area: order.area,
+    street: order.street,
+    buildingApartment: order.buildingApartment ?? null,
+    addressDetails: order.addressDetails ?? null,
+    deliveryInstructions: order.deliveryInstructions ?? null,
+    items,
+  };
 }
 
 export async function assignOrderDelivery(

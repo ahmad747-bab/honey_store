@@ -41,6 +41,8 @@ export * from './deliveryAddressCountryCode';
 export * from './deliveryAddressList';
 export * from './deliveryAgentAssignmentItem';
 export * from './deliveryAgentAssignmentListResponse';
+export * from './deliveryAgentOrderDetails';
+export * from './deliveryAgentOrderItem';
 export * from './deliveryAssignmentStatus';
 export * from './deliveryLocationSnapshot';
 export * from './deliveryMethod';

@@ -12,6 +12,7 @@ import {
   deliveryAssignments,
   deliveryLocations,
   orders,
+  orderItems,
   users,
 } from "@workspace/db";
 import app from "../app";
@@ -233,6 +234,44 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   const assignmentId = assigned.json.id as string;
   assert.equal(assigned.json.status, "assigned");
   assert.equal(assigned.json.trackingActive, false);
+
+  await db.insert(orderItems).values({
+    orderId: order.id,
+    slug: "tracking-test-honey",
+    nameAr: "عسل اختبار",
+    nameEn: "Test honey",
+    imageRef: null,
+    unitPriceSyp: "50000.00",
+    quantity: 2,
+    lineTotalSyp: "100000.00",
+  });
+
+  const agentOrderDetails = await apiRequest(
+    `/delivery/orders/${order.id}`,
+    "GET",
+    agentAToken,
+  );
+  assert.equal(agentOrderDetails.status, 200);
+  assert.equal(agentOrderDetails.json.orderId, order.id);
+  assert.equal(agentOrderDetails.json.assignmentId, assignmentId);
+  assert.equal(agentOrderDetails.json.items.length, 1);
+  assert.equal(agentOrderDetails.json.items[0].nameAr, "عسل اختبار");
+  assert.equal(agentOrderDetails.json.items[0].quantity, 2);
+  assert.equal(agentOrderDetails.json.items[0].imageRef, null);
+  assert.equal("totalSyp" in agentOrderDetails.json, false);
+
+  const otherAgentOrderDetails = await apiRequest(
+    `/delivery/orders/${order.id}`,
+    "GET",
+    agentBToken,
+  );
+  assert.equal(otherAgentOrderDetails.status, 404);
+  const customerOrderDetails = await apiRequest(
+    `/delivery/orders/${order.id}`,
+    "GET",
+    customerAToken,
+  );
+  assert.equal(customerOrderDetails.status, 403);
 
   // The authenticated agent sees their own assignment and its true creation time.
   const agentAssignments = await apiRequest(
