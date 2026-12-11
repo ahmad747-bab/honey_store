@@ -1,6 +1,42 @@
 import type { ErrorRequestHandler } from "express";
 import { AuthError } from "../lib/auth/errors";
 
+function getPostgresSqlState(error: unknown): string | null {
+  const visited = new Set<unknown>();
+  let current = error;
+
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (!current || typeof current !== "object" || visited.has(current)) {
+      return null;
+    }
+    visited.add(current);
+
+    const candidate = current as {
+      code?: unknown;
+      cause?: unknown;
+      severity?: unknown;
+      routine?: unknown;
+      constraint?: unknown;
+      schema?: unknown;
+    };
+    const hasPostgresErrorMetadata =
+      typeof candidate.severity === "string" ||
+      typeof candidate.routine === "string" ||
+      typeof candidate.constraint === "string" ||
+      typeof candidate.schema === "string";
+    if (
+      hasPostgresErrorMetadata &&
+      typeof candidate.code === "string" &&
+      /^[0-9A-Z]{5}$/.test(candidate.code)
+    ) {
+      return candidate.code;
+    }
+    current = candidate.cause;
+  }
+
+  return null;
+}
+
 export const errorHandler: ErrorRequestHandler = (
   error: unknown,
   req,
@@ -30,11 +66,30 @@ export const errorHandler: ErrorRequestHandler = (
     return;
   }
 
+  const sqlState = getPostgresSqlState(error);
+  if (sqlState) {
+    req.log?.error(
+      {
+        errorName: "DatabaseError",
+        sqlState,
+        method: req.method,
+        path: req.path,
+      },
+      "Database request failed",
+    );
+    res.status(500).json({
+      code: "DATABASE_ERROR",
+      message: "A database operation failed.",
+      field: null,
+    });
+    return;
+  }
+
   req.log?.error(
     {
       errorName: error instanceof Error ? error.name : "UnknownError",
-      errorMessage:
-        error instanceof Error ? error.message : "Non-error value thrown.",
+      method: req.method,
+      path: req.path,
     },
     "Unhandled API request error",
   );

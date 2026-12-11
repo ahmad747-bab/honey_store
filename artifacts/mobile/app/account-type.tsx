@@ -214,6 +214,23 @@ export default function AccountTypeScreen() {
         params: { contactType: 'email', lang: isArabic ? 'ar' : 'en' },
       });
     } catch (error) {
+      if (__DEV__) {
+        const apiError = error as {
+          name?: string;
+          status?: number;
+          method?: string;
+          data?: { code?: string } | null;
+        };
+        console.error('[HoneyFlow] Account registration request failed', {
+          method: apiError?.method ?? 'POST',
+          path: '/api/auth/register',
+          status: apiError?.status ?? null,
+          code: apiError?.data?.code ?? null,
+          errorType:
+            apiError?.name ??
+            (error instanceof Error ? error.name : 'UnknownError'),
+        });
+      }
       setFeedback(
         getAuthErrorMessage(
           error,

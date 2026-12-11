@@ -1,9 +1,30 @@
 type ApiErrorShape = {
   data?: unknown;
   message?: string;
+  status?: number;
 };
 
 const translations: Record<string, { ar: string; en: string }> = {
+  UNAUTHENTICATED: {
+    ar: 'انتهت صلاحية الجلسة. سجّل الدخول مجددًا.',
+    en: 'Your session is no longer valid. Sign in again.',
+  },
+  FORBIDDEN: {
+    ar: 'لا تملك صلاحية تنفيذ هذا الإجراء.',
+    en: 'You do not have permission to complete this action.',
+  },
+  ENDPOINT_NOT_FOUND: {
+    ar: 'تعذر العثور على خدمة التسجيل. تحقق من إعداد التطبيق.',
+    en: 'The registration service could not be found. Check the app configuration.',
+  },
+  DATABASE_ERROR: {
+    ar: 'تعذر حفظ الحساب في قاعدة البيانات. حاول مجددًا لاحقًا.',
+    en: 'The account could not be saved to the database. Try again later.',
+  },
+  INVALID_JSON: {
+    ar: 'تعذر قراءة بيانات الطلب. حدّث التطبيق وحاول مجددًا.',
+    en: 'The request data could not be read. Refresh the app and try again.',
+  },
   INVALID_CREDENTIALS: {
     ar: 'بيانات الدخول غير صحيحة.',
     en: 'The email, phone number, or password is incorrect.',
@@ -85,8 +106,8 @@ const translations: Record<string, { ar: string; en: string }> = {
     en: 'Select a valid city.',
   },
   INTERNAL_ERROR: {
-    ar: 'تعذر حفظ الحساب بسبب مشكلة في الخادم أو قاعدة البيانات. حاول مجددًا لاحقًا.',
-    en: 'The server or database could not save the account. Try again later.',
+    ar: 'حدث خطأ في الخادم أثناء إنشاء الحساب. حاول مجددًا لاحقًا.',
+    en: 'The server encountered an error while creating the account. Try again later.',
   },
   VALIDATION_ERROR: {
     ar: 'تحقق من بيانات التسجيل المطلوبة وحاول مجددًا.',
@@ -116,6 +137,31 @@ export function getAuthErrorMessage(
     return isArabic
       ? 'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجددًا.'
       : 'Could not connect to the server. Check your internet connection and try again.';
+  }
+
+  const status = value?.status;
+  if (status === 401) {
+    return isArabic
+      ? translations.UNAUTHENTICATED.ar
+      : translations.UNAUTHENTICATED.en;
+  }
+  if (status === 403) {
+    return isArabic ? translations.FORBIDDEN.ar : translations.FORBIDDEN.en;
+  }
+  if (status === 404) {
+    return isArabic
+      ? translations.ENDPOINT_NOT_FOUND.ar
+      : translations.ENDPOINT_NOT_FOUND.en;
+  }
+  if (status === 400 || status === 422) {
+    return isArabic
+      ? translations.VALIDATION_ERROR.ar
+      : translations.VALIDATION_ERROR.en;
+  }
+  if (typeof status === 'number' && status >= 500) {
+    return isArabic
+      ? translations.INTERNAL_ERROR.ar
+      : translations.INTERNAL_ERROR.en;
   }
   if (!isArabic && data?.message) return data.message;
   return fallback;

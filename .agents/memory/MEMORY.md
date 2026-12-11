@@ -2,3 +2,4 @@
 - [Order confirmation rules](order-confirmation-rules.md) — distinguish recorded orders from paid payments; never invent delivery dates or live tracking.
 - [Account content rules](account-content-rules.md) — support contacts must be configured, privacy content needs business approval, and push delivery must not be assumed.
 - [HoneyFlow development fixture guards](honeyflow-development-guards.md) — require a development-mode command and explicit opt-in; Replit's runtime environment label can misreport the workspace shell.
+- [HoneyFlow preview routing](honeyflow-preview-routing.md) — use the Expo preview host for app routes and the regular Replit host for API requests.
