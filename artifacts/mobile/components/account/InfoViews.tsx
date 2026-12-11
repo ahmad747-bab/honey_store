@@ -42,9 +42,20 @@ export function HelpView({ locale, onBack, onOpen }: { locale: Locale; onBack: (
           </View>
         ))}
       </Card>
-      <Card style={{ padding: 16, gap: 8 }}>
+      <Card style={{ padding: 16, gap: 10 }}>
         <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('التواصل مع الدعم', 'Contact support')}</Text>
-        <Notice locale={locale} icon="phone-off-outline" text={d.t('قنوات التواصل مع الدعم (هاتف، بريد، محادثة) غير متاحة حاليًا. ستُضاف هنا عند اعتمادها.', 'Support channels (phone, email, chat) are not available yet. They will be listed here once approved.')} />
+        <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>
+          {d.t(
+            'أرسل استفسارك مباشرة إلى فريق HoneyFlow أو راجع قنوات التواصل المتاحة.',
+            'Send your inquiry directly to the HoneyFlow team or check available contact channels.',
+          )}
+        </Text>
+        <Button
+          label={d.t('تواصل معنا', 'Contact Us')}
+          icon="headset"
+          onPress={() => onOpen('contact')}
+          testID="help-open-contact"
+        />
       </Card>
     </View>
   );

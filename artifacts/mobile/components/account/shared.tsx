@@ -27,6 +27,7 @@ export type AccountSection =
   | 'password'
   | 'security'
   | 'help'
+  | 'contact'
   | 'privacy'
   | 'privacy-center'
   | 'about';
@@ -34,7 +35,7 @@ export type AccountSection =
 export const ACCOUNT_SECTIONS: AccountSection[] = [
   'profile', 'personal', 'orders', 'order', 'addresses',
   'notifications', 'language', 'settings', 'password', 'security',
-  'help', 'privacy', 'privacy-center', 'about',
+  'help', 'contact', 'privacy', 'privacy-center', 'about',
 ];
 
 export function useDir(locale: Locale) {

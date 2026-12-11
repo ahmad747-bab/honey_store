@@ -10,6 +10,7 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { AddressesView } from '@/components/account/AddressesView';
+import { ContactView } from '@/components/account/ContactView';
 import { AboutView, HelpView, PrivacyCenterView, PrivacyView, SecurityView } from '@/components/account/InfoViews';
 import { NotificationsView } from '@/components/account/NotificationsView';
 import { OrderDetailView, OrdersView } from '@/components/account/OrdersView';
@@ -23,7 +24,7 @@ import {
 export default function AccountScreen() {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ section?: string; orderId?: string; action?: string }>();
+  const params = useLocalSearchParams<{ section?: string; orderId?: string; orderReference?: string; action?: string }>();
   const { locale } = useAppPreferences();
   const d = useDir(locale);
   const { isSessionReady, accessToken, saveSession, clearAuthFlow } = useAuth();
@@ -31,6 +32,7 @@ export default function AccountScreen() {
   const authed = isSessionReady && Boolean(accessToken);
   const section: AccountSection = ACCOUNT_SECTIONS.includes(params.section as AccountSection) ? (params.section as AccountSection) : 'profile';
   const orderId = typeof params.orderId === 'string' && params.orderId ? params.orderId : null;
+  const orderReference = typeof params.orderReference === 'string' && params.orderReference ? params.orderReference : null;
 
   const account = useGetAccount({ query: { enabled: authed, retry: false } });
   const notifications = useListAccountNotifications(
@@ -102,6 +104,8 @@ export default function AccountScreen() {
     );
   }
   else if (!authed && section === 'language') content = <LanguageView locale={locale} onBack={back} />;
+  else if (!authed && section === 'help') content = <HelpView locale={locale} onBack={back} onOpen={open} />;
+  else if (!authed && section === 'contact') content = <ContactView locale={locale} account={null} initialOrderReference={orderReference} onBack={back} />;
   else if (!authed && section === 'privacy') content = <PrivacyView locale={locale} onBack={back} />;
   else if (!authed && section === 'privacy-center') content = <PrivacyCenterView locale={locale} onBack={back} onOpen={open} />;
   else if (!authed && section === 'about') content = <AboutView locale={locale} onBack={back} />;
@@ -112,6 +116,7 @@ export default function AccountScreen() {
         action={<View style={{ alignSelf: 'stretch', gap: 10 }}>
           <Button label={d.t('تسجيل الدخول', 'Sign in')} onPress={() => router.push({ pathname: '/login', params: { lang: locale, returnTo: 'account' } } as never)} testID="account-login" />
           <Button label={d.t('إنشاء حساب', 'Create account')} variant="outline" onPress={() => router.push({ pathname: '/account-type', params: { lang: locale } } as never)} testID="account-register" />
+          <Button label={d.t('تواصل معنا', 'Contact Us')} variant="outline" icon="headset" onPress={() => open('contact')} testID="account-guest-contact" />
         </View>} />
     );
   } else if (account.isError || !data) {
@@ -126,7 +131,7 @@ export default function AccountScreen() {
         orderId={orderId}
         onBack={back}
         onCart={() => router.push({ pathname: '/cart', params: { lang: locale } } as never)}
-        onHelp={() => open('help')}
+        onHelp={(ref) => open('contact', ref ? { orderReference: ref } : undefined)}
         onTrack={(id) => router.push({ pathname: '/order-tracking', params: { lang: locale, orderId: id } } as never)}
       />; break;
       case 'addresses': content = <AddressesView locale={locale} enabled={authed} onBack={back} />; break;
@@ -136,6 +141,7 @@ export default function AccountScreen() {
       case 'password': content = <PasswordChangeView locale={locale} onBack={back} onForgotPassword={() => router.push({ pathname: '/forgot-password', params: { lang: locale } } as never)} />; break;
       case 'security': content = <SecurityView locale={locale} account={data} onBack={back} onOpen={open} onLogout={() => { setLogoutError(null); setConfirmLogout(true); }} />; break;
       case 'help': content = <HelpView locale={locale} onBack={back} onOpen={open} />; break;
+      case 'contact': content = <ContactView locale={locale} account={data} initialOrderReference={orderReference} onBack={back} />; break;
       case 'privacy': content = <PrivacyView locale={locale} onBack={back} />; break;
       case 'privacy-center': content = <PrivacyCenterView locale={locale} onBack={back} onOpen={open} />; break;
       case 'about': content = <AboutView locale={locale} onBack={back} />; break;
@@ -149,14 +155,14 @@ export default function AccountScreen() {
         <View style={{ flex: 1, paddingTop: topPad + 6 }}>
           {content}
         </View>
-      ) : section === 'personal' || section === 'password' ? (
+      ) : section === 'personal' || section === 'password' || section === 'contact' ? (
         <KeyboardAwareScrollViewCompat
           style={{ flex: 1 }}
           contentContainerStyle={[styles.content, { paddingTop: topPad + 6, flexGrow: 1 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           bottomOffset={88}
-          testID="personal-form-scroll"
+          testID={section === 'contact' ? 'contact-form-scroll' : 'personal-form-scroll'}
         >
           {content}
         </KeyboardAwareScrollViewCompat>

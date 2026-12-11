@@ -475,7 +475,7 @@ export function OrderDetailView({
   locale, enabled, orderId, onBack, onCart, onHelp, onTrack,
 }: {
   locale: Locale; enabled: boolean; orderId: string | null; onBack: () => void;
-  onCart: () => void; onHelp: () => void; onTrack: (orderId: string) => void;
+  onCart: () => void; onHelp: (orderReference?: string) => void; onTrack: (orderId: string) => void;
 }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
@@ -604,7 +604,7 @@ export function OrderDetailView({
 
             <View style={[detailStyles.actions, { flexDirection: d.row }]}>
               <View style={{ flex: 1 }}><Button label={d.t('إعادة الطلب', 'Reorder')} onPress={() => void reorder()} loading={busy} disabled={order.items.length === 0} icon="cart-plus" testID="order-detail-reorder" /></View>
-              <View style={{ flex: 1 }}><Button label={d.t('تواصل مع الدعم', 'Contact support')} onPress={onHelp} variant="outline" icon="help-circle-outline" testID="order-detail-support" /></View>
+              <View style={{ flex: 1 }}><Button label={d.t('تواصل مع الدعم', 'Contact support')} onPress={() => onHelp(order.reference)} variant="outline" icon="help-circle-outline" testID="order-detail-support" /></View>
             </View>
             {outcomes ? (
               <View testID="order-detail-reorder-results">

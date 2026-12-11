@@ -85,6 +85,7 @@ export function ProfileHome({
         <MenuRow locale={locale} icon="web" label={d.t('اللغة', 'Language')} value={d.t('العربية', 'English')} onPress={() => onOpen('language')} testID="profile-row-language" />
         <MenuRow locale={locale} icon="cog-outline" label={d.t('الإعدادات', 'Settings')} onPress={() => onOpen('settings')} testID="profile-row-settings" />
         <MenuRow locale={locale} icon="face-agent" label={d.t('المساعدة والدعم', 'Help & support')} onPress={() => onOpen('help')} testID="profile-row-help" />
+        <MenuRow locale={locale} icon="headset" label={d.t('تواصل معنا', 'Contact Us')} onPress={() => onOpen('contact')} testID="profile-row-contact" />
         <MenuRow locale={locale} icon="shield-lock-outline" label={d.t('سياسة الخصوصية', 'Privacy policy')} onPress={() => onOpen('privacy')} testID="profile-row-privacy" last />
       </Card>
       <Pressable accessibilityRole="button" onPress={onLogout} testID="profile-logout" style={[st.logout, { borderColor: c.border, backgroundColor: c.card, flexDirection: d.row }]}>
