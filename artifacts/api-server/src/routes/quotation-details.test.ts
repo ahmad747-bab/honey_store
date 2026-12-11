@@ -3,9 +3,10 @@ import { randomBytes, randomInt } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   accountApprovals,
+  accountNotifications,
   authSessions,
   db,
   productCategories,
@@ -16,6 +17,7 @@ import {
 } from "@workspace/db";
 import app from "../app";
 import { createOpaqueToken, hashSecret } from "../lib/auth/crypto";
+import { runQuotationNotificationSweep } from "../services/quotation-notification-scheduler";
 
 const runId = randomBytes(6).toString("hex");
 const server = app.listen(0, "127.0.0.1");
@@ -214,6 +216,13 @@ after(async () => {
 
 test("enforces auth, role, ownership, pending-review lock, and server financial totals", async () => {
   const created = await createRequestFor(merchant);
+  const requestNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, created.id),
+    eq(accountNotifications.type, "quotation_request_received"),
+  ));
+  assert.equal(requestNotification.length, 1);
+  assert.equal(requestNotification[0]?.category, "offers");
 
   // Guest denied
   assert.equal((await req(`/quotations/${created.id}`)).status, 401);
@@ -285,6 +294,12 @@ test("enforces auth, role, ownership, pending-review lock, and server financial 
   assert.equal(prepared.quotation.financialSummary.discountSyp, "40000.00");
   assert.equal(prepared.quotation.financialSummary.deliveryFeeSyp, "50000.00");
   assert.equal(prepared.quotation.financialSummary.totalSyp, "5050000.00");
+  const readyNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, created.id),
+    eq(accountNotifications.type, "quotation_ready"),
+  ));
+  assert.equal(readyNotification.length, 1);
 
   // Accept succeeds once, blocks duplicate accept, and blocks subsequent reject
   const acceptRes = await req(`/quotations/${created.id}/accept`, {
@@ -297,6 +312,12 @@ test("enforces auth, role, ownership, pending-review lock, and server financial 
   };
   assert.equal(accepted.quotation.quotationStatus, "ACCEPTED");
   assert.ok(accepted.quotation.acceptedAt);
+  const acceptedNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, created.id),
+    eq(accountNotifications.type, "quotation_accepted"),
+  ));
+  assert.equal(acceptedNotification.length, 1);
 
   const duplicateAccept = await req(`/quotations/${created.id}/accept`, {
     method: "POST",
@@ -349,6 +370,12 @@ test("supports modification requests preserving original prices and history", as
     modData.quotation.modificationRequests[0].previousStatus,
     "READY_FOR_CUSTOMER",
   );
+  const modificationNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, created.id),
+    eq(accountNotifications.type, "quotation_modification_received"),
+  ));
+  assert.equal(modificationNotification.length, 1);
 
   // History endpoint returns full audit trail
   const histRes = await req(`/quotations/${created.id}/history`, {
@@ -391,6 +418,12 @@ test("supports rejection with reason and blocks actions on expired quotations", 
     rejData.quotation.rejectionReason,
     "السعر أعلى من الميزانية المحددة.",
   );
+  const rejectedNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, toReject.id),
+    eq(accountNotifications.type, "quotation_rejected"),
+  ));
+  assert.equal(rejectedNotification.length, 1);
 
   // Cannot accept or re-reject a rejected quotation
   assert.equal(
@@ -416,6 +449,18 @@ test("supports rejection with reason and blocks actions on expired quotations", 
   // Expiration flow
   const toExpire = await createRequestFor(merchant);
   await prepareQuote(toExpire.id);
+  const sweepNow = new Date();
+  await db
+    .update(quotationRequests)
+    .set({ expiresAt: new Date(sweepNow.getTime() + 60 * 60 * 1000) })
+    .where(eq(quotationRequests.id, toExpire.id));
+  await runQuotationNotificationSweep(sweepNow, [toExpire.id]);
+  const expiringNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, toExpire.id),
+    eq(accountNotifications.type, "quotation_expiring_soon"),
+  ));
+  assert.equal(expiringNotification.length, 1);
   // Set expiresAt in the past directly in DB to simulate elapsed time
   await db
     .update(quotationRequests)
@@ -447,4 +492,10 @@ test("supports rejection with reason and blocks actions on expired quotations", 
     .from(quotationRequests)
     .where(eq(quotationRequests.id, toExpire.id));
   assert.equal(persisted.quotationStatus, "EXPIRED");
+  const expiredNotification = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, merchant.userId),
+    eq(accountNotifications.relatedEntityId, toExpire.id),
+    eq(accountNotifications.type, "quotation_expired"),
+  ));
+  assert.equal(expiredNotification.length, 1);
 });

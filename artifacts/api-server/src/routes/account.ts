@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, exists, ilike, inArray, isNull, or } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db, users, userProfiles, orders, orderItems, accountNotifications } from "@workspace/db";
 import {
   GetAccountResponse, UpdateAccountBody, UpdateAccountResponse,
@@ -7,7 +8,8 @@ import {
   SubmitProfessionalApplicationBody,
   SubmitProfessionalApplicationResponse,
   ListMyOrdersQueryParams, ListMyOrdersResponse,
-  ListAccountNotificationsResponse, ReadAccountNotificationParams,
+  ListAccountNotificationsQueryParams, ListAccountNotificationsResponse,
+  ReadAccountNotificationParams, DeleteAccountNotificationParams,
   findSyrianCity,
 } from "@workspace/api-zod";
 import { authenticate, type AuthContext } from "../middlewares/authenticate";
@@ -21,11 +23,34 @@ import { AuthError } from "../lib/auth/errors";
 import { verifyPassword } from "../lib/auth/crypto";
 import { normalizePhone, isValidContact } from "../lib/auth/identity";
 import { enforceRateLimit } from "../lib/auth/rate-limit";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
+import { createAccountNotification } from "../services/account-notification-service";
 import type { AccountUpdate, ProfessionalApplicationRequest } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 router.use("/account", authenticate);
 const defaultPreferences = { inAppNotifications: true, emailNotifications: false };
+
+function parseNotificationCursor(value: string | undefined) {
+  if (!value) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as {
+      createdAt?: unknown;
+      id?: unknown;
+    };
+    const createdAt =
+      typeof decoded.createdAt === "string" ? new Date(decoded.createdAt) : null;
+    const id =
+      typeof decoded.id === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(decoded.id)
+        ? decoded.id
+        : null;
+    if (!createdAt || Number.isNaN(createdAt.getTime()) || !id) throw new Error();
+    return { createdAt, id };
+  } catch {
+    throw new AuthError(400, "VALIDATION_ERROR", "Invalid notification cursor.", "cursor");
+  }
+}
 
 async function readAccount(userId: string) {
   const { user } = await getCurrentUser(userId);
@@ -82,11 +107,25 @@ router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, 
   if (phone !== undefined) {
     await enforceRateLimit({ action: "account-phone", subject: userId, limit: 5, windowMs: 15 * 60_000 });
   }
+  let detailsChanged = false;
   try {
     await db.transaction(async (tx) => {
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
       if (!user) throw new AuthError(401, "SESSION_INVALID", "Sign in again.");
+      const [profile] = await tx.select().from(userProfiles).where(eq(userProfiles.userId, userId));
       const phoneChanged = phone !== undefined && phone !== user.phone;
+      const nextCity = input.city
+        ? findSyrianCity(input.city)?.en
+        : profile?.city;
+      const nextAddress =
+        input.address !== undefined
+          ? input.address?.trim() || null
+          : profile?.address ?? null;
+      detailsChanged =
+        (fullName !== undefined && fullName !== user.fullName) ||
+        phoneChanged ||
+        (input.city !== undefined && nextCity !== profile?.city) ||
+        (input.address !== undefined && nextAddress !== (profile?.address ?? null));
       if (phoneChanged) {
         if (!input.currentPassword || !(await verifyPassword(input.currentPassword, user.passwordHash))) {
           throw new AuthError(400, "PASSWORD_REQUIRED", "The correct current password is required to change your phone.", "currentPassword");
@@ -98,7 +137,6 @@ router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, 
           ...(phoneChanged ? { phone, phoneVerified: false } : {}),
         }).where(eq(users.id, userId));
       }
-      const [profile] = await tx.select().from(userProfiles).where(eq(userProfiles.userId, userId));
       if (input.city !== undefined || input.address !== undefined || input.preferences !== undefined) {
         const city = input.city ? findSyrianCity(input.city)?.en : profile?.city;
         if (!city) throw new AuthError(400, "INVALID_CITY", "Choose a supported Syrian city.", "city");
@@ -117,6 +155,20 @@ router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, 
           },
         });
       }
+      if (detailsChanged) {
+        await createAccountNotification(tx, {
+          userId,
+          category: "account",
+          type: "account_details_updated",
+          titleAr: "تم تحديث بيانات حسابك",
+          titleEn: "Your account details were updated",
+          bodyAr: "تم حفظ التغييرات على بيانات حسابك بنجاح.",
+          bodyEn: "Your account details were saved successfully.",
+          relatedEntityType: "account",
+          relatedEntityId: userId,
+          eventKey: `account:${userId}:updated:${randomUUID()}`,
+        });
+      }
     });
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? error.code : null;
@@ -126,6 +178,7 @@ router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, 
     }
     throw error;
   }
+  if (detailsChanged) broadcastNotificationsChanged([userId]);
   res.json(UpdateAccountResponse.parse(await readAccount(userId)));
 });
 
@@ -199,16 +252,68 @@ router.get("/orders", authenticate, async (req, res) => {
   }));
 });
 
-router.get("/account/notifications", async (_req, res) => {
+router.get("/account/notifications", async (req, res) => {
   const { userId } = res.locals.auth as AuthContext;
+  const parsed = ListAccountNotificationsQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    throw new AuthError(400, "VALIDATION_ERROR", "Invalid notification query.");
+  }
+  const { category = "all", cursor: cursorParam, limit = 20 } = parsed.data;
+  const cursor = parseNotificationCursor(cursorParam);
+  const conditions = [eq(accountNotifications.userId, userId)];
+  if (category !== "all") {
+    conditions.push(eq(accountNotifications.category, category));
+  }
+  if (cursor) {
+    conditions.push(
+      or(
+        lt(accountNotifications.createdAt, cursor.createdAt),
+        and(
+          eq(accountNotifications.createdAt, cursor.createdAt),
+          lt(accountNotifications.id, cursor.id),
+        ),
+      )!,
+    );
+  }
+  const countConditions = [eq(accountNotifications.userId, userId)];
+  if (category !== "all") {
+    countConditions.push(eq(accountNotifications.category, category));
+  }
+  const [unreadRow] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(accountNotifications)
+    .where(and(eq(accountNotifications.userId, userId), isNull(accountNotifications.readAt)));
+  const [totalRow] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(accountNotifications)
+    .where(and(...countConditions));
   const notifications = await db.select({
-    id: accountNotifications.id, titleAr: accountNotifications.titleAr,
+    id: accountNotifications.id,
+    category: accountNotifications.category,
+    type: accountNotifications.type,
+    relatedEntityType: accountNotifications.relatedEntityType,
+    relatedEntityId: accountNotifications.relatedEntityId,
+    titleAr: accountNotifications.titleAr,
     titleEn: accountNotifications.titleEn, bodyAr: accountNotifications.bodyAr,
     bodyEn: accountNotifications.bodyEn, readAt: accountNotifications.readAt,
     createdAt: accountNotifications.createdAt,
-  }).from(accountNotifications).where(eq(accountNotifications.userId, userId))
-    .orderBy(desc(accountNotifications.createdAt), desc(accountNotifications.id)).limit(100);
-  res.json(ListAccountNotificationsResponse.parse({ notifications }));
+  }).from(accountNotifications).where(and(...conditions))
+    .orderBy(desc(accountNotifications.createdAt), desc(accountNotifications.id)).limit(limit + 1);
+  const hasMore = notifications.length > limit;
+  const page = hasMore ? notifications.slice(0, limit) : notifications;
+  const last = page[page.length - 1];
+  const nextCursor =
+    hasMore && last
+      ? Buffer.from(
+          JSON.stringify({ createdAt: last.createdAt.toISOString(), id: last.id }),
+        ).toString("base64url")
+      : null;
+  res.json(ListAccountNotificationsResponse.parse({
+    notifications: page,
+    unreadCount: unreadRow?.count ?? 0,
+    totalCount: totalRow?.count ?? 0,
+    nextCursor,
+  }));
 });
 
 router.post("/account/notifications/read-all", async (_req, res) => {
@@ -216,6 +321,7 @@ router.post("/account/notifications/read-all", async (_req, res) => {
   await db.update(accountNotifications).set({ readAt: new Date() }).where(
     and(eq(accountNotifications.userId, userId), isNull(accountNotifications.readAt)),
   );
+  broadcastNotificationsChanged([userId]);
   res.sendStatus(204);
 });
 
@@ -233,6 +339,27 @@ router.patch("/account/notifications/:notificationId", async (req, res) => {
     eq(accountNotifications.id, notification.id), eq(accountNotifications.userId, userId),
     isNull(accountNotifications.readAt),
   ));
+  broadcastNotificationsChanged([userId]);
+  res.sendStatus(204);
+});
+
+router.delete("/account/notifications/:notificationId", async (req, res) => {
+  const { userId } = res.locals.auth as AuthContext;
+  const parsed = DeleteAccountNotificationParams.safeParse(req.params);
+  if (!parsed.success) throw new AuthError(400, "VALIDATION_ERROR", "Invalid notification.");
+  const [deleted] = await db
+    .delete(accountNotifications)
+    .where(
+      and(
+        eq(accountNotifications.id, parsed.data.notificationId),
+        eq(accountNotifications.userId, userId),
+      ),
+    )
+    .returning({ id: accountNotifications.id });
+  if (!deleted) {
+    throw new AuthError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");
+  }
+  broadcastNotificationsChanged([userId]);
   res.sendStatus(204);
 });
 

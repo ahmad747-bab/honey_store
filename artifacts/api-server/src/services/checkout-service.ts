@@ -32,14 +32,14 @@ import {
   productImages,
   products,
   users,
-  userProfiles,
-  accountNotifications,
 } from "@workspace/db";
 import {
   currentPriceText,
   getUserCart,
   type CartProductRow,
 } from "./commerce-service";
+import { createAccountNotification } from "./account-notification-service";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
 
 export class CheckoutActionError extends Error {
   constructor(
@@ -1063,22 +1063,18 @@ export async function createOrder(
       })
       .returning({ id: orders.id });
     if (!createdOrder) throw new Error("Order was not persisted.");
-    const [profile] = await tx.select({ info: userProfiles.profileInfo })
-      .from(userProfiles).where(eq(userProfiles.userId, userId));
-    const prefs = profile?.info?.notificationPreferences;
-    const inAppEnabled = !(
-      prefs && typeof prefs === "object" &&
-      "inAppNotifications" in prefs && prefs.inAppNotifications === false
-    );
-    if (inAppEnabled) {
-      await tx.insert(accountNotifications).values({
-        userId,
-        titleAr: "تم تسجيل طلبك",
-        titleEn: "Your order was recorded",
-        bodyAr: `تم تسجيل الطلب ${reference}. الدفع عند الاستلام لم يُحصّل بعد.`,
-        bodyEn: `Order ${reference} was recorded. Cash on delivery has not been collected.`,
-      });
-    }
+    await createAccountNotification(tx, {
+      userId,
+      category: "orders",
+      type: "order_received",
+      titleAr: "تم تسجيل طلبك",
+      titleEn: "Your order was recorded",
+      bodyAr: `تم تسجيل الطلب ${reference}. الدفع عند الاستلام لم يُحصّل بعد.`,
+      bodyEn: `Order ${reference} was recorded. Cash on delivery has not been collected.`,
+      relatedEntityType: "order",
+      relatedEntityId: createdOrder.id,
+      eventKey: `order:${createdOrder.id}:created`,
+    });
 
     await tx.insert(orderItems).values(
       currentItems.map(({ productId, slug, nameAr, nameEn, quantity, unitPriceSyp, lineTotalSyp, imageRef }) => ({
@@ -1097,6 +1093,7 @@ export async function createOrder(
     return createdOrder.id;
   });
 
+  broadcastNotificationsChanged([userId]);
   return readOrderDetails(userId, orderId);
 }
 
@@ -1152,6 +1149,18 @@ export async function cancelOrder(
         updatedAt: new Date(),
       })
       .where(eq(orders.id, order.id));
+    await createAccountNotification(tx, {
+      userId,
+      category: "orders",
+      type: "order_cancelled",
+      titleAr: "تم إلغاء الطلب",
+      titleEn: "Order cancelled",
+      bodyAr: `تم إلغاء الطلب ${order.reference}.`,
+      bodyEn: `Order ${order.reference} was cancelled.`,
+      relatedEntityType: "order",
+      relatedEntityId: order.id,
+      eventKey: `order:${order.id}:cancelled`,
+    });
   });
   const { stopTrackingForCancelledOrder } = await import("./tracking-service");
   const { broadcastOrderStatusUpdate } = await import("../lib/tracking-realtime");
@@ -1162,5 +1171,6 @@ export async function cancelOrder(
     trackingActive: false,
     updatedAt: new Date().toISOString(),
   });
+  broadcastNotificationsChanged([userId]);
   return readOrderDetails(userId, orderId);
 }

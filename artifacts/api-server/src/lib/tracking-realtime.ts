@@ -13,6 +13,10 @@ import {
   TrackingActionError,
 } from "../services/tracking-service";
 import { logger } from "./logger";
+import {
+  notificationUserRoom,
+  setNotificationSocketServer,
+} from "./notification-realtime";
 
 type SocketAuth = {
   sessionId: string;
@@ -82,6 +86,7 @@ export function attachTrackingSocketServer(httpServer: HttpServer): SocketIOServ
 
   io.on("connection", (socket) => {
     const auth = socket.data.auth as SocketAuth;
+    void socket.join(notificationUserRoom(auth.userId));
 
     socket.on(
       "tracking:subscribe",
@@ -169,6 +174,7 @@ export function attachTrackingSocketServer(httpServer: HttpServer): SocketIOServ
   });
 
   activeIo = io;
+  setNotificationSocketServer(io);
   return io;
 }
 

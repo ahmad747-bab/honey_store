@@ -78,16 +78,43 @@ export const UpdateAccountResponse = zod.object({
 })
 
 
+export const listAccountNotificationsQueryCategoryDefault = `all`;
+export const listAccountNotificationsQueryCursorMax = 512;
+
+export const listAccountNotificationsQueryLimitDefault = 20;
+export const listAccountNotificationsQueryLimitMax = 50;
+
+
+
+export const ListAccountNotificationsQueryParams = zod.object({
+  "category": zod.enum(['all', 'orders', 'delivery', 'account', 'offers']).default(listAccountNotificationsQueryCategoryDefault),
+  "cursor": zod.coerce.string().max(listAccountNotificationsQueryCursorMax).optional(),
+  "limit": zod.coerce.number().int().min(1).max(listAccountNotificationsQueryLimitMax).default(listAccountNotificationsQueryLimitDefault)
+})
+
+export const listAccountNotificationsResponseUnreadCountMin = 0;
+
+export const listAccountNotificationsResponseTotalCountMin = 0;
+
+
+
 export const ListAccountNotificationsResponse = zod.object({
   "notifications": zod.array(zod.object({
   "id": zod.uuid(),
+  "category": zod.enum(['orders', 'delivery', 'account', 'offers']),
+  "type": zod.string(),
   "titleAr": zod.string(),
   "titleEn": zod.string(),
   "bodyAr": zod.string(),
   "bodyEn": zod.string(),
+  "relatedEntityType": zod.union([zod.literal('order'),zod.literal('delivery'),zod.literal('account'),zod.literal('quotation'),zod.literal(null)]).nullable(),
+  "relatedEntityId": zod.uuid().nullable(),
   "readAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "unreadCount": zod.int().min(listAccountNotificationsResponseUnreadCountMin),
+  "totalCount": zod.int().min(listAccountNotificationsResponseTotalCountMin),
+  "nextCursor": zod.string().nullable()
 })
 
 
@@ -99,6 +126,13 @@ export const ReadAccountNotificationParams = zod.object({
 })
 
 export const ReadAccountNotificationResponse = zod.void()
+
+
+export const DeleteAccountNotificationParams = zod.object({
+  "notificationId": zod.uuid()
+})
+
+export const DeleteAccountNotificationResponse = zod.void()
 
 
 /**

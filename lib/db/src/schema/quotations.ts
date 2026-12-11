@@ -131,6 +131,10 @@ export const quotationRequests = pgTable(
       table.quotationStatus,
       table.createdAt,
     ),
+    index("honeyflow_quotation_requests_qstatus_expiry_idx").on(
+      table.quotationStatus,
+      table.expiresAt,
+    ),
   ],
 );
 

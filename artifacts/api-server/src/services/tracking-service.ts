@@ -15,6 +15,8 @@ import type {
   DeliveryLocationSnapshot,
   OrderTrackingSnapshot,
 } from "@workspace/api-zod";
+import { createAccountNotification } from "./account-notification-service";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
 
 export const STALE_LOCATION_MS = 120_000;
 const MAX_FUTURE_SKEW_MS = 60_000;
@@ -605,69 +607,143 @@ export async function assignOrderDelivery(
     );
   }
 
-  const [order] = await db
-    .select()
-    .from(orders)
-    .where(eq(orders.id, orderId))
-    .limit(1);
-  if (!order) {
-    throw new TrackingActionError("ORDER_NOT_FOUND", 404, "Order not found.");
-  }
-  if (order.status === "cancelled" || order.status === "fulfilled") {
-    throw new TrackingActionError(
-      "ORDER_NOT_ASSIGNABLE",
-      409,
-      "Cancelled or fulfilled orders cannot be assigned for delivery.",
-    );
-  }
+  const result = await db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({
+        id: orders.id,
+        userId: orders.userId,
+        reference: orders.reference,
+        status: orders.status,
+      })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .for("update");
+    if (!order) {
+      throw new TrackingActionError("ORDER_NOT_FOUND", 404, "Order not found.");
+    }
+    if (order.status === "cancelled" || order.status === "fulfilled") {
+      throw new TrackingActionError(
+        "ORDER_NOT_ASSIGNABLE",
+        409,
+        "Cancelled or fulfilled orders cannot be assigned for delivery.",
+      );
+    }
 
-  const [agent] = await db
-    .select({
-      id: users.id,
-      accountType: users.accountType,
-      status: users.status,
-    })
-    .from(users)
-    .where(eq(users.id, input.deliveryAgentId))
-    .limit(1);
+    const [agent] = await tx
+      .select({
+        id: users.id,
+        accountType: users.accountType,
+        status: users.status,
+      })
+      .from(users)
+      .where(eq(users.id, input.deliveryAgentId))
+      .limit(1);
+    if (!agent || agent.accountType !== "delivery_agent" || agent.status !== "active") {
+      throw new TrackingActionError(
+        "DELIVERY_AGENT_NOT_FOUND",
+        404,
+        "Active delivery agent not found.",
+        "deliveryAgentId",
+      );
+    }
 
-  if (!agent || agent.accountType !== "delivery_agent" || agent.status !== "active") {
-    throw new TrackingActionError(
-      "DELIVERY_AGENT_NOT_FOUND",
-      404,
-      "Active delivery agent not found.",
-      "deliveryAgentId",
-    );
-  }
-
-  const [assignment] = await db
-    .insert(deliveryAssignments)
-    .values({
-      orderId: order.id,
-      deliveryAgentId: agent.id,
-      assignedBy: adminId,
-      status: "assigned",
-      trackingActive: false,
-      destinationLatitude: hasLat ? input.destinationLatitude! : null,
-      destinationLongitude: hasLng ? input.destinationLongitude! : null,
-    })
-    .onConflictDoUpdate({
-      target: deliveryAssignments.orderId,
-      set: {
+    const [existing] = await tx
+      .select()
+      .from(deliveryAssignments)
+      .where(eq(deliveryAssignments.orderId, order.id))
+      .for("update");
+    if (existing?.deliveryAgentId === agent.id) {
+      const [assignment] = await tx
+        .update(deliveryAssignments)
+        .set({
+          assignedBy: adminId,
+          destinationLatitude: hasLat
+            ? input.destinationLatitude!
+            : existing.destinationLatitude,
+          destinationLongitude: hasLng
+            ? input.destinationLongitude!
+            : existing.destinationLongitude,
+          updatedAt: new Date(),
+        })
+        .where(eq(deliveryAssignments.id, existing.id))
+        .returning();
+      return { assignment, recipientIds: [] };
+    }
+    const [assignment] = await tx
+      .insert(deliveryAssignments)
+      .values({
+        orderId: order.id,
         deliveryAgentId: agent.id,
         assignedBy: adminId,
         status: "assigned",
         trackingActive: false,
-        trackingStartedAt: null,
-        trackingEndedAt: null,
         destinationLatitude: hasLat ? input.destinationLatitude! : null,
         destinationLongitude: hasLng ? input.destinationLongitude! : null,
-        updatedAt: new Date(),
-      },
-    })
-    .returning();
+      })
+      .onConflictDoUpdate({
+        target: deliveryAssignments.orderId,
+        set: {
+          deliveryAgentId: agent.id,
+          assignedBy: adminId,
+          status: "assigned",
+          trackingActive: false,
+          trackingStartedAt: null,
+          trackingEndedAt: null,
+          destinationLatitude: hasLat ? input.destinationLatitude! : null,
+          destinationLongitude: hasLng ? input.destinationLongitude! : null,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    const previousAgentId = existing?.deliveryAgentId ?? null;
 
-  return buildAgentAssignmentItem(assignment);
+    if (previousAgentId && previousAgentId !== agent.id) {
+      await createAccountNotification(tx, {
+        userId: previousAgentId,
+        category: "delivery",
+        type: "delivery_assignment_cancelled",
+        titleAr: "تم إلغاء إسناد التوصيل",
+        titleEn: "Delivery assignment changed",
+        bodyAr: `تم إلغاء إسناد الطلب ${order.reference} إلى حسابك.`,
+        bodyEn: `Order ${order.reference} is no longer assigned to you.`,
+        relatedEntityType: "delivery",
+        relatedEntityId: order.id,
+        eventKey: `delivery:${assignment.id}:unassigned:${previousAgentId}:${agent.id}`,
+      });
+    }
+    const transitionKey = `${previousAgentId ?? "initial"}:${agent.id}:${assignment.updatedAt.toISOString()}`;
+    await createAccountNotification(tx, {
+        userId: agent.id,
+        category: "delivery",
+        type: "delivery_assigned",
+        titleAr: "تم إسناد طلب توصيل جديد إليك",
+        titleEn: "A new delivery was assigned to you",
+        bodyAr: `الطلب ${order.reference} جاهز للاستلام والتوصيل.`,
+        bodyEn: `Order ${order.reference} is ready for pickup and delivery.`,
+        relatedEntityType: "delivery",
+        relatedEntityId: order.id,
+        eventKey: `delivery:${assignment.id}:assigned:${transitionKey}`,
+    });
+    await createAccountNotification(tx, {
+        userId: order.userId,
+        category: "delivery",
+        type: "delivery_agent_assigned",
+        titleAr: "تم إسناد مندوب إلى طلبك",
+        titleEn: "A delivery agent was assigned to your order",
+        bodyAr: `تم إسناد مندوب توصيل إلى الطلب ${order.reference}.`,
+        bodyEn: `A delivery agent was assigned to order ${order.reference}.`,
+        relatedEntityType: "order",
+        relatedEntityId: order.id,
+        eventKey: `delivery:${assignment.id}:customer-assigned:${transitionKey}`,
+    });
+    return {
+      assignment,
+      recipientIds: [agent.id, order.userId, ...(previousAgentId ? [previousAgentId] : [])],
+    };
+  });
+
+  broadcastNotificationsChanged(result.recipientIds);
+  return buildAgentAssignmentItem(result.assignment);
 }
 
 export async function startDeliveryTracking(
@@ -957,7 +1033,12 @@ export async function updateDeliveryAssignmentStatus(
     }
 
     const [order] = await tx
-      .select({ id: orders.id, status: orders.status })
+      .select({
+        id: orders.id,
+        status: orders.status,
+        userId: orders.userId,
+        reference: orders.reference,
+      })
       .from(orders)
       .where(eq(orders.id, assignment.orderId))
       .for("update");
@@ -1011,24 +1092,97 @@ export async function updateDeliveryAssignmentStatus(
         .where(eq(orders.id, order.id));
     }
 
-    return saved;
+    const stageMessages: Record<
+      typeof nextStatus,
+      { titleAr: string; titleEn: string; bodyAr: string; bodyEn: string }
+    > = {
+      preparing: {
+        titleAr: "جارٍ تجهيز طلبك",
+        titleEn: "Your order is being prepared",
+        bodyAr: `بدأ تجهيز الطلب ${order.reference}.`,
+        bodyEn: `Preparation has started for order ${order.reference}.`,
+      },
+      out_for_delivery: {
+        titleAr: "مندوب التوصيل في الطريق إليك",
+        titleEn: "Your delivery is on the way",
+        bodyAr: `خرج الطلب ${order.reference} للتوصيل.`,
+        bodyEn: `Order ${order.reference} is out for delivery.`,
+      },
+      arrived: {
+        titleAr: "وصل المندوب إلى موقع التسليم",
+        titleEn: "The delivery agent has arrived",
+        bodyAr: `وصل مندوب الطلب ${order.reference} إلى موقع التسليم.`,
+        bodyEn: `The delivery agent for order ${order.reference} has arrived.`,
+      },
+      delivered: {
+        titleAr: "تم تسليم الطلب بنجاح",
+        titleEn: "Your order was delivered",
+        bodyAr: `تم تسليم الطلب ${order.reference}.`,
+        bodyEn: `Order ${order.reference} was delivered.`,
+      },
+    };
+    const message = stageMessages[nextStatus];
+    await createAccountNotification(tx, {
+      userId: order.userId,
+      category: "delivery",
+      type: `delivery_${nextStatus}`,
+      ...message,
+      relatedEntityType: "order",
+      relatedEntityId: order.id,
+      eventKey: `delivery:${assignment.id}:${nextStatus}`,
+    });
+    return { assignment: saved, customerId: order.userId };
   });
 
+  broadcastNotificationsChanged([updated.customerId]);
   return {
-    orderId: updated.orderId,
-    assignment: await buildAgentAssignmentItem(updated),
+    orderId: updated.assignment.orderId,
+    assignment: await buildAgentAssignmentItem(updated.assignment),
   };
 }
 
 export async function stopTrackingForCancelledOrder(orderId: string): Promise<void> {
   const now = new Date();
-  await db
-    .update(deliveryAssignments)
-    .set({
-      status: "cancelled",
-      trackingActive: false,
-      trackingEndedAt: now,
-      updatedAt: now,
-    })
-    .where(eq(deliveryAssignments.orderId, orderId));
+  const recipientIds = await db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({ id: orders.id, reference: orders.reference })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    if (!order) return [];
+    const assignments = await tx
+      .select({
+        id: deliveryAssignments.id,
+        deliveryAgentId: deliveryAssignments.deliveryAgentId,
+      })
+      .from(deliveryAssignments)
+      .where(eq(deliveryAssignments.orderId, orderId))
+      .for("update");
+    if (assignments.length === 0) return [];
+    await tx
+      .update(deliveryAssignments)
+      .set({
+        status: "cancelled",
+        trackingActive: false,
+        trackingEndedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(deliveryAssignments.orderId, orderId));
+    for (const assignment of assignments) {
+      await createAccountNotification(tx, {
+        userId: assignment.deliveryAgentId,
+        category: "delivery",
+        type: "delivery_assignment_cancelled",
+        titleAr: "تم إلغاء إسناد التوصيل",
+        titleEn: "Delivery assignment cancelled",
+        bodyAr: `تم إلغاء إسناد الطلب ${order.reference} إلى حسابك.`,
+        bodyEn: `Order ${order.reference} is no longer assigned to you.`,
+        relatedEntityType: "delivery",
+        relatedEntityId: order.id,
+        eventKey: `delivery:${assignment.id}:cancelled`,
+      });
+    }
+    return assignments.map((assignment) => assignment.deliveryAgentId);
+  });
+  broadcastNotificationsChanged(recipientIds);
 }

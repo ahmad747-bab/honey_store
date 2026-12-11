@@ -33,7 +33,10 @@ export default function AccountScreen() {
   const orderId = typeof params.orderId === 'string' && params.orderId ? params.orderId : null;
 
   const account = useGetAccount({ query: { enabled: authed, retry: false } });
-  const notifications = useListAccountNotifications({ query: { enabled: authed, retry: false } });
+  const notifications = useListAccountNotifications(
+    { category: 'all', limit: 1 },
+    { query: { enabled: authed, retry: false } },
+  );
   const logout = useLogoutUser();
   const [ordersPage, setOrdersPage] = useState(1);
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -81,7 +84,7 @@ export default function AccountScreen() {
     }
   };
 
-  const unread = (notifications.data?.notifications ?? []).filter((n) => !n.readAt).length;
+  const unread = notifications.data?.unreadCount ?? 0;
   const data = authed ? account.data : undefined;
 
   let content;
@@ -137,6 +140,10 @@ export default function AccountScreen() {
         >
           {content}
         </KeyboardAwareScrollViewCompat>
+      ) : section === 'notifications' ? (
+        <View style={{ flex: 1, paddingTop: topPad + 6 }}>
+          {content}
+        </View>
       ) : (
         <ScrollView contentContainerStyle={[styles.content, { paddingTop: topPad + 6 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {content}

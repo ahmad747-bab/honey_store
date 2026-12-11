@@ -107,12 +107,41 @@ export interface AccountUpdate {
   preferences?: AccountPreferences;
 }
 
+export type AccountNotificationCategory = typeof AccountNotificationCategory[keyof typeof AccountNotificationCategory];
+
+
+export const AccountNotificationCategory = {
+  orders: 'orders',
+  delivery: 'delivery',
+  account: 'account',
+  offers: 'offers',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AccountNotificationRelatedEntityType = typeof AccountNotificationRelatedEntityType[keyof typeof AccountNotificationRelatedEntityType] | null;
+
+
+export const AccountNotificationRelatedEntityType = {
+  order: 'order',
+  delivery: 'delivery',
+  account: 'account',
+  quotation: 'quotation',
+} as const;
+
 export interface AccountNotification {
   id: string;
+  category: AccountNotificationCategory;
+  type: string;
   titleAr: string;
   titleEn: string;
   bodyAr: string;
   bodyEn: string;
+  /** @nullable */
+  relatedEntityType: AccountNotificationRelatedEntityType;
+  /** @nullable */
+  relatedEntityId: string | null;
   /** @nullable */
   readAt: string | null;
   createdAt: string;
@@ -120,6 +149,12 @@ export interface AccountNotification {
 
 export interface AccountNotifications {
   notifications: AccountNotification[];
+  /** @minimum 0 */
+  unreadCount: number;
+  /** @minimum 0 */
+  totalCount: number;
+  /** @nullable */
+  nextCursor: string | null;
 }
 
 export type MyOrderCurrencyCode = typeof MyOrderCurrencyCode[keyof typeof MyOrderCurrencyCode];
@@ -1787,6 +1822,30 @@ export type RateLimitedResponse = ApiError;
  * Verification delivery is not configured for this environment
  */
 export type DeliveryUnavailableResponse = ApiError;
+
+export type ListAccountNotificationsParams = {
+category?: ListAccountNotificationsCategory;
+/**
+ * @maxLength 512
+ */
+cursor?: string;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+limit?: number;
+};
+
+export type ListAccountNotificationsCategory = typeof ListAccountNotificationsCategory[keyof typeof ListAccountNotificationsCategory];
+
+
+export const ListAccountNotificationsCategory = {
+  all: 'all',
+  orders: 'orders',
+  delivery: 'delivery',
+  account: 'account',
+  offers: 'offers',
+} as const;
 
 export type GetProductFilterOptionsParams = {
 /**

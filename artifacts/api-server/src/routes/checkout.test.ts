@@ -768,6 +768,9 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   const orderNotifications = await db.select().from(accountNotifications)
     .where(eq(accountNotifications.userId, customerId));
   assert.equal(orderNotifications.length, 1);
+  assert.equal(orderNotifications[0].category, "orders");
+  assert.equal(orderNotifications[0].type, "order_received");
+  assert.equal(orderNotifications[0].relatedEntityId, order.id);
   assert.ok(orderNotifications[0].bodyEn.includes(order.reference));
   assert.equal(orderNotifications[0].readAt, null);
 
@@ -782,6 +785,10 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   });
   assert.equal(cancel.status, 200);
   assert.equal((await readJson<{ status: string }>(cancel)).status, "cancelled");
+  const afterCancelNotifications = await db.select().from(accountNotifications)
+    .where(eq(accountNotifications.userId, customerId));
+  assert.equal(afterCancelNotifications.filter((n) => n.type === "order_cancelled").length, 1);
+  assert.equal(afterCancelNotifications.length, 2);
   const stockAfterCancel = await db
     .select({ stockQuantity: products.stockQuantity })
     .from(products)
@@ -791,6 +798,9 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     method: "POST",
     token: customerToken,
   });
+  const afterRepeatedCancelNotifications = await db.select().from(accountNotifications)
+    .where(eq(accountNotifications.userId, customerId));
+  assert.equal(afterRepeatedCancelNotifications.length, 2);
   const stockAfterRepeatedCancel = await db
     .select({ stockQuantity: products.stockQuantity })
     .from(products)

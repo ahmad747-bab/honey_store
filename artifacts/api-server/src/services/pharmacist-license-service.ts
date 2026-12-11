@@ -12,6 +12,7 @@ import type {
   ReviewPharmacistLicenseRequest,
 } from "@workspace/api-zod";
 import { AuthError } from "../lib/auth/errors";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
 import {
   ALLOWED_LICENSE_MIME_TYPES,
   deletePrivateDocument,
@@ -23,6 +24,7 @@ import {
   storePrivateDocument,
 } from "../lib/private-storage";
 import { getCurrentUser } from "./auth-service";
+import { createAccountNotification } from "./account-notification-service";
 
 function toPublicDocument(doc: ProfessionalDocument): PharmacistLicenseDocument {
   return {
@@ -229,7 +231,7 @@ export async function uploadPharmacistLicenseDocument(params: {
           .where(eq(professionalDocuments.id, lockedActive.id));
       }
 
-      await tx.insert(professionalDocuments).values({
+      const [document] = await tx.insert(professionalDocuments).values({
         userId: params.userId,
         approvalId: lockedApproval.id,
         documentType: "pharmacist_license",
@@ -239,6 +241,18 @@ export async function uploadPharmacistLicenseDocument(params: {
         mimeType: verified.mimeType,
         fileSizeBytes: params.buffer.length,
         reviewStatus: "submitted",
+      }).returning({ id: professionalDocuments.id });
+      await createAccountNotification(tx, {
+        userId: params.userId,
+        category: "account",
+        type: "license_document_received",
+        titleAr: "تم استلام وثيقة الترخيص",
+        titleEn: "Your license document was received",
+        bodyAr: "تم استلام الوثيقة وستظهر نتيجة مراجعتها في حالة اعتماد الحساب.",
+        bodyEn: "The document was received. Its review result will appear in account status.",
+        relatedEntityType: "account",
+        relatedEntityId: params.userId,
+        eventKey: `license:${document.id}:submitted`,
       });
 
       // Keep account approval status strictly pending — never auto-approve!
@@ -254,6 +268,7 @@ export async function uploadPharmacistLicenseDocument(params: {
     throw err;
   }
 
+  broadcastNotificationsChanged([params.userId]);
   return getPharmacistLicenseStatus(params.userId);
 }
 
@@ -362,8 +377,26 @@ export async function reviewPharmacistLicenseDocument(params: {
       })
       .where(eq(professionalDocuments.id, params.documentId))
       .returning();
+    const approved = params.input.decision === "approved";
+    await createAccountNotification(tx, {
+      userId: current.userId,
+      category: "account",
+      type: approved ? "license_document_approved" : "license_document_rejected",
+      titleAr: approved ? "تم اعتماد وثيقة الترخيص" : "يرجى إعادة رفع وثيقة الترخيص",
+      titleEn: approved ? "Your license document was approved" : "Please upload your license document again",
+      bodyAr: approved
+        ? "تم اعتماد وثيقة الترخيص."
+        : `سبب الرفض: ${(reviewNotes ?? "يرجى رفع وثيقة واضحة").slice(0, 180)}`,
+      bodyEn: approved
+        ? "Your license document was approved."
+        : `Reason: ${(reviewNotes ?? "Please upload a clear document").slice(0, 180)}`,
+      relatedEntityType: "account",
+      relatedEntityId: current.userId,
+      eventKey: `license:${current.id}:review:${params.input.decision}`,
+    });
     return result;
   });
 
+  broadcastNotificationsChanged([updated.userId]);
   return toPublicDocument(updated);
 }

@@ -8,6 +8,8 @@
 
 export * from './accountData';
 export * from './accountNotification';
+export * from './accountNotificationCategory';
+export * from './accountNotificationRelatedEntityType';
 export * from './accountNotifications';
 export * from './accountPreferences';
 export * from './accountStatus';
@@ -66,6 +68,8 @@ export * from './guestCartLineRequest';
 export * from './guestCartMergeRequest';
 export * from './guestCartRequest';
 export * from './healthStatus';
+export * from './listAccountNotificationsCategory';
+export * from './listAccountNotificationsParams';
 export * from './listAdminQuotationRequestsParams';
 export * from './listMyOrdersParams';
 export * from './listProductsAvailability';

@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { attachTrackingSocketServer } from "./lib/tracking-realtime";
+import { startQuotationNotificationScheduler } from "./services/quotation-notification-scheduler";
 
 const rawPort = process.env["PORT"];
 if (!process.env["SESSION_SECRET"]) {
@@ -27,6 +28,7 @@ attachTrackingSocketServer(httpServer);
 
 httpServer.listen(port, () => {
   logger.info({ port }, "Server listening");
+  startQuotationNotificationScheduler();
 });
 
 httpServer.on("error", (err) => {

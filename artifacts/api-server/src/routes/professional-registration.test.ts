@@ -3,9 +3,10 @@ import { randomBytes, randomInt } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   accountApprovals,
+  accountNotifications,
   authSessions,
   db,
   userProfiles,
@@ -249,6 +250,13 @@ test("professional registration validates input, blocks role elevation, persists
   assert.equal(merchantRes.json.nextStep, "verification_status");
   assert.equal(merchantRes.json.application.businessName, "متجر الشام للعسل");
   assert.equal(merchantRes.json.application.city, "Damascus");
+  const applicationNotifications = await db.select().from(accountNotifications).where(
+    and(
+      eq(accountNotifications.userId, merchantCandidate.user.id),
+      eq(accountNotifications.type, "professional_application_submitted"),
+    ),
+  );
+  assert.equal(applicationNotifications.length, 1);
 
   // Verify database persistence
   const [storedApproval] = await db

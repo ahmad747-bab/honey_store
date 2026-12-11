@@ -5,13 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AccountNotificationCategory } from './accountNotificationCategory';
+import type { AccountNotificationRelatedEntityType } from './accountNotificationRelatedEntityType';
 
 export interface AccountNotification {
   id: string;
+  category: AccountNotificationCategory;
+  type: string;
   titleAr: string;
   titleEn: string;
   bodyAr: string;
   bodyEn: string;
+  /** @nullable */
+  relatedEntityType: AccountNotificationRelatedEntityType;
+  /** @nullable */
+  relatedEntityId: string | null;
   /** @nullable */
   readAt: Date | null;
   createdAt: Date;

@@ -9,4 +9,10 @@ import type { AccountNotification } from './accountNotification';
 
 export interface AccountNotifications {
   notifications: AccountNotification[];
+  /** @minimum 0 */
+  unreadCount: number;
+  /** @minimum 0 */
+  totalCount: number;
+  /** @nullable */
+  nextCursor: string | null;
 }

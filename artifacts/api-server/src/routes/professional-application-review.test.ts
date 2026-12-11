@@ -3,7 +3,8 @@ import { randomBytes, randomInt } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { db, accountApprovals, authSessions, professionalDocuments, userProfiles, users } from "@workspace/db";
+import { and, eq, inArray } from "drizzle-orm";
+import { db, accountApprovals, accountNotifications, authSessions, professionalDocuments, userProfiles, users } from "@workspace/db";
 import app from "../app";
 import { createOpaqueToken, hashPassword, hashSecret } from "../lib/auth/crypto";
 
@@ -96,7 +97,7 @@ after(async () => {
   if (createdUserIds.length) {
     await db.delete(users).where(
       // User FKs cascade to applications, documents, sessions, and review history.
-      (await import("drizzle-orm")).inArray(users.id, createdUserIds),
+      inArray(users.id, createdUserIds),
     );
   }
   await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -160,6 +161,13 @@ test("only admins can list and decide applications; review reasons and pharmacis
   assert.equal(rejected.json.application.reviewHistory[0].decision, "rejected");
   assert.equal(rejected.json.user.status, "pending_approval");
   assert.equal(rejected.json.user.professionalAccess, false);
+  const rejectedNotification = await db.select().from(accountNotifications).where(
+    and(
+      eq(accountNotifications.userId, merchant.user.id),
+      eq(accountNotifications.type, "professional_application_rejected"),
+    ),
+  );
+  assert.equal(rejectedNotification.length, 1);
 
   // A pharmacist account cannot be approved until an administrator approves the license document.
   const missingLicense = await request(
@@ -196,6 +204,13 @@ test("only admins can list and decide applications; review reasons and pharmacis
   assert.equal(approved.json.user.status, "active");
   assert.equal(approved.json.user.professionalAccess, true);
   assert.equal(approved.json.application.reviewHistory.length, 1);
+  const approvedNotification = await db.select().from(accountNotifications).where(
+    and(
+      eq(accountNotifications.userId, pharmacist.user.id),
+      eq(accountNotifications.type, "professional_application_approved"),
+    ),
+  );
+  assert.equal(approvedNotification.length, 1);
 
   // Repeating a decision cannot silently overwrite the review record.
   const duplicateReview = await request(

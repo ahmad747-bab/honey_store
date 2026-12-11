@@ -3,7 +3,7 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, users, userProfiles, orders, orderItems, accountNotifications } from "@workspace/db";
 import app from "../app";
 import type { AccountData, MyOrders, AccountNotifications, RegistrationResult, SessionResult } from "@workspace/api-zod";
@@ -93,6 +93,32 @@ test("account editing is self-scoped, validated, persisted and cannot grant priv
   assert.equal((await changed.json()).user.phoneVerified, false);
   assert.equal((await request("/account", "PATCH", { address: null })).status, 200);
   assert.equal((await (await request("/account")).json()).address, null);
+  assert.equal((await request(
+    "/account",
+    "PATCH",
+    { fullName: "Notification Test Customer" },
+    tokens[1],
+  )).status, 200);
+  const updatedAccountNotifications = await db.select().from(accountNotifications).where(
+    and(
+      eq(accountNotifications.userId, ids[1]),
+      eq(accountNotifications.type, "account_details_updated"),
+    ),
+  );
+  assert.equal(updatedAccountNotifications.length, 1);
+  await request(
+    "/account",
+    "PATCH",
+    { fullName: "Notification Test Customer" },
+    tokens[1],
+  );
+  assert.equal(
+    (await db.select().from(accountNotifications).where(and(
+      eq(accountNotifications.userId, ids[1]),
+      eq(accountNotifications.type, "account_details_updated"),
+    ))).length,
+    1,
+  );
 });
 
 test("orders and notifications cannot leak between customers, with stable read actions", async () => {
@@ -133,22 +159,65 @@ test("orders and notifications cannot leak between customers, with stable read a
   assert.deepEqual((await (await request(`/orders?search=${encodeURIComponent(order.reference)}`, "GET", undefined, tokens[1])).json()).orders, []);
   assert.deepEqual((await (await request("/orders", "GET", undefined, tokens[1])).json()).orders, []);
   assert.equal((await request(`/orders/${order.id}`, "GET", undefined, tokens[1])).status, 404);
-  assert.deepEqual((await (await request("/account/notifications")).json()).notifications, []);
+  assert.equal((await request("/account/notifications", "GET", undefined, "")).status, 401);
+  const emptyNotifications = await (await request("/account/notifications")).json();
+  assert.deepEqual(emptyNotifications.notifications, []);
+  assert.equal(emptyNotifications.unreadCount, 0);
+  assert.equal(emptyNotifications.totalCount, 0);
   const [notification] = await db.insert(accountNotifications).values({
     userId: ids[0], titleAr: "إشعار اختبار", titleEn: "Fixture notification",
     bodyAr: "بيانات اختبار معزولة", bodyEn: "Isolated fixture only",
+    category: "orders", type: "order_received", relatedEntityType: "order",
+    relatedEntityId: order.id, eventKey: `fixture:${runId}:order`,
+  }).returning();
+  const [deliveryNotification] = await db.insert(accountNotifications).values({
+    userId: ids[0], titleAr: "تحديث توصيل اختباري", titleEn: "Fixture delivery update",
+    bodyAr: "بيانات اختبار معزولة", bodyEn: "Isolated fixture only",
+    category: "delivery", type: "delivery_arrived", relatedEntityType: "order",
+    relatedEntityId: order.id, eventKey: `fixture:${runId}:delivery`,
   }).returning();
   assert.equal((await request(`/account/notifications/${notification.id}`, "PATCH", undefined, tokens[1])).status, 404);
+  assert.equal((await request(`/account/notifications/${notification.id}`, "DELETE", undefined, tokens[1])).status, 404);
+  const deliveryList = await (await request("/account/notifications?category=delivery")).json();
+  assert.equal(deliveryList.notifications.length, 1);
+  assert.equal(deliveryList.notifications[0].id, deliveryNotification.id);
+  assert.equal(deliveryList.totalCount, 1);
+  assert.equal(deliveryList.unreadCount, 2);
+  const firstPage = await (await request("/account/notifications?limit=1")).json();
+  assert.equal(firstPage.notifications.length, 1);
+  assert.ok(firstPage.nextCursor);
+  const secondPage = await (await request(`/account/notifications?limit=1&cursor=${encodeURIComponent(firstPage.nextCursor!)}`)).json();
+  assert.equal(secondPage.notifications.length, 1);
+  assert.notEqual(firstPage.notifications[0].id, secondPage.notifications[0].id);
   const list = await (await request("/account/notifications")).json();
-  assert.equal(list.notifications[0].readAt, null);
+  assert.equal(list.unreadCount, 2);
+  const unreadNotification = list.notifications.find((item) => item.id === notification.id);
+  assert.equal(unreadNotification?.readAt, null);
   assert.equal((await request(`/account/notifications/${notification.id}`, "PATCH")).status, 204);
   const read = await (await request("/account/notifications")).json();
-  assert.ok(read.notifications[0].readAt);
+  assert.equal(read.unreadCount, 1);
+  assert.ok(read.notifications.find((item) => item.id === notification.id)?.readAt);
   assert.equal((await request(`/account/notifications/${notification.id}`, "PATCH")).status, 204);
   const reread = await (await request("/account/notifications")).json();
-  assert.equal(reread.notifications[0].readAt, read.notifications[0].readAt);
+  assert.equal(reread.notifications.find((item) => item.id === notification.id)?.readAt,
+    read.notifications.find((item) => item.id === notification.id)?.readAt);
   assert.equal((await request("/account/notifications/read-all", "POST")).status, 204);
-  assert.deepEqual((await (await request("/account/notifications", "GET", undefined, tokens[1])).json()).notifications, []);
+  assert.equal((await (await request("/account/notifications")).json()).unreadCount, 0);
+  assert.equal((await request(`/account/notifications/${notification.id}`, "DELETE")).status, 204);
+  assert.equal((await request(`/account/notifications/${notification.id}`, "DELETE")).status, 404);
+  assert.equal((await db.select({ id: orders.id }).from(orders).where(eq(orders.id, order.id))).length, 1);
+  assert.equal((await request(`/account/notifications/${deliveryNotification.id}`, "DELETE")).status, 204);
+  const otherNotifications = await (await request(
+    "/account/notifications",
+    "GET",
+    undefined,
+    tokens[1],
+  )).json();
+  assert.equal(otherNotifications.notifications.length, 1);
+  assert.equal(otherNotifications.notifications[0].type, "account_details_updated");
+  assert.ok(!otherNotifications.notifications.some(
+    (item) => item.id === notification.id || item.id === deliveryNotification.id,
+  ));
 });
 
 test("logout revokes the session and blocks private account data", async () => {

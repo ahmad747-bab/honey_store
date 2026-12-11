@@ -56,6 +56,7 @@ import type {
   GuestCartMergeRequest,
   GuestCartRequest,
   HealthStatus,
+  ListAccountNotificationsParams,
   ListAdminQuotationRequestsParams,
   ListMyOrdersParams,
   ListProductsParams,
@@ -312,17 +313,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateAccountMutationOptions(options), queryClient);
     }
 
-export const getListAccountNotificationsUrl = () => {
+export const getListAccountNotificationsUrl = (params?: ListAccountNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/account/notifications`
+  return stringifiedParams.length > 0 ? `/api/account/notifications?${stringifiedParams}` : `/api/account/notifications`
 }
 
-export const listAccountNotifications = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountNotifications> => {
+export const listAccountNotifications = async (params?: ListAccountNotificationsParams, options?: Parameters<typeof customFetch>[1]): Promise<AccountNotifications> => {
 
-  return customFetch<AccountNotifications>(getListAccountNotificationsUrl(),
+  return customFetch<AccountNotifications>(getListAccountNotificationsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -335,23 +343,23 @@ export const listAccountNotifications = async ( options?: Parameters<typeof cust
 
 
 
-export const getListAccountNotificationsQueryKey = () => {
+export const getListAccountNotificationsQueryKey = (params?: ListAccountNotificationsParams,) => {
     return [
-    `/api/account/notifications`
+    `/api/account/notifications`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListAccountNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListAccountNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(params?: ListAccountNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListAccountNotificationsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListAccountNotificationsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountNotifications>>> = ({ signal }) => listAccountNotifications({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccountNotifications>>> = ({ signal }) => listAccountNotifications(params, { signal, ...requestOptions });
 
 
 
@@ -361,11 +369,11 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListAccountNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccountNotifications>>>
-export type ListAccountNotificationsQueryError = ErrorType<UnauthorizedResponse>
+export type ListAccountNotificationsQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse>
 
 
-export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<UnauthorizedResponse>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>> & Pick<
+export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: undefined |  ListAccountNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listAccountNotifications>>,
           TError,
@@ -374,8 +382,8 @@ export function useListAccountNotifications<TData = Awaited<ReturnType<typeof li
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>> & Pick<
+export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: ListAccountNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listAccountNotifications>>,
           TError,
@@ -384,17 +392,17 @@ export function useListAccountNotifications<TData = Awaited<ReturnType<typeof li
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: ListAccountNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<UnauthorizedResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export function useListAccountNotifications<TData = Awaited<ReturnType<typeof listAccountNotifications>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: ListAccountNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccountNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListAccountNotificationsQueryOptions(options)
+  const queryOptions = getListAccountNotificationsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -541,6 +549,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getReadAccountNotificationMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAccountNotificationUrl = (notificationId: string,) => {
+
+
+
+
+  return `/api/account/notifications/${notificationId}`
+}
+
+export const deleteAccountNotification = async (notificationId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAccountNotificationUrl(notificationId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAccountNotificationMutationKey = () => ['deleteAccountNotification'] as const;
+
+export const getDeleteAccountNotificationMutationOptions = <TError = ErrorType<UnauthorizedResponse | BadRequestResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAccountNotification>>, TError,DeleteAccountNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAccountNotification>>, TError,DeleteAccountNotificationMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAccountNotificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAccountNotification>>, DeleteAccountNotificationMutationVariables> = (props) => {
+          const {notificationId} = props ?? {};
+
+          return  deleteAccountNotification(notificationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAccountNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAccountNotification>>>
+
+    export type DeleteAccountNotificationMutationError = ErrorType<UnauthorizedResponse | BadRequestResponse>
+    export type DeleteAccountNotificationMutationVariables = {notificationId: string}
+
+    export const useDeleteAccountNotification = <TError = ErrorType<UnauthorizedResponse | BadRequestResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAccountNotification>>, TError,DeleteAccountNotificationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAccountNotification>>,
+        TError,
+        DeleteAccountNotificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAccountNotificationMutationOptions(options), queryClient);
     }
 
 export const getHealthCheckUrl = () => {

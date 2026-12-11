@@ -17,6 +17,8 @@ import {
 } from "@workspace/api-zod";
 import { AuthError } from "../lib/auth/errors";
 import { isValidContact, normalizeEmail, normalizePhone } from "../lib/auth/identity";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
+import { createAccountNotification } from "./account-notification-service";
 import { getCurrentUser } from "./auth-service";
 
 type StoredProfessionalApplication = {
@@ -327,14 +329,14 @@ export async function reviewProfessionalApplication(params: {
     }
 
     const now = new Date();
-    await tx.insert(professionalApplicationReviews).values({
+    const [review] = await tx.insert(professionalApplicationReviews).values({
       approvalId: approval.id,
       userId: target.id,
       reviewerId: admin.id,
       decision: params.input.decision,
       reviewNotes,
       reviewedAt: now,
-    });
+    }).returning({ id: professionalApplicationReviews.id });
     await tx
       .update(accountApprovals)
       .set({
@@ -355,8 +357,26 @@ export async function reviewProfessionalApplication(params: {
         updatedAt: now,
       })
       .where(eq(users.id, target.id));
+    const approved = params.input.decision === "approved";
+    await createAccountNotification(tx, {
+      userId: target.id,
+      category: "account",
+      type: approved ? "professional_application_approved" : "professional_application_rejected",
+      titleAr: approved ? "تم اعتماد حسابك المهني" : "تم رفض طلب اعتماد الحساب",
+      titleEn: approved ? "Your professional account was approved" : "Your professional application was rejected",
+      bodyAr: approved
+        ? "أصبح حسابك المهني معتمدًا."
+        : `سبب الرفض: ${(reviewNotes ?? "يرجى مراجعة حالة الاعتماد").slice(0, 180)}`,
+      bodyEn: approved
+        ? "Your professional account is now approved."
+        : `Reason: ${(reviewNotes ?? "Review your account status").slice(0, 180)}`,
+      relatedEntityType: "account",
+      relatedEntityId: target.id,
+      eventKey: `account:${approval.id}:review:${review.id}`,
+    });
   });
 
+  broadcastNotificationsChanged([params.targetUserId]);
   return getProfessionalApplication(params.targetUserId);
 }
 
@@ -529,7 +549,7 @@ export async function submitProfessionalApplication(
         },
       });
 
-    await tx
+    const [approval] = await tx
       .insert(accountApprovals)
       .values({
         userId,
@@ -547,8 +567,22 @@ export async function submitProfessionalApplication(
           reviewedAt: null,
           updatedAt: now,
         },
-      });
+      })
+      .returning({ id: accountApprovals.id });
+    await createAccountNotification(tx, {
+      userId,
+      category: "account",
+      type: "professional_application_submitted",
+      titleAr: "حسابك المهني قيد المراجعة",
+      titleEn: "Your professional account is under review",
+      bodyAr: "تم استلام طلب اعتماد حسابك المهني.",
+      bodyEn: "Your professional account application was received.",
+      relatedEntityType: "account",
+      relatedEntityId: userId,
+      eventKey: `account:${approval.id}:submitted:${now.getTime()}`,
+    });
   });
 
+  broadcastNotificationsChanged([userId]);
   return getProfessionalApplication(userId);
 }

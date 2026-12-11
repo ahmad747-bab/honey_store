@@ -3,9 +3,10 @@ import { randomBytes, randomInt } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   accountApprovals,
+  accountNotifications,
   authSessions,
   db,
   professionalDocuments,
@@ -180,6 +181,11 @@ test("pharmacist license upload enforces roles, magic bytes, size limit, private
   assert.equal(pdfRes.json.approvalStatus, "pending");
   assert.equal(pdfRes.json.professionalAccess, false);
   const docAId: string = pdfRes.json.document.id;
+  const receivedNotifications = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, pharmA.user.id),
+    eq(accountNotifications.type, "license_document_received"),
+  ));
+  assert.equal(receivedNotifications.length, 1);
 
   const [dbDocA] = await db
     .select()
@@ -255,6 +261,12 @@ test("pharmacist license upload enforces roles, magic bytes, size limit, private
   assert.equal(adminReject.status, 200);
   const rejectBody = (await adminReject.json()) as { reviewStatus: string };
   assert.equal(rejectBody.reviewStatus, "rejected");
+  const rejectedNotifications = await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, pharmA.user.id),
+    eq(accountNotifications.type, "license_document_rejected"),
+  ));
+  assert.equal(rejectedNotifications.length, 1);
+  assert.ok(!rejectedNotifications[0]?.bodyEn.includes(dbDocA.storageKey));
 
   const resubRes = await uploadDoc(
     pharmA.token,

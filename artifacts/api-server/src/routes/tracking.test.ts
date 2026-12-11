@@ -8,6 +8,7 @@ import { eq, inArray } from "drizzle-orm";
 import { io as ioClient, type Socket } from "socket.io-client";
 import {
   authSessions,
+  accountNotifications,
   db,
   deliveryAssignments,
   deliveryLocations,
@@ -182,6 +183,8 @@ after(async () => {
 
 test("end-to-end live tracking enforces auth, ownership, validation, real-time Socket.IO, stale detection, and completion cutoff", async () => {
   const order = await createTestOrder(customerAId);
+  const customerNotificationSocket = connectSocket(customerAToken);
+  await waitForSocketEvent(customerNotificationSocket, "connect");
 
   // 1. Unauthenticated access rejected (REST & Socket.IO)
   const unauthRest = await apiRequest(`/orders/${order.id}/tracking`);
@@ -220,6 +223,10 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   assert.equal(forbiddenAssign.status, 403);
 
   // 5. Admin assigns Agent A with real destination coordinates
+  const assignmentNotificationEvent = waitForSocketEvent<void>(
+    customerNotificationSocket,
+    "notifications:changed",
+  );
   const assigned = await apiRequest(
     `/admin/orders/${order.id}/assign-delivery`,
     "POST",
@@ -234,6 +241,30 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   const assignmentId = assigned.json.id as string;
   assert.equal(assigned.json.status, "assigned");
   assert.equal(assigned.json.trackingActive, false);
+  await assignmentNotificationEvent;
+  const assignmentNotifications = await db
+    .select()
+    .from(accountNotifications)
+    .where(inArray(accountNotifications.userId, [customerAId, agentAId]));
+  assert.ok(assignmentNotifications.some(
+    (item) => item.userId === agentAId && item.type === "delivery_assigned",
+  ));
+  assert.ok(assignmentNotifications.some(
+    (item) => item.userId === customerAId && item.type === "delivery_agent_assigned",
+  ));
+  const repeatedAssign = await apiRequest(
+    `/admin/orders/${order.id}/assign-delivery`,
+    "POST",
+    adminToken,
+    { deliveryAgentId: agentAId },
+  );
+  assert.equal(repeatedAssign.status, 200);
+  assert.equal(repeatedAssign.json.id, assignmentId);
+  assert.equal(
+    (await db.select().from(accountNotifications)
+      .where(inArray(accountNotifications.userId, [customerAId, agentAId]))).length,
+    assignmentNotifications.length,
+  );
 
   await db.insert(orderItems).values({
     orderId: order.id,
@@ -347,6 +378,10 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   assert.equal(started.status, 200);
   assert.equal(started.json.trackingActive, true);
 
+  const preparingNotificationEvent = waitForSocketEvent<void>(
+    customerNotificationSocket,
+    "notifications:changed",
+  );
   const stagePreparing = await apiRequest(
     `/delivery/assignments/${assignmentId}/status`,
     "PATCH",
@@ -355,6 +390,15 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   );
   assert.equal(stagePreparing.status, 200);
   assert.equal(stagePreparing.json.status, "preparing");
+  await preparingNotificationEvent;
+  const preparingNotificationRows = await db
+    .select()
+    .from(accountNotifications)
+    .where(eq(accountNotifications.userId, customerAId));
+  assert.equal(
+    preparingNotificationRows.filter((item) => item.type === "delivery_preparing").length,
+    1,
+  );
 
   const duplicatePreparing = await apiRequest(
     `/delivery/assignments/${assignmentId}/status`,
@@ -510,6 +554,18 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
     .where(eq(deliveryAssignments.id, assignmentId));
   assert.equal(persistedAssignment.status, "delivered");
   assert.equal(persistedAssignment.trackingActive, false);
+  const finalDeliveryNotifications = await db
+    .select()
+    .from(accountNotifications)
+    .where(eq(accountNotifications.userId, customerAId));
+  assert.equal(
+    finalDeliveryNotifications.filter((item) => item.type === "delivery_delivered").length,
+    1,
+  );
+  assert.equal(
+    finalDeliveryNotifications.filter((item) => item.type === "delivery_arrived").length,
+    1,
+  );
 
   const [persistedOrder] = await db
     .select({ status: orders.status })

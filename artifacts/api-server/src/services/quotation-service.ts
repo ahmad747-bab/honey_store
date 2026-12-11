@@ -32,6 +32,8 @@ import {
   users,
 } from "@workspace/db";
 import { findSyrianCity } from "@workspace/api-zod";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
+import { createAccountNotification } from "./account-notification-service";
 
 const MAX_REQUEST_ITEMS = 50;
 const MAX_QUANTITY = 100_000;
@@ -577,10 +579,11 @@ export async function createUserQuotationRequest(
   const additionalRequirements = input.additionalRequirements?.trim() || null;
   const createdId = await db.transaction(async (tx) => {
     for (let attempt = 0; attempt < 3; attempt += 1) {
+      const referenceNumber = createReferenceNumber();
       const [created] = await tx
         .insert(quotationRequests)
         .values({
-          referenceNumber: createReferenceNumber(),
+          referenceNumber,
           userId: user.id,
           professionalAccountType: user.accountType,
           deliveryCityCode: city.code,
@@ -610,6 +613,18 @@ export async function createUserQuotationRequest(
           actorUserId: user.id,
           note: "Quotation request submitted",
         });
+        await createAccountNotification(tx, {
+          userId: user.id,
+          category: "offers",
+          type: "quotation_request_received",
+          titleAr: "تم استلام طلب عرض السعر",
+          titleEn: "Your quotation request was received",
+          bodyAr: `تم استلام طلب عرض السعر ${referenceNumber}.`,
+          bodyEn: `Quotation request ${referenceNumber} was received.`,
+          relatedEntityType: "quotation",
+          relatedEntityId: created.id,
+          eventKey: `quotation:${created.id}:request-received`,
+        });
         return created.id;
       }
 
@@ -634,6 +649,7 @@ export async function createUserQuotationRequest(
     );
   });
 
+  broadcastNotificationsChanged([user.id]);
   return detailsForId(createdId);
 }
 
@@ -747,6 +763,7 @@ export async function prepareAdminQuotation(
     ? parseSypToMinor(input.additionalChargesSyp, "additionalChargesSyp")
     : null;
   const adminNotes = input.adminNotes?.trim() || null;
+  let requesterUserId: string | null = null;
 
   await db.transaction(async (tx) => {
     const [row] = await tx
@@ -761,6 +778,7 @@ export async function prepareAdminQuotation(
         "Quotation was not found.",
       );
     }
+    requesterUserId = row.userId;
     if (
       row.quotationStatus !== "PENDING_REVIEW" &&
       row.quotationStatus !== "REVISION_REQUESTED"
@@ -887,15 +905,29 @@ export async function prepareAdminQuotation(
       })
       .where(eq(quotationRequests.id, row.id));
 
-    await tx.insert(quotationStatusHistory).values({
+    const [history] = await tx.insert(quotationStatusHistory).values({
       quotationRequestId: row.id,
       fromStatus: row.quotationStatus,
       toStatus: "READY_FOR_CUSTOMER",
       actorUserId: user.id,
       note: adminNotes ?? "Quotation priced and ready for customer review",
+    }).returning({ id: quotationStatusHistory.id });
+    const revised = row.quotationStatus === "REVISION_REQUESTED";
+    await createAccountNotification(tx, {
+      userId: row.userId,
+      category: "offers",
+      type: revised ? "quotation_updated" : "quotation_ready",
+      titleAr: revised ? "تم تعديل عرض السعر" : "أصبح عرض السعر جاهزًا للمراجعة",
+      titleEn: revised ? "Your quotation was updated" : "Your quotation is ready for review",
+      bodyAr: `أصبح طلب عرض السعر ${row.referenceNumber} جاهزًا للمراجعة.`,
+      bodyEn: `Quotation ${row.referenceNumber} is ready for review.`,
+      relatedEntityType: "quotation",
+      relatedEntityId: row.id,
+      eventKey: `quotation:${row.id}:history:${history.id}`,
     });
   });
 
+  if (requesterUserId) broadcastNotificationsChanged([requesterUserId]);
   return fullDetailsForId(quotationId);
 }
 
@@ -913,12 +945,24 @@ async function markExpiredIfNeeded(
       .update(quotationRequests)
       .set({ quotationStatus: "EXPIRED" })
       .where(eq(quotationRequests.id, row.id));
-    await tx.insert(quotationStatusHistory).values({
+    const [history] = await tx.insert(quotationStatusHistory).values({
       quotationRequestId: row.id,
       fromStatus: "READY_FOR_CUSTOMER",
       toStatus: "EXPIRED",
       actorUserId: null,
       note: "Quotation expired before customer decision",
+    }).returning({ id: quotationStatusHistory.id });
+    await createAccountNotification(tx, {
+      userId: row.userId,
+      category: "offers",
+      type: "quotation_expired",
+      titleAr: "انتهت صلاحية عرض السعر",
+      titleEn: "Your quotation expired",
+      bodyAr: `انتهت صلاحية عرض السعر ${row.referenceNumber}.`,
+      bodyEn: `Quotation ${row.referenceNumber} has expired.`,
+      relatedEntityType: "quotation",
+      relatedEntityId: row.id,
+      eventKey: `quotation:${row.id}:expired:${row.expiresAt.toISOString()}:${history.id}`,
     });
     return true;
   }
@@ -1014,16 +1058,29 @@ export async function acceptUserQuotation(
       })
       .where(eq(quotationRequests.id, row.id));
 
-    await tx.insert(quotationStatusHistory).values({
+    const [history] = await tx.insert(quotationStatusHistory).values({
       quotationRequestId: row.id,
       fromStatus: "READY_FOR_CUSTOMER",
       toStatus: "ACCEPTED",
       actorUserId: user.id,
       note: "Quotation accepted by customer",
+    }).returning({ id: quotationStatusHistory.id });
+    await createAccountNotification(tx, {
+      userId: user.id,
+      category: "offers",
+      type: "quotation_accepted",
+      titleAr: "تم قبول طلب عرض السعر",
+      titleEn: "Your quotation was accepted",
+      bodyAr: `تم قبول عرض السعر ${row.referenceNumber}.`,
+      bodyEn: `Quotation ${row.referenceNumber} was accepted.`,
+      relatedEntityType: "quotation",
+      relatedEntityId: row.id,
+      eventKey: `quotation:${row.id}:history:${history.id}`,
     });
   });
 
   if (expiredDuringAction) {
+    broadcastNotificationsChanged([user.id]);
     throw new QuotationActionError(
       409,
       "QUOTATION_EXPIRED",
@@ -1031,6 +1088,7 @@ export async function acceptUserQuotation(
     );
   }
 
+  broadcastNotificationsChanged([user.id]);
   return fullDetailsForId(quotationId);
 }
 
@@ -1102,16 +1160,29 @@ export async function requestUserQuotationModification(
       })
       .where(eq(quotationRequests.id, row.id));
 
-    await tx.insert(quotationStatusHistory).values({
+    const [history] = await tx.insert(quotationStatusHistory).values({
       quotationRequestId: row.id,
       fromStatus: "READY_FOR_CUSTOMER",
       toStatus: "REVISION_REQUESTED",
       actorUserId: user.id,
       note: message,
+    }).returning({ id: quotationStatusHistory.id });
+    await createAccountNotification(tx, {
+      userId: user.id,
+      category: "offers",
+      type: "quotation_modification_received",
+      titleAr: "تم استلام طلب تعديل عرض السعر",
+      titleEn: "Your quotation revision request was received",
+      bodyAr: `تم استلام طلب تعديل عرض السعر ${row.referenceNumber}.`,
+      bodyEn: `A revision request for quotation ${row.referenceNumber} was received.`,
+      relatedEntityType: "quotation",
+      relatedEntityId: row.id,
+      eventKey: `quotation:${row.id}:history:${history.id}`,
     });
   });
 
   if (expiredDuringAction) {
+    broadcastNotificationsChanged([user.id]);
     throw new QuotationActionError(
       409,
       "QUOTATION_EXPIRED",
@@ -1119,6 +1190,7 @@ export async function requestUserQuotationModification(
     );
   }
 
+  broadcastNotificationsChanged([user.id]);
   return fullDetailsForId(quotationId);
 }
 
@@ -1200,16 +1272,29 @@ export async function rejectUserQuotation(
       })
       .where(eq(quotationRequests.id, row.id));
 
-    await tx.insert(quotationStatusHistory).values({
+    const [history] = await tx.insert(quotationStatusHistory).values({
       quotationRequestId: row.id,
       fromStatus: "READY_FOR_CUSTOMER",
       toStatus: "REJECTED",
       actorUserId: user.id,
       note: rejectionReason ?? "Quotation rejected by customer",
+    }).returning({ id: quotationStatusHistory.id });
+    await createAccountNotification(tx, {
+      userId: user.id,
+      category: "offers",
+      type: "quotation_rejected",
+      titleAr: "تم رفض عرض السعر",
+      titleEn: "Your quotation was rejected",
+      bodyAr: `تم رفض عرض السعر ${row.referenceNumber}.`,
+      bodyEn: `Quotation ${row.referenceNumber} was rejected.`,
+      relatedEntityType: "quotation",
+      relatedEntityId: row.id,
+      eventKey: `quotation:${row.id}:history:${history.id}`,
     });
   });
 
   if (expiredDuringAction) {
+    broadcastNotificationsChanged([user.id]);
     throw new QuotationActionError(
       409,
       "QUOTATION_EXPIRED",
@@ -1217,5 +1302,6 @@ export async function rejectUserQuotation(
     );
   }
 
+  broadcastNotificationsChanged([user.id]);
   return fullDetailsForId(quotationId);
 }
