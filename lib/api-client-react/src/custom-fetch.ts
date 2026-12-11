@@ -322,50 +322,187 @@ async function parseSuccessBody(
   }
 }
 
+function getSafeRequestTarget(url: string): { origin: string | null; path: string } {
+  try {
+    const isAbsolute = /^https?:\/\//i.test(url);
+    const parsed = new URL(url, "https://relative.invalid");
+    return {
+      origin: isAbsolute ? parsed.origin : null,
+      path: parsed.pathname,
+    };
+  } catch {
+    return { origin: null, path: "[unresolved]" };
+  }
+}
+
+function redactDiagnosticText(value: string): string {
+  const withoutUrls = value.replace(/https?:\/\/[^\s"'<>]+/gi, (rawUrl) => {
+    try {
+      const parsed = new URL(rawUrl);
+      return `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      return "[URL]";
+    }
+  });
+
+  return withoutUrls
+    .replace(/\bBearer\s+[^\s'"]+/gi, "Bearer [REDACTED]")
+    .replace(
+      /\b(password|passwd|otp|token|secret|authorization)\b\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;]+)/gi,
+      "$1=[REDACTED]",
+    )
+    .slice(0, 1200);
+}
+
+function getSafeErrorDetails(error: unknown): {
+  errorName: string;
+  errorMessage: string;
+  errorStack: string | null;
+  status: number | null;
+  code: string | null;
+} {
+  if (!error || typeof error !== "object") {
+    return {
+      errorName: "NonErrorThrown",
+      errorMessage: "[non-Error value]",
+      errorStack: null,
+      status: null,
+      code: null,
+    };
+  }
+
+  const value = error as {
+    name?: unknown;
+    message?: unknown;
+    stack?: unknown;
+    status?: unknown;
+    data?: unknown;
+  };
+  const data =
+    value.data && typeof value.data === "object"
+      ? (value.data as Record<string, unknown>)
+      : undefined;
+  const code =
+    typeof data?.code === "string" && /^[A-Z0-9_]{1,80}$/.test(data.code)
+      ? data.code
+      : null;
+
+  return {
+    errorName:
+      typeof value.name === "string" ? value.name.slice(0, 100) : "UnknownError",
+    errorMessage:
+      typeof value.message === "string"
+        ? redactDiagnosticText(value.message)
+        : "[message unavailable]",
+    errorStack:
+      typeof value.stack === "string"
+        ? redactDiagnosticText(value.stack)
+        : null,
+    status: typeof value.status === "number" ? value.status : null,
+    code,
+  };
+}
+
 export async function customFetch<T = unknown>(
   input: RequestInfo | URL,
   options: CustomFetchOptions = {},
 ): Promise<T> {
-  input = applyBaseUrl(input);
-  const { responseType = "auto", headers: headersInit, ...init } = options;
+  const timestamp = new Date().toISOString();
+  const startedAt = Date.now();
+  let method = resolveMethod(input, options.method);
+  let requestUrl = resolveUrl(input);
+  let target = getSafeRequestTarget(requestUrl);
+  let isRegistrationRequest =
+    method === "POST" && target.path === "/api/auth/register";
+  let fetchStarted = false;
+  let signalAborted = options.signal?.aborted ?? false;
 
-  const method = resolveMethod(input, init.method);
+  try {
+    input = applyBaseUrl(input);
+    const { responseType = "auto", headers: headersInit, ...init } = options;
 
-  if (init.body != null && (method === "GET" || method === "HEAD")) {
-    throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
-  }
+    method = resolveMethod(input, init.method);
+    requestUrl = resolveUrl(input);
+    target = getSafeRequestTarget(requestUrl);
+    isRegistrationRequest =
+      method === "POST" && target.path === "/api/auth/register";
+    signalAborted = init.signal?.aborted ?? false;
 
-  const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
-
-  if (
-    typeof init.body === "string" &&
-    !headers.has("content-type") &&
-    looksLikeJson(init.body)
-  ) {
-    headers.set("content-type", "application/json");
-  }
-
-  if (responseType === "json" && !headers.has("accept")) {
-    headers.set("accept", DEFAULT_JSON_ACCEPT);
-  }
-
-  // Attach bearer token when an auth getter is configured and no
-  // Authorization header has been explicitly provided.
-  if (_authTokenGetter && !headers.has("authorization")) {
-    const token = await _authTokenGetter();
-    if (token) {
-      headers.set("authorization", `Bearer ${token}`);
+    if (init.body != null && (method === "GET" || method === "HEAD")) {
+      throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
     }
+
+    const headers = mergeHeaders(
+      isRequest(input) ? input.headers : undefined,
+      headersInit,
+    );
+
+    if (
+      typeof init.body === "string" &&
+      !headers.has("content-type") &&
+      looksLikeJson(init.body)
+    ) {
+      headers.set("content-type", "application/json");
+    }
+
+    if (responseType === "json" && !headers.has("accept")) {
+      headers.set("accept", DEFAULT_JSON_ACCEPT);
+    }
+
+    // Attach bearer token when an auth getter is configured and no
+    // Authorization header has been explicitly provided.
+    if (_authTokenGetter && !headers.has("authorization")) {
+      const token = await _authTokenGetter();
+      if (token) {
+        headers.set("authorization", `Bearer ${token}`);
+      }
+    }
+
+    const requestInfo = { method, url: requestUrl };
+    fetchStarted = true;
+    const response = await fetch(input, { ...init, method, headers });
+
+    if (!response.ok) {
+      const errorData = await parseErrorBody(response, method);
+      throw new ApiError(response, errorData, requestInfo);
+    }
+
+    const result = (await parseSuccessBody(
+      response,
+      responseType,
+      requestInfo,
+    )) as T;
+
+    if (isRegistrationRequest && process.env.NODE_ENV !== "production") {
+      console.info("[HoneyFlow] Registration fetch completed", {
+        timestamp,
+        durationMs: Date.now() - startedAt,
+        method,
+        apiOrigin: target.origin,
+        path: target.path,
+        fetchStarted,
+        signalPresent: Boolean(init.signal),
+        signalAborted,
+        status: response.status,
+      });
+    }
+
+    return result;
+  } catch (error) {
+    if (isRegistrationRequest && process.env.NODE_ENV !== "production") {
+      const details = getSafeErrorDetails(error);
+      console.error("[HoneyFlow] Registration fetch failed", {
+        timestamp,
+        durationMs: Date.now() - startedAt,
+        method,
+        apiOrigin: target.origin,
+        path: target.path,
+        fetchStarted,
+        signalPresent: Boolean(options.signal),
+        signalAborted,
+        ...details,
+      });
+    }
+    throw error;
   }
-
-  const requestInfo = { method, url: resolveUrl(input) };
-
-  const response = await fetch(input, { ...init, method, headers });
-
-  if (!response.ok) {
-    const errorData = await parseErrorBody(response, method);
-    throw new ApiError(response, errorData, requestInfo);
-  }
-
-  return (await parseSuccessBody(response, responseType, requestInfo)) as T;
 }
