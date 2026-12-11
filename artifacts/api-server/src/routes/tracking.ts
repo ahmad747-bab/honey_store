@@ -7,6 +7,8 @@ import {
   GetDeliveryAgentOrderDetailsResponse,
   EndDeliveryTrackingParams,
   EndDeliveryTrackingResponse,
+  GetDeliveryHistoryQueryParams,
+  GetDeliveryHistoryResponse,
   GetOrderTrackingParams,
   GetOrderTrackingResponse,
   ListDeliveryAssignmentsResponse,
@@ -30,6 +32,7 @@ import {
   endDeliveryTracking,
   getDeliveryAgentOrderDetails,
   getOrderTrackingSnapshot,
+  listDeliveryAgentHistory,
   listDeliveryAgentAssignments,
   recordDeliveryLocation,
   startDeliveryTracking,
@@ -77,6 +80,25 @@ router.get("/delivery/assignments", authenticate, async (_req, res) => {
   try {
     const assignments = await listDeliveryAgentAssignments(authUserId(res));
     res.json(ListDeliveryAssignmentsResponse.parse({ assignments }));
+  } catch (error) {
+    sendTrackingError(res, error);
+  }
+});
+
+router.get("/delivery/history", authenticate, async (req, res) => {
+  const parsed = GetDeliveryHistoryQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid delivery history filters.",
+      field: "query",
+    });
+    return;
+  }
+
+  try {
+    const history = await listDeliveryAgentHistory(authUserId(res), parsed.data);
+    res.json(GetDeliveryHistoryResponse.parse(history));
   } catch (error) {
     sendTrackingError(res, error);
   }

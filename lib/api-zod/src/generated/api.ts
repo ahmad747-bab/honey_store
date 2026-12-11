@@ -1852,6 +1852,69 @@ export const ListDeliveryAssignmentsResponse = zod.object({
 
 
 /**
+ * Statistics use the requested date range and include completed or cancelled assignments. The current delivery model has no failed-delivery state, so that filter and count remain empty.
+ * @summary Get paginated delivery history for the authenticated delivery agent
+ */
+export const getDeliveryHistoryQuerySearchMax = 80;
+
+export const getDeliveryHistoryQueryStatusDefault = `all`;
+export const getDeliveryHistoryQueryFromMax = 40;
+
+export const getDeliveryHistoryQueryToMax = 40;
+
+export const getDeliveryHistoryQueryCursorMax = 512;
+
+export const getDeliveryHistoryQueryLimitDefault = 20;
+export const getDeliveryHistoryQueryLimitMax = 50;
+
+
+
+export const GetDeliveryHistoryQueryParams = zod.object({
+  "search": zod.coerce.string().min(1).max(getDeliveryHistoryQuerySearchMax).optional(),
+  "status": zod.enum(['all', 'delivered', 'failed_delivery', 'cancelled']).default(getDeliveryHistoryQueryStatusDefault),
+  "from": zod.coerce.string().max(getDeliveryHistoryQueryFromMax).optional().describe('RFC 3339 inclusive lower bound for final delivery status time'),
+  "to": zod.coerce.string().max(getDeliveryHistoryQueryToMax).optional().describe('RFC 3339 exclusive upper bound for final delivery status time'),
+  "cursor": zod.coerce.string().max(getDeliveryHistoryQueryCursorMax).optional(),
+  "limit": zod.coerce.number().int().min(1).max(getDeliveryHistoryQueryLimitMax).default(getDeliveryHistoryQueryLimitDefault)
+})
+
+export const getDeliveryHistoryResponseTotalCountMin = 0;
+
+export const getDeliveryHistoryResponseStatisticsTotalMin = 0;
+
+export const getDeliveryHistoryResponseStatisticsDeliveredMin = 0;
+
+export const getDeliveryHistoryResponseStatisticsFailedDeliveryMin = 0;
+
+export const getDeliveryHistoryResponseStatisticsCancelledMin = 0;
+
+
+
+export const GetDeliveryHistoryResponse = zod.object({
+  "items": zod.array(zod.object({
+  "assignmentId": zod.uuid(),
+  "orderId": zod.uuid(),
+  "orderReference": zod.string(),
+  "recipientName": zod.string(),
+  "cityAr": zod.string(),
+  "cityEn": zod.string(),
+  "area": zod.string(),
+  "street": zod.string(),
+  "status": zod.enum(['delivered', 'cancelled']),
+  "finalizedAt": zod.coerce.date()
+})),
+  "totalCount": zod.int().min(getDeliveryHistoryResponseTotalCountMin),
+  "nextCursor": zod.string().nullable(),
+  "statistics": zod.object({
+  "total": zod.int().min(getDeliveryHistoryResponseStatisticsTotalMin),
+  "delivered": zod.int().min(getDeliveryHistoryResponseStatisticsDeliveredMin),
+  "failedDelivery": zod.int().min(getDeliveryHistoryResponseStatisticsFailedDeliveryMin),
+  "cancelled": zod.int().min(getDeliveryHistoryResponseStatisticsCancelledMin)
+})
+})
+
+
+/**
  * @summary Start an authorized live tracking session for an assigned delivery
  */
 export const StartDeliveryTrackingParams = zod.object({

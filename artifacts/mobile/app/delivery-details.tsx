@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
+  getGetDeliveryHistoryQueryKey,
   getListDeliveryAssignmentsQueryKey,
   useGetDeliveryAgentOrderDetails,
   useUpdateDeliveryAssignmentStatus,
@@ -293,6 +294,7 @@ export default function DeliveryDetailsScreen() {
       await Promise.all([
         detailsQuery.refetch(),
         queryClient.invalidateQueries({ queryKey: getListDeliveryAssignmentsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetDeliveryHistoryQueryKey() }),
       ]);
       setActionMessage(
         status === 'delivered'

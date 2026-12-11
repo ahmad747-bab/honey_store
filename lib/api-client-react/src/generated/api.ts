@@ -46,10 +46,12 @@ import type {
   DeliveryAgentAssignmentItem,
   DeliveryAgentAssignmentListResponse,
   DeliveryAgentOrderDetails,
+  DeliveryHistoryResponse,
   DeliveryLocationSnapshot,
   DeliveryUnavailableResponse,
   ForbiddenResponse,
   GetCheckoutSummaryParams,
+  GetDeliveryHistoryParams,
   GetProductFilterOptionsParams,
   GuestCartMergeRequest,
   GuestCartRequest,
@@ -4598,6 +4600,115 @@ export function useListDeliveryAssignments<TData = Awaited<ReturnType<typeof lis
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListDeliveryAssignmentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetDeliveryHistoryUrl = (params?: GetDeliveryHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/delivery/history?${stringifiedParams}` : `/api/delivery/history`
+}
+
+/**
+ * Statistics use the requested date range and include completed or cancelled assignments. The current delivery model has no failed-delivery state, so that filter and count remain empty.
+ * @summary Get paginated delivery history for the authenticated delivery agent
+ */
+export const getDeliveryHistory = async (params?: GetDeliveryHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<DeliveryHistoryResponse> => {
+
+  return customFetch<DeliveryHistoryResponse>(getGetDeliveryHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeliveryHistoryQueryKey = (params?: GetDeliveryHistoryParams,) => {
+    return [
+    `/api/delivery/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDeliveryHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getDeliveryHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(params?: GetDeliveryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeliveryHistoryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliveryHistory>>> = ({ signal }) => getDeliveryHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliveryHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeliveryHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getDeliveryHistory>>>
+export type GetDeliveryHistoryQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+
+
+export function useGetDeliveryHistory<TData = Awaited<ReturnType<typeof getDeliveryHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ params: undefined |  GetDeliveryHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryHistory<TData = Awaited<ReturnType<typeof getDeliveryHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ params?: GetDeliveryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryHistory<TData = Awaited<ReturnType<typeof getDeliveryHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ params?: GetDeliveryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get paginated delivery history for the authenticated delivery agent
+ */
+
+export function useGetDeliveryHistory<TData = Awaited<ReturnType<typeof getDeliveryHistory>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>>(
+ params?: GetDeliveryHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeliveryHistoryQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -1145,6 +1145,47 @@ export interface DeliveryAgentAssignmentListResponse {
   assignments: DeliveryAgentAssignmentItem[];
 }
 
+export type DeliveryHistoryStatus = typeof DeliveryHistoryStatus[keyof typeof DeliveryHistoryStatus];
+
+
+export const DeliveryHistoryStatus = {
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export interface DeliveryHistoryItem {
+  assignmentId: string;
+  orderId: string;
+  orderReference: string;
+  recipientName: string;
+  cityAr: string;
+  cityEn: string;
+  area: string;
+  street: string;
+  status: DeliveryHistoryStatus;
+  finalizedAt: string;
+}
+
+export interface DeliveryHistoryStatistics {
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  delivered: number;
+  /** @minimum 0 */
+  failedDelivery: number;
+  /** @minimum 0 */
+  cancelled: number;
+}
+
+export interface DeliveryHistoryResponse {
+  items: DeliveryHistoryItem[];
+  /** @minimum 0 */
+  totalCount: number;
+  /** @nullable */
+  nextCursor: string | null;
+  statistics: DeliveryHistoryStatistics;
+}
+
 export interface DeliveryAgentOrderItem {
   nameAr: string;
   nameEn: string;
@@ -1873,6 +1914,44 @@ productId: string;
 export type ListProfessionalApplicationsForReviewParams = {
 status?: ApprovalStatus;
 };
+
+export type GetDeliveryHistoryParams = {
+/**
+ * @minLength 1
+ * @maxLength 80
+ */
+search?: string;
+status?: GetDeliveryHistoryStatus;
+/**
+ * RFC 3339 inclusive lower bound for final delivery status time
+ * @maxLength 40
+ */
+from?: string;
+/**
+ * RFC 3339 exclusive upper bound for final delivery status time
+ * @maxLength 40
+ */
+to?: string;
+/**
+ * @maxLength 512
+ */
+cursor?: string;
+/**
+ * @minimum 1
+ * @maximum 50
+ */
+limit?: number;
+};
+
+export type GetDeliveryHistoryStatus = typeof GetDeliveryHistoryStatus[keyof typeof GetDeliveryHistoryStatus];
+
+
+export const GetDeliveryHistoryStatus = {
+  all: 'all',
+  delivered: 'delivered',
+  failed_delivery: 'failed_delivery',
+  cancelled: 'cancelled',
+} as const;
 
 export type ListAdminQuotationRequestsParams = {
 status?: QuotationRequestStatus;

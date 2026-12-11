@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, lt, ne, or, sql } from "drizzle-orm";
 import {
   db,
   deliveryAssignments,
@@ -10,6 +10,8 @@ import {
 import type {
   DeliveryAgentAssignmentItem,
   DeliveryAgentOrderDetails,
+  DeliveryHistoryResponse,
+  GetDeliveryHistoryParams,
   DeliveryLocationSnapshot,
   OrderTrackingSnapshot,
 } from "@workspace/api-zod";
@@ -260,6 +262,230 @@ export async function listDeliveryAgentAssignments(
     .orderBy(desc(deliveryAssignments.updatedAt));
 
   return Promise.all(rows.map((row) => buildAgentAssignmentItem(row)));
+}
+
+type DeliveryHistoryCursor = {
+  finalizedAt: string;
+  assignmentId: string;
+};
+
+function parseHistoryDate(value: string | undefined, field: string): Date | null {
+  if (value === undefined) return null;
+  const rfc3339 =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+  if (!rfc3339.test(value)) {
+    throw new TrackingActionError(
+      "VALIDATION_ERROR",
+      400,
+      "Date filters must be RFC 3339 timestamps with a timezone.",
+      field,
+    );
+  }
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    calendarDate.getUTCFullYear() !== year ||
+    calendarDate.getUTCMonth() !== month - 1 ||
+    calendarDate.getUTCDate() !== day
+  ) {
+    throw new TrackingActionError("VALIDATION_ERROR", 400, "Invalid date filter.", field);
+  }
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw new TrackingActionError("VALIDATION_ERROR", 400, "Invalid date filter.", field);
+  }
+  return date;
+}
+
+function parseDeliveryHistoryCursor(value: string | undefined): DeliveryHistoryCursor | null {
+  if (value === undefined) return null;
+  if (!/^[A-Za-z0-9_-]{1,512}$/.test(value)) {
+    throw new TrackingActionError("VALIDATION_ERROR", 400, "Invalid history cursor.", "cursor");
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Partial<DeliveryHistoryCursor>;
+    if (
+      typeof parsed.finalizedAt !== "string" ||
+      typeof parsed.assignmentId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.assignmentId) ||
+      !Number.isFinite(new Date(parsed.finalizedAt).getTime())
+    ) {
+      throw new Error("Invalid cursor payload.");
+    }
+    return { finalizedAt: parsed.finalizedAt, assignmentId: parsed.assignmentId };
+  } catch {
+    throw new TrackingActionError("VALIDATION_ERROR", 400, "Invalid history cursor.", "cursor");
+  }
+}
+
+export async function listDeliveryAgentHistory(
+  agentId: string,
+  params: GetDeliveryHistoryParams,
+): Promise<DeliveryHistoryResponse> {
+  await requireActiveRole(agentId, "delivery_agent");
+
+  const from = parseHistoryDate(params.from, "from");
+  const to = parseHistoryDate(params.to, "to");
+  if (Boolean(from) !== Boolean(to) || (from && to && from >= to)) {
+    throw new TrackingActionError(
+      "VALIDATION_ERROR",
+      400,
+      "Provide both date bounds and ensure the start is before the end.",
+      "from",
+    );
+  }
+
+  const cursor = parseDeliveryHistoryCursor(params.cursor);
+  const limit = params.limit ?? 20;
+  const search = params.search?.trim();
+  const finalizedAt = sql<Date>`
+    CASE
+      WHEN ${orders.status} = 'cancelled' AND ${orders.cancelledAt} IS NOT NULL
+        THEN ${orders.cancelledAt}
+      ELSE ${deliveryAssignments.updatedAt}
+    END
+  `;
+  const terminalCondition = or(
+    eq(deliveryAssignments.status, "delivered"),
+    eq(deliveryAssignments.status, "cancelled"),
+    eq(orders.status, "cancelled"),
+  )!;
+  const dateConditions = [];
+  if (from) dateConditions.push(gte(finalizedAt, from));
+  if (to) dateConditions.push(lt(finalizedAt, to));
+
+  const agentCondition = eq(deliveryAssignments.deliveryAgentId, agentId);
+  const statisticsWhere = and(agentCondition, terminalCondition, ...dateConditions);
+  const [statisticsRow] = await db
+    .select({
+      total: sql<number>`count(distinct ${deliveryAssignments.orderId})::int`,
+      delivered: sql<number>`count(distinct ${deliveryAssignments.orderId}) FILTER (
+        WHERE ${deliveryAssignments.status} = 'delivered' AND ${orders.status} <> 'cancelled'
+      )::int`,
+      failedDelivery: sql<number>`0::int`,
+      cancelled: sql<number>`count(distinct ${deliveryAssignments.orderId}) FILTER (
+        WHERE ${deliveryAssignments.status} = 'cancelled' OR ${orders.status} = 'cancelled'
+      )::int`,
+    })
+    .from(deliveryAssignments)
+    .innerJoin(orders, eq(orders.id, deliveryAssignments.orderId))
+    .where(statisticsWhere);
+
+  const listConditions = [agentCondition, terminalCondition, ...dateConditions];
+  const status = params.status ?? "all";
+  if (status === "delivered") {
+    listConditions.push(
+      and(
+        eq(deliveryAssignments.status, "delivered"),
+        ne(orders.status, "cancelled"),
+      )!,
+    );
+  } else if (status === "cancelled") {
+    listConditions.push(
+      or(
+        eq(deliveryAssignments.status, "cancelled"),
+        eq(orders.status, "cancelled"),
+      )!,
+    );
+  } else if (status === "failed_delivery") {
+    // This category is retained for the requested UI filter, but no failure
+    // state exists in the current database model.
+    listConditions.push(sql`FALSE`);
+  }
+  if (search) {
+    const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
+    listConditions.push(ilike(orders.reference, `${escapedSearch}%`));
+  }
+  const pageConditions = [...listConditions];
+  if (cursor) {
+    const cursorDate = new Date(cursor.finalizedAt);
+    pageConditions.push(
+      or(
+        lt(finalizedAt, cursorDate),
+        and(
+          eq(finalizedAt, cursorDate),
+          lt(deliveryAssignments.id, cursor.assignmentId),
+        ),
+      )!,
+    );
+  }
+
+  const matchingWhere = and(...pageConditions);
+  const countWhere = and(...listConditions);
+  const isUnsupportedFailureFilter = status === "failed_delivery";
+  const [countRow] = isUnsupportedFailureFilter
+    ? [{ totalCount: 0 }]
+    : await db
+        .select({
+          totalCount: sql<number>`count(distinct ${deliveryAssignments.orderId})::int`,
+        })
+        .from(deliveryAssignments)
+        .innerJoin(orders, eq(orders.id, deliveryAssignments.orderId))
+        .where(countWhere);
+
+  const rows = isUnsupportedFailureFilter
+    ? []
+    : await db
+        .select({
+          assignmentId: deliveryAssignments.id,
+          orderId: orders.id,
+          orderReference: orders.reference,
+          recipientName: orders.recipientName,
+          cityCode: orders.cityCode,
+          area: orders.area,
+          street: orders.street,
+          assignmentStatus: deliveryAssignments.status,
+          orderStatus: orders.status,
+          finalizedAt,
+        })
+        .from(deliveryAssignments)
+        .innerJoin(orders, eq(orders.id, deliveryAssignments.orderId))
+        .where(matchingWhere)
+        .orderBy(desc(finalizedAt), desc(deliveryAssignments.id))
+        .limit(limit + 1);
+
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
+  const last = pageRows[pageRows.length - 1];
+  const nextCursor =
+    hasMore && last
+      ? Buffer.from(
+          JSON.stringify({
+            finalizedAt: last.finalizedAt.toISOString(),
+            assignmentId: last.assignmentId,
+          }),
+        ).toString("base64url")
+      : null;
+
+  return {
+    items: pageRows.map((row) => {
+      const city = cityLabel(row.cityCode);
+      return {
+        assignmentId: row.assignmentId,
+        orderId: row.orderId,
+        orderReference: row.orderReference,
+        recipientName: row.recipientName,
+        cityAr: city.ar,
+        cityEn: city.en,
+        area: row.area,
+        street: row.street,
+        status:
+          row.orderStatus === "cancelled" || row.assignmentStatus === "cancelled"
+            ? "cancelled"
+            : "delivered",
+        finalizedAt: row.finalizedAt,
+      };
+    }),
+    totalCount: countRow?.totalCount ?? 0,
+    nextCursor,
+    statistics: {
+      total: statisticsRow?.total ?? 0,
+      delivered: statisticsRow?.delivered ?? 0,
+      failedDelivery: statisticsRow?.failedDelivery ?? 0,
+      cancelled: statisticsRow?.cancelled ?? 0,
+    },
+  };
 }
 
 export async function getDeliveryAgentOrderDetails(
