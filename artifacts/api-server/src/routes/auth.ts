@@ -1,5 +1,7 @@
 import { Router, type IRouter, type Request } from "express";
 import {
+  ChangePasswordBody,
+  ChangePasswordResponse,
   CompletePasswordResetBody,
   CompletePasswordResetResponse,
   GetCurrentUserResponse,
@@ -18,6 +20,7 @@ import {
 import type {
   LoginRequest,
   PasswordRecoveryRequest,
+  PasswordChangeRequest,
   PasswordResetRequest,
   RegistrationRequest,
   ResendVerificationRequest,
@@ -27,6 +30,7 @@ import { authenticate, type AuthContext } from "../middlewares/authenticate";
 import { validatedBody, validateBody } from "../middlewares/validate-body";
 import {
   completePasswordReset,
+  changePassword,
   getCurrentUser,
   loginUser,
   registerUser,
@@ -82,6 +86,21 @@ router.post("/auth/logout", authenticate, async (_req, res) => {
   const response = LogoutUserResponse.parse(undefined);
   res.status(204).json(response);
 });
+
+router.post(
+  "/auth/password/change",
+  authenticate,
+  validateBody(ChangePasswordBody),
+  async (_req, res) => {
+    const { userId, sessionId } = res.locals.auth as AuthContext;
+    const result = await changePassword(
+      userId,
+      sessionId,
+      validatedBody<PasswordChangeRequest>(res),
+    );
+    res.json(ChangePasswordResponse.parse(result));
+  },
+);
 
 router.post(
   "/auth/verification/resend",

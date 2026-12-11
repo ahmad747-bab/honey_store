@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   accountApprovals,
   authSessions,
@@ -10,6 +11,7 @@ import type {
   AccountType,
   ApprovalStatus,
   LoginRequest,
+  PasswordChangeRequest,
   PasswordRecoveryRequest,
   PasswordResetRequest,
   PublicUser,
@@ -31,6 +33,7 @@ import {
   eq,
   gt,
   isNull,
+  ne,
   sql,
 } from "drizzle-orm";
 import {
@@ -54,6 +57,8 @@ import {
   normalizePhone,
 } from "../lib/auth/identity";
 import { enforceRateLimit } from "../lib/auth/rate-limit";
+import { broadcastNotificationsChanged } from "../lib/notification-realtime";
+import { createAccountNotification } from "./account-notification-service";
 import {
   assertDevelopmentOtpFallback,
   assertDevelopmentTestMode,
@@ -912,6 +917,68 @@ export async function completePasswordReset(
       );
   });
   return { success: true, message: "Password changed. Sign in with your new password." };
+}
+
+export async function changePassword(
+  userId: string,
+  currentSessionId: string,
+  input: PasswordChangeRequest,
+): Promise<{ success: true; message: string }> {
+  await enforceRateLimit({
+    action: "password_change",
+    subject: userId,
+    limit: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+
+  const newPasswordHash = await hashPassword(input.newPassword);
+  await db.transaction(async (tx) => {
+    const [user] = await tx
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    if (!user || user.status === "suspended") {
+      throw new AuthError(401, "SESSION_INVALID", "This session is no longer available.");
+    }
+    if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
+      throw new AuthError(400, "CURRENT_PASSWORD_INVALID", "The current password is incorrect.", "currentPassword");
+    }
+    if (await verifyPassword(input.newPassword, user.passwordHash)) {
+      throw new AuthError(400, "PASSWORD_REUSED", "Choose a password different from your current password.", "newPassword");
+    }
+
+    const now = new Date();
+    await tx
+      .update(users)
+      .set({ passwordHash: newPasswordHash, updatedAt: now })
+      .where(eq(users.id, userId));
+    await tx
+      .update(authSessions)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(authSessions.userId, userId),
+          ne(authSessions.id, currentSessionId),
+          isNull(authSessions.revokedAt),
+        ),
+      );
+    await createAccountNotification(tx, {
+      userId,
+      category: "account",
+      type: "password_changed",
+      titleAr: "تم تغيير كلمة المرور",
+      titleEn: "Your password was changed",
+      bodyAr: "تم تحديث كلمة مرور حسابك. أُنهِيت الجلسات الأخرى.",
+      bodyEn: "Your account password was updated. Other sessions were ended.",
+      relatedEntityType: "account",
+      relatedEntityId: userId,
+      eventKey: `security:password-changed:${userId}:${randomUUID()}`,
+    });
+  });
+
+  broadcastNotificationsChanged([userId]);
+  return { success: true, message: "Password updated." };
 }
 
 export async function getCurrentUser(userId: string): Promise<{ user: PublicUser }> {

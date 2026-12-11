@@ -27,6 +27,13 @@ export type CreateAccountNotificationInput = {
   eventKey: string;
 };
 
+function isSecurityCritical(type: string) {
+  return type.startsWith("security_") ||
+    type === "password_changed" ||
+    type === "account_security_alert" ||
+    type === "session_revoked";
+}
+
 export async function createAccountNotification(
   tx: DbTransaction,
   input: CreateAccountNotificationInput,
@@ -37,13 +44,14 @@ export async function createAccountNotification(
     .where(eq(userProfiles.userId, input.userId))
     .limit(1);
   const preferences = profile?.profileInfo?.notificationPreferences;
-  if (
-    preferences &&
-    typeof preferences === "object" &&
-    "inAppNotifications" in preferences &&
-    preferences.inAppNotifications === false
-  ) {
-    return null;
+  if (!isSecurityCritical(input.type) && preferences && typeof preferences === "object") {
+    const stored = preferences as Record<string, unknown>;
+    if (stored.inAppNotifications === false) return null;
+    const categories = stored.notificationCategories;
+    if (categories && typeof categories === "object") {
+      const categoryKey = input.category === "offers" ? "orders" : input.category;
+      if ((categories as Record<string, unknown>)[categoryKey] === false) return null;
+    }
   }
 
   const [notification] = await tx

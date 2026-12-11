@@ -5,9 +5,48 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface NotificationCategoryPreferences {
+  orders: boolean;
+  delivery: boolean;
+  account: boolean;
+}
+
 export interface AccountPreferences {
   inAppNotifications: boolean;
   emailNotifications: boolean;
+  notificationCategories: NotificationCategoryPreferences;
+}
+
+export type AppPreferencesLocale = typeof AppPreferencesLocale[keyof typeof AppPreferencesLocale];
+
+
+export const AppPreferencesLocale = {
+  ar: 'ar',
+  en: 'en',
+} as const;
+
+export type AppPreferencesTheme = typeof AppPreferencesTheme[keyof typeof AppPreferencesTheme];
+
+
+export const AppPreferencesTheme = {
+  system: 'system',
+  light: 'light',
+  dark: 'dark',
+} as const;
+
+export type AppPreferencesLayoutDirection = typeof AppPreferencesLayoutDirection[keyof typeof AppPreferencesLayoutDirection];
+
+
+export const AppPreferencesLayoutDirection = {
+  rtl: 'rtl',
+  ltr: 'ltr',
+} as const;
+
+export interface AppPreferences {
+  locale: AppPreferencesLocale;
+  theme: AppPreferencesTheme;
+  automaticDirection: boolean;
+  layoutDirection: AppPreferencesLayoutDirection;
 }
 
 export type AccountType = typeof AccountType[keyof typeof AccountType];
@@ -60,6 +99,7 @@ export interface AccountData {
   /** @nullable */
   address: string | null;
   preferences: AccountPreferences;
+  appPreferences: AppPreferences;
 }
 
 export type AddressCityCode = typeof AddressCityCode[keyof typeof AddressCityCode];
@@ -105,6 +145,7 @@ export interface AccountUpdate {
      */
   address?: string | null;
   preferences?: AccountPreferences;
+  appPreferences?: AppPreferences;
 }
 
 export type AccountNotificationCategory = typeof AccountNotificationCategory[keyof typeof AccountNotificationCategory];
@@ -324,6 +365,19 @@ export interface PasswordResetRequest {
      * @maxLength 128
      */
   password: string;
+}
+
+export interface PasswordChangeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  currentPassword: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  newPassword: string;
 }
 
 export type VerificationDeliveryDeliveryMode = typeof VerificationDeliveryDeliveryMode[keyof typeof VerificationDeliveryDeliveryMode];

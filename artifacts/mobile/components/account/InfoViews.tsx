@@ -1,8 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import type { AccountData } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-import { Card, Notice, SectionHeader, s, useDir, type AccountSection, type Locale } from './shared';
+import { Button, Card, MenuRow, Notice, SectionHeader, s, useDir, type AccountSection, type Locale } from './shared';
 
 const faq: Array<{ qAr: string; qEn: string; aAr: string; aEn: string; link?: AccountSection }> = [
   { qAr: 'كيف أتابع طلبي؟', qEn: 'How do I follow my order?', aAr: 'افتح "طلباتي" لرؤية حالة كل طلب وحالة الدفع وتفاصيله.', aEn: 'Open "My orders" to see each order status, payment status and details.', link: 'orders' },
@@ -67,6 +69,145 @@ export function PrivacyView({ locale, onBack }: { locale: Locale; onBack: () => 
         <Text style={[s.sectionTitle, { color: c.foreground }]}>English (draft)</Text>
         {para('HoneyFlow collects the information you provide when creating an account and placing orders, such as name, email, phone number, city and delivery addresses, in order to operate your account and fulfil orders.', false)}
         {para('Data retention periods, security measures, user rights and privacy contact channels have not yet been defined or approved. This draft does not constitute any legal commitment.', false)}
+      </Card>
+    </View>
+  );
+}
+
+export function PrivacyCenterView({
+  locale,
+  onBack,
+  onOpen,
+}: {
+  locale: Locale;
+  onBack: () => void;
+  onOpen: (section: AccountSection) => void;
+}) {
+  const d = useDir(locale);
+  return (
+    <View style={{ gap: 14 }}>
+      <SectionHeader locale={locale} title={d.t('الخصوصية', 'Privacy')} onBack={onBack} />
+      <Notice
+        locale={locale}
+        text={d.t(
+          'لا تتوفر حاليًا أدوات إضافية لإدارة البيانات من هذه الصفحة. يمكنك مراجعة بيانات حسابك أو قراءة سياسة الخصوصية.',
+          'There are no additional data controls on this page yet. You can review your account details or read the privacy policy.',
+        )}
+      />
+      <Card>
+        <MenuRow
+          locale={locale}
+          icon="account-edit-outline"
+          label={d.t('مراجعة بيانات الحساب', 'Review account details')}
+          onPress={() => onOpen('personal')}
+          testID="privacy-review-account"
+        />
+        <MenuRow
+          locale={locale}
+          icon="file-document-outline"
+          label={d.t('سياسة الخصوصية', 'Privacy policy')}
+          onPress={() => onOpen('privacy')}
+          testID="privacy-open-policy"
+          last
+        />
+      </Card>
+    </View>
+  );
+}
+
+export function SecurityView({
+  locale,
+  account,
+  onBack,
+  onOpen,
+  onLogout,
+}: {
+  locale: Locale;
+  account: AccountData;
+  onBack: () => void;
+  onOpen: (section: AccountSection) => void;
+  onLogout: () => void;
+}) {
+  const c = useOnboardingColors();
+  const d = useDir(locale);
+  const statusLabel = (verified: boolean) =>
+    verified ? d.t('موثّق', 'Verified') : d.t('غير موثّق', 'Not verified');
+  const StatusRow = ({ icon, label, value }: { icon: 'email-outline' | 'phone-outline'; label: string; value: string }) => (
+    <View style={{ flexDirection: d.row, alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 16 }}>
+      <MaterialCommunityIcons name={icon} size={19} color={c.primary} />
+      <Text style={[s.body, { color: c.foreground, flex: 1, textAlign: d.textAlign }]}>{label}</Text>
+      <Text style={[s.hint, { color: c.mutedForeground, textAlign: d.textAlign, maxWidth: '55%' }]} numberOfLines={1}>{value}</Text>
+    </View>
+  );
+  return (
+    <View style={{ gap: 14 }}>
+      <SectionHeader locale={locale} title={d.t('أمان الحساب', 'Account security')} onBack={onBack} />
+      <Card>
+        <StatusRow
+          icon="email-outline"
+          label={d.t('البريد الإلكتروني', 'Email')}
+          value={`${account.user.email} · ${statusLabel(account.user.emailVerified)}`}
+        />
+        <StatusRow
+          icon="phone-outline"
+          label={d.t('رقم الهاتف', 'Phone number')}
+          value={`${account.user.phone} · ${statusLabel(account.user.phoneVerified)}`}
+        />
+      </Card>
+      <Notice
+        locale={locale}
+        text={d.t(
+          'تعرض هذه الصفحة معلومات التحقق الموجودة في حسابك فقط. لا تتوفر قائمة بالأجهزة أو الجلسات النشطة حاليًا.',
+          'This page shows only verification information stored on your account. A list of active devices or sessions is not currently available.',
+        )}
+      />
+      <Card>
+        <MenuRow
+          locale={locale}
+          icon="lock-reset"
+          label={d.t('تغيير كلمة المرور', 'Change password')}
+          onPress={() => onOpen('password')}
+          testID="security-change-password"
+          last
+        />
+      </Card>
+      <Button
+        label={d.t('تسجيل الخروج من هذا الجهاز', 'Sign out from this device')}
+        icon="logout"
+        variant="danger"
+        onPress={onLogout}
+        testID="security-logout"
+      />
+    </View>
+  );
+}
+
+export function AboutView({
+  locale,
+  onBack,
+}: {
+  locale: Locale;
+  onBack: () => void;
+}) {
+  const c = useOnboardingColors();
+  const d = useDir(locale);
+  const version = Constants.expoConfig?.version ?? '—';
+  const appName = Constants.expoConfig?.name ?? 'HoneyFlow';
+  return (
+    <View style={{ gap: 14 }}>
+      <SectionHeader locale={locale} title={d.t('حول HoneyFlow', 'About HoneyFlow')} onBack={onBack} />
+      <Card style={{ padding: 20, alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center' }}>
+          <MaterialCommunityIcons name="hexagon-multiple-outline" size={30} color={c.foreground} />
+        </View>
+        <Text style={[s.sectionTitle, { color: c.foreground }]}>{appName}</Text>
+        <Text style={[s.body, { color: c.mutedForeground, textAlign: 'center' }]}>
+          {d.t(
+            'منصة لعرض منتجات العسل وربط العملاء والمهنيين بالموردين.',
+            'A marketplace for honey products that connects customers and professional buyers with suppliers.',
+          )}
+        </Text>
+        <Text style={[s.hint, { color: c.mutedForeground }]}>{d.t(`الإصدار ${version}`, `Version ${version}`)}</Text>
       </Card>
     </View>
   );

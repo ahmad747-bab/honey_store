@@ -7,6 +7,7 @@
  */
 import type { AccountPreferences } from './accountPreferences';
 import type { AddressCityCode } from './addressCityCode';
+import type { AppPreferences } from './appPreferences';
 
 export interface AccountUpdate {
   /**
@@ -31,4 +32,5 @@ export interface AccountUpdate {
      */
   address?: string | null;
   preferences?: AccountPreferences;
+  appPreferences?: AppPreferences;
 }

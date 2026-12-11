@@ -940,6 +940,32 @@ paths:
           description: Session revoked
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /auth/password/change:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change the current user's password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChangeRequest"
+      responses:
+        "200":
+          description: Password changed; other active sessions are revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /auth/verification/resend:
     post:
       operationId: resendVerification
@@ -2075,7 +2101,32 @@ components:
       properties:
         inAppNotifications: { type: boolean }
         emailNotifications: { type: boolean }
-      required: [inAppNotifications, emailNotifications]
+        notificationCategories:
+          $ref: "#/components/schemas/NotificationCategoryPreferences"
+      required: [inAppNotifications, emailNotifications, notificationCategories]
+    NotificationCategoryPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        orders: { type: boolean }
+        delivery: { type: boolean }
+        account: { type: boolean }
+      required: [orders, delivery, account]
+    AppPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        locale:
+          type: string
+          enum: [ar, en]
+        theme:
+          type: string
+          enum: [system, light, dark]
+        automaticDirection: { type: boolean }
+        layoutDirection:
+          type: string
+          enum: [rtl, ltr]
+      required: [locale, theme, automaticDirection, layoutDirection]
     AccountData:
       type: object
       properties:
@@ -2084,7 +2135,9 @@ components:
         address: { type: [string, "null"] }
         preferences:
           $ref: "#/components/schemas/AccountPreferences"
-      required: [user, address, preferences]
+        appPreferences:
+          $ref: "#/components/schemas/AppPreferences"
+      required: [user, address, preferences, appPreferences]
     AccountUpdate:
       type: object
       additionalProperties: false
@@ -2097,6 +2150,8 @@ components:
         address: { type: [string, "null"], maxLength: 1000 }
         preferences:
           $ref: "#/components/schemas/AccountPreferences"
+        appPreferences:
+          $ref: "#/components/schemas/AppPreferences"
     AccountNotification:
       type: object
       properties:
@@ -2337,6 +2392,19 @@ components:
           minLength: 8
           maxLength: 128
       required: [resetToken, password]
+    PasswordChangeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 128
+      required: [currentPassword, newPassword]
     VerificationDelivery:
       type: object
       properties:

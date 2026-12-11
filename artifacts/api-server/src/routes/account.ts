@@ -29,7 +29,17 @@ import type { AccountUpdate, ProfessionalApplicationRequest } from "@workspace/a
 
 const router: IRouter = Router();
 router.use("/account", authenticate);
-const defaultPreferences = { inAppNotifications: true, emailNotifications: false };
+const defaultPreferences = {
+  inAppNotifications: true,
+  emailNotifications: false,
+  notificationCategories: { orders: true, delivery: true, account: true },
+};
+const defaultAppPreferences = {
+  locale: "ar" as const,
+  theme: "system" as const,
+  automaticDirection: true,
+  layoutDirection: "rtl" as const,
+};
 
 function parseNotificationCursor(value: string | undefined) {
   if (!value) return null;
@@ -55,12 +65,41 @@ function parseNotificationCursor(value: string | undefined) {
 async function readAccount(userId: string) {
   const { user } = await getCurrentUser(userId);
   const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId));
-  const stored = profile?.profileInfo?.notificationPreferences;
-  const preferences = stored && typeof stored === "object"
-    ? { inAppNotifications: (stored as Record<string, unknown>).inAppNotifications === true,
-        emailNotifications: (stored as Record<string, unknown>).emailNotifications === true }
-    : defaultPreferences;
-  return { user, address: profile?.address ?? null, preferences };
+  const storedNotificationPreferences = profile?.profileInfo?.notificationPreferences;
+  const stored = storedNotificationPreferences && typeof storedNotificationPreferences === "object"
+    ? storedNotificationPreferences as Record<string, unknown>
+    : {};
+  const storedCategories = stored.notificationCategories && typeof stored.notificationCategories === "object"
+    ? stored.notificationCategories as Record<string, unknown>
+    : {};
+  const preferences = {
+    inAppNotifications: typeof stored.inAppNotifications === "boolean"
+      ? stored.inAppNotifications
+      : defaultPreferences.inAppNotifications,
+    emailNotifications: typeof stored.emailNotifications === "boolean"
+      ? stored.emailNotifications
+      : defaultPreferences.emailNotifications,
+    notificationCategories: {
+      orders: typeof storedCategories.orders === "boolean" ? storedCategories.orders : true,
+      delivery: typeof storedCategories.delivery === "boolean" ? storedCategories.delivery : true,
+      account: typeof storedCategories.account === "boolean" ? storedCategories.account : true,
+    },
+  };
+  const storedAppPreferences = profile?.profileInfo?.appPreferences;
+  const app = storedAppPreferences && typeof storedAppPreferences === "object"
+    ? storedAppPreferences as Record<string, unknown>
+    : {};
+  const locale = app.locale === "en" ? "en" : "ar";
+  const automaticDirection = typeof app.automaticDirection === "boolean" ? app.automaticDirection : true;
+  const appPreferences = {
+    locale,
+    theme: app.theme === "light" || app.theme === "dark" ? app.theme : "system",
+    automaticDirection,
+    layoutDirection: automaticDirection
+      ? locale === "ar" ? "rtl" : "ltr"
+      : app.layoutDirection === "ltr" ? "ltr" : "rtl",
+  };
+  return { user, address: profile?.address ?? null, preferences, appPreferences };
 }
 
 router.get("/account", async (_req, res) => {
@@ -137,12 +176,18 @@ router.patch("/account", validateBody(UpdateAccountBody.strict()), async (_req, 
           ...(phoneChanged ? { phone, phoneVerified: false } : {}),
         }).where(eq(users.id, userId));
       }
-      if (input.city !== undefined || input.address !== undefined || input.preferences !== undefined) {
+      if (
+        input.city !== undefined ||
+        input.address !== undefined ||
+        input.preferences !== undefined ||
+        input.appPreferences !== undefined
+      ) {
         const city = input.city ? findSyrianCity(input.city)?.en : profile?.city;
         if (!city) throw new AuthError(400, "INVALID_CITY", "Choose a supported Syrian city.", "city");
         const profileInfo = {
           ...profile?.profileInfo,
           ...(input.preferences ? { notificationPreferences: input.preferences } : {}),
+          ...(input.appPreferences ? { appPreferences: input.appPreferences } : {}),
         };
         await tx.insert(userProfiles).values({
           userId, city, address: input.address ?? profile?.address ?? null, profileInfo,

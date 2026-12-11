@@ -25,7 +25,6 @@ import {
   type AccountNotification,
   type ListAccountNotificationsParams,
   type AccountData,
-  type AccountPreferences,
 } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import {
@@ -94,7 +93,7 @@ export function PreferenceToggles({ locale, account }: { locale: Locale; account
   const update = useUpdateAccount();
   const [error, setError] = useState<string | null>(null);
   const prefs = account.preferences;
-  const toggle = async (key: keyof AccountPreferences, value: boolean) => {
+  const toggle = async (key: 'inAppNotifications' | 'emailNotifications', value: boolean) => {
     setError(null);
     try {
       const next = await update.mutateAsync({ data: { preferences: { ...prefs, [key]: value } } });
@@ -103,7 +102,7 @@ export function PreferenceToggles({ locale, account }: { locale: Locale; account
       setError(errorMessage(e, d.t('تعذر حفظ التفضيل.', 'Could not save preference.')));
     }
   };
-  const row = (key: keyof AccountPreferences, label: string) => (
+  const row = (key: 'inAppNotifications' | 'emailNotifications', label: string) => (
     <View style={{ flexDirection: d.row, alignItems: 'center', justifyContent: 'space-between', minHeight: 50 }}>
       <Text style={[s.body, { color: c.foreground, flex: 1, textAlign: d.textAlign }]}>{label}</Text>
       <Switch testID={`pref-${key}`} accessibilityLabel={label} value={prefs[key]} disabled={update.isPending} onValueChange={(v) => toggle(key, v)} trackColor={{ false: c.border, true: c.accent }} thumbColor={prefs[key] ? c.primary : undefined} />

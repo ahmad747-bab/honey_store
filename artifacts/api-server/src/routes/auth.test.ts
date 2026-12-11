@@ -4,7 +4,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { and, eq, like } from "drizzle-orm";
-import { db, pool, users, verificationTokens } from "@workspace/db";
+import { accountNotifications, db, pool, users, verificationTokens } from "@workspace/db";
 import app from "../app";
 
 const runId = randomBytes(5).toString("hex");
@@ -377,5 +377,71 @@ test("authentication and verification flows", async (t) => {
       },
     });
     assert.equal(newPasswordLogin.status, 200);
+  });
+
+  await t.test("changes password with the current password and revokes other sessions", async () => {
+    const currentPassword = "HoneyFlow-New-Password-456";
+    const currentLogin = await request("/auth/login", {
+      method: "POST",
+      body: { identifier: customer.email, password: currentPassword },
+    });
+    assert.equal(currentLogin.status, 200);
+    const currentSession = await readJson<{ session: { accessToken: string } }>(currentLogin);
+    const mutedPreferences = await request("/account", {
+      method: "PATCH",
+      token: currentSession.session.accessToken,
+      body: {
+        preferences: {
+          inAppNotifications: false,
+          emailNotifications: false,
+          notificationCategories: { orders: false, delivery: false, account: false },
+        },
+      },
+    });
+    assert.equal(mutedPreferences.status, 200);
+    const otherLogin = await request("/auth/login", {
+      method: "POST",
+      body: { identifier: customer.email, password: currentPassword },
+    });
+    assert.equal(otherLogin.status, 200);
+    const otherSession = await readJson<{ session: { accessToken: string } }>(otherLogin);
+
+    const invalidCurrent = await request("/auth/password/change", {
+      method: "POST",
+      token: currentSession.session.accessToken,
+      body: { currentPassword: "incorrect-password", newPassword: "HoneyFlow-Changed-Password-789" },
+    });
+    assert.equal(invalidCurrent.status, 400);
+
+    const samePassword = await request("/auth/password/change", {
+      method: "POST",
+      token: currentSession.session.accessToken,
+      body: { currentPassword, newPassword: currentPassword },
+    });
+    assert.equal(samePassword.status, 400);
+
+    const changed = await request("/auth/password/change", {
+      method: "POST",
+      token: currentSession.session.accessToken,
+      body: { currentPassword, newPassword: "HoneyFlow-Changed-Password-789" },
+    });
+    assert.equal(changed.status, 200);
+    assert.equal((await request("/auth/me", { token: currentSession.session.accessToken })).status, 200);
+    assert.equal((await request("/auth/me", { token: otherSession.session.accessToken })).status, 401);
+    const securityNotifications = await db.select().from(accountNotifications).where(
+      and(
+        eq(accountNotifications.userId, registeredCustomer.user.id),
+        eq(accountNotifications.type, "password_changed"),
+      ),
+    );
+    assert.equal(securityNotifications.length, 1);
+    assert.equal((await request("/auth/login", {
+      method: "POST",
+      body: { identifier: customer.email, password: currentPassword },
+    })).status, 401);
+    assert.equal((await request("/auth/login", {
+      method: "POST",
+      body: { identifier: customer.phone, password: "HoneyFlow-Changed-Password-789" },
+    })).status, 200);
   });
 });

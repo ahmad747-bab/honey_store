@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 
 export type GuestNavigationTab = 'home' | 'categories' | 'cart' | 'account';
 
@@ -58,6 +59,8 @@ export function GuestBottomNavigation({
 }: GuestBottomNavigationProps) {
   const colors = useOnboardingColors();
   const isArabic = locale === 'ar';
+  const { automaticDirection, layoutDirection } = useAppPreferences();
+  const isRtl = automaticDirection ? isArabic : layoutDirection === 'rtl';
 
   return (
     <View
@@ -67,7 +70,7 @@ export function GuestBottomNavigation({
           backgroundColor: colors.card,
           borderColor: colors.border,
           paddingBottom: bottomInset,
-          flexDirection: isArabic ? 'row-reverse' : 'row',
+          flexDirection: isRtl ? 'row-reverse' : 'row',
         },
       ]}
     >

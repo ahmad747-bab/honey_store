@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AccountPreferences } from './accountPreferences';
+import type { AppPreferences } from './appPreferences';
 import type { PublicUser } from './publicUser';
 
 export interface AccountData {
@@ -13,4 +14,5 @@ export interface AccountData {
   /** @nullable */
   address: string | null;
   preferences: AccountPreferences;
+  appPreferences: AppPreferences;
 }

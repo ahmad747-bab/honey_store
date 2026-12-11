@@ -60,6 +60,12 @@ test("account editing is self-scoped, validated, persisted and cannot grant priv
   assert.equal(before.user.id, ids[0]);
   assert.equal(before.user.phoneVerified, true);
   assert.equal("passwordHash" in before.user, false);
+  assert.deepEqual(before.appPreferences, {
+    locale: "ar",
+    theme: "system",
+    automaticDirection: true,
+    layoutDirection: "rtl",
+  });
   assert.equal((await request("/account", "PATCH", { fullName: "  " })).status, 400);
   for (const body of [{ accountType: "admin" }, { professionalAccess: true }, { userId: ids[1] }, { status: "active" }]) {
     assert.equal((await request("/account", "PATCH", body)).status, 400);
@@ -67,7 +73,17 @@ test("account editing is self-scoped, validated, persisted and cannot grant priv
   assert.equal((await request("/account", "PATCH", { city: "unsupported" })).status, 400);
   const updated = await request("/account", "PATCH", {
     fullName: "Updated Test Customer", city: "homs", address: "Test address only",
-    preferences: { inAppNotifications: false, emailNotifications: true },
+    preferences: {
+      inAppNotifications: false,
+      emailNotifications: true,
+      notificationCategories: { orders: true, delivery: false, account: true },
+    },
+    appPreferences: {
+      locale: "en",
+      theme: "dark",
+      automaticDirection: false,
+      layoutDirection: "rtl",
+    },
   });
   assert.equal(updated.status, 200);
   const data = await updated.json();
@@ -76,9 +92,20 @@ test("account editing is self-scoped, validated, persisted and cannot grant priv
   assert.equal(data.user.accountType, "customer");
   assert.equal(data.user.professionalAccess, false);
   assert.equal(data.address, "Test address only");
-  assert.deepEqual(data.preferences, { inAppNotifications: false, emailNotifications: true });
+  assert.deepEqual(data.preferences, {
+    inAppNotifications: false,
+    emailNotifications: true,
+    notificationCategories: { orders: true, delivery: false, account: true },
+  });
+  assert.deepEqual(data.appPreferences, {
+    locale: "en",
+    theme: "dark",
+    automaticDirection: false,
+    layoutDirection: "rtl",
+  });
   const [stored] = await db.select().from(userProfiles).where(eq(userProfiles.userId, ids[0]));
   assert.equal(stored.address, "Test address only");
+  assert.deepEqual(stored.profileInfo?.appPreferences, data.appPreferences);
   const other = await (await request("/account", "GET", undefined, tokens[1])).json();
   assert.notEqual(other.user.fullName, data.user.fullName);
   assert.equal((await request("/account", "PATCH", { phone: "+963944000001" })).status, 400);
@@ -93,6 +120,25 @@ test("account editing is self-scoped, validated, persisted and cannot grant priv
   assert.equal((await changed.json()).user.phoneVerified, false);
   assert.equal((await request("/account", "PATCH", { address: null })).status, 200);
   assert.equal((await (await request("/account")).json()).address, null);
+  await request("/account", "PATCH", {
+    preferences: {
+      inAppNotifications: true,
+      emailNotifications: false,
+      notificationCategories: { orders: true, delivery: true, account: false },
+    },
+  }, tokens[1]);
+  await request("/account", "PATCH", { fullName: "Hidden Account Alert" }, tokens[1]);
+  assert.equal((await db.select().from(accountNotifications).where(and(
+    eq(accountNotifications.userId, ids[1]),
+    eq(accountNotifications.type, "account_details_updated"),
+  ))).length, 0);
+  await request("/account", "PATCH", {
+    preferences: {
+      inAppNotifications: true,
+      emailNotifications: false,
+      notificationCategories: { orders: true, delivery: true, account: true },
+    },
+  }, tokens[1]);
   assert.equal((await request(
     "/account",
     "PATCH",

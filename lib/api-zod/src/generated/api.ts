@@ -26,7 +26,18 @@ export const GetAccountResponse = zod.object({
   "address": zod.string().nullable(),
   "preferences": zod.object({
   "inAppNotifications": zod.boolean(),
-  "emailNotifications": zod.boolean()
+  "emailNotifications": zod.boolean(),
+  "notificationCategories": zod.object({
+  "orders": zod.boolean(),
+  "delivery": zod.boolean(),
+  "account": zod.boolean()
+})
+}),
+  "appPreferences": zod.object({
+  "locale": zod.enum(['ar', 'en']),
+  "theme": zod.enum(['system', 'light', 'dark']),
+  "automaticDirection": zod.boolean(),
+  "layoutDirection": zod.enum(['rtl', 'ltr'])
 })
 })
 
@@ -51,7 +62,18 @@ export const UpdateAccountBody = zod.object({
   "address": zod.string().max(updateAccountBodyAddressMax).nullish(),
   "preferences": zod.object({
   "inAppNotifications": zod.boolean(),
-  "emailNotifications": zod.boolean()
+  "emailNotifications": zod.boolean(),
+  "notificationCategories": zod.object({
+  "orders": zod.boolean(),
+  "delivery": zod.boolean(),
+  "account": zod.boolean()
+})
+}).optional(),
+  "appPreferences": zod.object({
+  "locale": zod.enum(['ar', 'en']),
+  "theme": zod.enum(['system', 'light', 'dark']),
+  "automaticDirection": zod.boolean(),
+  "layoutDirection": zod.enum(['rtl', 'ltr'])
 }).optional()
 })
 
@@ -73,7 +95,18 @@ export const UpdateAccountResponse = zod.object({
   "address": zod.string().nullable(),
   "preferences": zod.object({
   "inAppNotifications": zod.boolean(),
-  "emailNotifications": zod.boolean()
+  "emailNotifications": zod.boolean(),
+  "notificationCategories": zod.object({
+  "orders": zod.boolean(),
+  "delivery": zod.boolean(),
+  "account": zod.boolean()
+})
+}),
+  "appPreferences": zod.object({
+  "locale": zod.enum(['ar', 'en']),
+  "theme": zod.enum(['system', 'light', 'dark']),
+  "automaticDirection": zod.boolean(),
+  "layoutDirection": zod.enum(['rtl', 'ltr'])
 })
 })
 
@@ -1315,6 +1348,27 @@ export const GetCurrentUserResponse = zod.object({
  * @summary Revoke the current session
  */
 export const LogoutUserResponse = zod.void()
+
+
+/**
+ * @summary Change the current user's password
+ */
+export const changePasswordBodyCurrentPasswordMax = 128;
+
+export const changePasswordBodyNewPasswordMin = 8;
+export const changePasswordBodyNewPasswordMax = 128;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "currentPassword": zod.string().min(1).max(changePasswordBodyCurrentPasswordMax),
+  "newPassword": zod.string().min(changePasswordBodyNewPasswordMin).max(changePasswordBodyNewPasswordMax)
+})
+
+export const ChangePasswordResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string()
+})
 
 
 /**

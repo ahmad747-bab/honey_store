@@ -10,11 +10,11 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { AddressesView } from '@/components/account/AddressesView';
-import { HelpView, PrivacyView } from '@/components/account/InfoViews';
+import { AboutView, HelpView, PrivacyCenterView, PrivacyView, SecurityView } from '@/components/account/InfoViews';
 import { NotificationsView } from '@/components/account/NotificationsView';
 import { OrderDetailView, OrdersView } from '@/components/account/OrdersView';
 import { PersonalView } from '@/components/account/PersonalView';
-import { LanguageView, SettingsView } from '@/components/account/PreferencesViews';
+import { LanguageView, PasswordChangeView, SettingsView } from '@/components/account/PreferencesViews';
 import { ProfileHome } from '@/components/account/ProfileHome';
 import {
   ACCOUNT_SECTIONS, Button, ConfirmModal, EmptyState, ErrorState, LoadingState, errorMessage, useDir, type AccountSection,
@@ -89,6 +89,22 @@ export default function AccountScreen() {
 
   let content;
   if (!isSessionReady || (authed && account.isLoading)) content = <LoadingState />;
+  else if (!authed && section === 'settings') {
+    content = (
+      <SettingsView
+        locale={locale}
+        account={null}
+        onBack={back}
+        onOpen={open}
+        onLogout={() => {}}
+        onSignIn={() => router.push({ pathname: '/login', params: { lang: locale, returnTo: 'account' } } as never)}
+      />
+    );
+  }
+  else if (!authed && section === 'language') content = <LanguageView locale={locale} onBack={back} />;
+  else if (!authed && section === 'privacy') content = <PrivacyView locale={locale} onBack={back} />;
+  else if (!authed && section === 'privacy-center') content = <PrivacyCenterView locale={locale} onBack={back} onOpen={open} />;
+  else if (!authed && section === 'about') content = <AboutView locale={locale} onBack={back} />;
   else if (!authed) {
     content = (
       <EmptyState locale={locale} icon="account-lock-outline" title={d.t('سجّل الدخول للوصول إلى حسابك', 'Sign in to access your account')}
@@ -116,9 +132,13 @@ export default function AccountScreen() {
       case 'addresses': content = <AddressesView locale={locale} enabled={authed} onBack={back} />; break;
       case 'notifications': content = <NotificationsView locale={locale} enabled={authed} account={data} onBack={back} />; break;
       case 'language': content = <LanguageView locale={locale} onBack={back} />; break;
-      case 'settings': content = <SettingsView locale={locale} account={data} onBack={back} onOpen={open} onResetPassword={() => router.push({ pathname: '/forgot-password', params: { lang: locale } } as never)} />; break;
+      case 'settings': content = <SettingsView locale={locale} account={data} onBack={back} onOpen={open} onLogout={() => { setLogoutError(null); setConfirmLogout(true); }} onSignIn={() => router.push({ pathname: '/login', params: { lang: locale, returnTo: 'account' } } as never)} />; break;
+      case 'password': content = <PasswordChangeView locale={locale} onBack={back} onForgotPassword={() => router.push({ pathname: '/forgot-password', params: { lang: locale } } as never)} />; break;
+      case 'security': content = <SecurityView locale={locale} account={data} onBack={back} onOpen={open} onLogout={() => { setLogoutError(null); setConfirmLogout(true); }} />; break;
       case 'help': content = <HelpView locale={locale} onBack={back} onOpen={open} />; break;
       case 'privacy': content = <PrivacyView locale={locale} onBack={back} />; break;
+      case 'privacy-center': content = <PrivacyCenterView locale={locale} onBack={back} onOpen={open} />; break;
+      case 'about': content = <AboutView locale={locale} onBack={back} />; break;
       default: content = <ProfileHome locale={locale} account={data} unreadCount={unread} onOpen={open} onLogout={() => { setLogoutError(null); setConfirmLogout(true); }} />;
     }
   }
@@ -129,7 +149,7 @@ export default function AccountScreen() {
         <View style={{ flex: 1, paddingTop: topPad + 6 }}>
           {content}
         </View>
-      ) : section === 'personal' ? (
+      ) : section === 'personal' || section === 'password' ? (
         <KeyboardAwareScrollViewCompat
           style={{ flex: 1 }}
           contentContainerStyle={[styles.content, { paddingTop: topPad + 6, flexGrow: 1 }]}

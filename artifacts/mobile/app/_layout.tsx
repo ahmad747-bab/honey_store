@@ -31,10 +31,10 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
-  const { locale } = useAppPreferences();
+  const { layoutDirection } = useAppPreferences();
   const colors = useOnboardingColors();
   return (
-    <Stack screenOptions={{ headerShown: false, animation: locale === 'ar' ? 'slide_from_left' : 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}>
+    <Stack screenOptions={{ headerShown: false, animation: layoutDirection === 'rtl' ? 'slide_from_left' : 'slide_from_right', contentStyle: { backgroundColor: colors.background, direction: layoutDirection } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -93,9 +93,9 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AppPreferencesProvider>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AppPreferencesProvider>
             <CartProvider>
               <GestureHandlerRootView>
                 <KeyboardProvider>
@@ -105,9 +105,9 @@ export default function RootLayout() {
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </CartProvider>
-          </AuthProvider>
-        </QueryClientProvider>
-      </AppPreferencesProvider>
+          </AppPreferencesProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

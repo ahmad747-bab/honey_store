@@ -5,8 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { NotificationCategoryPreferences } from './notificationCategoryPreferences';
 
 export interface AccountPreferences {
   inAppNotifications: boolean;
   emailNotifications: boolean;
+  notificationCategories: NotificationCategoryPreferences;
 }
