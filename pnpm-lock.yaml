@@ -179,6 +179,9 @@ importers:
       '@google-cloud/storage':
         specifier: ^7.22.0
         version: 7.22.0
+      '@replit/connectors-sdk':
+        specifier: ^0.8.0
+        version: 0.8.0
       '@workspace/api-zod':
         specifier: workspace:*
         version: link:../../lib/api-zod
@@ -2318,6 +2321,9 @@ packages:
 
   '@replit/connectors-sdk@0.7.0':
     resolution: {integrity: sha512-8AXbiKo5b+0k/x/WjD5O5YIgTGYHx484bydTKLWXDLq6LW3sg0Aq1ClSjp3Mlc91NDpun47TDgIYgFIOKcj0EA==}
+
+  '@replit/connectors-sdk@0.8.0':
+    resolution: {integrity: sha512-PXGLG8noNqf1DllB8jj4Sicd/UEirp0Ay1KqLn1GC9cPlUXcLzgFbu9HQ9wzQAWCq33DmEb4KLfy0CzVcY2FsQ==}
 
   '@replit/vite-plugin-cartographer@0.5.21':
     resolution: {integrity: sha512-E5rco8Mov05QDfUOjoim3MVJdDX0/pBYql5Jay3w9cqmU/QOL6cEOUAjsBZPB/V8FEChsk++sZUrcWt1bHaAoQ==}
@@ -7613,6 +7619,8 @@ snapshots:
       '@types/react': 19.3.0
 
   '@replit/connectors-sdk@0.7.0': {}
+
+  '@replit/connectors-sdk@0.8.0': {}
 
   '@replit/vite-plugin-cartographer@0.5.21':
     dependencies:

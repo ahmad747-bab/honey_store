@@ -1847,6 +1847,178 @@ export interface PrepareQuotationPayload {
   adminNotes?: string | null;
 }
 
+export type SupportInquiryType = typeof SupportInquiryType[keyof typeof SupportInquiryType];
+
+
+export const SupportInquiryType = {
+  general: 'general',
+  order_issue: 'order_issue',
+  payment_issue: 'payment_issue',
+  quotation_inquiry: 'quotation_inquiry',
+  delivery_issue: 'delivery_issue',
+  account_inquiry: 'account_inquiry',
+  complaint_suggestion: 'complaint_suggestion',
+  other: 'other',
+} as const;
+
+export type SupportMessageStatus = typeof SupportMessageStatus[keyof typeof SupportMessageStatus];
+
+
+export const SupportMessageStatus = {
+  new: 'new',
+  in_review: 'in_review',
+  awaiting_customer: 'awaiting_customer',
+  answered: 'answered',
+  closed: 'closed',
+} as const;
+
+export interface SupportContactChannel {
+  enabled: boolean;
+  /** @nullable */
+  contact: string | null;
+  /** @nullable */
+  description: string | null;
+}
+
+export interface SupportContactChannels {
+  whatsapp: SupportContactChannel;
+  email: SupportContactChannel;
+  phone: SupportContactChannel;
+}
+
+export interface SupportContactChannelsResponse {
+  channels: SupportContactChannels;
+}
+
+export interface AdminSupportContactChannelsResponse {
+  channels: SupportContactChannels;
+  /** @nullable */
+  resendFromEmail: string | null;
+}
+
+export interface UpdateSupportChannelRequest {
+  enabled: boolean;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  contact: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  description: string | null;
+}
+
+export interface UpdateSupportContactChannelsRequest {
+  whatsapp: UpdateSupportChannelRequest;
+  email: UpdateSupportChannelRequest;
+  phone: UpdateSupportChannelRequest;
+  /** @nullable */
+  resendFromEmail: string | null;
+}
+
+export interface SubmitSupportMessageRequest {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  /** @maxLength 254 */
+  email: string;
+  inquiryType: SupportInquiryType;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     * @nullable
+     */
+  orderReference?: string | null;
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  subject: string;
+  /**
+     * @minLength 20
+     * @maxLength 3000
+     */
+  message: string;
+  /**
+     * @minLength 16
+     * @maxLength 128
+     */
+  idempotencyKey: string;
+}
+
+export type SupportEmailNotificationStatus = typeof SupportEmailNotificationStatus[keyof typeof SupportEmailNotificationStatus];
+
+
+export const SupportEmailNotificationStatus = {
+  sent: 'sent',
+  not_configured: 'not_configured',
+  failed: 'failed',
+} as const;
+
+export interface SupportMessageSubmissionResult {
+  reference: string;
+  duplicate: boolean;
+  emailNotification: SupportEmailNotificationStatus;
+}
+
+export interface SupportMessageSummary {
+  id: string;
+  reference: string;
+  fullName: string;
+  email: string;
+  /** @nullable */
+  userId: string | null;
+  inquiryType: SupportInquiryType;
+  /** @nullable */
+  orderReference: string | null;
+  subject: string;
+  status: SupportMessageStatus;
+  emailNotification: SupportEmailNotificationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminSupportMessagesResponse {
+  messages: SupportMessageSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AdminSupportMessageReply {
+  id: string;
+  /** @nullable */
+  staffUserId: string | null;
+  staffName: string;
+  message: string;
+  createdAt: string;
+}
+
+export type AdminSupportMessage = SupportMessageSummary & {
+  message: string;
+};
+
+export interface AdminSupportMessageDetailResponse {
+  message: AdminSupportMessage;
+  replies: AdminSupportMessageReply[];
+}
+
+export interface UpdateSupportMessageStatusRequest {
+  status: SupportMessageStatus;
+}
+
+export interface AdminSupportReplyRequest {
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  message: string;
+}
+
 /**
  * Request validation failed
  */
@@ -1900,6 +2072,28 @@ export const ListAccountNotificationsCategory = {
   account: 'account',
   offers: 'offers',
 } as const;
+
+export type ListAdminSupportMessagesParams = {
+status?: SupportMessageStatus;
+inquiryType?: SupportInquiryType;
+/**
+ * @minLength 1
+ * @maxLength 160
+ */
+search?: string;
+createdFrom?: string;
+createdTo?: string;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
 
 export type GetProductFilterOptionsParams = {
 /**

@@ -20,6 +20,8 @@ tags:
     description: Search and per-user recent search history
   - name: quotations
     description: Quotation requests submitted by approved professional buyers
+  - name: support
+    description: Public customer support channels and persisted support requests
 paths:
   /account:
     get:
@@ -130,6 +132,231 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /support/contact-channels:
+    get:
+      operationId: getSupportContactChannels
+      tags: [support]
+      summary: Get enabled public support contact channels
+      responses:
+        "200":
+          description: Configured support channels; unconfigured channels are disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportContactChannelsResponse"
+  /support/messages:
+    post:
+      operationId: submitSupportMessage
+      tags: [support]
+      summary: Save a customer support request
+      description: Accepts guests and authenticated users; order references are ownership-checked.
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitSupportMessageRequest"
+      responses:
+        "201":
+          description: The support request was saved to PostgreSQL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportMessageSubmissionResult"
+        "200":
+          description: Idempotent retry of an already-saved request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportMessageSubmissionResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /admin/support/contact-channels:
+    get:
+      operationId: getAdminSupportContactChannels
+      tags: [support]
+      summary: Read support channel settings for administrators
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current support channel configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSupportContactChannelsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      operationId: updateAdminSupportContactChannels
+      tags: [support]
+      summary: Configure public channels and the verified Resend sender
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSupportContactChannelsRequest"
+      responses:
+        "200":
+          description: Updated support channel configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSupportContactChannelsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/support/messages:
+    get:
+      operationId: listAdminSupportMessages
+      tags: [support]
+      summary: Search and filter support messages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/SupportMessageStatus"
+        - name: inquiryType
+          in: query
+          schema:
+            $ref: "#/components/schemas/SupportInquiryType"
+        - name: search
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 160 }
+        - name: createdFrom
+          in: query
+          schema: { type: string, format: date-time }
+        - name: createdTo
+          in: query
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        "200":
+          description: Administrator-only support message page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSupportMessagesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/support/messages/{messageId}:
+    get:
+      operationId: getAdminSupportMessage
+      tags: [support]
+      summary: Read a support message and its administrative replies
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Private message details visible only to administrators
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSupportMessageDetailResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BadRequest"
+    patch:
+      operationId: updateAdminSupportMessageStatus
+      tags: [support]
+      summary: Change the status of a support message
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSupportMessageStatusRequest"
+      responses:
+        "200":
+          description: Updated support message status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSupportMessageDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BadRequest"
+  /admin/support/messages/{messageId}/replies:
+    post:
+      operationId: replyToAdminSupportMessage
+      tags: [support]
+      summary: Record an administrator reply to a support message
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminSupportReplyRequest"
+      responses:
+        "201":
+          description: Reply recorded and message marked answered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSupportMessageDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BadRequest"
   /healthz:
     get:
       operationId: healthCheck
@@ -4395,4 +4622,175 @@ components:
           type: [string, "null"]
           maxLength: 1000
       required: [items, expiresAt]
+      additionalProperties: false
+    SupportInquiryType:
+      type: string
+      enum:
+        - general
+        - order_issue
+        - payment_issue
+        - quotation_inquiry
+        - delivery_issue
+        - account_inquiry
+        - complaint_suggestion
+        - other
+    SupportMessageStatus:
+      type: string
+      enum: [new, in_review, awaiting_customer, answered, closed]
+    SupportContactChannel:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        contact: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+      required: [enabled, contact, description]
+    SupportContactChannels:
+      type: object
+      properties:
+        whatsapp:
+          $ref: "#/components/schemas/SupportContactChannel"
+        email:
+          $ref: "#/components/schemas/SupportContactChannel"
+        phone:
+          $ref: "#/components/schemas/SupportContactChannel"
+      required: [whatsapp, email, phone]
+    SupportContactChannelsResponse:
+      type: object
+      properties:
+        channels:
+          $ref: "#/components/schemas/SupportContactChannels"
+      required: [channels]
+    AdminSupportContactChannelsResponse:
+      type: object
+      properties:
+        channels:
+          $ref: "#/components/schemas/SupportContactChannels"
+        resendFromEmail: { type: [string, "null"], format: email }
+      required: [channels, resendFromEmail]
+    UpdateSupportChannelRequest:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        contact: { type: [string, "null"], maxLength: 254 }
+        description: { type: [string, "null"], maxLength: 200 }
+      required: [enabled, contact, description]
+      additionalProperties: false
+    UpdateSupportContactChannelsRequest:
+      type: object
+      properties:
+        whatsapp:
+          $ref: "#/components/schemas/UpdateSupportChannelRequest"
+        email:
+          $ref: "#/components/schemas/UpdateSupportChannelRequest"
+        phone:
+          $ref: "#/components/schemas/UpdateSupportChannelRequest"
+        resendFromEmail:
+          type: [string, "null"]
+          format: email
+      required: [whatsapp, email, phone, resendFromEmail]
+      additionalProperties: false
+    SubmitSupportMessageRequest:
+      type: object
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 160 }
+        email: { type: string, format: email, maxLength: 254 }
+        inquiryType:
+          $ref: "#/components/schemas/SupportInquiryType"
+        orderReference: { type: [string, "null"], minLength: 1, maxLength: 32 }
+        subject: { type: string, minLength: 3, maxLength: 120 }
+        message: { type: string, minLength: 20, maxLength: 3000 }
+        idempotencyKey: { type: string, minLength: 16, maxLength: 128 }
+      required: [fullName, email, inquiryType, subject, message, idempotencyKey]
+      additionalProperties: false
+    SupportEmailNotificationStatus:
+      type: string
+      enum: [sent, not_configured, failed]
+    SupportMessageSubmissionResult:
+      type: object
+      properties:
+        reference: { type: string }
+        duplicate: { type: boolean }
+        emailNotification:
+          $ref: "#/components/schemas/SupportEmailNotificationStatus"
+      required: [reference, duplicate, emailNotification]
+    SupportMessageSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        userId: { type: [string, "null"], format: uuid }
+        inquiryType:
+          $ref: "#/components/schemas/SupportInquiryType"
+        orderReference: { type: [string, "null"] }
+        subject: { type: string }
+        status:
+          $ref: "#/components/schemas/SupportMessageStatus"
+        emailNotification:
+          $ref: "#/components/schemas/SupportEmailNotificationStatus"
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required:
+        - id
+        - reference
+        - fullName
+        - email
+        - userId
+        - inquiryType
+        - orderReference
+        - subject
+        - status
+        - emailNotification
+        - createdAt
+        - updatedAt
+    AdminSupportMessagesResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportMessageSummary"
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+      required: [messages, total, limit, offset]
+    AdminSupportMessageReply:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        staffUserId: { type: [string, "null"], format: uuid }
+        staffName: { type: string }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, staffUserId, staffName, message, createdAt]
+    AdminSupportMessage:
+      allOf:
+        - $ref: "#/components/schemas/SupportMessageSummary"
+        - type: object
+          properties:
+            message: { type: string }
+          required: [message]
+    AdminSupportMessageDetailResponse:
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/AdminSupportMessage"
+        replies:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminSupportMessageReply"
+      required: [message, replies]
+    UpdateSupportMessageStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/SupportMessageStatus"
+      required: [status]
+      additionalProperties: false
+    AdminSupportReplyRequest:
+      type: object
+      properties:
+        message: { type: string, minLength: 1, maxLength: 5000 }
+      required: [message]
       additionalProperties: false

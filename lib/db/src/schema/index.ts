@@ -7,3 +7,4 @@ export * from "./notifications";
 export * from "./delivery-tracking";
 export * from "./professional-documents";
 export * from "./quotations";
+export * from "./support";

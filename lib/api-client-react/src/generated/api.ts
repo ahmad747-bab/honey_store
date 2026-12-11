@@ -31,6 +31,10 @@ import type {
   AddCartItemRequest,
   AddWishlistItemRequest,
   AdminProfessionalApplicationsResponse,
+  AdminSupportContactChannelsResponse,
+  AdminSupportMessageDetailResponse,
+  AdminSupportMessagesResponse,
+  AdminSupportReplyRequest,
   ApiError,
   AssignOrderDeliveryRequest,
   BadRequestResponse,
@@ -58,6 +62,7 @@ import type {
   HealthStatus,
   ListAccountNotificationsParams,
   ListAdminQuotationRequestsParams,
+  ListAdminSupportMessagesParams,
   ListMyOrdersParams,
   ListProductsParams,
   ListProfessionalApplicationsForReviewParams,
@@ -97,12 +102,17 @@ import type {
   SaveRecentSearchRequest,
   SessionResult,
   SubmitQuotationPayload,
+  SubmitSupportMessageRequest,
   SuccessResult,
+  SupportContactChannelsResponse,
+  SupportMessageSubmissionResult,
   UnauthorizedResponse,
   UpdateCartItemRequest,
   UpdateDeliveryAddressRequest,
   UpdateDeliveryAssignmentStatusRequest,
   UpdateDeliveryLocationRequest,
+  UpdateSupportContactChannelsRequest,
+  UpdateSupportMessageStatusRequest,
   VerificationOutcome,
   VerificationResult,
   VerifyCodeRequest,
@@ -618,6 +628,772 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteAccountNotificationMutationOptions(options), queryClient);
+    }
+
+export const getGetSupportContactChannelsUrl = () => {
+
+
+
+
+  return `/api/support/contact-channels`
+}
+
+/**
+ * @summary Get enabled public support contact channels
+ */
+export const getSupportContactChannels = async ( options?: Parameters<typeof customFetch>[1]): Promise<SupportContactChannelsResponse> => {
+
+  return customFetch<SupportContactChannelsResponse>(getGetSupportContactChannelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSupportContactChannelsQueryKey = () => {
+    return [
+    `/api/support/contact-channels`
+    ] as const;
+    }
+
+
+export const getGetSupportContactChannelsQueryOptions = <TData = Awaited<ReturnType<typeof getSupportContactChannels>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportContactChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupportContactChannelsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupportContactChannels>>> = ({ signal }) => getSupportContactChannels({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupportContactChannels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupportContactChannelsQueryResult = NonNullable<Awaited<ReturnType<typeof getSupportContactChannels>>>
+export type GetSupportContactChannelsQueryError = ErrorType<unknown>
+
+
+export function useGetSupportContactChannels<TData = Awaited<ReturnType<typeof getSupportContactChannels>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportContactChannels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportContactChannels>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportContactChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportContactChannels<TData = Awaited<ReturnType<typeof getSupportContactChannels>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportContactChannels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportContactChannels>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportContactChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportContactChannels<TData = Awaited<ReturnType<typeof getSupportContactChannels>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportContactChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get enabled public support contact channels
+ */
+
+export function useGetSupportContactChannels<TData = Awaited<ReturnType<typeof getSupportContactChannels>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportContactChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupportContactChannelsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitSupportMessageUrl = () => {
+
+
+
+
+  return `/api/support/messages`
+}
+
+/**
+ * Accepts guests and authenticated users; order references are ownership-checked.
+ * @summary Save a customer support request
+ */
+export const submitSupportMessage = async (submitSupportMessageRequest: SubmitSupportMessageRequest, options?: Parameters<typeof customFetch>[1]): Promise<SupportMessageSubmissionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SupportMessageSubmissionResult>(getSubmitSupportMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(submitSupportMessageRequest)
+  }
+);}
+
+
+
+
+
+export const getSubmitSupportMessageMutationKey = () => ['submitSupportMessage'] as const;
+
+export const getSubmitSupportMessageMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ConflictResponse | RateLimitedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSupportMessage>>, TError,SubmitSupportMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitSupportMessage>>, TError,SubmitSupportMessageMutationVariables, TContext> => {
+
+const mutationKey = getSubmitSupportMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitSupportMessage>>, SubmitSupportMessageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitSupportMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitSupportMessageMutationResult = NonNullable<Awaited<ReturnType<typeof submitSupportMessage>>>
+    export type SubmitSupportMessageMutationBody = BodyType<SubmitSupportMessageRequest>
+    export type SubmitSupportMessageMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ConflictResponse | RateLimitedResponse>
+    export type SubmitSupportMessageMutationVariables = {data: BodyType<SubmitSupportMessageRequest>}
+
+    /**
+ * @summary Save a customer support request
+ */
+export const useSubmitSupportMessage = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ConflictResponse | RateLimitedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSupportMessage>>, TError,SubmitSupportMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitSupportMessage>>,
+        TError,
+        SubmitSupportMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitSupportMessageMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminSupportContactChannelsUrl = () => {
+
+
+
+
+  return `/api/admin/support/contact-channels`
+}
+
+/**
+ * @summary Read support channel settings for administrators
+ */
+export const getAdminSupportContactChannels = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminSupportContactChannelsResponse> => {
+
+  return customFetch<AdminSupportContactChannelsResponse>(getGetAdminSupportContactChannelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSupportContactChannelsQueryKey = () => {
+    return [
+    `/api/admin/support/contact-channels`
+    ] as const;
+    }
+
+
+export const getGetAdminSupportContactChannelsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSupportContactChannelsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSupportContactChannels>>> = ({ signal }) => getAdminSupportContactChannels({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSupportContactChannelsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSupportContactChannels>>>
+export type GetAdminSupportContactChannelsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminSupportContactChannels<TData = Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSupportContactChannels>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSupportContactChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSupportContactChannels<TData = Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSupportContactChannels>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSupportContactChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSupportContactChannels<TData = Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read support channel settings for administrators
+ */
+
+export function useGetAdminSupportContactChannels<TData = Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportContactChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSupportContactChannelsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminSupportContactChannelsUrl = () => {
+
+
+
+
+  return `/api/admin/support/contact-channels`
+}
+
+/**
+ * @summary Configure public channels and the verified Resend sender
+ */
+export const updateAdminSupportContactChannels = async (updateSupportContactChannelsRequest: UpdateSupportContactChannelsRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminSupportContactChannelsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSupportContactChannelsResponse>(getUpdateAdminSupportContactChannelsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateSupportContactChannelsRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSupportContactChannelsMutationKey = () => ['updateAdminSupportContactChannels'] as const;
+
+export const getUpdateAdminSupportContactChannelsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSupportContactChannels>>, TError,UpdateAdminSupportContactChannelsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSupportContactChannels>>, TError,UpdateAdminSupportContactChannelsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSupportContactChannelsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSupportContactChannels>>, UpdateAdminSupportContactChannelsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminSupportContactChannels(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSupportContactChannelsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSupportContactChannels>>>
+    export type UpdateAdminSupportContactChannelsMutationBody = BodyType<UpdateSupportContactChannelsRequest>
+    export type UpdateAdminSupportContactChannelsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type UpdateAdminSupportContactChannelsMutationVariables = {data: BodyType<UpdateSupportContactChannelsRequest>}
+
+    /**
+ * @summary Configure public channels and the verified Resend sender
+ */
+export const useUpdateAdminSupportContactChannels = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSupportContactChannels>>, TError,UpdateAdminSupportContactChannelsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSupportContactChannels>>,
+        TError,
+        UpdateAdminSupportContactChannelsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSupportContactChannelsMutationOptions(options), queryClient);
+    }
+
+export const getListAdminSupportMessagesUrl = (params?: ListAdminSupportMessagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/support/messages?${stringifiedParams}` : `/api/admin/support/messages`
+}
+
+/**
+ * @summary Search and filter support messages
+ */
+export const listAdminSupportMessages = async (params?: ListAdminSupportMessagesParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminSupportMessagesResponse> => {
+
+  return customFetch<AdminSupportMessagesResponse>(getListAdminSupportMessagesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminSupportMessagesQueryKey = (params?: ListAdminSupportMessagesParams,) => {
+    return [
+    `/api/admin/support/messages`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminSupportMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminSupportMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(params?: ListAdminSupportMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSupportMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminSupportMessagesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminSupportMessages>>> = ({ signal }) => listAdminSupportMessages(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminSupportMessages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminSupportMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminSupportMessages>>>
+export type ListAdminSupportMessagesQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAdminSupportMessages<TData = Awaited<ReturnType<typeof listAdminSupportMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: undefined |  ListAdminSupportMessagesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSupportMessages>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminSupportMessages>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminSupportMessages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminSupportMessages<TData = Awaited<ReturnType<typeof listAdminSupportMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params?: ListAdminSupportMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSupportMessages>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminSupportMessages>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminSupportMessages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminSupportMessages<TData = Awaited<ReturnType<typeof listAdminSupportMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params?: ListAdminSupportMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSupportMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search and filter support messages
+ */
+
+export function useListAdminSupportMessages<TData = Awaited<ReturnType<typeof listAdminSupportMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params?: ListAdminSupportMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSupportMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminSupportMessagesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSupportMessageUrl = (messageId: string,) => {
+
+
+
+
+  return `/api/admin/support/messages/${messageId}`
+}
+
+/**
+ * @summary Read a support message and its administrative replies
+ */
+export const getAdminSupportMessage = async (messageId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdminSupportMessageDetailResponse> => {
+
+  return customFetch<AdminSupportMessageDetailResponse>(getGetAdminSupportMessageUrl(messageId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSupportMessageQueryKey = (messageId: string,) => {
+    return [
+    `/api/admin/support/messages/${messageId}`
+    ] as const;
+    }
+
+
+export const getGetAdminSupportMessageQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSupportMessage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | BadRequestResponse>>(messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportMessage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSupportMessageQueryKey(messageId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSupportMessage>>> = ({ signal }) => getAdminSupportMessage(messageId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: messageId !== null && messageId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportMessage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminSupportMessageQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSupportMessage>>>
+export type GetAdminSupportMessageQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | BadRequestResponse>
+
+
+export function useGetAdminSupportMessage<TData = Awaited<ReturnType<typeof getAdminSupportMessage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | BadRequestResponse>>(
+ messageId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportMessage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSupportMessage>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSupportMessage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSupportMessage<TData = Awaited<ReturnType<typeof getAdminSupportMessage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | BadRequestResponse>>(
+ messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportMessage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSupportMessage>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSupportMessage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminSupportMessage<TData = Awaited<ReturnType<typeof getAdminSupportMessage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | BadRequestResponse>>(
+ messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportMessage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read a support message and its administrative replies
+ */
+
+export function useGetAdminSupportMessage<TData = Awaited<ReturnType<typeof getAdminSupportMessage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | BadRequestResponse>>(
+ messageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSupportMessage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminSupportMessageQueryOptions(messageId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminSupportMessageStatusUrl = (messageId: string,) => {
+
+
+
+
+  return `/api/admin/support/messages/${messageId}`
+}
+
+/**
+ * @summary Change the status of a support message
+ */
+export const updateAdminSupportMessageStatus = async (messageId: string,
+    updateSupportMessageStatusRequest: UpdateSupportMessageStatusRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminSupportMessageDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSupportMessageDetailResponse>(getUpdateAdminSupportMessageStatusUrl(messageId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateSupportMessageStatusRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSupportMessageStatusMutationKey = () => ['updateAdminSupportMessageStatus'] as const;
+
+export const getUpdateAdminSupportMessageStatusMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSupportMessageStatus>>, TError,UpdateAdminSupportMessageStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSupportMessageStatus>>, TError,UpdateAdminSupportMessageStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSupportMessageStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSupportMessageStatus>>, UpdateAdminSupportMessageStatusMutationVariables> = (props) => {
+          const {messageId,data} = props ?? {};
+
+          return  updateAdminSupportMessageStatus(messageId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSupportMessageStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSupportMessageStatus>>>
+    export type UpdateAdminSupportMessageStatusMutationBody = BodyType<UpdateSupportMessageStatusRequest>
+    export type UpdateAdminSupportMessageStatusMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type UpdateAdminSupportMessageStatusMutationVariables = {messageId: string;data: BodyType<UpdateSupportMessageStatusRequest>}
+
+    /**
+ * @summary Change the status of a support message
+ */
+export const useUpdateAdminSupportMessageStatus = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSupportMessageStatus>>, TError,UpdateAdminSupportMessageStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSupportMessageStatus>>,
+        TError,
+        UpdateAdminSupportMessageStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSupportMessageStatusMutationOptions(options), queryClient);
+    }
+
+export const getReplyToAdminSupportMessageUrl = (messageId: string,) => {
+
+
+
+
+  return `/api/admin/support/messages/${messageId}/replies`
+}
+
+/**
+ * @summary Record an administrator reply to a support message
+ */
+export const replyToAdminSupportMessage = async (messageId: string,
+    adminSupportReplyRequest: AdminSupportReplyRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminSupportMessageDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminSupportMessageDetailResponse>(getReplyToAdminSupportMessageUrl(messageId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminSupportReplyRequest)
+  }
+);}
+
+
+
+
+
+export const getReplyToAdminSupportMessageMutationKey = () => ['replyToAdminSupportMessage'] as const;
+
+export const getReplyToAdminSupportMessageMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyToAdminSupportMessage>>, TError,ReplyToAdminSupportMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replyToAdminSupportMessage>>, TError,ReplyToAdminSupportMessageMutationVariables, TContext> => {
+
+const mutationKey = getReplyToAdminSupportMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replyToAdminSupportMessage>>, ReplyToAdminSupportMessageMutationVariables> = (props) => {
+          const {messageId,data} = props ?? {};
+
+          return  replyToAdminSupportMessage(messageId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplyToAdminSupportMessageMutationResult = NonNullable<Awaited<ReturnType<typeof replyToAdminSupportMessage>>>
+    export type ReplyToAdminSupportMessageMutationBody = BodyType<AdminSupportReplyRequest>
+    export type ReplyToAdminSupportMessageMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type ReplyToAdminSupportMessageMutationVariables = {messageId: string;data: BodyType<AdminSupportReplyRequest>}
+
+    /**
+ * @summary Record an administrator reply to a support message
+ */
+export const useReplyToAdminSupportMessage = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyToAdminSupportMessage>>, TError,ReplyToAdminSupportMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replyToAdminSupportMessage>>,
+        TError,
+        ReplyToAdminSupportMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplyToAdminSupportMessageMutationOptions(options), queryClient);
     }
 
 export const getHealthCheckUrl = () => {

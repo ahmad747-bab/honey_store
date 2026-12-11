@@ -169,6 +169,311 @@ export const DeleteAccountNotificationResponse = zod.void()
 
 
 /**
+ * @summary Get enabled public support contact channels
+ */
+export const GetSupportContactChannelsResponse = zod.object({
+  "channels": zod.object({
+  "whatsapp": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+}),
+  "email": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+}),
+  "phone": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+})
+})
+})
+
+
+/**
+ * Accepts guests and authenticated users; order references are ownership-checked.
+ * @summary Save a customer support request
+ */
+export const submitSupportMessageBodyFullNameMin = 2;
+export const submitSupportMessageBodyFullNameMax = 160;
+
+export const submitSupportMessageBodyEmailMax = 254;
+
+export const submitSupportMessageBodyOrderReferenceMax = 32;
+
+export const submitSupportMessageBodySubjectMin = 3;
+export const submitSupportMessageBodySubjectMax = 120;
+
+export const submitSupportMessageBodyMessageMin = 20;
+export const submitSupportMessageBodyMessageMax = 3000;
+
+export const submitSupportMessageBodyIdempotencyKeyMin = 16;
+export const submitSupportMessageBodyIdempotencyKeyMax = 128;
+
+
+
+export const SubmitSupportMessageBody = zod.object({
+  "fullName": zod.string().min(submitSupportMessageBodyFullNameMin).max(submitSupportMessageBodyFullNameMax),
+  "email": zod.email().max(submitSupportMessageBodyEmailMax),
+  "inquiryType": zod.enum(['general', 'order_issue', 'payment_issue', 'quotation_inquiry', 'delivery_issue', 'account_inquiry', 'complaint_suggestion', 'other']),
+  "orderReference": zod.string().min(1).max(submitSupportMessageBodyOrderReferenceMax).nullish(),
+  "subject": zod.string().min(submitSupportMessageBodySubjectMin).max(submitSupportMessageBodySubjectMax),
+  "message": zod.string().min(submitSupportMessageBodyMessageMin).max(submitSupportMessageBodyMessageMax),
+  "idempotencyKey": zod.string().min(submitSupportMessageBodyIdempotencyKeyMin).max(submitSupportMessageBodyIdempotencyKeyMax)
+})
+
+export const SubmitSupportMessageResponse = zod.object({
+  "reference": zod.string(),
+  "duplicate": zod.boolean(),
+  "emailNotification": zod.enum(['sent', 'not_configured', 'failed'])
+})
+
+
+/**
+ * @summary Read support channel settings for administrators
+ */
+export const GetAdminSupportContactChannelsResponse = zod.object({
+  "channels": zod.object({
+  "whatsapp": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+}),
+  "email": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+}),
+  "phone": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+})
+}),
+  "resendFromEmail": zod.email().nullable()
+})
+
+
+/**
+ * @summary Configure public channels and the verified Resend sender
+ */
+export const updateAdminSupportContactChannelsBodyWhatsappContactMax = 254;
+
+export const updateAdminSupportContactChannelsBodyWhatsappDescriptionMax = 200;
+
+export const updateAdminSupportContactChannelsBodyEmailContactMax = 254;
+
+export const updateAdminSupportContactChannelsBodyEmailDescriptionMax = 200;
+
+export const updateAdminSupportContactChannelsBodyPhoneContactMax = 254;
+
+export const updateAdminSupportContactChannelsBodyPhoneDescriptionMax = 200;
+
+
+
+export const UpdateAdminSupportContactChannelsBody = zod.object({
+  "whatsapp": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().max(updateAdminSupportContactChannelsBodyWhatsappContactMax).nullable(),
+  "description": zod.string().max(updateAdminSupportContactChannelsBodyWhatsappDescriptionMax).nullable()
+}),
+  "email": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().max(updateAdminSupportContactChannelsBodyEmailContactMax).nullable(),
+  "description": zod.string().max(updateAdminSupportContactChannelsBodyEmailDescriptionMax).nullable()
+}),
+  "phone": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().max(updateAdminSupportContactChannelsBodyPhoneContactMax).nullable(),
+  "description": zod.string().max(updateAdminSupportContactChannelsBodyPhoneDescriptionMax).nullable()
+}),
+  "resendFromEmail": zod.email().nullable()
+})
+
+export const UpdateAdminSupportContactChannelsResponse = zod.object({
+  "channels": zod.object({
+  "whatsapp": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+}),
+  "email": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+}),
+  "phone": zod.object({
+  "enabled": zod.boolean(),
+  "contact": zod.string().nullable(),
+  "description": zod.string().nullable()
+})
+}),
+  "resendFromEmail": zod.email().nullable()
+})
+
+
+/**
+ * @summary Search and filter support messages
+ */
+export const listAdminSupportMessagesQuerySearchMax = 160;
+
+export const listAdminSupportMessagesQueryLimitDefault = 25;
+export const listAdminSupportMessagesQueryLimitMax = 100;
+
+export const listAdminSupportMessagesQueryOffsetDefault = 0;
+export const listAdminSupportMessagesQueryOffsetMin = 0;
+export const listAdminSupportMessagesQueryOffsetMax = 100000;
+
+
+
+export const ListAdminSupportMessagesQueryParams = zod.object({
+  "status": zod.enum(['new', 'in_review', 'awaiting_customer', 'answered', 'closed']).optional(),
+  "inquiryType": zod.enum(['general', 'order_issue', 'payment_issue', 'quotation_inquiry', 'delivery_issue', 'account_inquiry', 'complaint_suggestion', 'other']).optional(),
+  "search": zod.coerce.string().min(1).max(listAdminSupportMessagesQuerySearchMax).optional(),
+  "createdFrom": zod.date().optional(),
+  "createdTo": zod.date().optional(),
+  "limit": zod.coerce.number().int().min(1).max(listAdminSupportMessagesQueryLimitMax).default(listAdminSupportMessagesQueryLimitDefault),
+  "offset": zod.coerce.number().int().min(listAdminSupportMessagesQueryOffsetMin).max(listAdminSupportMessagesQueryOffsetMax).default(listAdminSupportMessagesQueryOffsetDefault)
+})
+
+export const ListAdminSupportMessagesResponse = zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "userId": zod.uuid().nullable(),
+  "inquiryType": zod.enum(['general', 'order_issue', 'payment_issue', 'quotation_inquiry', 'delivery_issue', 'account_inquiry', 'complaint_suggestion', 'other']),
+  "orderReference": zod.string().nullable(),
+  "subject": zod.string(),
+  "status": zod.enum(['new', 'in_review', 'awaiting_customer', 'answered', 'closed']),
+  "emailNotification": zod.enum(['sent', 'not_configured', 'failed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int(),
+  "limit": zod.int(),
+  "offset": zod.int()
+})
+
+
+/**
+ * @summary Read a support message and its administrative replies
+ */
+export const GetAdminSupportMessageParams = zod.object({
+  "messageId": zod.uuid()
+})
+
+export const GetAdminSupportMessageResponse = zod.object({
+  "message": zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "userId": zod.uuid().nullable(),
+  "inquiryType": zod.enum(['general', 'order_issue', 'payment_issue', 'quotation_inquiry', 'delivery_issue', 'account_inquiry', 'complaint_suggestion', 'other']),
+  "orderReference": zod.string().nullable(),
+  "subject": zod.string(),
+  "status": zod.enum(['new', 'in_review', 'awaiting_customer', 'answered', 'closed']),
+  "emailNotification": zod.enum(['sent', 'not_configured', 'failed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "message": zod.string()
+})),
+  "replies": zod.array(zod.object({
+  "id": zod.uuid(),
+  "staffUserId": zod.uuid().nullable(),
+  "staffName": zod.string(),
+  "message": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Change the status of a support message
+ */
+export const UpdateAdminSupportMessageStatusParams = zod.object({
+  "messageId": zod.uuid()
+})
+
+export const UpdateAdminSupportMessageStatusBody = zod.object({
+  "status": zod.enum(['new', 'in_review', 'awaiting_customer', 'answered', 'closed'])
+})
+
+export const UpdateAdminSupportMessageStatusResponse = zod.object({
+  "message": zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "userId": zod.uuid().nullable(),
+  "inquiryType": zod.enum(['general', 'order_issue', 'payment_issue', 'quotation_inquiry', 'delivery_issue', 'account_inquiry', 'complaint_suggestion', 'other']),
+  "orderReference": zod.string().nullable(),
+  "subject": zod.string(),
+  "status": zod.enum(['new', 'in_review', 'awaiting_customer', 'answered', 'closed']),
+  "emailNotification": zod.enum(['sent', 'not_configured', 'failed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "message": zod.string()
+})),
+  "replies": zod.array(zod.object({
+  "id": zod.uuid(),
+  "staffUserId": zod.uuid().nullable(),
+  "staffName": zod.string(),
+  "message": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Record an administrator reply to a support message
+ */
+export const ReplyToAdminSupportMessageParams = zod.object({
+  "messageId": zod.uuid()
+})
+
+export const replyToAdminSupportMessageBodyMessageMax = 5000;
+
+
+
+export const ReplyToAdminSupportMessageBody = zod.object({
+  "message": zod.string().min(1).max(replyToAdminSupportMessageBodyMessageMax)
+})
+
+export const ReplyToAdminSupportMessageResponse = zod.object({
+  "message": zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string(),
+  "fullName": zod.string(),
+  "email": zod.email(),
+  "userId": zod.uuid().nullable(),
+  "inquiryType": zod.enum(['general', 'order_issue', 'payment_issue', 'quotation_inquiry', 'delivery_issue', 'account_inquiry', 'complaint_suggestion', 'other']),
+  "orderReference": zod.string().nullable(),
+  "subject": zod.string(),
+  "status": zod.enum(['new', 'in_review', 'awaiting_customer', 'answered', 'closed']),
+  "emailNotification": zod.enum(['sent', 'not_configured', 'failed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "message": zod.string()
+})),
+  "replies": zod.array(zod.object({
+  "id": zod.uuid(),
+  "staffUserId": zod.uuid().nullable(),
+  "staffName": zod.string(),
+  "message": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */
