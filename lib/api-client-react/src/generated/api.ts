@@ -4856,6 +4856,7 @@ export const getUpdateDeliveryAssignmentStatusUrl = (assignmentId: string,) => {
 }
 
 /**
+ * Only the immediately following delivery stage is allowed. Repeated, skipped, backward, cancelled, and completed transitions are rejected.
  * @summary Update the delivery stage for an assigned order
  */
 export const updateDeliveryAssignmentStatus = async (assignmentId: string,

@@ -259,6 +259,10 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   assert.equal(agentOrderDetails.json.items[0].quantity, 2);
   assert.equal(agentOrderDetails.json.items[0].imageRef, null);
   assert.equal("totalSyp" in agentOrderDetails.json, false);
+  assert.equal("customerId" in agentOrderDetails.json, false);
+  assert.equal("email" in agentOrderDetails.json, false);
+  assert.equal("unitPriceSyp" in agentOrderDetails.json.items[0], false);
+  assert.equal("lineTotalSyp" in agentOrderDetails.json.items[0], false);
 
   const otherAgentOrderDetails = await apiRequest(
     `/delivery/orders/${order.id}`,
@@ -312,6 +316,13 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
     agentBToken,
   );
   assert.equal(agentBStart.status, 403);
+  const agentBStatusUpdate = await apiRequest(
+    `/delivery/assignments/${assignmentId}/status`,
+    "PATCH",
+    agentBToken,
+    { status: "preparing" },
+  );
+  assert.equal(agentBStatusUpdate.status, 403);
 
   // 7. Agent A cannot send location before starting tracking session
   const prematureLoc = await apiRequest(
@@ -327,7 +338,7 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   );
   assert.equal(prematureLoc.status, 409);
 
-  // 8. Agent A starts tracking and updates stage to out_for_delivery
+  // 8. Agent A advances exactly one stage; duplicate and skipped transitions are rejected.
   const started = await apiRequest(
     `/delivery/assignments/${assignmentId}/tracking/start`,
     "POST",
@@ -335,6 +346,37 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   );
   assert.equal(started.status, 200);
   assert.equal(started.json.trackingActive, true);
+
+  const stagePreparing = await apiRequest(
+    `/delivery/assignments/${assignmentId}/status`,
+    "PATCH",
+    agentAToken,
+    { status: "preparing" },
+  );
+  assert.equal(stagePreparing.status, 200);
+  assert.equal(stagePreparing.json.status, "preparing");
+
+  const duplicatePreparing = await apiRequest(
+    `/delivery/assignments/${assignmentId}/status`,
+    "PATCH",
+    agentAToken,
+    { status: "preparing" },
+  );
+  assert.equal(duplicatePreparing.status, 409);
+
+  const skippedArrived = await apiRequest(
+    `/delivery/assignments/${assignmentId}/status`,
+    "PATCH",
+    agentAToken,
+    { status: "arrived" },
+  );
+  assert.equal(skippedArrived.status, 409);
+
+  const [persistedPreparing] = await db
+    .select({ status: deliveryAssignments.status })
+    .from(deliveryAssignments)
+    .where(eq(deliveryAssignments.id, assignmentId));
+  assert.equal(persistedPreparing.status, "preparing");
 
   const stageOut = await apiRequest(
     `/delivery/assignments/${assignmentId}/status`,
@@ -434,7 +476,16 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   assert.equal(staleSnap.status, 200);
   assert.equal(staleSnap.json.latestLocation.isStale, true);
 
-  // 14. Marking delivered stops tracking automatically and blocks further location updates
+  // 14. Advance through arrival, then record delivery and verify PostgreSQL state.
+  const stageArrived = await apiRequest(
+    `/delivery/assignments/${assignmentId}/status`,
+    "PATCH",
+    agentAToken,
+    { status: "arrived" },
+  );
+  assert.equal(stageArrived.status, 200);
+  assert.equal(stageArrived.json.status, "arrived");
+
   const delivered = await apiRequest(
     `/delivery/assignments/${assignmentId}/status`,
     "PATCH",
@@ -444,6 +495,40 @@ test("end-to-end live tracking enforces auth, ownership, validation, real-time S
   assert.equal(delivered.status, 200);
   assert.equal(delivered.json.status, "delivered");
   assert.equal(delivered.json.trackingActive, false);
+
+  const duplicateDelivered = await apiRequest(
+    `/delivery/assignments/${assignmentId}/status`,
+    "PATCH",
+    agentAToken,
+    { status: "delivered" },
+  );
+  assert.equal(duplicateDelivered.status, 409);
+
+  const [persistedAssignment] = await db
+    .select({ status: deliveryAssignments.status, trackingActive: deliveryAssignments.trackingActive })
+    .from(deliveryAssignments)
+    .where(eq(deliveryAssignments.id, assignmentId));
+  assert.equal(persistedAssignment.status, "delivered");
+  assert.equal(persistedAssignment.trackingActive, false);
+
+  const [persistedOrder] = await db
+    .select({ status: orders.status })
+    .from(orders)
+    .where(eq(orders.id, order.id));
+  assert.equal(persistedOrder.status, "fulfilled");
+
+  const refreshedAssignments = await apiRequest(
+    "/delivery/assignments",
+    "GET",
+    agentAToken,
+  );
+  assert.equal(refreshedAssignments.status, 200);
+  const refreshedAssignment = (
+    refreshedAssignments.json.assignments as Array<Record<string, unknown>>
+  ).find((item) => item.id === assignmentId);
+  assert.ok(refreshedAssignment);
+  assert.equal(refreshedAssignment.status, "delivered");
+  assert.equal(refreshedAssignment.orderStatus, "fulfilled");
 
   const postDeliveryLoc = await apiRequest(
     `/delivery/assignments/${assignmentId}/location`,

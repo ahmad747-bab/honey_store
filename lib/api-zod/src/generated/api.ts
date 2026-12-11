@@ -2006,6 +2006,7 @@ export const EndDeliveryTrackingResponse = zod.object({
 
 
 /**
+ * Only the immediately following delivery stage is allowed. Repeated, skipped, backward, cancelled, and completed transitions are rejected.
  * @summary Update the delivery stage for an assigned order
  */
 export const UpdateDeliveryAssignmentStatusParams = zod.object({

@@ -753,11 +753,11 @@ export async function updateDeliveryAssignmentStatus(
 
     const currentRank = ALLOWED_STAGE_ORDER[assignment.status] ?? 0;
     const nextRank = ALLOWED_STAGE_ORDER[nextStatus] ?? 0;
-    if (nextRank < currentRank) {
+    if (nextRank !== currentRank + 1) {
       throw new TrackingActionError(
         "INVALID_STATUS_TRANSITION",
         409,
-        "Delivery stage cannot move backward.",
+        "Delivery stage must advance by exactly one step.",
       );
     }
 

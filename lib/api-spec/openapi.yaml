@@ -1422,6 +1422,7 @@ paths:
       operationId: updateDeliveryAssignmentStatus
       tags: [tracking]
       summary: Update the delivery stage for an assigned order
+      description: Only the immediately following delivery stage is allowed. Repeated, skipped, backward, cancelled, and completed transitions are rejected.
       security:
         - bearerAuth: []
       parameters:
