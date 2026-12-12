@@ -31,5 +31,7 @@
             <a href="/" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg font-bold transition">{{ session('locale', 'ar') == 'ar' ? 'العودة للرئيسية ↩' : 'Back to Home ↩' }}</a>
         </div>
     </div>
+
+@include('partials.chatbot-widget')
 </body>
 </html>

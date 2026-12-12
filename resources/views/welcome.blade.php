@@ -184,6 +184,6 @@
     <footer class="bg-amber-950 text-amber-200 py-6 text-center text-sm mt-12">
         <p x-text="lang === 'ar' ? 'جميع الحقوق محفوظة © عسل إسراء الملكي 2026' : 'All Rights Reserved © Esraa Royal Honey 2026'"></p>
     </footer>
-
+@include('partials.chatbot-widget')
 </body>
 </html>

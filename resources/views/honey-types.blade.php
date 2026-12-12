@@ -1387,5 +1387,7 @@
         <p x-text="lang === 'ar' ? 'جميع الحقوق محفوظة © عسل إسراء الملكي' : 'All Rights Reserved © Esraa Royal Honey'"></p>
     </footer>
 
+
+@include('partials.chatbot-widget')
 </body>
 </html>

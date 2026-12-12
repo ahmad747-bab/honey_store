@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
+use App\Http\Controllers\ChatbotController;
 
 // مسار تغيير اللغة
 Route::get('/lang/{locale}', function ($locale) {
@@ -61,3 +62,6 @@ Route::get('/bee-products', function () {
     App::setLocale(Session::get('locale', 'ar'));
     return view('bee-products');
 })->name('bee-products');
+
+// مسار الشات بوت
+Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');

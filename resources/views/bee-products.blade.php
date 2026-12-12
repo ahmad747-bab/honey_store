@@ -655,5 +655,7 @@ document.addEventListener('alpine:init', () => {
         </section>
     </div>
 
+
+@include('partials.chatbot-widget')
 </body>
 </html>
