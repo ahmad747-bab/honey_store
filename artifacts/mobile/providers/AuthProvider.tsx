@@ -43,11 +43,18 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function getApiOrigin(): string | null {
-  const configured =
-    process.env.EXPO_PUBLIC_API_URL?.trim() ||
-    (process.env.EXPO_PUBLIC_DOMAIN
-      ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-      : '');
+  const explicitApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (explicitApiUrl) {
+    return explicitApiUrl.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  }
+
+  // Replit routes /api paths to the API service on the Expo hostname.
+  // Keep browser preview requests same-origin to avoid its cross-origin fetch path.
+  if (Platform.OS === 'web') return null;
+
+  const configured = process.env.EXPO_PUBLIC_DOMAIN
+    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
+    : '';
   if (!configured) return null;
   return configured.replace(/\/api\/?$/, '').replace(/\/+$/, '');
 }
