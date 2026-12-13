@@ -61,3 +61,26 @@ Route::get('/bee-products', function () {
     App::setLocale(Session::get('locale', 'ar'));
     return view('bee-products');
 })->name('bee-products');
+
+use App\Http\Controllers\AddressController;
+
+Route::middleware('auth')->prefix('addresses')->group(function () {
+    Route::get('/', [AddressController::class, 'index']);
+    Route::post('/', [AddressController::class, 'store']);
+    Route::put('/{id}', [AddressController::class, 'update']);
+    Route::patch('/{id}/default', [AddressController::class, 'setDefault']);
+    Route::delete('/{id}', [AddressController::class, 'destroy']);
+});
+
+use App\Http\Controllers\DeliveryController;
+
+Route::middleware('auth')->prefix('deliveries')->group(function () {
+    Route::get('/', [DeliveryController::class, 'index']);
+    Route::get('/{id}', [DeliveryController::class, 'show']);
+    Route::post('/assign', [DeliveryController::class, 'assign']);
+    Route::patch('/{id}/status', [DeliveryController::class, 'updateStatus']);
+});
+
+use App\Http\Controllers\CheckoutController;
+
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');

@@ -5,6 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title x-text="lang === 'ar' ? 'منتجات خلية النحل | عسل إسراء الملكي' : 'Beehive Products | Esraa Royal Honey'"></title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -55,46 +56,58 @@ document.addEventListener('alpine:init', () => {
             this.save();
         },
 
-        sendToWhatsApp() {
-            if (!this.items.length) {
-                alert('السلة فارغة. أضف منتجات أولاً.');
-                return;
-            }
+        async sendToWhatsApp() {
+    if (!this.items.length) {
+        alert('السلة فارغة. أضف منتجات أولاً');
+        return;
+    }
 
-            if (!this.customer.name.trim() || !this.customer.phone.trim() || !this.customer.address.trim()) {
-                alert('يرجى تعبئة الاسم ورقم الهاتف وعنوان التوصيل.');
-                return;
-            }
+    if (!this.customer.name.trim() || !this.customer.phone.trim() || !this.customer.address.trim()) {
+        alert('يرجى تعبئة الاسم ورقم الهاتف وعنوان التوصيل');
+        return;
+    }
 
-            const paymentText = this.customer.payment === 'shamcash' ? 'شام كاش' : 'الدفع عند الاستلام';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-            const message = [
-                'طلب جديد من عسل إسراء الملكي',
-                'الاسم: ' + this.customer.name,
-                'رقم الهاتف: ' + this.customer.phone,
-                'عنوان التوصيل: ' + this.customer.address,
-                'طريقة الدفع: ' + paymentText,
-                '--------------------',
-                'تفاصيل الطلب:'
-            ];
+    const payload = {
+        customer_name: this.customer.name.trim(),
+        phone: this.customer.phone.trim(),
+        city: this.customer.address.trim(),
+        area: '',
+        street_details: this.customer.address.trim(),
+        payment_method: this.customer.payment === 'shamcash' ? 'sham_cash' : 'cod',
+        items: this.items.map(item => ({
+            variant_id: Number.isInteger(Number(item.variant_id)) && Number(item.variant_id) > 0 ? Number(item.variant_id) : 1,
+            quantity: Number(item.qty || item.quantity || 1)
+        }))
+    };
 
-            this.items.forEach(item => {
-                message.push(
-                    '- ' + (item.nameAr || item.nameEn || 'منتج') +
-                    ' / ' + (item.variantAr || item.variantEn || '') +
-                    ' × ' + item.qty +
-                    ' = ' + (Number(item.price) * Number(item.qty)) +
-                    ' ليرة جديدة'
-                );
-            });
+    try {
+        const response = await fetch('/checkout', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            },
+            body: JSON.stringify(payload)
+        });
 
-            message.push('--------------------');
-            message.push('عدد القطع: ' + this.count);
-            message.push('المجموع الكلي: ' + this.total + ' ليرة جديدة');
+        const data = await response.json();
 
-            const url = 'https://wa.me/963947751463?text=' + encodeURIComponent(message.join('\n'));
-            window.open(url, '_blank');
+        if (response.ok && data.whatsapp_url) {
+            this.clear();
+            this.checkout = false;
+            this.isOpen = false;
+            window.open(data.whatsapp_url, '_blank');
+        } else {
+            alert(data.message || 'حدث خطأ أثناء حفظ الطلب');
         }
+    } catch (error) {
+        console.error(error);
+        alert('تعذر الاتصال بالسيرفر');
+    }
+ },
     });
 });
 </script>
