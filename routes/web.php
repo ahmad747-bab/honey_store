@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
+use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\AuthTierController;
 
 // مسار تغيير اللغة
 Route::get('/lang/{locale}', function ($locale) {
@@ -13,6 +15,16 @@ Route::get('/lang/{locale}', function ($locale) {
 
     return redirect()->back();
 });
+
+// صفحة الدخول وإنشاء الحساب وشرائح الزبائن
+Route::get('/access', function () {
+    App::setLocale(Session::get('locale', 'ar'));
+    return app(AuthTierController::class)->showAccessForm();
+})->name('auth.access');
+
+Route::post('/access/login', [AuthTierController::class, 'login'])->name('auth.login.submit');
+Route::post('/access/register', [AuthTierController::class, 'register'])->name('auth.register.submit');
+Route::post('/access/logout', [AuthTierController::class, 'logout'])->name('auth.logout');
 
 // الصفحة الرئيسية
 Route::get('/', function () {
@@ -84,3 +96,5 @@ Route::middleware('auth')->prefix('deliveries')->group(function () {
 use App\Http\Controllers\CheckoutController;
 
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+// مسار الشات بوت
+Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');

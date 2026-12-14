@@ -25,12 +25,7 @@
                     <p class="text-xs text-amber-700 font-semibold" x-text="lang === 'ar' ? 'أنواع العسل الملكي العلاجي' : 'Royal Therapeutic Honey Types'"></p>
                 </div>
             </div>
-            <div class="flex items-center gap-4">
-                <a href="{{ url('/') }}" class="text-sm font-bold text-amber-800 hover:text-amber-600 transition" x-text="lang === 'ar' ? 'الرئيسية' : 'Home'"></a>
-                <button @click="toggleLang()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-4 py-2 rounded-lg text-sm font-bold transition border border-amber-300 shadow-sm cursor-pointer">
-                    <span x-text="lang === 'ar' ? 'English' : 'عربي'"></span>
-                </button>
-            </div>
+            @include('partials.auth-header-actions')
         </div>
     </header>
 
@@ -1388,5 +1383,7 @@
         <p x-text="lang === 'ar' ? 'جميع الحقوق محفوظة © عسل إسراء الملكي' : 'All Rights Reserved © Esraa Royal Honey'"></p>
     </footer>
 
+
+@include('partials.chatbot-widget')
 </body>
 </html>

@@ -1,0 +1,157 @@
+<style>
+    @keyframes royalSlideOutRtl {
+        0% {
+            opacity: 0;
+            transform: translateX(34px) scale(0.95);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+        }
+    }
+
+    @keyframes royalSlideOutLtr {
+        0% {
+            opacity: 0;
+            transform: translateX(-34px) scale(0.95);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+        }
+    }
+
+    /* يستهدف عنوان الهيدر تلقائياً بجانب اللوجو */
+    header h1,
+    .royal-brand-title {
+        display: inline-block;
+        animation: royalSlideOutRtl 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[dir="ltr"] header h1,
+    body[dir="ltr"] header h1,
+    html[dir="ltr"] .royal-brand-title,
+    body[dir="ltr"] .royal-brand-title {
+        animation-name: royalSlideOutLtr;
+    }
+
+    header img,
+    .royal-logo-ring {
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    /* حركة خفيفة عند المرور على يسار/يمين الهيدر (منطقة اللوجو والعنوان) */
+    header:hover header img,
+    .royal-brand-group:hover .royal-logo-ring {
+        transform: scale(1.06) rotate(-3deg);
+    }
+
+    .royal-brand-group:hover .royal-brand-title {
+        transform: translateX(-4px);
+    }
+
+    html[dir="ltr"] .royal-brand-group:hover .royal-brand-title {
+        transform: translateX(4px);
+    }
+</style>
+
+<div class="flex items-center gap-2 sm:gap-3">
+    @guest
+        <div x-data="{ menuOpen: false }"
+             @mouseenter="if (window.matchMedia('(hover: hover)').matches) menuOpen = true"
+             @mouseleave="if (window.matchMedia('(hover: hover)').matches) menuOpen = false"
+             @click.outside="menuOpen = false"
+             class="relative">
+
+            <div class="flex items-center">
+                <a href="{{ route('auth.access') }}"
+                   @click="if (!window.matchMedia('(hover: hover)').matches && !menuOpen) { $event.preventDefault(); menuOpen = true; }"
+                   class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+                    <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Login'"></span>
+                    <svg class="w-3.5 h-3.5 transition-transform duration-200"
+                         :class="menuOpen ? 'rotate-180' : ''"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <div x-show="menuOpen"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave="transition ease-in duration-100"
+                 x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                 style="display: none;"
+                 class="absolute end-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-amber-200 py-1.5 z-50 text-start">
+
+                <a href="{{ route('auth.access') }}"
+                   class="flex items-center justify-between px-4 py-2.5 text-sm font-bold text-amber-900 hover:bg-amber-50 transition">
+                    <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Login'"></span>
+                    <span class="text-xs text-amber-600">→</span>
+                </a>
+
+                <a href="{{ \Illuminate\Support\Facades\Route::has('register') ? route('register') : route('auth.access') . '?mode=register' }}"
+                   class="flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-amber-50 hover:text-amber-900 transition border-t border-amber-100">
+                    <span x-text="lang === 'ar' ? 'إنشاء حساب جديد' : 'Sign Up'"></span>
+                    <span class="text-xs text-amber-600">+</span>
+                </a>
+            </div>
+        </div>
+    @endguest
+
+    @auth
+        <div x-data="{ menuOpen: false }"
+             @mouseenter="if (window.matchMedia('(hover: hover)').matches) menuOpen = true"
+             @mouseleave="if (window.matchMedia('(hover: hover)').matches) menuOpen = false"
+             @click.outside="menuOpen = false"
+             class="relative">
+
+            <button type="button"
+                    @click="menuOpen = !menuOpen"
+                    class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-lg text-sm font-bold transition shadow-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+                <span x-text="lang === 'ar' ? 'أهلاً، ' : 'Hi, '"></span>
+                <span>{{ Auth::user()->first_name }}</span>
+                <svg class="w-3.5 h-3.5 text-amber-700 transition-transform duration-200"
+                     :class="menuOpen ? 'rotate-180' : ''"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </button>
+
+            <div x-show="menuOpen"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave="transition ease-in duration-100"
+                 x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                 style="display: none;"
+                 class="absolute end-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-amber-200 py-1.5 z-50 text-start">
+
+                <div class="px-4 py-2 text-xs text-amber-800 bg-amber-50/70 border-b border-amber-100 font-semibold truncate">
+                    {{ Auth::user()->first_name }}
+                </div>
+
+                <form action="{{ route('auth.logout') }}" method="POST" class="block">
+                    @csrf
+                    <button type="submit"
+                            class="w-full text-start px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 transition flex items-center justify-between cursor-pointer">
+                        <span x-text="lang === 'ar' ? 'تسجيل الخروج' : 'Logout'"></span>
+                        <span class="text-xs">⎋</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endauth
+
+    <button type="button"
+            @click="lang = lang === 'ar' ? 'en' : 'ar'"
+            class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-4 py-2 rounded-lg text-sm font-bold transition border border-amber-300 shadow-sm whitespace-nowrap cursor-pointer">
+        <span x-text="lang === 'ar' ? 'English' : 'عربي'"></span>
+    </button>
+</div>
