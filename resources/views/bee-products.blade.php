@@ -323,13 +323,7 @@ document.addEventListener('alpine:init', () => {
                 </div>
             </div>
 
-            <button type="button"
-                    @click="toggleLang()"
-                    class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition border border-amber-300 shadow-sm">
-
-                <span x-text="lang === 'ar' ? 'English' : 'عربي'"></span>
-
-            </button>
+            @include('partials.auth-header-actions')
         </div>
     </header>
 

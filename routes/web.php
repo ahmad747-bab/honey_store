@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\AuthTierController;
 
 // مسار تغيير اللغة
 Route::get('/lang/{locale}', function ($locale) {
@@ -14,6 +15,16 @@ Route::get('/lang/{locale}', function ($locale) {
 
     return redirect()->back();
 });
+
+// صفحة الدخول وإنشاء الحساب وشرائح الزبائن
+Route::get('/access', function () {
+    App::setLocale(Session::get('locale', 'ar'));
+    return app(AuthTierController::class)->showAccessForm();
+})->name('auth.access');
+
+Route::post('/access/login', [AuthTierController::class, 'login'])->name('auth.login.submit');
+Route::post('/access/register', [AuthTierController::class, 'register'])->name('auth.register.submit');
+Route::post('/access/logout', [AuthTierController::class, 'logout'])->name('auth.logout');
 
 // الصفحة الرئيسية
 Route::get('/', function () {

@@ -14,11 +14,11 @@
         }
     </style>
 </head>
-<body class="bg-amber-50/40 text-gray-800">
+<body class="bg-amber-50/40 text-gray-800 pb-20">
 
     <!-- Header / الترويسة -->
     <header class="bg-white shadow-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
             <!-- اللوجو واسم الشركة -->
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/logo.jpg') }}" alt="لوجو عسل إسراء الملكي" class="w-14 h-14 object-cover rounded-full border-2 border-amber-500 shadow-md">
@@ -27,12 +27,9 @@
                     <p class="text-xs text-amber-700 font-semibold" x-text="lang === 'ar' ? 'أكثر من ثلاثة عقود في إنتاج أجود منتجات خلية النحل' : 'Over three decades of producing the finest bee hive products'"></p>
                 </div>
             </div>
-            <!-- زر تبديل اللغة -->
-            <div>
-                <button @click="lang = lang === 'ar' ? 'en' : 'ar'" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-4 py-2 rounded-lg text-sm font-bold transition border border-amber-300 shadow-sm">
-                    <span x-text="lang === 'ar' ? 'English' : 'عربي'"></span>
-                </button>
-            </div>
+
+            <!-- أزرار الحساب وتبديل اللغة -->
+            @include('partials.auth-header-actions')
         </div>
     </header>
 

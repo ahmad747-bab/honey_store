@@ -1,5 +1,5 @@
 <div id="honey-chatbot-root" dir="rtl">
-    <!-- زر فتح وإغلاق النافذة العائم -->
+    <!-- زر فتح وإغلاق النافذة العائم (محفوظ كما هو) -->
     <button id="honey-chatbot-toggle" type="button" aria-label="فتح المساعد الذكي" title="مساعد المتجر الذكي">
         <span class="honey-chatbot-pulse" aria-hidden="true"></span>
         <svg id="honey-chatbot-icon" width="34" height="34" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -21,25 +21,35 @@
                 <span class="honey-chatbot-dot"></span>
                 <div>
                     <div id="honey-chatbot-title">مساعد المتجر الذكي</div>
-                    <div id="honey-chatbot-subtitle">يجيب من بيانات المتجر فقط</div>
+                    <div id="honey-chatbot-subtitle">عسل إسراء الملكي • من بيانات المتجر</div>
                 </div>
             </div>
-            <button id="honey-chatbot-close" type="button" aria-label="إغلاق النافذة">✕</button>
+            <div class="honey-chatbot-header-actions">
+                <button id="honey-chatbot-reset" type="button" aria-label="محادثة جديدة" title="محادثة جديدة">↺</button>
+                <button id="honey-chatbot-close" type="button" aria-label="إغلاق النافذة" title="إغلاق">✕</button>
+            </div>
         </div>
 
         <div id="honey-chatbot-messages">
             <div class="honey-msg honey-msg-bot">
-                أهلاً بك! اسألني عن أنواع العسل المتوفرة، الأسعار، التوصيل، أو الأسئلة الشائعة في المتجر.
+                أهلاً بك! يسعدني مساعدتك في معرفة أنواع العسل المتوفرة، منتجات خلية النحل، الأسعار والأحجام، أو تفاصيل التوصيل والطلب.
             </div>
         </div>
 
-        <div id="honey-chatbot-typing" class="honey-chatbot-hidden">جاري البحث في بيانات المتجر...</div>
+        <div id="honey-chatbot-suggestions" aria-label="اقتراحات سريعة">
+            <button type="button" class="honey-chip" data-query="شو أنواع العسل المتوفرة؟">أنواع العسل</button>
+            <button type="button" class="honey-chip" data-query="شو منتجات خلية النحل المتوفرة؟">منتجات الخلية</button>
+            <button type="button" class="honey-chip" data-query="عرفني عن المتجر وطبيعة منتجاته">عن المتجر</button>
+            <button type="button" class="honey-chip" data-query="كيف بيتم التوصيل والطلب والدفع؟">التوصيل والطلب</button>
+        </div>
+
+        <div id="honey-chatbot-typing" class="honey-chatbot-hidden">جاري التحقق من بيانات المتجر...</div>
 
         <form id="honey-chatbot-form">
             <input
                 id="honey-chatbot-input"
                 type="text"
-                placeholder="اكتب سؤالك هنا..."
+                placeholder="اكتب سؤالك هنا بكل راحة..."
                 autocomplete="off"
                 required
             />
@@ -111,14 +121,14 @@
         position: fixed;
         bottom: 20px;
         left: 20px;
-        width: clamp(340px, 26vw, 480px);
-        max-width: calc(100vw - 40px);
-        height: clamp(520px, 78vh, 760px);
-        max-height: calc(100vh - 40px);
-        background: #ffffff;
-        border-radius: 18px;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.25);
-        border: 1px solid #e5e7eb;
+        width: clamp(370px, 31vw, 540px);
+        max-width: calc(100vw - 32px);
+        height: clamp(560px, 82vh, 820px);
+        max-height: calc(100vh - 36px);
+        background: #fffdf7;
+        border-radius: 22px;
+        box-shadow: 0 22px 54px rgba(69, 26, 3, 0.28), 0 4px 14px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f3d59b;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -129,18 +139,19 @@
     }
 
     #honey-chatbot-header {
-        background: linear-gradient(135deg, #b45309, #78350f);
+        background: linear-gradient(135deg, #b45309 0%, #78350f 100%);
         color: #fff;
-        padding: 14px 16px;
+        padding: 16px 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        border-bottom: 1px solid rgba(254, 243, 199, 0.22);
     }
 
     .honey-chatbot-title-wrap {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 11px;
     }
 
     .honey-chatbot-dot {
@@ -148,106 +159,175 @@
         height: 10px;
         border-radius: 50%;
         background: #4ade80;
+        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
         display: inline-block;
+        flex-shrink: 0;
     }
 
     #honey-chatbot-title {
         font-weight: 700;
-        font-size: 15px;
-        line-height: 1.25;
+        font-size: 16px;
+        line-height: 1.3;
     }
 
     #honey-chatbot-subtitle {
         font-size: 12px;
-        opacity: 0.92;
+        color: #fef3c7;
+        opacity: 0.95;
+        margin-top: 1px;
     }
 
+    .honey-chatbot-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    #honey-chatbot-reset,
     #honey-chatbot-close {
-        background: transparent;
-        border: none;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         color: #fff;
-        font-size: 18px;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        font-size: 15px;
         cursor: pointer;
-        padding: 4px 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         line-height: 1;
+        transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    #honey-chatbot-reset:hover,
+    #honey-chatbot-close:hover {
+        background: rgba(255, 255, 255, 0.24);
+        transform: translateY(-1px);
     }
 
     #honey-chatbot-messages {
         flex: 1;
-        padding: 14px;
+        padding: 16px;
         overflow-y: auto;
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        background: #fffbeb;
+        gap: 12px;
+        background: radial-gradient(circle at top right, #fffbeb 0%, #fef9ec 65%, #fdf3dc 100%);
+        scrollbar-width: thin;
+        scrollbar-color: #d97706 transparent;
     }
 
     .honey-msg {
-        max-width: 85%;
-        padding: 10px 14px;
-        border-radius: 12px;
-        font-size: 14px;
-        line-height: 1.55;
+        max-width: 86%;
+        padding: 12px 15px;
+        border-radius: 16px;
+        font-size: 14.5px;
+        line-height: 1.65;
         white-space: pre-line;
         word-wrap: break-word;
+        box-shadow: 0 2px 8px rgba(120, 53, 15, 0.06);
     }
 
     .honey-msg-user {
         align-self: flex-start;
-        background: #d97706;
-        color: #fff;
-        border-bottom-right-radius: 4px;
+        background: linear-gradient(135deg, #d97706, #b45309);
+        color: #ffffff;
+        border-bottom-right-radius: 5px;
     }
 
     .honey-msg-bot {
         align-self: flex-end;
         background: #ffffff;
         color: #1f2937;
-        border: 1px solid #fde68a;
-        border-bottom-left-radius: 4px;
+        border: 1px solid #f3dfa6;
+        border-bottom-left-radius: 5px;
+    }
+
+    #honey-chatbot-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 9px 14px;
+        background: #fffaf0;
+        border-top: 1px solid #f7e4b5;
+    }
+
+    .honey-chip {
+        background: #ffffff;
+        color: #92400e;
+        border: 1px solid #eab308;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .honey-chip:hover {
+        background: #b45309;
+        border-color: #b45309;
+        color: #ffffff;
+        transform: translateY(-1px);
     }
 
     #honey-chatbot-typing {
-        padding: 7px 14px;
+        padding: 8px 16px;
         font-size: 12.5px;
+        font-weight: 600;
         color: #78350f;
         background: #fef3c7;
+        border-top: 1px solid #fde68a;
     }
 
     #honey-chatbot-form {
         display: flex;
-        gap: 8px;
-        padding: 12px;
-        border-top: 1px solid #e5e7eb;
+        gap: 9px;
+        padding: 13px 14px;
+        border-top: 1px solid #f1dfb4;
         background: #ffffff;
     }
 
     #honey-chatbot-input {
         flex: 1;
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        padding: 10px 12px;
-        font-size: 14px;
+        border: 1.5px solid #e5d3ab;
+        background: #fffdf9;
+        border-radius: 12px;
+        padding: 11px 14px;
+        font-size: 14.5px;
+        color: #1f2937;
         outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     #honey-chatbot-input:focus {
         border-color: #b45309;
+        box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.12);
+        background: #ffffff;
     }
 
     #honey-chatbot-send {
-        background: #b45309;
+        background: linear-gradient(135deg, #c2590a, #92400e);
         color: #fff;
         border: none;
-        border-radius: 10px;
-        padding: 10px 16px;
-        font-size: 14px;
-        font-weight: 600;
+        border-radius: 12px;
+        padding: 11px 18px;
+        font-size: 14.5px;
+        font-weight: 700;
         cursor: pointer;
+        transition: transform 0.15s ease, filter 0.2s ease;
     }
 
     #honey-chatbot-send:hover {
-        background: #92400e;
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+    }
+
+    #honey-chatbot-send:disabled,
+    #honey-chatbot-input:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
     }
 
     @media (max-width: 768px) {
@@ -262,12 +342,18 @@
         }
 
         #honey-chatbot-window {
-            bottom: 10px;
+            bottom: 12px;
             left: 10px;
             width: calc(100vw - 20px);
             max-width: calc(100vw - 20px);
-            height: 76vh;
-            max-height: calc(100vh - 20px);
+            height: 80vh;
+            max-height: calc(100vh - 24px);
+            border-radius: 18px;
+        }
+
+        .honey-msg {
+            max-width: 90%;
+            font-size: 14px;
         }
     }
 </style>
@@ -276,15 +362,18 @@
     (function () {
         const toggleBtn = document.getElementById('honey-chatbot-toggle');
         const closeBtn = document.getElementById('honey-chatbot-close');
+        const resetBtn = document.getElementById('honey-chatbot-reset');
         const chatWindow = document.getElementById('honey-chatbot-window');
         const chatForm = document.getElementById('honey-chatbot-form');
         const chatInput = document.getElementById('honey-chatbot-input');
         const sendBtn = document.getElementById('honey-chatbot-send');
         const messagesBox = document.getElementById('honey-chatbot-messages');
         const typingEl = document.getElementById('honey-chatbot-typing');
+        const chips = document.querySelectorAll('.honey-chip');
 
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
         const endpointUrl = '{{ route('chatbot.message') }}';
+        const welcomeText = 'أهلاً بك! يسعدني مساعدتك في معرفة أنواع العسل المتوفرة، منتجات خلية النحل، الأسعار والأحجام، أو تفاصيل التوصيل والطلب.';
 
         function toggleWindow(forceState = null) {
             const isHidden = chatWindow.classList.contains('honey-chatbot-hidden');
@@ -293,6 +382,7 @@
             if (shouldOpen) {
                 chatWindow.classList.remove('honey-chatbot-hidden');
                 chatInput.focus();
+                messagesBox.scrollTop = messagesBox.scrollHeight;
             } else {
                 chatWindow.classList.add('honey-chatbot-hidden');
             }
@@ -306,15 +396,18 @@
             messagesBox.scrollTop = messagesBox.scrollHeight;
         }
 
-        toggleBtn.addEventListener('click', () => toggleWindow());
-        closeBtn.addEventListener('click', () => toggleWindow(false));
+        function resetChat() {
+            messagesBox.innerHTML = '';
+            appendMessage(welcomeText, 'bot');
+            chatInput.value = '';
+            chatInput.focus();
+        }
 
-        chatForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const message = chatInput.value.trim();
-            if (!message) return;
+        async function submitQuestion(message) {
+            const trimmed = message.trim();
+            if (!trimmed || sendBtn.disabled) return;
 
-            appendMessage(message, 'user');
+            appendMessage(trimmed, 'user');
             chatInput.value = '';
             chatInput.disabled = true;
             sendBtn.disabled = true;
@@ -328,19 +421,35 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken
                     },
-                    body: JSON.stringify({ message })
+                    body: JSON.stringify({ message: trimmed })
                 });
 
                 const data = await response.json();
                 appendMessage(data.reply || 'لم يرد المساعد بأي نص.', 'bot');
             } catch (error) {
-                appendMessage('حدث خطأ في الاتصال بالخادم، حاول مرة أخرى.', 'bot');
+                appendMessage('عذراً، حدث خطأ في الاتصال بالخادم، يرجى المحاولة مرة أخرى.', 'bot');
             } finally {
                 typingEl.classList.add('honey-chatbot-hidden');
                 chatInput.disabled = false;
                 sendBtn.disabled = false;
                 chatInput.focus();
             }
+        }
+
+        toggleBtn.addEventListener('click', () => toggleWindow());
+        closeBtn.addEventListener('click', () => toggleWindow(false));
+        resetBtn.addEventListener('click', resetChat);
+
+        chips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                const query = chip.getAttribute('data-query') || '';
+                submitQuestion(query);
+            });
+        });
+
+        chatForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            submitQuestion(chatInput.value);
         });
     })();
 </script>
