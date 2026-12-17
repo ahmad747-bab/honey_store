@@ -43,6 +43,7 @@ import type {
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import { ProductDetailView } from '@/components/ProductDetailView';
+import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import {
   getCatalogPricePresentation,
   guestHomePromotion,
@@ -86,7 +87,9 @@ export default function GuestHomeScreen() {
   const { width } = useWindowDimensions();
   const isDark = useAppColorScheme() === 'dark';
   const { accessToken, isSessionReady, saveSession } = useAuth();
-  const { addProduct: addCartProduct } = useCart();
+  const cart = useCart();
+  const { addProduct: addCartProduct } = cart;
+  const cartFeedback = useCartFeedback();
   const queryClient = useQueryClient();
   const categoriesQuery = useListProductCategories({
     query: { staleTime: 60_000, retry: 1 },
@@ -384,11 +387,15 @@ export default function GuestHomeScreen() {
     setCartActionPending(true);
     try {
       await addCartProduct(product.id, Math.max(1, quantity));
-      setProductActionNotice(
-        localeName('أُضيف المنتج إلى السلة.', 'Added to cart.'),
+      setProductActionNotice(null);
+      cartFeedback.showCartFeedback(
+        localeName('تمت إضافة المنتج إلى السلة.', 'The product was added to your cart.'),
+        'success',
       );
     } catch (error) {
-      setProductActionNotice(cartActionMessage(error, locale));
+      if ((error as { code?: string }).code !== 'CART_ACTION_IN_PROGRESS') {
+        cartFeedback.showCartFeedback(cartActionMessage(error, locale), 'error');
+      }
     } finally {
       setCartActionPending(false);
     }
@@ -1057,6 +1064,7 @@ export default function GuestHomeScreen() {
             onAddToCart={() => void handleProductCart(item, 1)}
             onOpen={() => openProduct(item)}
             professionalAccess={currentUser?.professionalAccess === true}
+            cartPending={cart.pendingProductIds.includes(item.id)}
             product={item}
           />
         )}
@@ -1645,6 +1653,7 @@ export default function GuestHomeScreen() {
             <ProductDetailView
               key={detailProduct.id}
               cartLoading={cartActionPending}
+              pendingCartProductIds={cart.pendingProductIds}
               isWishlisted={isProductWishlisted}
               locale={locale}
               onAddToCart={handleProductCart}
@@ -1663,8 +1672,10 @@ export default function GuestHomeScreen() {
               }
             />
           )}
+          <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
         </View>
       </Modal>
+      <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
     </View>
   );
 }

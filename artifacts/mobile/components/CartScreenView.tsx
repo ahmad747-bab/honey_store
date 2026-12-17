@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Platform,
   Pressable,
@@ -25,6 +26,7 @@ export type CartScreenViewProps = {
   isLoading?: boolean;
   error?: string | null;
   notice?: string | null;
+  pendingProductIds?: string[];
   onRetry?: () => void;
   onIncrease: (productId: string) => void;
   onDecrease: (productId: string) => void;
@@ -100,6 +102,7 @@ export function CartScreenView({
   isLoading = false,
   error = null,
   notice = null,
+  pendingProductIds = [],
   onRetry,
   onIncrease,
   onDecrease,
@@ -278,6 +281,7 @@ export function CartScreenView({
           </View>
 
           {cart.items.map((item) => {
+                    const isPending = pendingProductIds.includes(item.productId);
             const name = isArabic ? item.nameAr : item.nameEn;
             const imageSource = resolveCatalogImage(item.imageRef);
             const imageFailed = failedImages[item.productId] ?? false;
@@ -371,8 +375,8 @@ export function CartScreenView({
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={text.decrease}
-                          accessibilityState={{ disabled: item.quantity <= 1 }}
-                          disabled={item.quantity <= 1}
+                          accessibilityState={{ disabled: item.quantity <= 1 || isPending, busy: isPending }}
+                          disabled={item.quantity <= 1 || isPending}
                           onPress={() => onDecrease(item.productId)}
                           style={styles.quantityButton}
                           testID={`cart-decrease-${item.productId}`}
@@ -380,20 +384,28 @@ export function CartScreenView({
                           <MaterialCommunityIcons
                             name="minus"
                             size={16}
-                            color={item.quantity <= 1 ? colors.mutedForeground : colors.foreground}
+                            color={item.quantity <= 1 || isPending ? colors.mutedForeground : colors.foreground}
                           />
                         </Pressable>
-                        <Text
-                          accessibilityLabel={`${item.quantity}`}
-                          style={[styles.quantityValue, { color: colors.foreground }]}
-                        >
-                          {item.quantity}
-                        </Text>
+                        {isPending ? (
+                          <ActivityIndicator
+                            accessibilityLabel={isArabic ? 'جارٍ تحديث الكمية' : 'Updating quantity'}
+                            size="small"
+                            color={colors.foreground}
+                          />
+                        ) : (
+                          <Text
+                            accessibilityLabel={`${item.quantity}`}
+                            style={[styles.quantityValue, { color: colors.foreground }]}
+                          >
+                            {item.quantity}
+                          </Text>
+                        )}
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={text.increase}
-                          accessibilityState={{ disabled: !item.canIncrease }}
-                          disabled={!item.canIncrease}
+                          accessibilityState={{ disabled: !item.canIncrease || isPending, busy: isPending }}
+                          disabled={!item.canIncrease || isPending}
                           onPress={() => onIncrease(item.productId)}
                           style={styles.quantityButton}
                           testID={`cart-increase-${item.productId}`}
@@ -401,7 +413,7 @@ export function CartScreenView({
                           <MaterialCommunityIcons
                             name="plus"
                             size={16}
-                            color={item.canIncrease ? colors.foreground : colors.mutedForeground}
+                            color={item.canIncrease && !isPending ? colors.foreground : colors.mutedForeground}
                           />
                         </Pressable>
                       </View>
@@ -421,8 +433,10 @@ export function CartScreenView({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${text.remove}: ${name}`}
+                    accessibilityState={{ disabled: isPending, busy: isPending }}
+                    disabled={isPending}
                     onPress={() => onRemove(item.productId)}
-                    style={styles.removeButton}
+                    style={[styles.removeButton, { opacity: isPending ? 0.45 : 1 }]}
                     testID={`cart-remove-${item.productId}`}
                   >
                     <MaterialCommunityIcons name="delete-outline" size={20} color={colors.mutedForeground} />

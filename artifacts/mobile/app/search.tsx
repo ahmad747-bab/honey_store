@@ -22,10 +22,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Modal } from 'react-native';
 import CatalogFiltersView from '@/components/CatalogFiltersView';
 import { SearchScreenView, type RecentSearchItem } from '@/components/SearchScreenView';
+import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
-import { cartActionMessage } from '@/lib/cart-errors';
+import {
+  cartActionMessage,
+  cartAddedMessage,
+  isCartActionInProgress,
+} from '@/lib/cart-errors';
 
 const guestRecentSearchesKey = 'honeyflow.search.recent.v1';
 const historyLimit = 10;
@@ -97,7 +102,6 @@ export default function SearchScreen() {
         historyError: 'تعذر تحديث عمليات البحث الأخيرة.',
         guestHistoryError: 'تعذر حفظ عمليات البحث على هذا الجهاز.',
         searchError: 'تعذر تحميل نتائج البحث. حاول مرة أخرى.',
-        cartSuccess: 'تمت إضافة المنتج إلى السلة.',
         wishlistError: 'تعذر تحديث المفضلة.',
       }
     : {
@@ -107,11 +111,12 @@ export default function SearchScreen() {
         historyError: 'Recent searches could not be updated.',
         guestHistoryError: 'Recent searches could not be saved on this device.',
         searchError: 'Search results could not be loaded. Try again.',
-        cartSuccess: 'The product was added to your cart.',
         wishlistError: 'Your wishlist could not be updated.',
       };
   const { accessToken, isSessionReady, saveSession } = useAuth();
-  const { addProduct: addCartProduct } = useCart();
+  const cart = useCart();
+  const { addProduct: addCartProduct } = cart;
+  const cartFeedback = useCartFeedback();
   const queryClient = useQueryClient();
   const initialQuery = typeof q === 'string' ? cleanSearchTerm(q) : '';
   const [query, setQuery] = useState(initialQuery);
@@ -128,9 +133,6 @@ export default function SearchScreen() {
   const [guestRecentTerms, setGuestRecentTerms] = useState<string[]>([]);
   const [guestHistoryReady, setGuestHistoryReady] = useState(false);
   const [pendingHistoryQuery, setPendingHistoryQuery] = useState<string | null>(
-    null,
-  );
-  const [pendingCartProductId, setPendingCartProductId] = useState<string | null>(
     null,
   );
   const [pendingWishlistProductId, setPendingWishlistProductId] = useState<
@@ -518,17 +520,16 @@ export default function SearchScreen() {
 
   const addToCart = useCallback(
     async (product: CatalogProduct) => {
-      setPendingCartProductId(product.id);
       try {
         await addCartProduct(product.id, 1);
-        setActionNotice(copy.cartSuccess);
+        cartFeedback.showCartFeedback(cartAddedMessage(locale), 'success');
       } catch (error) {
-        setActionNotice(cartActionMessage(error, locale));
-      } finally {
-        setPendingCartProductId(null);
+        if (!isCartActionInProgress(error)) {
+          cartFeedback.showCartFeedback(cartActionMessage(error, locale), 'error');
+        }
       }
     },
-    [addCartProduct, copy.cartSuccess, locale],
+    [addCartProduct, cartFeedback, locale],
   );
 
   const toggleFavorite = useCallback(
@@ -655,7 +656,7 @@ export default function SearchScreen() {
       onSelectRecentSearch={(item) => submitSearch(item.term)}
       onSubmitQuery={submitSearch}
       onToggleFavorite={toggleFavorite}
-      cartPendingIds={pendingCartProductId ? [pendingCartProductId] : []}
+      cartPendingIds={cart.pendingProductIds}
       wishlistPendingIds={
         pendingWishlistProductId ? [pendingWishlistProductId] : []
       }
@@ -671,6 +672,7 @@ export default function SearchScreen() {
       resultCount={isDebouncing ? null : resultCount}
       wishlistIds={wishlistedProductIds}
     />
+      <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
     <Modal
       animationType="slide"
       onRequestClose={filters.close}

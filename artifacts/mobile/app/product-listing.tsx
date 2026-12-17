@@ -30,11 +30,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import CatalogFiltersView from '@/components/CatalogFiltersView';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
+import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
-import { cartActionMessage } from '@/lib/cart-errors';
+import {
+  cartActionMessage,
+  cartAddedMessage,
+  isCartActionInProgress,
+} from '@/lib/cart-errors';
 
 type Locale = 'ar' | 'en';
 
@@ -70,7 +75,9 @@ export default function ProductListingScreen() {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { accessToken, isSessionReady } = useAuth();
-  const { addProduct: addCartProduct } = useCart();
+  const cart = useCart();
+  const { addProduct: addCartProduct } = cart;
+  const cartFeedback = useCartFeedback();
   const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
@@ -251,11 +258,11 @@ export default function ProductListingScreen() {
   const addToCart = async (product: CatalogProduct) => {
     try {
       await addCartProduct(product.id);
-      setActionNotice(
-        isArabicName('تمت إضافة المنتج إلى السلة.', 'Product added to cart.'),
-      );
+      cartFeedback.showCartFeedback(cartAddedMessage(locale), 'success');
     } catch (error) {
-      setActionNotice(cartActionMessage(error, locale));
+      if (!isCartActionInProgress(error)) {
+        cartFeedback.showCartFeedback(cartActionMessage(error, locale), 'error');
+      }
     }
   };
 
@@ -704,6 +711,7 @@ export default function ProductListingScreen() {
             onAddToCart={() => void addToCart(item)}
             onOpen={() => openProduct(item)}
             product={item}
+            cartPending={cart.pendingProductIds.includes(item.id)}
             professionalAccess={hasApprovedProfessionalAccess}
           />
         )}
@@ -711,6 +719,7 @@ export default function ProductListingScreen() {
         showsVerticalScrollIndicator={false}
         testID="product-listing-grid"
       />
+      <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
 
       <GuestBottomNavigation
         activeTab="categories"

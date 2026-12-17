@@ -3,14 +3,20 @@ import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CartScreenView } from '@/components/CartScreenView';
+import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import { useCart } from '@/providers/CartProvider';
-import { cartActionMessage } from '@/lib/cart-errors';
+import {
+  cartActionMessage,
+  isCartActionInProgress,
+} from '@/lib/cart-errors';
+import { nextCartQuantity } from '@/lib/cart-quantity';
 
 export default function CartScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
   const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const cart = useCart();
+  const cartFeedback = useCartFeedback();
   const cartError =
     cart.error === 'CART_LOAD_FAILED'
       ? isArabic
@@ -52,10 +58,12 @@ export default function CartScreen() {
                 text: isArabic ? 'تأكيد السعر' : 'Accept price',
                 onPress: () => {
                   void cart.setQuantity(productId, quantity, true).catch((error) => {
-                    Alert.alert(
-                      isArabic ? 'تعذر تحديث السلة' : 'Cart update failed',
-                      cartActionMessage(error, locale),
-                    );
+                    if (!isCartActionInProgress(error)) {
+                      cartFeedback.showCartFeedback(
+                        cartActionMessage(error, locale),
+                        'error',
+                      );
+                    }
                   });
                 },
               },
@@ -63,13 +71,15 @@ export default function CartScreen() {
           );
           return;
         }
-        Alert.alert(
-          isArabic ? 'تعذر تحديث السلة' : 'Cart update failed',
-          cartActionMessage(error, locale),
-        );
+        if (!isCartActionInProgress(error)) {
+          cartFeedback.showCartFeedback(
+            cartActionMessage(error, locale),
+            'error',
+          );
+        }
       }
     },
-    [cart, isArabic, locale],
+    [cart, cartFeedback, isArabic, locale],
   );
 
   const removeProduct = useCallback(
@@ -77,29 +87,43 @@ export default function CartScreen() {
       try {
         await cart.removeProduct(productId);
       } catch (error) {
-        Alert.alert(
-          isArabic ? 'تعذر إزالة المنتج' : 'Could not remove item',
-          cartActionMessage(error, locale),
-        );
+        if (!isCartActionInProgress(error)) {
+          cartFeedback.showCartFeedback(
+            cartActionMessage(error, locale),
+            'error',
+          );
+        }
       }
     },
-    [cart, isArabic, locale],
+    [cart, cartFeedback, locale],
   );
 
   return (
+    <>
     <CartScreenView
       cart={cart.cart}
       error={cartError}
       isLoading={cart.isLoading}
       locale={locale}
       notice={cartNotice}
+      pendingProductIds={cart.pendingProductIds}
       onDecrease={(productId) => {
         const item = cart.items.find((entry) => entry.productId === productId);
-        if (item) void changeQuantity(productId, item.quantity - 1);
+        if (item) {
+          void changeQuantity(
+            productId,
+            nextCartQuantity(item.quantity, -1),
+          );
+        }
       }}
       onIncrease={(productId) => {
         const item = cart.items.find((entry) => entry.productId === productId);
-        if (item) void changeQuantity(productId, item.quantity + 1);
+        if (item) {
+          void changeQuantity(
+            productId,
+            nextCartQuantity(item.quantity, 1),
+          );
+        }
       }}
       onNavigate={(tab) => {
         if (tab === 'home') {
@@ -116,5 +140,7 @@ export default function CartScreen() {
       onRemove={(productId) => void removeProduct(productId)}
       onRetry={() => void cart.refresh()}
     />
+    <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
+    </>
   );
 }

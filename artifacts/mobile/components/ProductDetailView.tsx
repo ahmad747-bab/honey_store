@@ -33,6 +33,7 @@ export type ProductDetailViewProps = {
   isLoading?: boolean;
   relatedLoading?: boolean;
   cartLoading?: boolean;
+  pendingCartProductIds?: string[];
   wishlistLoading?: boolean;
   statusNotice?: string | null;
   onBack: () => void;
@@ -51,6 +52,7 @@ export function ProductDetailView({
   isLoading = false,
   relatedLoading = false,
   cartLoading = false,
+  pendingCartProductIds = [],
   wishlistLoading = false,
   statusNotice,
   onBack,
@@ -441,6 +443,7 @@ export function ProductDetailView({
                         product={related}
                         locale={locale}
                         professionalAccess={professionalAccess}
+                        cartPending={pendingCartProductIds.includes(related.id)}
                         onOpen={() => onOpenRelated(related)}
                         onAddToCart={() => onAddToCart(related, 1)}
                       />

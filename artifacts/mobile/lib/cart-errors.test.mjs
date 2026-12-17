@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cartActionMessage } from './cart-errors.ts';
+import {
+  cartActionMessage,
+  cartAddedMessage,
+  isCartActionInProgress,
+} from './cart-errors.ts';
 
 test('cart messages map known API error codes in Arabic and English', () => {
   assert.equal(
@@ -22,4 +26,14 @@ test('cart messages do not expose raw network or server errors', () => {
     cartActionMessage({ data: { code: 'INTERNAL_ERROR', message: 'SQLSTATE secret detail' } }, 'en'),
     'The cart could not be updated. Check connection and availability, then retry.',
   );
+});
+
+test('the shared add-to-cart confirmation is localized and pending attempts are suppressible', () => {
+  assert.equal(cartAddedMessage('ar'), 'تمت إضافة المنتج إلى السلة.');
+  assert.equal(cartAddedMessage('en'), 'The product was added to your cart.');
+  assert.equal(
+    isCartActionInProgress({ code: 'CART_ACTION_IN_PROGRESS' }),
+    true,
+  );
+  assert.equal(isCartActionInProgress({ code: 'INSUFFICIENT_STOCK' }), false);
 });

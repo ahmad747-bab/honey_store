@@ -21,6 +21,10 @@ import {
   products,
   wishlistItems,
 } from "@workspace/db";
+import {
+  canIncreaseCartQuantity,
+  isCartQuantityIncrease,
+} from "../lib/commerce/cart-rules";
 
 export class CommerceActionError extends Error {
   constructor(
@@ -134,13 +138,12 @@ function makeCartEntry(
     unitPriceSyp: price,
     lineTotalSyp: lineTotal,
     priceChanged,
-    canIncrease:
-      available &&
-      currentMinor !== null &&
-      currentMinor > 0n &&
-      !priceChanged &&
-      row.stockQuantity !== null &&
-      row.stockQuantity > quantity,
+    canIncrease: canIncreaseCartQuantity({
+      available,
+      stockQuantity: row.stockQuantity,
+      quantity,
+      currentPriceAvailable: currentMinor !== null && currentMinor > 0n,
+    }),
     issueCodes: [...new Set(issueCodes)],
   };
 }
@@ -324,7 +327,6 @@ export async function addUserCartItem(
 ): Promise<CartMutationResult> {
   await db.transaction(async (tx) => {
     const product = await readPurchaseProduct(tx, productId);
-    assertCartable(product, quantity);
     const [existing] = await tx
       .select({
         id: cartItems.id,
@@ -401,16 +403,33 @@ export async function updateUserCartItem(
       );
     }
 
-    const currentPrice = currentPriceText(product, professionalAccess);
+    const isIncrease = isCartQuantityIncrease(existing.quantity, quantity);
+    if (isIncrease) {
+      assertCartable(product, quantity);
+    }
+    const currentPrice = product
+      ? currentPriceText(product, professionalAccess)
+      : null;
     const currentMinor =
       currentPrice === null ? null : parseSypMinorUnits(currentPrice);
+    if (isIncrease && (currentPrice === null || currentMinor === null)) {
+      const code =
+        product?.priceCurrency !== HONEYFLOW_CURRENCY.code
+          ? "PRICE_UNVERIFIED"
+          : "PRICE_UNAVAILABLE";
+      throw new CommerceActionError(
+        code,
+        409,
+        "A verified current price is required before increasing quantity.",
+      );
+    }
     const snapshotMinor =
       existing.unitPriceSnapshotSyp === null
         ? null
         : parseSypMinorUnits(existing.unitPriceSnapshotSyp);
     if (
       snapshotMinor !== currentMinor &&
-      quantity > existing.quantity &&
+      isIncrease &&
       !acceptPriceChange
     ) {
       throw new CommerceActionError(

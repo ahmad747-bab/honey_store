@@ -14,6 +14,9 @@ import type {
   CartResult,
   GuestCartLineRequest,
 } from '@workspace/api-client-react';
+import {
+  parseSypMinorUnits,
+} from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -25,6 +28,14 @@ import {
   useState,
 } from 'react';
 import { useAuth } from '@/providers/AuthProvider';
+import {
+  createCartActionGate,
+  createSerialQueue,
+  cartQuantityBlocker,
+  recalculateGuestCart,
+  removeCartEntry,
+  replaceCartEntry,
+} from '@/lib/cart-quantity';
 
 const GUEST_CART_KEY = 'honeyflow.cart.guest.v1';
 
@@ -44,6 +55,7 @@ type CartContextValue = {
   itemCount: number;
   isLoading: boolean;
   isAuthenticated: boolean;
+  pendingProductIds: string[];
   error: string | null;
   notice: string | null;
   addProduct: (productId: string, quantity?: number) => Promise<void>;
@@ -134,6 +146,37 @@ function guestLinesKey(lines: GuestCartLineRequest[]): string {
     .join('|');
 }
 
+function applyGuestPriceSnapshots(
+  cart: CartResult,
+  lines: GuestCartLineRequest[],
+): CartResult {
+  const snapshots = new Map(
+    lines.map((line) => [line.productId, line.priceSnapshotSyp]),
+  );
+  return {
+    ...cart,
+    items: cart.items.map((entry) => {
+      const snapshot = snapshots.get(entry.productId);
+      if (snapshot === undefined) return entry;
+      const currentMinor =
+        entry.unitPriceSyp === null
+          ? null
+          : parseSypMinorUnits(entry.unitPriceSyp);
+      const snapshotMinor =
+        snapshot === null ? null : parseSypMinorUnits(snapshot);
+      const priceChanged =
+        currentMinor !== null &&
+        currentMinor > 0n &&
+        snapshotMinor !== currentMinor;
+      const issueCodes: CartEntry['issueCodes'] = entry.issueCodes.filter(
+        (code) => code !== 'PRICE_CHANGED',
+      );
+      if (priceChanged) issueCodes.push('PRICE_CHANGED');
+      return { ...entry, priceChanged, issueCodes };
+    }),
+  };
+}
+
 function apiErrorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return 'CART_ERROR';
   const data = 'data' in error ? error.data : null;
@@ -150,8 +193,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const guestLinesRef = useRef<GuestCartLineRequest[]>([]);
   const [guestReady, setGuestReady] = useState(false);
   const [guestPreview, setGuestPreview] = useState<CartResult>(emptyCart);
+  const guestPreviewRef = useRef(guestPreview);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [pendingProductIds, setPendingProductIds] = useState<string[]>([]);
   const guestPreviewKeyRef = useRef('');
+  const pendingProductActionsRef = useRef(createCartActionGate());
+  const guestMutationQueueRef = useRef(createSerialQueue());
   const mergeAttemptRef = useRef<{ mergeId: string; token: string } | null>(
     null,
   );
@@ -167,6 +214,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const removeMutation = useRemoveCartItem();
   const previewMutation = usePreviewGuestCart();
   const mergeMutation = useMergeGuestCart();
+
+  const commitGuestPreview = useCallback((next: CartResult) => {
+    guestPreviewRef.current = next;
+    setGuestPreview(next);
+  }, []);
+
+  const beginProductAction = useCallback((productId: string) => {
+    if (!pendingProductActionsRef.current.begin(productId)) return false;
+    setPendingProductIds(pendingProductActionsRef.current.snapshot());
+    return true;
+  }, []);
+
+  const endProductAction = useCallback((productId: string) => {
+    pendingProductActionsRef.current.finish(productId);
+    setPendingProductIds(pendingProductActionsRef.current.snapshot());
+  }, []);
+
+  const runGuestMutation = useCallback(async <T,>(
+    operation: () => Promise<T>,
+  ): Promise<T> => {
+    return guestMutationQueueRef.current.run(operation);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -189,36 +258,49 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const saveGuestLines = useCallback(async (lines: GuestCartLineRequest[]) => {
-    guestLinesRef.current = lines;
-    setGuestLines(lines);
     if (lines.length === 0) {
       await AsyncStorage.removeItem(GUEST_CART_KEY);
     } else {
       await AsyncStorage.setItem(GUEST_CART_KEY, JSON.stringify(lines));
     }
+    guestLinesRef.current = lines;
+    setGuestLines(lines);
   }, []);
+
+  const requestGuestPreview = useCallback(
+    async (lines: GuestCartLineRequest[]) => {
+      if (lines.length === 0) return emptyCart();
+      return previewMutation.mutateAsync({
+        data: { items: lines },
+      });
+    },
+    [previewMutation],
+  );
 
   const previewLines = useCallback(
     async (lines: GuestCartLineRequest[]) => {
-      guestPreviewKeyRef.current = guestLinesKey(lines);
+      const requestedKey = guestLinesKey(lines);
       if (lines.length === 0) {
-        setGuestPreview(emptyCart());
+        if (guestLinesRef.current.length === 0) {
+          guestPreviewKeyRef.current = requestedKey;
+          commitGuestPreview(emptyCart());
+        }
         return emptyCart();
       }
-      const result = await previewMutation.mutateAsync({
-        data: { items: lines },
-      });
-      setGuestPreview(result);
+      const result = await requestGuestPreview(lines);
+      if (guestLinesKey(guestLinesRef.current) === requestedKey) {
+        guestPreviewKeyRef.current = requestedKey;
+        commitGuestPreview(result);
+      }
       return result;
     },
-    [previewMutation],
+    [commitGuestPreview, requestGuestPreview],
   );
 
   useEffect(() => {
     if (!guestReady || accessToken || !isSessionReady) return;
     const linesKey = guestLinesKey(guestLines);
     if (guestPreviewKeyRef.current === linesKey) return;
-    guestPreviewKeyRef.current = linesKey;
     void previewLines(guestLines).catch(() => {
       setSyncNotice('GUEST_CART_REFRESH_FAILED');
     });
@@ -251,7 +333,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       })
       .then(async () => {
         await saveGuestLines([]);
-        setGuestPreview(emptyCart());
+        commitGuestPreview(emptyCart());
         await queryClient.invalidateQueries({
           queryKey: getGetCartQueryKey(),
         });
@@ -275,88 +357,130 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addProduct = useCallback(
     async (productId: string, quantity = 1) => {
-      const safeQuantity = Math.max(1, Math.floor(quantity));
-      if (accessToken) {
-        try {
-          await addMutation.mutateAsync({
-            data: { productId, quantity: safeQuantity },
-          });
-          await queryClient.invalidateQueries({
-            queryKey: getGetCartQueryKey(),
-          });
-        } catch (error) {
-          throw new CartActionError(
-            apiErrorCode(error),
-            'This item could not be added to the cart.',
-          );
-        }
-        return;
-      }
-
-      if (!guestReady) {
+      if (!Number.isSafeInteger(quantity) || quantity < 1) {
         throw new CartActionError(
-          'CART_NOT_READY',
-          'The saved guest cart is still loading.',
+          'INVALID_QUANTITY',
+          'Enter a valid product quantity.',
         );
       }
-      const current = guestLinesRef.current;
-      const existing = current.find((line) => line.productId === productId);
-      const next = existing
-        ? current.map((line) =>
-            line.productId === productId
-              ? { ...line, quantity: line.quantity + safeQuantity }
-              : line,
-          )
-        : [
-            ...current,
-            { productId, quantity: safeQuantity, priceSnapshotSyp: null },
-          ];
-      try {
-        const preview = await previewLines(next);
-        const addedEntry = preview.items.find(
-          (item) => item.productId === productId,
+      if (!beginProductAction(productId)) {
+        throw new CartActionError(
+          'CART_ACTION_IN_PROGRESS',
+          'A cart action is already in progress for this product.',
         );
-        if (
-          !addedEntry ||
-          addedEntry.availability === 'unavailable' ||
-          addedEntry.issueCodes.includes('OUT_OF_STOCK') ||
-          addedEntry.issueCodes.includes('INSUFFICIENT_STOCK')
-        ) {
-          throw new CartActionError(
-            'PRODUCT_UNAVAILABLE',
-            'This product is not currently available.',
-          );
+      }
+      try {
+        if (accessToken) {
+          try {
+            const result = await addMutation.mutateAsync({
+              data: { productId, quantity },
+            });
+            queryClient.setQueryData<CartResult>(
+              getGetCartQueryKey(),
+              (current) =>
+                current ? replaceCartEntry(current, result.item) : current,
+            );
+            await Promise.all([
+              queryClient.invalidateQueries({
+                queryKey: getGetCartQueryKey(),
+              }),
+              queryClient.invalidateQueries({
+                queryKey: getGetCheckoutSummaryQueryKey(),
+              }),
+            ]);
+          } catch (error) {
+            throw new CartActionError(
+              apiErrorCode(error),
+              'This item could not be added to the cart.',
+            );
+          }
+          return;
         }
-        const nextWithSnapshots = next.map((line) => {
-          const entry = preview.items.find(
-            (item) => item.productId === line.productId,
+
+        await runGuestMutation(async () => {
+          if (!guestReady) {
+            throw new CartActionError(
+              'CART_NOT_READY',
+              'The saved guest cart is still loading.',
+            );
+          }
+          const current = guestLinesRef.current;
+          const existing = current.find(
+            (line) => line.productId === productId,
           );
-          const previousLine = current.find(
-            (candidate) => candidate.productId === line.productId,
+          const previousQuantity = existing?.quantity ?? 0;
+          const nextQuantity = previousQuantity + quantity;
+          const next = existing
+            ? current.map((line) =>
+                line.productId === productId
+                  ? { ...line, quantity: nextQuantity }
+                  : line,
+              )
+            : [
+                ...current,
+                { productId, quantity, priceSnapshotSyp: null },
+              ];
+          const preview = await requestGuestPreview(next);
+          const addedEntry = preview.items.find(
+            (item) => item.productId === productId,
           );
-          return {
-            ...line,
-            priceSnapshotSyp: previousLine
-              ? previousLine.priceSnapshotSyp
-              : entry?.unitPriceSyp ?? null,
-          };
+          const blocker = cartQuantityBlocker(
+            addedEntry,
+            previousQuantity,
+            nextQuantity,
+          );
+          if (blocker) {
+            throw new CartActionError(
+              blocker,
+              'The requested product quantity is not available.',
+            );
+          }
+          const nextWithSnapshots = next.map((line) => {
+            const entry = preview.items.find(
+              (item) => item.productId === line.productId,
+            );
+            const previousLine = current.find(
+              (candidate) => candidate.productId === line.productId,
+            );
+            return {
+              ...line,
+              priceSnapshotSyp: previousLine
+                ? previousLine.priceSnapshotSyp
+                : entry?.unitPriceSyp ?? null,
+            };
+          });
+          try {
+            await saveGuestLines(nextWithSnapshots);
+          } catch {
+            throw new CartActionError(
+              'GUEST_CART_SAVE_FAILED',
+              'The guest cart could not be saved on this device.',
+            );
+          }
+          guestPreviewKeyRef.current = guestLinesKey(nextWithSnapshots);
+          commitGuestPreview(
+            applyGuestPriceSnapshots(preview, nextWithSnapshots),
+          );
         });
-        await saveGuestLines(nextWithSnapshots);
-        await previewLines(nextWithSnapshots);
       } catch (error) {
         if (error instanceof CartActionError) throw error;
         throw new CartActionError(
           'CART_PREVIEW_FAILED',
           'The item could not be checked against the current catalog.',
         );
+      } finally {
+        endProductAction(productId);
       }
     },
     [
       accessToken,
       addMutation,
+      beginProductAction,
+      endProductAction,
       guestReady,
-      previewLines,
       queryClient,
+      requestGuestPreview,
+      runGuestMutation,
       saveGuestLines,
     ],
   );
@@ -367,69 +491,144 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       quantity: number,
       acceptPriceChange = false,
     ) => {
-      const safeQuantity = Math.floor(quantity);
-      if (safeQuantity < 1) {
-        await removeProduct(productId);
-        return;
-      }
-      if (accessToken) {
-        try {
-          await updateMutation.mutateAsync({
-            data: {
-              productId,
-              quantity: safeQuantity,
-              acceptPriceChange,
-            },
-          });
-          await queryClient.invalidateQueries({
-            queryKey: getGetCartQueryKey(),
-          });
-        } catch (error) {
-          throw new CartActionError(
-            apiErrorCode(error),
-            'The cart quantity could not be updated.',
-          );
-        }
-        return;
-      }
-
-      const next = guestLinesRef.current.map((line) =>
-        line.productId === productId
-          ? { ...line, quantity: safeQuantity }
-          : line,
-      );
-      const previousLine = guestLinesRef.current.find(
-        (line) => line.productId === productId,
-      );
-      const preview = await previewLines(next);
-      const entry = preview.items.find((item) => item.productId === productId);
-      if (
-        entry?.priceChanged &&
-        safeQuantity > (previousLine?.quantity ?? 0) &&
-        !acceptPriceChange
-      ) {
+      if (!Number.isFinite(quantity)) {
         throw new CartActionError(
-          'PRICE_CHANGED',
-          'The current price changed. Confirm it before updating the quantity.',
+          'INVALID_QUANTITY',
+          'Enter a valid product quantity.',
         );
       }
-      const nextWithSnapshot = next.map((line) =>
-        line.productId === productId
-          ? {
-              ...line,
-              priceSnapshotSyp: acceptPriceChange
-                ? entry?.unitPriceSyp ?? null
-                : line.priceSnapshotSyp,
+      const safeQuantity = Math.max(1, Math.floor(quantity));
+      if (!beginProductAction(productId)) {
+        throw new CartActionError(
+          'CART_ACTION_IN_PROGRESS',
+          'A cart action is already in progress for this product.',
+        );
+      }
+      try {
+        if (accessToken) {
+          try {
+            const result = await updateMutation.mutateAsync({
+              data: {
+                productId,
+                quantity: safeQuantity,
+                acceptPriceChange,
+              },
+            });
+            queryClient.setQueryData<CartResult>(
+              getGetCartQueryKey(),
+              (current) =>
+                current ? replaceCartEntry(current, result.item) : current,
+            );
+            await Promise.all([
+              queryClient.invalidateQueries({
+                queryKey: getGetCartQueryKey(),
+              }),
+              queryClient.invalidateQueries({
+                queryKey: getGetCheckoutSummaryQueryKey(),
+              }),
+            ]);
+          } catch (error) {
+            throw new CartActionError(
+              apiErrorCode(error),
+              'The cart quantity could not be updated.',
+            );
+          }
+          return;
+        }
+
+        await runGuestMutation(async () => {
+          const current = guestLinesRef.current;
+          const previousLine = current.find(
+            (line) => line.productId === productId,
+          );
+          if (!previousLine) {
+            throw new CartActionError(
+              'CART_ITEM_NOT_FOUND',
+              'This item is no longer in the cart.',
+            );
+          }
+          const next = current.map((line) =>
+            line.productId === productId
+              ? { ...line, quantity: safeQuantity }
+              : line,
+          );
+
+          if (safeQuantity < previousLine.quantity) {
+            try {
+              await saveGuestLines(next);
+            } catch {
+              throw new CartActionError(
+                'GUEST_CART_SAVE_FAILED',
+                'The guest cart could not be saved on this device.',
+              );
             }
-          : line,
-      );
-      await saveGuestLines(nextWithSnapshot);
-      await previewLines(nextWithSnapshot);
+            commitGuestPreview(
+              recalculateGuestCart(
+                guestPreviewRef.current,
+                productId,
+                safeQuantity,
+              ),
+            );
+            return;
+          }
+
+          const preview = await requestGuestPreview(next);
+          const entry = preview.items.find(
+            (item) => item.productId === productId,
+          );
+          const blocker = cartQuantityBlocker(
+            entry,
+            previousLine.quantity,
+            safeQuantity,
+            acceptPriceChange,
+          );
+          if (blocker) {
+            throw new CartActionError(
+              blocker,
+              'The requested product quantity is not available.',
+            );
+          }
+          const nextWithSnapshots = next.map((line) =>
+            line.productId === productId
+              ? {
+                  ...line,
+                  priceSnapshotSyp: acceptPriceChange
+                    ? entry?.unitPriceSyp ?? null
+                    : line.priceSnapshotSyp,
+                }
+              : line,
+          );
+          try {
+            await saveGuestLines(nextWithSnapshots);
+          } catch {
+            throw new CartActionError(
+              'GUEST_CART_SAVE_FAILED',
+              'The guest cart could not be saved on this device.',
+            );
+          }
+          guestPreviewKeyRef.current = guestLinesKey(nextWithSnapshots);
+          commitGuestPreview(
+            applyGuestPriceSnapshots(preview, nextWithSnapshots),
+          );
+        });
+      } catch (error) {
+        if (error instanceof CartActionError) throw error;
+        throw new CartActionError(
+          'CART_PREVIEW_FAILED',
+          'The cart quantity could not be checked against the catalog.',
+        );
+      } finally {
+        endProductAction(productId);
+      }
     },
     [
       accessToken,
-      previewLines,
+      beginProductAction,
+      endProductAction,
+      commitGuestPreview,
       queryClient,
+      requestGuestPreview,
+      runGuestMutation,
       saveGuestLines,
       updateMutation,
     ],
@@ -437,27 +636,72 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const removeProduct = useCallback(
     async (productId: string) => {
-      if (accessToken) {
-        try {
-          await removeMutation.mutateAsync({ params: { productId } });
-          await queryClient.invalidateQueries({
-            queryKey: getGetCartQueryKey(),
-          });
-        } catch {
-          throw new CartActionError(
-            'CART_REMOVE_FAILED',
-            'This item could not be removed.',
-          );
-        }
-        return;
+      if (!beginProductAction(productId)) {
+        throw new CartActionError(
+          'CART_ACTION_IN_PROGRESS',
+          'A cart action is already in progress for this product.',
+        );
       }
-      const next = guestLinesRef.current.filter(
-        (line) => line.productId !== productId,
-      );
-      await saveGuestLines(next);
-      await previewLines(next);
+      try {
+        if (accessToken) {
+          try {
+            await removeMutation.mutateAsync({ params: { productId } });
+            queryClient.setQueryData<CartResult>(
+              getGetCartQueryKey(),
+              (current) => (current ? removeCartEntry(current, productId) : current),
+            );
+            await Promise.all([
+              queryClient.invalidateQueries({
+                queryKey: getGetCartQueryKey(),
+              }),
+              queryClient.invalidateQueries({
+                queryKey: getGetCheckoutSummaryQueryKey(),
+              }),
+            ]);
+          } catch {
+            throw new CartActionError(
+              'CART_REMOVE_FAILED',
+              'This item could not be removed.',
+            );
+          }
+          return;
+        }
+
+        await runGuestMutation(async () => {
+          const current = guestLinesRef.current;
+          const previousLine = current.find(
+            (line) => line.productId === productId,
+          );
+          if (!previousLine) return;
+          const next = current.filter(
+            (line) => line.productId !== productId,
+          );
+          try {
+            await saveGuestLines(next);
+          } catch {
+            throw new CartActionError(
+              'GUEST_CART_SAVE_FAILED',
+              'The guest cart could not be saved on this device.',
+            );
+          }
+          commitGuestPreview(
+            recalculateGuestCart(guestPreviewRef.current, productId, null),
+          );
+        });
+      } finally {
+        endProductAction(productId);
+      }
     },
-    [accessToken, previewLines, queryClient, removeMutation, saveGuestLines],
+    [
+      accessToken,
+      beginProductAction,
+      endProductAction,
+      commitGuestPreview,
+      queryClient,
+      removeMutation,
+      runGuestMutation,
+      saveGuestLines,
+    ],
   );
 
   const refresh = useCallback(async () => {
@@ -486,6 +730,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         (Boolean(accessToken) && getCartQuery.isLoading) ||
         (!accessToken && !guestReady),
       isAuthenticated: Boolean(accessToken),
+      pendingProductIds,
       error:
         accessToken && getCartQuery.isError && !getCartQuery.data
           ? 'CART_LOAD_FAILED'
@@ -503,6 +748,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       getCartQuery.isLoading,
       guestReady,
       isSessionReady,
+      pendingProductIds,
       refresh,
       removeProduct,
       setQuantity,

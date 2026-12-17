@@ -12,6 +12,10 @@ const messages: Record<Locale, Record<string, string>> = {
     PRODUCT_INACTIVE: 'المنتج غير متاح للشراء حاليًا.',
     PRODUCT_NOT_FOUND: 'المنتج غير متاح للشراء حاليًا.',
     CART_NOT_READY: 'جارٍ تجهيز السلة. حاول مرة أخرى بعد لحظات.',
+    CART_ACTION_IN_PROGRESS: 'جارٍ تحديث هذا المنتج. انتظر لحظات ثم حاول مجددًا.',
+    CART_ITEM_NOT_FOUND: 'لم يعد المنتج موجودًا في السلة. حدّث السلة وحاول مجددًا.',
+    GUEST_CART_SAVE_FAILED: 'تعذر حفظ التغيير على هذا الجهاز. لم تتغير السلة.',
+    INVALID_QUANTITY: 'أدخل كمية صحيحة للمنتج.',
     CART_PREVIEW_FAILED: 'تعذر التحقق من المنتج الآن. تحقق من الاتصال وحاول مجددًا.',
     CART_LOAD_FAILED: 'تعذر تحميل السلة. تحقق من الاتصال وحاول مجددًا.',
     CART_REMOVE_FAILED: 'تعذر إزالة المنتج. حاول مرة أخرى.',
@@ -28,6 +32,10 @@ const messages: Record<Locale, Record<string, string>> = {
     PRODUCT_INACTIVE: 'This product is not currently available to order.',
     PRODUCT_NOT_FOUND: 'This product is not currently available to order.',
     CART_NOT_READY: 'Your cart is still loading. Try again in a moment.',
+    CART_ACTION_IN_PROGRESS: 'This product is being updated. Wait a moment and try again.',
+    CART_ITEM_NOT_FOUND: 'This item is no longer in the cart. Refresh and try again.',
+    GUEST_CART_SAVE_FAILED: 'The change could not be saved on this device. The cart was not changed.',
+    INVALID_QUANTITY: 'Enter a valid quantity for this product.',
     CART_PREVIEW_FAILED: 'The product could not be checked. Check your connection and retry.',
     CART_LOAD_FAILED: 'Your cart could not be loaded. Check your connection and retry.',
     CART_REMOVE_FAILED: 'The item could not be removed. Please try again.',
@@ -51,4 +59,14 @@ export function cartActionMessage(error: unknown, locale: Locale): string {
     (locale === 'ar'
       ? messages.ar.CART_ERROR
       : messages.en.CART_ERROR);
+}
+
+export function cartAddedMessage(locale: Locale): string {
+  return locale === 'ar'
+    ? 'تمت إضافة المنتج إلى السلة.'
+    : 'The product was added to your cart.';
+}
+
+export function isCartActionInProgress(error: unknown): boolean {
+  return errorCode(error) === 'CART_ACTION_IN_PROGRESS';
 }

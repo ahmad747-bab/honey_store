@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { CatalogProduct } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -13,6 +13,7 @@ type HoneyProductCardProps = {
   locale: 'ar' | 'en';
   onOpen: () => void;
   onAddToCart: () => void;
+  cartPending?: boolean;
   professionalAccess?: boolean;
 };
 
@@ -21,6 +22,7 @@ export function HoneyProductCard({
   locale,
   onOpen,
   onAddToCart,
+  cartPending = false,
   professionalAccess = false,
 }: HoneyProductCardProps) {
   const colors = useOnboardingColors();
@@ -210,24 +212,30 @@ export function HoneyProductCard({
             isArabic ? `أضف ${name} إلى السلة` : `Add ${name} to cart`
           }
           accessibilityState={{
-            disabled: product.availability !== 'available',
+            disabled: product.availability !== 'available' || cartPending,
+            busy: cartPending,
           }}
-          disabled={product.availability !== 'available'}
+          disabled={product.availability !== 'available' || cartPending}
           onPress={onAddToCart}
           style={[
             styles.cartButton,
             {
               backgroundColor: colors.foreground,
-              opacity: product.availability === 'available' ? 1 : 0.45,
+              opacity:
+                product.availability === 'available' && !cartPending ? 1 : 0.45,
             },
           ]}
           testID={`product-add-${product.id}`}
         >
-          <MaterialCommunityIcons
-            name="cart-plus"
-            size={18}
-            color={colors.card}
-          />
+          {cartPending ? (
+            <ActivityIndicator size="small" color={colors.card} />
+          ) : (
+            <MaterialCommunityIcons
+              name="cart-plus"
+              size={18}
+              color={colors.card}
+            />
+          )}
         </Pressable>
         <Text
           style={[
