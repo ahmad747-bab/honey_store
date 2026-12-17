@@ -1942,6 +1942,8 @@ export const ListProfessionalApplicationsForReviewResponse = zod.object({
 }))
 }).and(zod.object({
   "userId": zod.uuid(),
+  "emailVerified": zod.boolean(),
+  "phoneVerified": zod.boolean(),
   "licenseDocument": zod.union([zod.object({
   "id": zod.uuid(),
   "approvalId": zod.uuid(),

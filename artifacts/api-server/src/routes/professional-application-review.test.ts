@@ -108,6 +108,11 @@ test("only admins can list and decide applications; review reasons and pharmacis
   const customer = await createAccount("customer", "customer");
   const merchant = await createPendingPro("merchant", "merchant");
   const pharmacist = await createPendingPro("pharmacist", "pharmacist");
+  const incompleteMerchant = await createPendingPro("merchant", "incomplete");
+  await db
+    .update(userProfiles)
+    .set({ businessName: null, address: null })
+    .where(eq(userProfiles.userId, incompleteMerchant.user.id));
 
   // Admin list is restricted to real professional applications.
   const list = await request("/admin/professional-applications?status=pending", admin.token);
@@ -117,6 +122,17 @@ test("only admins can list and decide applications; review reasons and pharmacis
   );
   assert.ok(listedUserIds.includes(merchant.user.id));
   assert.ok(listedUserIds.includes(pharmacist.user.id));
+  assert.equal(listedUserIds.includes(incompleteMerchant.user.id), false);
+  const incompleteReview = await request(
+    `/admin/professional-applications/${incompleteMerchant.user.id}/review`,
+    admin.token,
+    "POST",
+    { decision: "rejected", reviewNotes: "Application details are missing." },
+  );
+  assert.equal(incompleteReview.status, 409);
+  assert.equal(incompleteReview.json.code, "APPLICATION_DETAILS_INCOMPLETE");
+  assert.equal(list.json.applications[0].emailVerified, true);
+  assert.equal(list.json.applications[0].phoneVerified, true);
 
   assert.equal(
     (await request("/admin/professional-applications", customer.token)).status,

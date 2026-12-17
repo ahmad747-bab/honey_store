@@ -10,5 +10,7 @@ import type { ProfessionalApplicationDetails } from './professionalApplicationDe
 
 export type AdminProfessionalApplication = ProfessionalApplicationDetails & ({
   userId: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
   licenseDocument: PharmacistLicenseDocument | null;
 });

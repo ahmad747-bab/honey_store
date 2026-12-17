@@ -69,6 +69,9 @@ export function ProfileHome({
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('بيانات التسجيل المهني', 'Professional application details')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-application" />
         ) : null}
+        {u.accountType === 'admin' ? (
+          <MenuRow locale={locale} icon="clipboard-check-outline" label={d.t('مراجعة الطلبات المهنية', 'Review professional applications')} onPress={() => router.push({ pathname: '/admin-professional-applications', params: { lang: locale } } as never)} testID="profile-row-admin-professional-applications" />
+        ) : null}
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />
         ) : null}

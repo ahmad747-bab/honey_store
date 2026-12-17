@@ -29,17 +29,33 @@ type StoredProfessionalApplication = {
   submittedAt?: string;
 };
 
+type ProfessionalProfile = Pick<
+  typeof userProfiles.$inferSelect,
+  "businessName" | "address" | "profileInfo"
+>;
+
+function getStoredProfessionalApplication(
+  profile: ProfessionalProfile | null,
+): StoredProfessionalApplication | null {
+  const info = profile?.profileInfo;
+  if (
+    !info ||
+    typeof info !== "object" ||
+    !("professionalApplication" in info) ||
+    !info.professionalApplication ||
+    typeof info.professionalApplication !== "object"
+  ) {
+    return null;
+  }
+  return info.professionalApplication as StoredProfessionalApplication;
+}
+
 function profileHasSubmittedApplication(
-  profile: Pick<
-    typeof userProfiles.$inferSelect,
-    "businessName" | "address"
-  > | null,
+  profile: ProfessionalProfile | null,
 ): boolean {
-  return Boolean(
-    profile?.businessName?.trim() &&
-      profile.address?.trim().length &&
-      profile.address.trim().length >= 3,
-  );
+  const businessName = profile?.businessName?.trim() ?? "";
+  const address = profile?.address?.trim() ?? "";
+  return businessName.length >= 2 && address.length >= 3;
 }
 
 function resolveSyrianCity(rawCity: string) {
@@ -107,14 +123,7 @@ export async function getProfessionalApplication(
       .orderBy(desc(professionalApplicationReviews.reviewedAt)),
   ]);
 
-  const stored =
-    profile?.profileInfo &&
-    typeof profile.profileInfo === "object" &&
-    "professionalApplication" in profile.profileInfo &&
-    profile.profileInfo.professionalApplication &&
-    typeof profile.profileInfo.professionalApplication === "object"
-      ? (profile.profileInfo.professionalApplication as StoredProfessionalApplication)
-      : null;
+  const stored = getStoredProfessionalApplication(profile);
 
   const isProType =
     user.accountType === "merchant" || user.accountType === "pharmacist";
@@ -162,11 +171,11 @@ export async function listProfessionalApplicationsForReview(
   status?: ApprovalStatus,
 ): Promise<AdminProfessionalApplicationsResponse> {
   const [admin] = await db
-    .select({ id: users.id, accountType: users.accountType })
+    .select({ id: users.id, accountType: users.accountType, status: users.status })
     .from(users)
     .where(eq(users.id, adminUserId))
     .limit(1);
-  if (!admin || admin.accountType !== "admin") {
+  if (!admin || admin.accountType !== "admin" || admin.status !== "active") {
     throw new AuthError(403, "ADMIN_ONLY", "Administrator access is required.");
   }
 
@@ -210,6 +219,8 @@ export async function listProfessionalApplicationsForReview(
       if (!application.application) return null;
       return {
         userId: row.userId,
+        emailVerified: application.user.emailVerified,
+        phoneVerified: application.user.phoneVerified,
         ...application.application,
         licenseDocument: activeDoc
           ? {
@@ -313,6 +324,21 @@ export async function reviewProfessionalApplication(params: {
         409,
         "APPLICATION_DETAILS_INCOMPLETE",
         "The applicant must submit complete professional business details before review.",
+      );
+    }
+
+    const stored = getStoredProfessionalApplication(profile ?? null);
+    if (
+      (stored?.contactEmail &&
+        normalizeEmail(stored.contactEmail) !== normalizeEmail(target.email)) ||
+      (stored?.contactPhone &&
+        normalizeSyrianOrIntlPhone(stored.contactPhone) !==
+          normalizeSyrianOrIntlPhone(target.phone))
+    ) {
+      throw new AuthError(
+        409,
+        "PROFESSIONAL_CONTACT_MISMATCH",
+        "The application contact details must match the verified account contacts.",
       );
     }
 
@@ -525,6 +551,17 @@ export async function submitProfessionalApplication(
       );
     }
 
+    if (
+      email !== normalizeEmail(user.email) ||
+      phone !== normalizeSyrianOrIntlPhone(user.phone)
+    ) {
+      throw new AuthError(
+        409,
+        "PROFESSIONAL_CONTACT_MISMATCH",
+        "Use the email address and phone number linked to your account.",
+      );
+    }
+
     const now = new Date();
 
     // Never auto-approve or elevate privileges: status becomes pending_approval,
@@ -538,17 +575,6 @@ export async function submitProfessionalApplication(
         updatedAt: now,
       })
       .where(eq(users.id, userId));
-
-    if (
-      email !== normalizeEmail(user.email) ||
-      phone !== normalizeSyrianOrIntlPhone(user.phone)
-    ) {
-      throw new AuthError(
-        409,
-        "PROFESSIONAL_CONTACT_MISMATCH",
-        "Use the email address and phone number linked to your account.",
-      );
-    }
 
     const nextProfileInfo: Record<string, unknown> = {
       ...(profile?.profileInfo ?? {}),

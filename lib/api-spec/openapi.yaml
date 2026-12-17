@@ -4023,11 +4023,15 @@ components:
             userId:
               type: string
               format: uuid
+            emailVerified:
+              type: boolean
+            phoneVerified:
+              type: boolean
             licenseDocument:
               allOf:
                 - $ref: "#/components/schemas/PharmacistLicenseDocument"
               nullable: true
-          required: [userId, licenseDocument]
+          required: [userId, emailVerified, phoneVerified, licenseDocument]
     AdminProfessionalApplicationsResponse:
       type: object
       properties:

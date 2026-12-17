@@ -206,6 +206,23 @@ test("professional registration validates input, blocks role elevation, persists
   );
   assert.equal(badCity.status, 400);
 
+  const mismatchedContact = await apiRequest(
+    "/account/professional-application",
+    "POST",
+    merchantCandidate.token,
+    {
+      accountType: "merchant",
+      fullName: "Merchant One",
+      email: "another-contact@example.test",
+      phone: "+963944000000",
+      businessName: "Al-Sham Honey Store",
+      city: "damascus",
+      detailedAddress: "Mazzeh, Main St 12",
+    },
+  );
+  assert.equal(mismatchedContact.status, 409);
+  assert.equal(mismatchedContact.json.code, "PROFESSIONAL_CONTACT_MISMATCH");
+
   // 4. Admin and delivery_agent accounts cannot be mutated via professional registration
   for (const privileged of [adminAccount, deliveryAccount]) {
     const res = await apiRequest(
@@ -234,8 +251,8 @@ test("professional registration validates input, blocks role elevation, persists
     {
       accountType: "merchant",
       fullName: "أحمد التاجر",
-      email: "merchant-partner@example.test",
-      phone: "0944555666",
+      email: merchantCandidate.user.email,
+      phone: merchantCandidate.user.phone,
       businessName: "متجر الشام للعسل",
       city: "دمشق",
       detailedAddress: "المزة، شارع الفيلات، بناء 8",
@@ -291,8 +308,8 @@ test("professional registration validates input, blocks role elevation, persists
     {
       accountType: "pharmacist",
       fullName: "د. سارة الصيدلانية",
-      email: "sara@pharmacy.test",
-      phone: "+963933777888",
+      email: pharmacistCandidate.user.email,
+      phone: pharmacistCandidate.user.phone,
       businessName: "صيدلية الشفاء",
       city: "aleppo",
       detailedAddress: "الشهباء، الشارع الرئيسي، بناء 4",

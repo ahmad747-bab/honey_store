@@ -94,6 +94,14 @@ const translations: Record<string, { ar: string; en: string }> = {
     ar: 'تعذر إرسال الرمز. حاول مجددًا لاحقًا.',
     en: 'The code could not be sent. Try again later.',
   },
+  PROFESSIONAL_CONTACT_MISMATCH: {
+    ar: 'استخدم البريد الإلكتروني ورقم الهاتف المرتبطين بحسابك.',
+    en: 'Use the email address and phone number linked to your account.',
+  },
+  CONTACT_VERIFICATION_REQUIRED: {
+    ar: 'يجب توثيق البريد الإلكتروني ورقم الهاتف قبل اعتماد الحساب.',
+    en: 'Verify both the email address and phone number before account approval.',
+  },
   INVALID_CONTACT: {
     ar: 'أدخل بريدًا إلكترونيًا أو رقم جوال صحيحًا.',
     en: 'Enter a valid email address or phone number.',

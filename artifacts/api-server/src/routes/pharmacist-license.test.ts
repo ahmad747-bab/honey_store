@@ -61,6 +61,7 @@ async function createUser(
   await db.insert(userProfiles).values({
     userId: user.id,
     city: "Damascus",
+    address: withPendingApproval ? "Test Street 1" : null,
     businessName: role === "pharmacist" ? `Pharmacy ${suffix}` : undefined,
   });
 

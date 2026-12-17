@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import {
   getListProfessionalApplicationsForReviewQueryKey,
   useGetAccount,
@@ -242,7 +243,11 @@ export default function AdminProfessionalApplicationsScreen() {
     const applicationBusy = busyKey === `application:${application.userId}`;
     const licenseBusy = document ? busyKey === `license:${document.id}` : false;
     const previewBusy = document ? busyKey === `preview:${document.id}` : false;
-    const canApprove = application.accountType === 'merchant' || licenseApproved;
+    const contactsVerified =
+      application.emailVerified && application.phoneVerified;
+    const canApprove =
+      contactsVerified &&
+      (application.accountType === 'merchant' || licenseApproved);
 
     return (
       <View
@@ -277,6 +282,14 @@ export default function AdminProfessionalApplicationsScreen() {
           <DetailRow label={t('مقدم الطلب', 'Applicant')} value={application.fullName} />
           <DetailRow label={t('البريد', 'Email')} value={application.email} />
           <DetailRow label={t('الهاتف', 'Phone')} value={application.phone} />
+          <DetailRow
+            label={t('توثيق البريد', 'Email verified')}
+            value={application.emailVerified ? t('نعم', 'Yes') : t('لا', 'No')}
+          />
+          <DetailRow
+            label={t('توثيق الهاتف', 'Phone verified')}
+            value={application.phoneVerified ? t('نعم', 'Yes') : t('لا', 'No')}
+          />
           <DetailRow label={t('العنوان', 'Address')} value={application.detailedAddress} />
           {application.additionalInfo ? (
             <DetailRow label={t('معلومات إضافية', 'Additional information')} value={application.additionalInfo} />
@@ -335,7 +348,11 @@ export default function AdminProfessionalApplicationsScreen() {
                     {preview?.documentId === document.id ? (
                       <View style={[styles.previewFrame, { borderColor: colors.border }]}>
                         {document.mimeType.startsWith('image/') ? (
-                          <ImagePreview uri={preview.uri} />
+                          <Image
+                            source={{ uri: preview.uri }}
+                            style={styles.imagePreview}
+                            contentFit="contain"
+                          />
                         ) : (
                           createElement('iframe', {
                             src: preview.uri,
@@ -395,6 +412,11 @@ export default function AdminProfessionalApplicationsScreen() {
         {application.accountType === 'pharmacist' && !licenseApproved ? (
           <Text style={[styles.meta, { color: colors.mutedForeground, textAlign, writingDirection }]}>
             {t('لا يمكن اعتماد حساب الصيدلي قبل اعتماد وثيقة الترخيص.', 'A pharmacist account cannot be approved before its license document is approved.')}
+          </Text>
+        ) : null}
+        {!contactsVerified ? (
+          <Text style={[styles.meta, { color: colors.mutedForeground, textAlign, writingDirection }]}>
+            {t('لا يمكن اعتماد الحساب قبل توثيق البريد الإلكتروني ورقم الهاتف.', 'Account approval is blocked until both email and phone are verified.')}
           </Text>
         ) : null}
         <View style={[styles.actionRow, { flexDirection: direction }]}>
@@ -462,6 +484,13 @@ export default function AdminProfessionalApplicationsScreen() {
           title={t('سجّل الدخول كمسؤول', 'Sign in as an administrator')}
           body={t('تتطلب مراجعة الطلبات صلاحية الإدارة.', 'Application review requires administrator access.')}
           colors={colors}
+          actionLabel={t('تسجيل الدخول', 'Sign in')}
+          onAction={() =>
+            router.push({
+              pathname: '/login',
+              params: { lang: locale, returnTo: 'admin-professional-applications' },
+            } as never)
+          }
         />
       ) : accountQuery.isError || !isAdmin ? (
         <StateMessage
@@ -602,11 +631,6 @@ function StateMessage({
       ) : null}
     </View>
   );
-}
-
-function ImagePreview({ uri }: { uri: string }) {
-  const Image = require('expo-image').Image as typeof import('expo-image').Image;
-  return <Image source={{ uri }} style={styles.imagePreview} contentFit="contain" />;
 }
 
 const styles = StyleSheet.create({

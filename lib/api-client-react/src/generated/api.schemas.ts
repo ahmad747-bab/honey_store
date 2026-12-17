@@ -1475,6 +1475,8 @@ export interface PharmacistLicenseDocument {
 
 export type AdminProfessionalApplication = ProfessionalApplicationDetails & ({
   userId: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
   licenseDocument: PharmacistLicenseDocument | null;
 });
 
