@@ -54,8 +54,36 @@ export function useDir(locale: Locale) {
 }
 
 export function errorMessage(error: unknown, fallback: string): string {
-  const e = error as { data?: { message?: string } | null; message?: string } | null;
-  return e?.data?.message || e?.message || fallback;
+  const e = error as {
+    status?: number;
+    data?: { message?: unknown } | null;
+    message?: unknown;
+  } | null;
+  const isArabic = /[\u0600-\u06ff]/.test(fallback);
+  const statusMessage: Record<number, [string, string]> = {
+    401: ['انتهت الجلسة. سجّل الدخول مجددًا.', 'Your session ended. Sign in again.'],
+    403: ['ليس لديك إذن لتنفيذ هذا الإجراء.', 'You are not allowed to do this.'],
+    429: ['توجد طلبات كثيرة الآن. انتظر قليلًا ثم حاول مجددًا.', 'Too many requests. Wait a moment and try again.'],
+  };
+  if (typeof e?.status === 'number' && statusMessage[e.status]) {
+    return statusMessage[e.status][isArabic ? 0 : 1];
+  }
+  if (typeof e?.status === 'number' && e.status >= 500) {
+    return isArabic
+      ? 'الخدمة تواجه مشكلة مؤقتة. حاول مرة أخرى لاحقًا.'
+      : 'The service is temporarily unavailable. Please try again later.';
+  }
+  const serverMessage = typeof e?.data?.message === 'string'
+    ? e.data.message.trim()
+    : '';
+  const candidate = serverMessage || (typeof e?.message === 'string' ? e.message.trim() : '');
+  if (
+    !candidate ||
+    /failed to fetch|network request failed|fetch failed|typeerror|ecconn(?:refused|reset)|econnreset|etimedout|enotfound|sqlstate|stack trace| at .+\(.+\)/i.test(candidate)
+  ) {
+    return fallback;
+  }
+  return candidate;
 }
 
 export function formatDate(value: string, locale: Locale) {

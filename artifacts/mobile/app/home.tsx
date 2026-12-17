@@ -51,6 +51,7 @@ import {
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
+import { cartActionMessage } from '@/lib/cart-errors';
 
 type Locale = 'ar' | 'en';
 type HomeTab = 'home' | 'categories';
@@ -387,17 +388,7 @@ export default function GuestHomeScreen() {
         localeName('أُضيف المنتج إلى السلة.', 'Added to cart.'),
       );
     } catch (error) {
-      const code = (error as { code?: string }).code;
-      setProductActionNotice(
-        localeName(
-          code === 'OUT_OF_STOCK' || code === 'INSUFFICIENT_STOCK'
-            ? 'الكمية المطلوبة غير متوفرة حاليًا.'
-            : 'تعذر إضافة المنتج. تحقق من التوفر وحاول مرة أخرى.',
-          code === 'OUT_OF_STOCK' || code === 'INSUFFICIENT_STOCK'
-            ? 'The requested quantity is not currently available.'
-            : 'Could not add this product. Check availability and retry.',
-        ),
-      );
+      setProductActionNotice(cartActionMessage(error, locale));
     } finally {
       setCartActionPending(false);
     }
@@ -1482,12 +1473,25 @@ export default function GuestHomeScreen() {
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      disabled
+                      accessibilityLabel={
+                        detailProduct.canPurchase
+                          ? localeName('أضف إلى السلة', 'Add to cart')
+                          : localeName('غير متاح للشراء', 'Not available to order')
+                      }
+                      accessibilityState={{
+                        disabled: !detailProduct.canPurchase || cartActionPending,
+                        busy: cartActionPending,
+                      }}
+                      disabled={!detailProduct.canPurchase || cartActionPending}
+                      onPress={() => {
+                        setProductActionNotice(null);
+                        void handleProductCart(detailProduct, 1);
+                      }}
                       style={[
                         styles.modalAction,
                         {
                           backgroundColor: primaryBackground,
-                          opacity: 0.55,
+                          opacity: !detailProduct.canPurchase || cartActionPending ? 0.55 : 1,
                         },
                       ]}
                       testID="guest-product-add"
@@ -1498,12 +1502,11 @@ export default function GuestHomeScreen() {
                           { color: primaryForeground },
                         ]}
                       >
-                        {detailProduct.availability === 'available'
-                          ? localeName(
-                              'السلة غير متاحة بعد',
-                              'Cart not available yet',
-                            )
-                          : localeName('غير متوفر', 'Unavailable')}
+                        {cartActionPending
+                          ? localeName('جارٍ الإضافة…', 'Adding…')
+                          : detailProduct.canPurchase
+                            ? localeName('أضف إلى السلة', 'Add to cart')
+                            : localeName('غير متاح للشراء', 'Not available to order')}
                       </Text>
                     </Pressable>
                   </>

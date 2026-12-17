@@ -34,6 +34,7 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
+import { cartActionMessage } from '@/lib/cart-errors';
 
 type Locale = 'ar' | 'en';
 
@@ -253,13 +254,8 @@ export default function ProductListingScreen() {
       setActionNotice(
         isArabicName('تمت إضافة المنتج إلى السلة.', 'Product added to cart.'),
       );
-    } catch {
-      setActionNotice(
-        isArabicName(
-          'تعذر إضافة المنتج إلى السلة. تحقق من التوفر وحاول مجددًا.',
-          'Could not add this product. Check availability and try again.',
-        ),
-      );
+    } catch (error) {
+      setActionNotice(cartActionMessage(error, locale));
     }
   };
 

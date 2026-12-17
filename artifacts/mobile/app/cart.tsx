@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CartScreenView } from '@/components/CartScreenView';
 import { useCart } from '@/providers/CartProvider';
+import { cartActionMessage } from '@/lib/cart-errors';
 
 export default function CartScreen() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
@@ -18,8 +19,16 @@ export default function CartScreen() {
       : null;
   const cartNotice = cart.notice
     ? isArabic
-      ? 'تعذرت مزامنة بعض عناصر سلة الزائر؛ بقيت محفوظة على هذا الجهاز.'
-      : 'Some guest cart items could not sync and remain saved on this device.'
+      ? {
+          GUEST_CART_RESTORE_FAILED: 'تعذر استعادة سلة الضيف المحفوظة على هذا الجهاز.',
+          GUEST_CART_REFRESH_FAILED: 'تعذر تحديث السعر والتوفر؛ بقيت عناصر السلة محفوظة على الجهاز.',
+          GUEST_CART_MERGE_FAILED: 'تعذر دمج السلة مع الحساب؛ بقيت العناصر محفوظة على الجهاز. سجّل الدخول وحاول مجددًا.',
+        }[cart.notice] ?? 'تعذر تحديث سلة الضيف. بقيت العناصر المحفوظة على الجهاز دون تغيير.'
+      : {
+          GUEST_CART_RESTORE_FAILED: 'The saved guest cart could not be restored on this device.',
+          GUEST_CART_REFRESH_FAILED: 'Prices and availability could not be refreshed; cart items remain saved on this device.',
+          GUEST_CART_MERGE_FAILED: 'The guest cart could not be merged into your account. Items remain saved on this device; sign in and retry.',
+        }[cart.notice] ?? 'The guest cart could not be updated. Saved items remain unchanged on this device.'
     : null;
 
   const changeQuantity = useCallback(
@@ -42,9 +51,10 @@ export default function CartScreen() {
               {
                 text: isArabic ? 'تأكيد السعر' : 'Accept price',
                 onPress: () => {
-                  void cart.setQuantity(productId, quantity, true).catch(() => {
+                  void cart.setQuantity(productId, quantity, true).catch((error) => {
                     Alert.alert(
                       isArabic ? 'تعذر تحديث السلة' : 'Cart update failed',
+                      cartActionMessage(error, locale),
                     );
                   });
                 },
@@ -55,26 +65,25 @@ export default function CartScreen() {
         }
         Alert.alert(
           isArabic ? 'تعذر تحديث السلة' : 'Cart update failed',
-          isArabic
-            ? 'تحقق من التوفر وحاول مرة أخرى.'
-            : 'Check availability and try again.',
+          cartActionMessage(error, locale),
         );
       }
     },
-    [cart, isArabic],
+    [cart, isArabic, locale],
   );
 
   const removeProduct = useCallback(
     async (productId: string) => {
       try {
         await cart.removeProduct(productId);
-      } catch {
+      } catch (error) {
         Alert.alert(
           isArabic ? 'تعذر إزالة المنتج' : 'Could not remove item',
+          cartActionMessage(error, locale),
         );
       }
     },
-    [cart, isArabic],
+    [cart, isArabic, locale],
   );
 
   return (

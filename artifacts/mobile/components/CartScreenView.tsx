@@ -222,6 +222,19 @@ export function CartScreenView({
           >
             {text.emptyBody}
           </Text>
+          {notice ? (
+            <View style={[styles.warningBox, { backgroundColor: colors.secondary }]}>
+              <MaterialCommunityIcons name="information-outline" size={15} color={colors.primary} />
+              <Text
+                style={[
+                  styles.warningText,
+                  { color: colors.foreground, writingDirection: isArabic ? 'rtl' : 'ltr' },
+                ]}
+              >
+                {notice}
+              </Text>
+            </View>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => onNavigate('categories')}

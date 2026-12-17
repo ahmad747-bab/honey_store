@@ -74,6 +74,7 @@ export function ProductDetailView({
         origin: 'المنشأ',
         available: 'متوفر',
         unavailable: 'غير متوفر حاليًا',
+        notOrderable: 'غير متاح للشراء',
         quantity: 'الكمية',
         add: 'أضف إلى السلة',
         related: 'منتجات ذات صلة',
@@ -91,6 +92,7 @@ export function ProductDetailView({
         origin: 'Origin',
         available: 'Available',
         unavailable: 'Currently unavailable',
+        notOrderable: 'Not available to order',
         quantity: 'Quantity',
         add: 'Add to cart',
         related: 'Related products',
@@ -145,7 +147,7 @@ export function ProductDetailView({
     locale,
     professionalAccess,
   );
-  const canAdd = product.availability === 'available' && !cartLoading;
+  const canAdd = product.canPurchase && !cartLoading;
   const imageAlt = activeImage
     ? (isArabic ? activeImage.altAr : activeImage.altEn)?.trim() || name
     : name;
@@ -520,7 +522,11 @@ export function ProductDetailView({
                 <MaterialCommunityIcons name="shopping-outline" size={19} color={colors.card} />
               )}
               <Text style={[styles.addLabel, { color: colors.card, writingDirection: direction }]}>
-                {cartLoading ? (isArabic ? 'جارٍ الإضافة…' : 'Adding…') : copy.add}
+                {cartLoading
+                  ? (isArabic ? 'جارٍ الإضافة…' : 'Adding…')
+                  : product.canPurchase
+                    ? copy.add
+                    : copy.notOrderable}
               </Text>
             </Pressable>
           </View>

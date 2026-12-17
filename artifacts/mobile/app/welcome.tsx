@@ -1,5 +1,4 @@
 import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
-import { useState } from 'react';
 import {
   Image,
   Platform,
@@ -13,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Href, router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 
@@ -78,7 +77,6 @@ function WelcomeActionButton({
 }
 
 export default function WelcomeScreen() {
-  const { lang } = useLocalSearchParams<{ lang?: string }>();
   const isArabic = useAppPreferences().locale === 'ar';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -90,19 +88,10 @@ export default function WelcomeScreen() {
   const compact = height < 760;
   const cardWidth = Math.min(width * (compact ? 0.8 : 0.87), 390);
   const imageHeight = cardWidth * (220 / 345);
-  const [notice, setNotice] = useState('');
   const primaryBackground = isDark ? colors.primary : colors.foreground;
   const primaryForeground = isDark
     ? colors.primaryForeground
     : colors.card;
-
-  const showGuestUnavailableMessage = () => {
-    setNotice(
-      isArabic
-        ? 'التصفح كضيف سيتاح قريبًا.'
-        : 'Guest browsing will be available soon.',
-    );
-  };
 
   return (
     <View
@@ -279,9 +268,10 @@ export default function WelcomeScreen() {
             foregroundColor={colors.foreground}
             borderColor={colors.border}
             onPress={() =>
-              router.push(
-                `/register?placeholder=register&lang=${isArabic ? 'ar' : 'en'}` as Href,
-              )
+              router.push({
+                pathname: '/register',
+                params: { lang: isArabic ? 'ar' : 'en' },
+              })
             }
             testID="welcome-register"
           />
@@ -307,7 +297,12 @@ export default function WelcomeScreen() {
             backgroundColor={colors.secondary}
             foregroundColor={colors.foreground}
             borderColor={colors.border}
-            onPress={showGuestUnavailableMessage}
+            onPress={() =>
+              router.replace({
+                pathname: '/home',
+                params: { lang: isArabic ? 'ar' : 'en' },
+              })
+            }
             testID="welcome-guest"
           />
           <Text
@@ -320,14 +315,6 @@ export default function WelcomeScreen() {
               ? 'يمكنك تصفّح التصنيفات والبحث ومعاينة المنتجات بدون تسجيل.'
               : 'Browse categories, search, and preview products without signing in.'}
           </Text>
-          {notice ? (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.notice, { color: colors.primary }]}
-            >
-              {notice}
-            </Text>
-          ) : null}
         </View>
       </ScrollView>
     </View>
@@ -453,10 +440,5 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'center',
     marginTop: 1,
-  },
-  notice: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 12,
-    textAlign: 'center',
   },
 });

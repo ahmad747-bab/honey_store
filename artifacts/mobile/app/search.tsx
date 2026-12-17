@@ -25,6 +25,7 @@ import { SearchScreenView, type RecentSearchItem } from '@/components/SearchScre
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
+import { cartActionMessage } from '@/lib/cart-errors';
 
 const guestRecentSearchesKey = 'honeyflow.search.recent.v1';
 const historyLimit = 10;
@@ -96,7 +97,6 @@ export default function SearchScreen() {
         historyError: 'تعذر تحديث عمليات البحث الأخيرة.',
         guestHistoryError: 'تعذر حفظ عمليات البحث على هذا الجهاز.',
         searchError: 'تعذر تحميل نتائج البحث. حاول مرة أخرى.',
-        cartError: 'تعذر إضافة المنتج إلى السلة.',
         cartSuccess: 'تمت إضافة المنتج إلى السلة.',
         wishlistError: 'تعذر تحديث المفضلة.',
       }
@@ -107,7 +107,6 @@ export default function SearchScreen() {
         historyError: 'Recent searches could not be updated.',
         guestHistoryError: 'Recent searches could not be saved on this device.',
         searchError: 'Search results could not be loaded. Try again.',
-        cartError: 'The product could not be added to your cart.',
         cartSuccess: 'The product was added to your cart.',
         wishlistError: 'Your wishlist could not be updated.',
       };
@@ -523,13 +522,13 @@ export default function SearchScreen() {
       try {
         await addCartProduct(product.id, 1);
         setActionNotice(copy.cartSuccess);
-      } catch {
-        setActionNotice(copy.cartError);
+      } catch (error) {
+        setActionNotice(cartActionMessage(error, locale));
       } finally {
         setPendingCartProductId(null);
       }
     },
-    [addCartProduct, copy.cartError, copy.cartSuccess],
+    [addCartProduct, copy.cartSuccess, locale],
   );
 
   const toggleFavorite = useCallback(
