@@ -195,8 +195,11 @@ export default function OtpVerificationScreen() {
       if (outcome.purpose === 'registration' && outcome.session) {
         await saveSession(outcome.session.accessToken);
         clearAuthFlow();
+        const isProfessional =
+          outcome.user?.accountType === 'merchant' ||
+          outcome.user?.accountType === 'pharmacist';
         router.replace({
-          pathname: '/home',
+          pathname: isProfessional ? '/professional-registration' : '/home',
           params: { lang: isArabic ? 'ar' : 'en' },
         });
         return;

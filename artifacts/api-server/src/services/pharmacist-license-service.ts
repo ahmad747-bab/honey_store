@@ -24,6 +24,7 @@ import {
   storePrivateDocument,
 } from "../lib/private-storage";
 import { getCurrentUser } from "./auth-service";
+import { getProfessionalApplication } from "./professional-registration-service";
 import { createAccountNotification } from "./account-notification-service";
 
 function toPublicDocument(doc: ProfessionalDocument): PharmacistLicenseDocument {
@@ -66,9 +67,11 @@ export async function getPharmacistLicenseStatus(
 
   const activeDoc = docs.find((d) => d.supersededAt === null) ?? docs[0] ?? null;
   const storage = resolveStorageConfig();
+  const application = await getProfessionalApplication(userId);
 
   const canUpload =
     storage.configured &&
+    application.application !== null &&
     user.approvalStatus !== "approved" &&
     (!activeDoc || activeDoc.reviewStatus === "rejected");
 
@@ -136,6 +139,15 @@ export async function uploadPharmacistLicenseDocument(params: {
       409,
       "APPLICATION_REQUIRED",
       "Submit your pharmacist professional registration first.",
+    );
+  }
+
+  const application = await getProfessionalApplication(params.userId);
+  if (!application.application) {
+    throw new AuthError(
+      409,
+      "APPLICATION_DETAILS_INCOMPLETE",
+      "Submit your complete pharmacist professional registration first.",
     );
   }
 
@@ -277,7 +289,7 @@ export async function downloadAuthorizedPharmacistLicense(params: {
   documentId: string;
 }): Promise<{ buffer: Buffer; mimeType: string; filename: string }> {
   const [requester] = await db
-    .select({ id: users.id, accountType: users.accountType })
+    .select({ id: users.id, accountType: users.accountType, status: users.status })
     .from(users)
     .where(eq(users.id, params.requesterUserId))
     .limit(1);
@@ -297,7 +309,8 @@ export async function downloadAuthorizedPharmacistLicense(params: {
   }
 
   const isOwner = doc.userId === requester.id;
-  const isAdmin = requester.accountType === "admin";
+  const isAdmin =
+    requester.accountType === "admin" && requester.status === "active";
 
   if (!isOwner && !isAdmin) {
     throw new AuthError(
@@ -325,12 +338,12 @@ export async function reviewPharmacistLicenseDocument(params: {
   input: ReviewPharmacistLicenseRequest;
 }): Promise<PharmacistLicenseDocument> {
   const [admin] = await db
-    .select({ id: users.id, accountType: users.accountType })
+    .select({ id: users.id, accountType: users.accountType, status: users.status })
     .from(users)
     .where(eq(users.id, params.adminUserId))
     .limit(1);
 
-  if (!admin || admin.accountType !== "admin") {
+  if (!admin || admin.accountType !== "admin" || admin.status !== "active") {
     throw new AuthError(
       403,
       "ADMIN_ONLY",

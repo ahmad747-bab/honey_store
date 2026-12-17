@@ -96,16 +96,26 @@ export default function ProfessionalRegistrationScreen() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (prefilled || !accountQuery.data) return;
+    if (prefilled || !accountQuery.data || applicationQuery.isLoading) return;
     const u = accountQuery.data.user;
+    const application = applicationQuery.data?.application;
     setFullName(u.fullName || '');
     setEmail(u.email || '');
     setPhone(u.phone || '');
-    const matchedCity = findCity(u.city || '');
+    if (u.accountType === 'merchant' || u.accountType === 'pharmacist') {
+      setAccountType(application?.accountType ?? u.accountType);
+    }
+    setBusinessName(application?.businessName ?? '');
+    setAdditionalInfo(application?.additionalInfo ?? '');
+    const matchedCity = findCity(application?.city || u.city || '');
     if (matchedCity) setCityCode(matchedCity.code);
-    if (accountQuery.data.address) setDetailedAddress(accountQuery.data.address);
+    if (application?.detailedAddress || accountQuery.data.address) {
+      setDetailedAddress(
+        application?.detailedAddress ?? accountQuery.data.address ?? '',
+      );
+    }
     setPrefilled(true);
-  }, [accountQuery.data, prefilled]);
+  }, [accountQuery.data, applicationQuery.data, applicationQuery.isLoading, prefilled]);
 
   const direction = isArabic ? 'row-reverse' : 'row';
   const textAlign = isArabic ? 'right' : 'left';
@@ -547,16 +557,13 @@ export default function ProfessionalRegistrationScreen() {
 
             <FormInput
               label={isArabic ? 'البريد الإلكتروني' : 'Email'}
-              placeholder={
-                accountType === 'pharmacist'
-                  ? 'name@pharmacy.com'
-                  : 'name@business.com'
-              }
+              placeholder={isArabic ? 'البريد المرتبط بحسابك' : 'Account email'}
               value={email}
               onChangeText={(v) => {
                 setEmail(v);
                 clearFieldError('email');
               }}
+              editable={false}
               keyboardType="email-address"
               autoCapitalize="none"
               icon="email-outline"
@@ -568,12 +575,13 @@ export default function ProfessionalRegistrationScreen() {
 
             <FormInput
               label={isArabic ? 'رقم الهاتف' : 'Phone number'}
-              placeholder="09XXXXXXXX"
+              placeholder={isArabic ? 'رقم الهاتف المرتبط بحسابك' : 'Account phone'}
               value={phone}
               onChangeText={(v) => {
                 setPhone(v);
                 clearFieldError('phone');
               }}
+              editable={false}
               keyboardType="phone-pad"
               icon="cellphone"
               error={fieldErrors.phone}
@@ -582,6 +590,16 @@ export default function ProfessionalRegistrationScreen() {
               ltrValue
               testID="pro-input-phone"
             />
+            <Text
+              style={[
+                styles.fieldHint,
+                { color: colors.mutedForeground, textAlign, writingDirection },
+              ]}
+            >
+              {isArabic
+                ? 'يجب أن تطابق بيانات الاتصال حسابك. يمكنك التحقق منها من شاشة حالة الاعتماد.'
+                : 'Contact details must match your account. Verify them from the account status screen.'}
+            </Text>
 
             <FormInput
               label={
@@ -852,6 +870,7 @@ function FormInput({
   autoCapitalize,
   multiline,
   ltrValue,
+  editable = true,
   isArabic,
   colors,
   testID,
@@ -866,6 +885,7 @@ function FormInput({
   autoCapitalize?: 'none' | 'sentences';
   multiline?: boolean;
   ltrValue?: boolean;
+  editable?: boolean;
   isArabic: boolean;
   colors: ReturnType<typeof useOnboardingColors>;
   testID: string;
@@ -903,6 +923,7 @@ function FormInput({
         <TextInput
           value={value}
           onChangeText={onChangeText}
+          editable={editable}
           placeholder={placeholder}
           placeholderTextColor={colors.mutedForeground}
           keyboardType={keyboardType}
@@ -991,6 +1012,12 @@ const styles = StyleSheet.create({
   },
   fieldWrap: { gap: 5 },
   fieldLabel: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
+  fieldHint: {
+    fontFamily: 'Cairo_400Regular',
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: -4,
+  },
   inputShell: {
     minHeight: 46,
     borderRadius: 13,

@@ -57,7 +57,7 @@ export function ProfileHome({
           </View>
         </View>
       </Card>
-      {pendingPro ? <Notice locale={locale} text={d.t('طلب الحساب المهني قيد المراجعة. ستظهر الأسعار المهنية بعد الموافقة.', 'Your professional account is under review. Professional prices appear after approval.')} /> : null}
+      {pendingPro ? <Notice locale={locale} text={d.t('أكمل بيانات التسجيل المهني، ثم انتظر قرار الإدارة. لا تتوفر الأسعار المهنية قبل الاعتماد.', 'Complete your professional application and wait for an admin decision. Professional pricing is unavailable until approval.')} /> : null}
       {!u.phoneVerified ? <Notice locale={locale} text={d.t('رقم الجوال غير موثّق بعد.', 'Your phone number is not verified yet.')} /> : null}
 
       <Card>
@@ -65,6 +65,9 @@ export function ProfileHome({
         <MenuRow locale={locale} icon="receipt-text-outline" label={d.t('طلباتي', 'My orders')} onPress={() => onOpen('orders')} testID="profile-row-orders" />
         {u.accountType === 'customer' ? (
           <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('التسجيل المهني (تاجر / صيدلي)', 'Professional registration')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-registration" />
+        ) : null}
+        {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
+          <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('بيانات التسجيل المهني', 'Professional application details')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-application" />
         ) : null}
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />

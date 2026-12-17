@@ -700,8 +700,10 @@ export async function resendVerification(
   const eligible =
     user &&
     (input.purpose === "registration"
-      ? user.status === "pending_verification" &&
-        !isVerifiedForChannel(user, input.channel)
+      ? !isVerifiedForChannel(user, input.channel) &&
+        (user.status === "pending_verification" ||
+          (isProfessionalAccount(user.accountType) &&
+            user.status === "pending_approval"))
       : isVerifiedForChannel(user, input.channel));
   if (!user || !eligible) {
     return makeVerificationResult(GENERIC_RECOVERY_MESSAGE, null);

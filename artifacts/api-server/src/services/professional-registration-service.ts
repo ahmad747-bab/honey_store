@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import {
   accountApprovals,
   db,
@@ -28,6 +28,19 @@ type StoredProfessionalApplication = {
   additionalInfo?: string | null;
   submittedAt?: string;
 };
+
+function profileHasSubmittedApplication(
+  profile: Pick<
+    typeof userProfiles.$inferSelect,
+    "businessName" | "address"
+  > | null,
+): boolean {
+  return Boolean(
+    profile?.businessName?.trim() &&
+      profile.address?.trim().length &&
+      profile.address.trim().length >= 3,
+  );
+}
 
 function resolveSyrianCity(rawCity: string) {
   const normalized = rawCity.trim().toLowerCase();
@@ -106,7 +119,7 @@ export async function getProfessionalApplication(
   const isProType =
     user.accountType === "merchant" || user.accountType === "pharmacist";
 
-  if (!isProType || !approval) {
+  if (!isProType || !approval || !profileHasSubmittedApplication(profile)) {
     return {
       user,
       application: null,
@@ -159,6 +172,7 @@ export async function listProfessionalApplicationsForReview(
 
   const conditions = [
     inArray(users.accountType, ["merchant", "pharmacist"] as const),
+    ne(users.status, "suspended"),
   ];
   if (status) conditions.push(eq(accountApprovals.status, status) as never);
 
@@ -174,7 +188,7 @@ export async function listProfessionalApplicationsForReview(
     .orderBy(desc(accountApprovals.updatedAt))
     .limit(100);
 
-  const applications = await Promise.all(
+  const applicationResults = await Promise.all(
     rows.map(async (row) => {
       const [application, docs] = await Promise.all([
         getProfessionalApplication(row.userId),
@@ -193,23 +207,10 @@ export async function listProfessionalApplicationsForReview(
           : Promise.resolve([] as (typeof professionalDocuments.$inferSelect)[]),
       ]);
       const activeDoc = docs.find((doc) => doc.supersededAt === null) ?? null;
+      if (!application.application) return null;
       return {
         userId: row.userId,
-        ...(application.application ?? {
-          accountType: row.accountType as "merchant" | "pharmacist",
-          fullName: application.user.fullName,
-          email: application.user.email,
-          phone: application.user.phone,
-          businessName: "",
-          city: application.user.city,
-          detailedAddress: "",
-          additionalInfo: null,
-          approvalStatus: "pending" as const,
-          submittedAt: new Date(0),
-          reviewedAt: null,
-          reviewNotes: null,
-          reviewHistory: [],
-        }),
+        ...application.application,
         licenseDocument: activeDoc
           ? {
               id: activeDoc.id,
@@ -228,7 +229,12 @@ export async function listProfessionalApplicationsForReview(
     }),
   );
 
-  return { applications };
+  return {
+    applications: applicationResults.filter(
+      (application): application is NonNullable<typeof application> =>
+        application !== null,
+    ),
+  };
 }
 
 export async function reviewProfessionalApplication(params: {
@@ -248,11 +254,11 @@ export async function reviewProfessionalApplication(params: {
 
   await db.transaction(async (tx) => {
     const [admin] = await tx
-      .select({ id: users.id, accountType: users.accountType })
+      .select({ id: users.id, accountType: users.accountType, status: users.status })
       .from(users)
       .where(eq(users.id, params.adminUserId))
       .for("update");
-    if (!admin || admin.accountType !== "admin") {
+    if (!admin || admin.accountType !== "admin" || admin.status !== "active") {
       throw new AuthError(
         403,
         "ADMIN_ONLY",
@@ -267,6 +273,7 @@ export async function reviewProfessionalApplication(params: {
       .for("update");
     if (
       !target ||
+      target.status === "suspended" ||
       (target.accountType !== "merchant" && target.accountType !== "pharmacist")
     ) {
       throw new AuthError(
@@ -293,6 +300,19 @@ export async function reviewProfessionalApplication(params: {
         409,
         "APPLICATION_NOT_PENDING",
         "Only pending applications can receive a new review decision.",
+      );
+    }
+
+    const [profile] = await tx
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, params.targetUserId))
+      .for("update");
+    if (!profileHasSubmittedApplication(profile ?? null)) {
+      throw new AuthError(
+        409,
+        "APPLICATION_DETAILS_INCOMPLETE",
+        "The applicant must submit complete professional business details before review.",
       );
     }
 
@@ -480,7 +500,16 @@ export async function submitProfessionalApplication(
       .where(eq(accountApprovals.userId, userId))
       .for("update");
 
-    if (existingApproval?.status === "pending") {
+    const [profile] = await tx
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, userId))
+      .for("update");
+
+    if (
+      existingApproval?.status === "pending" &&
+      profileHasSubmittedApplication(profile ?? null)
+    ) {
       throw new AuthError(
         409,
         "APPLICATION_ALREADY_PENDING",
@@ -510,11 +539,16 @@ export async function submitProfessionalApplication(
       })
       .where(eq(users.id, userId));
 
-    const [profile] = await tx
-      .select()
-      .from(userProfiles)
-      .where(eq(userProfiles.userId, userId))
-      .limit(1);
+    if (
+      email !== normalizeEmail(user.email) ||
+      phone !== normalizeSyrianOrIntlPhone(user.phone)
+    ) {
+      throw new AuthError(
+        409,
+        "PROFESSIONAL_CONTACT_MISMATCH",
+        "Use the email address and phone number linked to your account.",
+      );
+    }
 
     const nextProfileInfo: Record<string, unknown> = {
       ...(profile?.profileInfo ?? {}),

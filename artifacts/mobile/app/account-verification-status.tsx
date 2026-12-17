@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   useGetPharmacistLicense,
   useGetProfessionalApplication,
+  useResendVerification,
 } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ import type { ApprovalStatus } from '@workspace/api-client-react';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
+import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 
 export default function AccountVerificationStatusScreen() {
   const { locale } = useAppPreferences();
@@ -27,8 +29,9 @@ export default function AccountVerificationStatusScreen() {
   const writingDirection = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
-  const { accessToken, isSessionReady } = useAuth();
+  const { accessToken, isSessionReady, setPendingVerification } = useAuth();
   const authenticated = isSessionReady && Boolean(accessToken);
+  const resendMutation = useResendVerification();
 
   const query = useGetProfessionalApplication({
     query: { enabled: authenticated, retry: false },
@@ -47,6 +50,9 @@ export default function AccountVerificationStatusScreen() {
   const approvalStatus = app?.approvalStatus ?? query.data?.user.approvalStatus ?? null;
   const licenseDoc = licenseQuery.data?.document ?? null;
   const [tabOverride, setTabOverride] = useState<ApprovalStatus | null>(null);
+  const [contactVerificationError, setContactVerificationError] = useState<
+    string | null
+  >(null);
   const actualStatus: ApprovalStatus | null = app?.approvalStatus ?? null;
   const selectedStatus = tabOverride ?? actualStatus ?? 'pending';
   const tabItems: Array<{
@@ -103,6 +109,113 @@ export default function AccountVerificationStatusScreen() {
   const goToCurrentApplication = () => {
     if (actualStatus) setTabOverride(actualStatus);
   };
+  const startContactVerification = async (channel: 'email' | 'phone') => {
+    const user = query.data?.user;
+    const contact = channel === 'email' ? user?.email : user?.phone;
+    if (!contact || resendMutation.isPending) return;
+    setContactVerificationError(null);
+    try {
+      const result = await resendMutation.mutateAsync({
+        data: { contact, channel, purpose: 'registration' },
+      });
+      setPendingVerification({
+        contact,
+        channel,
+        purpose: 'registration',
+        delivery: result.verification,
+      });
+      router.push({
+        pathname: '/otp-verification',
+        params: { lang: locale, contactType: channel },
+      } as never);
+    } catch (error) {
+      setContactVerificationError(
+        getAuthErrorMessage(
+          error,
+          isArabic,
+          isArabic
+            ? 'تعذر إرسال رمز التحقق. حاول مجددًا.'
+            : 'Could not send the verification code. Please retry.',
+        ),
+      );
+    }
+  };
+  const professionalUser =
+    query.data?.user.accountType === 'merchant' ||
+    query.data?.user.accountType === 'pharmacist';
+  const contactVerificationCard =
+    professionalUser &&
+    (!query.data?.user.emailVerified || !query.data.user.phoneVerified) ? (
+      <View
+        style={[
+          styles.contactVerificationCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+        testID="professional-contact-verification"
+      >
+        <Text
+          style={[
+            styles.statusTitle,
+            { color: colors.foreground, textAlign, writingDirection },
+          ]}
+        >
+          {isArabic ? 'تحقق من وسائل الاتصال' : 'Verify contact methods'}
+        </Text>
+        <Text
+          style={[
+            styles.description,
+            { color: colors.mutedForeground, textAlign, writingDirection },
+          ]}
+        >
+          {isArabic
+            ? 'تتطلب الموافقة الإدارية توثيق البريد الإلكتروني ورقم الهاتف.'
+            : 'Administrative approval requires a verified email address and phone number.'}
+        </Text>
+        {!query.data?.user.emailVerified ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={resendMutation.isPending}
+            onPress={() => void startContactVerification('email')}
+            style={[
+              styles.primaryButton,
+              { backgroundColor: colors.foreground, opacity: resendMutation.isPending ? 0.65 : 1 },
+            ]}
+            testID="verify-professional-email"
+          >
+            <Text style={[styles.primaryButtonText, { color: colors.card }]}>
+              {isArabic ? 'إرسال رمز إلى البريد' : 'Send email verification code'}
+            </Text>
+          </Pressable>
+        ) : null}
+        {!query.data?.user.phoneVerified ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={resendMutation.isPending}
+            onPress={() => void startContactVerification('phone')}
+            style={[
+              styles.primaryButton,
+              { backgroundColor: colors.foreground, opacity: resendMutation.isPending ? 0.65 : 1 },
+            ]}
+            testID="verify-professional-phone"
+          >
+            <Text style={[styles.primaryButtonText, { color: colors.card }]}>
+              {isArabic ? 'إرسال رمز إلى الهاتف' : 'Send phone verification code'}
+            </Text>
+          </Pressable>
+        ) : null}
+        {contactVerificationError ? (
+          <Text
+            style={[
+              styles.description,
+              { color: colors.destructive, textAlign, writingDirection },
+            ]}
+            accessibilityRole="alert"
+          >
+            {contactVerificationError}
+          </Text>
+        ) : null}
+      </View>
+    ) : null;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -183,6 +296,7 @@ export default function AccountVerificationStatusScreen() {
         </View>
       ) : !app ? (
         <View style={styles.center}>
+          {contactVerificationCard}
           <View style={[styles.iconCircle, { backgroundColor: colors.accent }]}>
             <MaterialCommunityIcons
               name="file-document-outline"
@@ -225,6 +339,7 @@ export default function AccountVerificationStatusScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
+          {contactVerificationCard}
           <View
             accessibilityRole="tablist"
             style={[
@@ -642,6 +757,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 18,
     gap: 16,
+  },
+  contactVerificationCard: {
+    width: '100%',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 14,
+    gap: 10,
   },
   tabBar: {
     minHeight: 52,
