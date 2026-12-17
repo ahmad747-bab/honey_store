@@ -3892,7 +3892,7 @@ export const getRegisterUserUrl = () => {
 }
 
 /**
- * @summary Register a customer or professional account
+ * @summary Register a customer or professional account and verify by email
  */
 export const registerUser = async (registrationRequest: RegistrationRequest, options?: Parameters<typeof customFetch>[1]): Promise<RegistrationResult> => {
 
@@ -3958,7 +3958,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RegisterUserMutationVariables = {data: BodyType<RegistrationRequest>}
 
     /**
- * @summary Register a customer or professional account
+ * @summary Register a customer or professional account and verify by email
  */
 export const useRegisterUser = <TError = ErrorType<BadRequestResponse | ConflictResponse | RateLimitedResponse | DeliveryUnavailableResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,RegisterUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

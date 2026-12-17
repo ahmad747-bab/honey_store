@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
   Platform,
@@ -57,6 +57,40 @@ const accountOptions: AccountOption[] = [
     },
   },
 ];
+
+function getRegistrationErrorField(error: unknown): string | null {
+  if (!error || typeof error !== 'object' || !('data' in error)) return null;
+  const data = (error as { data?: unknown }).data;
+  if (!data || typeof data !== 'object') return null;
+
+  const details = data as { code?: unknown; field?: unknown };
+  switch (details.code) {
+    case 'EMAIL_ALREADY_REGISTERED':
+    case 'INVALID_EMAIL':
+      return 'email';
+    case 'PHONE_ALREADY_REGISTERED':
+    case 'INVALID_PHONE':
+      return 'phone';
+    case 'EMAIL_OR_PHONE_ALREADY_REGISTERED':
+      return 'contact';
+    case 'INVALID_FULL_NAME':
+      return 'name';
+    case 'INVALID_CITY':
+      return 'city';
+    case 'INVALID_PASSWORD':
+      return 'password';
+  }
+
+  if (typeof details.field !== 'string') return null;
+  const fieldMap: Record<string, string> = {
+    fullName: 'name',
+    phone: 'phone',
+    email: 'email',
+    city: 'city',
+    password: 'password',
+  };
+  return fieldMap[details.field] ?? null;
+}
 
 function AccountOptionCard({
   option,
@@ -171,6 +205,7 @@ export default function AccountTypeScreen() {
     setPendingVerification,
   } = useAuth();
   const registerMutation = useRegisterUser();
+  const registrationInFlight = useRef(false);
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
@@ -197,6 +232,8 @@ export default function AccountTypeScreen() {
       return;
     }
 
+    if (registrationInFlight.current || registerMutation.isPending) return;
+    registrationInFlight.current = true;
     setFeedback('');
     try {
       const result = await registerMutation.mutateAsync({
@@ -232,6 +269,17 @@ export default function AccountTypeScreen() {
             (error instanceof Error ? error.name : 'UnknownError'),
         });
       }
+      const field = getRegistrationErrorField(error);
+      if (field) {
+        router.replace({
+          pathname: '/register',
+          params: {
+            lang: isArabic ? 'ar' : 'en',
+            serverError: field,
+          },
+        });
+        return;
+      }
       setFeedback(
         getAuthErrorMessage(
           error,
@@ -241,6 +289,8 @@ export default function AccountTypeScreen() {
             : 'Could not create your account. Try again.',
         ),
       );
+    } finally {
+      registrationInFlight.current = false;
     }
   };
 
@@ -331,8 +381,8 @@ export default function AccountTypeScreen() {
             ]}
           >
             {isArabic
-              ? 'خصص تجربتك للتسوق والأسعار والشهادات بناءً على فئة حسابك'
-              : 'Tailor your shopping, pricing, and verification to your account type.'}
+              ? 'بعد التأكيد سننشئ الحساب ونرسل رمز تحقق إلى بريدك الإلكتروني.'
+              : 'After confirmation, we’ll create your account and send a verification code to your email.'}
           </Text>
 
           <View
@@ -368,6 +418,10 @@ export default function AccountTypeScreen() {
         }
         onPress={continueToNextStep}
         disabled={registerMutation.isPending}
+        accessibilityState={{
+          disabled: registerMutation.isPending,
+          busy: registerMutation.isPending,
+        }}
         style={({ pressed }) => [
           styles.continueButton,
           {

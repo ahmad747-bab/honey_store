@@ -114,6 +114,10 @@ const translations: Record<string, { ar: string; en: string }> = {
     ar: 'اختر مدينة صحيحة.',
     en: 'Select a valid city.',
   },
+  INVALID_PASSWORD: {
+    ar: 'أدخل كلمة مرور غير فارغة بطول 8 أحرف على الأقل.',
+    en: 'Enter a non-empty password with at least 8 characters.',
+  },
   INTERNAL_ERROR: {
     ar: 'حدث خطأ في الخادم أثناء إنشاء الحساب. حاول مجددًا لاحقًا.',
     en: 'The server encountered an error while creating the account. Try again later.',

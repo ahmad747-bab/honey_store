@@ -290,13 +290,16 @@ export interface RegistrationRequest {
   /** @maxLength 254 */
   email: string;
   /**
+     * Syrian mobile in local or international form, or an explicitly international number.
      * @minLength 8
      * @maxLength 24
+     * @pattern ^(?:09[0-9]{8}|(?:\+|00)?9639[0-9]{8}|(?:\+|00)(?!963)[1-9][0-9]{7,14})$
      */
   phone: string;
   /**
      * @minLength 8
      * @maxLength 128
+     * @pattern \S
      */
   password: string;
   /**

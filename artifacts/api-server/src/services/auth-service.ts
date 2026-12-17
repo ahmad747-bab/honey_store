@@ -55,6 +55,7 @@ import {
   normalizeContact,
   normalizeEmail,
   normalizePhone,
+  normalizeRegistrationPhone,
 } from "../lib/auth/identity";
 import { enforceRateLimit } from "../lib/auth/rate-limit";
 import { broadcastNotificationsChanged } from "../lib/notification-realtime";
@@ -273,7 +274,7 @@ export async function registerUser(
 ): Promise<RegistrationResult> {
   const fullName = input.fullName.trim();
   const email = normalizeEmail(input.email);
-  const phone = normalizePhone(input.phone);
+  const phone = normalizeRegistrationPhone(input.phone);
   const city = input.city.trim();
   if (fullName.length < 2) {
     throw new AuthError(400, "INVALID_FULL_NAME", "Enter your full name.", "fullName");
@@ -281,7 +282,7 @@ export async function registerUser(
   if (!isValidContact(email, "email")) {
     throw new AuthError(400, "INVALID_EMAIL", "Enter a valid email address.", "email");
   }
-  if (!isValidContact(phone, "phone")) {
+  if (!phone || !isValidContact(phone, "phone")) {
     throw new AuthError(
       400,
       "INVALID_PHONE",
@@ -291,6 +292,9 @@ export async function registerUser(
   }
   if (city.length < 2) {
     throw new AuthError(400, "INVALID_CITY", "Select a valid city.", "city");
+  }
+  if (!input.password.trim()) {
+    throw new AuthError(400, "INVALID_PASSWORD", "Enter a non-empty password.", "password");
   }
   assertDeliveryConfigured("email");
   await enforceRateLimit({

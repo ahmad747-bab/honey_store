@@ -2529,10 +2529,13 @@ components:
           type: string
           minLength: 8
           maxLength: 24
+          description: Syrian mobile in local or international form, or an explicitly international number.
+          pattern: '^(?:09[0-9]{8}|(?:\+|00)?9639[0-9]{8}|(?:\+|00)(?!963)[1-9][0-9]{7,14})$'
         password:
           type: string
           minLength: 8
           maxLength: 128
+          pattern: '\S'
         city:
           type: string
           minLength: 2

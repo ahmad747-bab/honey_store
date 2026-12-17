@@ -22,6 +22,22 @@ export function normalizePhone(value: string): string {
   return `+${digits}`;
 }
 
+export function normalizeRegistrationPhone(value: string): string | null {
+  const compact = value.trim().replace(/[\s()-]/g, "");
+  if (/^09\d{8}$/.test(compact)) return `+963${compact.slice(1)}`;
+  if (/^(?:\+|00)?9639\d{8}$/.test(compact)) {
+    return compact.startsWith("+")
+      ? compact
+      : compact.startsWith("00")
+        ? `+${compact.slice(2)}`
+        : `+${compact}`;
+  }
+  if (/^(?:\+|00)(?!963)[1-9]\d{7,14}$/.test(compact)) {
+    return compact.startsWith("+") ? compact : `+${compact.slice(2)}`;
+  }
+  return null;
+}
+
 export function normalizeContact(value: string, channel: VerificationChannel) {
   return channel === "email" ? normalizeEmail(value) : normalizePhone(value);
 }

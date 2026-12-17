@@ -1531,7 +1531,7 @@ export const RemoveWishlistItemResponse = zod.void()
 
 
 /**
- * @summary Register a customer or professional account
+ * @summary Register a customer or professional account and verify by email
  */
 export const registerUserBodyFullNameMin = 2;
 export const registerUserBodyFullNameMax = 160;
@@ -1541,9 +1541,13 @@ export const registerUserBodyEmailMax = 254;
 export const registerUserBodyPhoneMin = 8;
 export const registerUserBodyPhoneMax = 24;
 
+
+export const registerUserBodyPhoneRegExp = new RegExp('^(?:09[0-9]{8}|(?:\\+|00)?9639[0-9]{8}|(?:\\+|00)(?!963)[1-9][0-9]{7,14})$');
 export const registerUserBodyPasswordMin = 8;
 export const registerUserBodyPasswordMax = 128;
 
+
+export const registerUserBodyPasswordRegExp = new RegExp('\\S');
 export const registerUserBodyCityMin = 2;
 export const registerUserBodyCityMax = 120;
 
@@ -1554,8 +1558,8 @@ export const registerUserBodyAddressMax = 1000;
 export const RegisterUserBody = zod.object({
   "fullName": zod.string().min(registerUserBodyFullNameMin).max(registerUserBodyFullNameMax),
   "email": zod.email().max(registerUserBodyEmailMax),
-  "phone": zod.string().min(registerUserBodyPhoneMin).max(registerUserBodyPhoneMax),
-  "password": zod.string().min(registerUserBodyPasswordMin).max(registerUserBodyPasswordMax),
+  "phone": zod.string().min(registerUserBodyPhoneMin).max(registerUserBodyPhoneMax).regex(registerUserBodyPhoneRegExp).describe('Syrian mobile in local or international form, or an explicitly international number.'),
+  "password": zod.string().min(registerUserBodyPasswordMin).max(registerUserBodyPasswordMax).regex(registerUserBodyPasswordRegExp),
   "city": zod.string().min(registerUserBodyCityMin).max(registerUserBodyCityMax),
   "address": zod.string().max(registerUserBodyAddressMax).optional(),
   "accountType": zod.enum(['customer', 'merchant', 'pharmacist']),

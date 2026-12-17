@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import { useAppPreferences, useAppColorScheme } from '@/providers/AppPreferencesProvider';
 import {
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -19,6 +25,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { WebAwareForm } from '@/components/WebAwareForm';
+import { normalizeRegistrationPhone } from '@/lib/registration-validation';
 
 const syrianCities = [
   { ar: 'دمشق', en: 'Damascus' },
@@ -37,10 +44,20 @@ const syrianCities = [
   { ar: 'ريف دمشق', en: 'Rif Dimashq' },
 ] as const;
 
-type RegisterField = 'name' | 'phone' | 'email' | 'city' | 'password' | 'terms';
+type RegisterField =
+  | 'name'
+  | 'phone'
+  | 'email'
+  | 'city'
+  | 'password'
+  | 'terms'
+  | 'contact';
 
 export default function RegisterScreen() {
-  const { lang } = useLocalSearchParams<{ lang?: string }>();
+  const { lang, serverError } = useLocalSearchParams<{
+    lang?: string;
+    serverError?: string | string[];
+  }>();
   const isArabic = useAppPreferences().locale === 'ar';
   const direction = isArabic ? 'rtl' : 'ltr';
   const colors = useOnboardingColors();
@@ -48,6 +65,9 @@ export default function RegisterScreen() {
   const { width } = useWindowDimensions();
   const isDark = useAppColorScheme() === 'dark';
   const { registrationDraft, setRegistrationDraft } = useAuth();
+  const phoneInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const emailInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
@@ -62,6 +82,7 @@ export default function RegisterScreen() {
   const [citiesOpen, setCitiesOpen] = useState(false);
   const [errorField, setErrorField] = useState<RegisterField | null>(null);
   const [feedback, setFeedback] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const primaryBackground = isDark ? colors.primary : colors.foreground;
   const primaryForeground = isDark
     ? colors.primaryForeground
@@ -72,38 +93,121 @@ export default function RegisterScreen() {
     setFeedback('');
   };
 
+  useEffect(() => {
+    const errorKey = Array.isArray(serverError) ? serverError[0] : serverError;
+    if (!errorKey) return;
+
+    const errors: Record<
+      string,
+      { field: RegisterField; ar: string; en: string }
+    > = {
+      name: {
+        field: 'name',
+        ar: 'أدخل الاسم الكامل بشكل صحيح.',
+        en: 'Enter a valid full name.',
+      },
+      phone: {
+        field: 'phone',
+        ar: 'أدخل رقم جوال سوريًا أو رقمًا دوليًا صحيحًا.',
+        en: 'Enter a valid Syrian mobile or international number.',
+      },
+      email: {
+        field: 'email',
+        ar: 'هذا البريد الإلكتروني مسجل مسبقًا.',
+        en: 'This email address is already registered.',
+      },
+      city: {
+        field: 'city',
+        ar: 'اختر مدينة صحيحة.',
+        en: 'Select a valid city.',
+      },
+      password: {
+        field: 'password',
+        ar: 'تحقق من شروط كلمة المرور وحاول مجددًا.',
+        en: 'Check the password requirements and try again.',
+      },
+      contact: {
+        field: 'contact',
+        ar: 'البريد الإلكتروني أو رقم الجوال مسجل مسبقًا.',
+        en: 'This email address or phone number is already registered.',
+      },
+    };
+    const error = errors[errorKey];
+    if (error) {
+      setErrorField(error.field);
+      setFeedback(isArabic ? error.ar : error.en);
+    }
+    router.setParams({ serverError: undefined });
+  }, [isArabic, serverError]);
+
+  const fieldError = (field: Exclude<RegisterField, 'contact'>) =>
+    errorField === field && feedback ? (
+      <Text
+        accessibilityRole="alert"
+        style={[
+          styles.inlineError,
+          {
+            color: colors.destructive,
+            writingDirection: direction,
+            textAlign: isArabic ? 'right' : 'left',
+          },
+        ]}
+      >
+        {feedback}
+      </Text>
+    ) : null;
+
   const continueToAccountType = () => {
-    if (!fullName.trim()) {
+    const normalizedName = fullName.trim();
+    if (normalizedName.length < 2 || normalizedName.length > 160) {
       setErrorField('name');
-      setFeedback(isArabic ? 'أدخل الاسم الكامل.' : 'Enter your full name.');
+      setFeedback(
+        isArabic
+          ? 'أدخل اسمًا من حرفين على الأقل وبحد أقصى 160 حرفًا.'
+          : 'Enter a name between 2 and 160 characters.',
+      );
       return;
     }
 
-    const phoneDigits = phone.replace(/\D/g, '');
-    if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+    const normalizedPhone = normalizeRegistrationPhone(phone);
+    if (!normalizedPhone) {
       setErrorField('phone');
       setFeedback(
         isArabic
-          ? 'أدخل رقم جوال صحيحًا.'
-          : 'Enter a valid phone number.',
+          ? 'أدخل رقمًا سوريًا بصيغة 09XXXXXXXX أو +9639XXXXXXXX، أو رقمًا دوليًا بصيغة + أو 00.'
+          : 'Enter a Syrian number as 09XXXXXXXX or +9639XXXXXXXX, or an international number starting with + or 00.',
       );
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    const normalizedEmail = email.trim();
+    if (
+      normalizedEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
       setErrorField('email');
       setFeedback(
         isArabic
-          ? 'أدخل بريدًا إلكترونيًا صحيحًا.'
-          : 'Enter a valid email address.',
+          ? 'أدخل بريدًا إلكترونيًا صحيحًا لا يتجاوز 254 حرفًا.'
+          : 'Enter a valid email address of no more than 254 characters.',
       );
       return;
     }
 
-    if (!city) {
+    if (city.trim().length < 2 || city.trim().length > 120) {
       setErrorField('city');
       setFeedback(isArabic ? 'اختر المدينة.' : 'Select a city.');
       setCitiesOpen(true);
+      return;
+    }
+
+    if (!password.trim()) {
+      setErrorField('password');
+      setFeedback(
+        isArabic
+          ? 'كلمة المرور لا يمكن أن تكون فارغة.'
+          : 'Password cannot be empty.',
+      );
       return;
     }
 
@@ -113,6 +217,16 @@ export default function RegisterScreen() {
         isArabic
           ? 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'
           : 'Password must be at least 8 characters.',
+      );
+      return;
+    }
+
+    if (password.length > 128) {
+      setErrorField('password');
+      setFeedback(
+        isArabic
+          ? 'يجب ألا تتجاوز كلمة المرور 128 حرفًا.'
+          : 'Password must be no more than 128 characters.',
       );
       return;
     }
@@ -128,10 +242,10 @@ export default function RegisterScreen() {
     }
 
     setRegistrationDraft({
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      city,
+      fullName: normalizedName,
+      phone: normalizedPhone,
+      email: normalizedEmail,
+      city: city.trim(),
       password,
       acceptedTerms: true,
     });
@@ -151,6 +265,7 @@ export default function RegisterScreen() {
     setCity(value);
     setCitiesOpen(false);
     clearFeedback();
+    passwordInputRef.current?.focus();
   };
 
   return (
@@ -271,9 +386,9 @@ export default function RegisterScreen() {
                   setFullName(value);
                   clearFeedback();
                 }}
-                onSubmitEditing={
-                  Platform.OS === 'web' ? continueToAccountType : undefined
-                }
+                onSubmitEditing={() => phoneInputRef.current?.focus()}
+                returnKeyType="next"
+                maxLength={160}
                 placeholder={isArabic ? 'مثال: سارة عبدالعزيز' : 'Example: Sara Aziz'}
                 placeholderTextColor={colors.mutedForeground}
                 style={[
@@ -289,6 +404,7 @@ export default function RegisterScreen() {
                 testID="register-name-input"
                 value={fullName}
               />
+              {fieldError('name')}
 
               <Text style={[styles.label, styles.followingLabel, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {isArabic ? 'رقم الجوال' : 'Phone number'}
@@ -309,23 +425,27 @@ export default function RegisterScreen() {
                   accessibilityLabel={isArabic ? 'رقم الجوال' : 'Phone number'}
                   autoCapitalize="none"
                   keyboardType="phone-pad"
+                  maxLength={24}
                   onChangeText={(value) => {
                     setPhone(value);
                     clearFeedback();
                   }}
-                  onSubmitEditing={
-                    Platform.OS === 'web' ? continueToAccountType : undefined
+                  onSubmitEditing={() => emailInputRef.current?.focus()}
+                  placeholder={
+                    isArabic
+                      ? '09XXXXXXXX / +9639XXXXXXXX'
+                      : '09XXXXXXXX or +9639XXXXXXXX'
                   }
-                  placeholder="05XXXXXXXX"
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="next"
+                  ref={phoneInputRef}
                   style={[
                     styles.textInput,
                     styles.iconTextInput,
                     {
                       color: colors.foreground,
                       textAlign: isArabic ? 'right' : 'left',
-                      writingDirection: direction,
+                      writingDirection: 'ltr',
                     },
                   ]}
                   testID="register-phone-input"
@@ -333,6 +453,7 @@ export default function RegisterScreen() {
                   value={phone}
                 />
               </View>
+              {fieldError('phone')}
 
               <Text style={[styles.label, styles.followingLabel, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {isArabic ? 'البريد الإلكتروني' : 'Email address'}
@@ -354,23 +475,27 @@ export default function RegisterScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
+                  maxLength={254}
                   onChangeText={(value) => {
                     setEmail(value);
                     clearFeedback();
                   }}
-                  onSubmitEditing={
-                    Platform.OS === 'web' ? continueToAccountType : undefined
-                  }
+                  onSubmitEditing={() => {
+                    emailInputRef.current?.blur();
+                    Keyboard.dismiss();
+                    setCitiesOpen(true);
+                  }}
                   placeholder="you@domain.com"
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="next"
+                  ref={emailInputRef}
                   style={[
                     styles.textInput,
                     styles.iconTextInput,
                     {
                       color: colors.foreground,
-                      textAlign: isArabic ? 'right' : 'left',
-                      writingDirection: direction,
+                      textAlign: 'left',
+                      writingDirection: 'ltr',
                     },
                   ]}
                   testID="register-email-input"
@@ -378,6 +503,7 @@ export default function RegisterScreen() {
                   value={email}
                 />
               </View>
+              {fieldError('email')}
 
               <Text style={[styles.label, styles.followingLabel, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {isArabic ? 'المدينة' : 'City'}
@@ -394,7 +520,7 @@ export default function RegisterScreen() {
                 }
                 onPress={() => {
                   setCitiesOpen((open) => !open);
-                  setErrorField(null);
+                  clearFeedback();
                 }}
                 style={[
                   styles.iconInput,
@@ -475,6 +601,7 @@ export default function RegisterScreen() {
                   })}
                 </ScrollView>
               ) : null}
+              {fieldError('city')}
 
               <Text style={[styles.label, styles.followingLabel, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {isArabic ? 'كلمة المرور' : 'Password'}
@@ -494,17 +621,17 @@ export default function RegisterScreen() {
                 <TextInput
                   accessibilityLabel={isArabic ? 'كلمة المرور' : 'Password'}
                   autoCapitalize="none"
+                  maxLength={128}
                   onChangeText={(value) => {
                     setPassword(value);
                     clearFeedback();
                   }}
-                  onSubmitEditing={
-                    Platform.OS === 'web' ? continueToAccountType : undefined
-                  }
+                  onSubmitEditing={continueToAccountType}
                   placeholder={isArabic ? '8 أحرف على الأقل' : 'At least 8 characters'}
                   placeholderTextColor={colors.mutedForeground}
-                  returnKeyType="done"
-                  secureTextEntry
+                  returnKeyType="go"
+                  ref={passwordInputRef}
+                  secureTextEntry={!passwordVisible}
                   style={[
                     styles.textInput,
                     styles.iconTextInput,
@@ -518,7 +645,43 @@ export default function RegisterScreen() {
                   textContentType="newPassword"
                   value={password}
                 />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    passwordVisible
+                      ? isArabic
+                        ? 'إخفاء كلمة المرور'
+                        : 'Hide password'
+                      : isArabic
+                        ? 'إظهار كلمة المرور'
+                        : 'Show password'
+                  }
+                  onPress={() => setPasswordVisible((visible) => !visible)}
+                  style={styles.visibilityButton}
+                  testID="register-password-visibility"
+                >
+                  <MaterialCommunityIcons
+                    name={passwordVisible ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={colors.mutedForeground}
+                  />
+                </Pressable>
               </View>
+              <Text
+                style={[
+                  styles.passwordHint,
+                  {
+                    color: colors.mutedForeground,
+                    writingDirection: direction,
+                    textAlign: isArabic ? 'right' : 'left',
+                  },
+                ]}
+              >
+                {isArabic
+                  ? 'من 8 إلى 128 حرفًا.'
+                  : 'Use 8 to 128 characters.'}
+              </Text>
+              {fieldError('password')}
             </View>
 
             <Pressable
@@ -554,7 +717,7 @@ export default function RegisterScreen() {
               />
             </Pressable>
 
-            {feedback ? (
+            {feedback && (!errorField || errorField === 'contact' || errorField === 'terms') ? (
               <Text
                 accessibilityRole="alert"
                 style={[
@@ -789,6 +952,25 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     textAlign: 'center',
     marginTop: 7,
+  },
+  inlineError: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 3,
+    textAlign: 'left',
+  },
+  passwordHint: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 3,
+  },
+  visibilityButton: {
+    minWidth: 36,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   continueButton: {
     minHeight: 48,
