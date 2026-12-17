@@ -10,6 +10,8 @@ export {
   HONEYFLOW_CURRENCY,
   formatSypAmount,
   findSyrianCity,
+  isValidEmail,
+  normalizeEmail,
   parseSypMinorUnits,
   SYRIAN_CITIES,
   sypMinorUnitsToAmount,

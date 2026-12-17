@@ -1,4 +1,4 @@
-import { Router, type IRouter, type Request } from "express";
+import { Router, type IRouter, type Request, type RequestHandler } from "express";
 import {
   ChangePasswordBody,
   ChangePasswordResponse,
@@ -28,6 +28,7 @@ import type {
 } from "@workspace/api-zod";
 import { authenticate, type AuthContext } from "../middlewares/authenticate";
 import { validatedBody, validateBody } from "../middlewares/validate-body";
+import { normalizeEmail } from "../lib/auth/identity";
 import {
   completePasswordReset,
   changePassword,
@@ -43,6 +44,18 @@ import {
 
 const router: IRouter = Router();
 
+const normalizeRegistrationEmail: RequestHandler = (req, _res, next) => {
+  const body = req.body;
+  if (
+    body &&
+    typeof body === "object" &&
+    typeof body.email === "string"
+  ) {
+    body.email = normalizeEmail(body.email);
+  }
+  next();
+};
+
 function requestMetadata(req: Request): RequestMetadata {
   return {
     ip: req.ip ?? req.socket.remoteAddress ?? "unknown",
@@ -52,6 +65,7 @@ function requestMetadata(req: Request): RequestMetadata {
 
 router.post(
   "/auth/register",
+  normalizeRegistrationEmail,
   validateBody(RegisterUserBody),
   async (req, res) => {
     const result = await registerUser(

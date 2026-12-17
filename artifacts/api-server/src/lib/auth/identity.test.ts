@@ -2,10 +2,78 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { RegisterUserBody } from "@workspace/api-zod";
 import {
+  getRegistrationUniqueConflict,
   isValidContact,
+  normalizeEmail,
   normalizePhone,
   normalizeRegistrationPhone,
 } from "./identity";
+
+test("normalizes and validates common email providers with the shared API rule", () => {
+  const validEmails = [
+    "customer.name+offers@gmail.com",
+    "first.last@outlook.com",
+    "honeyflow_user@yahoo.com",
+    "user@shop.example",
+  ];
+  for (const email of validEmails) {
+    assert.equal(isValidContact(email, "email"), true, email);
+  }
+
+  const invalidEmails = [
+    "",
+    "missing-at.example.com",
+    "user@",
+    "user@localhost",
+    "user@example.",
+    "user@@example.com",
+    "user name@example.com",
+    "user@exam ple.com",
+    `${"a".repeat(244)}@example.com`,
+  ];
+  for (const email of invalidEmails) {
+    assert.equal(isValidContact(email, "email"), false, email);
+  }
+
+  assert.equal(
+    normalizeEmail("  Customer.Name+Offers@GMAIL.COM  "),
+    "customer.name+offers@gmail.com",
+  );
+  assert.equal(
+    isValidContact(
+      normalizeEmail("  Customer.Name+Offers@GMAIL.COM  "),
+      "email",
+    ),
+    true,
+  );
+});
+
+test("recognizes database unique-index conflicts for concurrent registrations", () => {
+  const emailConflict = Object.assign(new Error("duplicate key"), {
+    code: "23505",
+    constraint: "honeyflow_users_email_uq",
+  });
+  const phoneConflict = Object.assign(new Error("duplicate key"), {
+    code: "23505",
+    constraint: "honeyflow_users_phone_uq",
+  });
+  const wrappedConflict = new Error("database operation failed", {
+    cause: emailConflict,
+  });
+  assert.equal(getRegistrationUniqueConflict(emailConflict), "email");
+  assert.equal(getRegistrationUniqueConflict(phoneConflict), "phone");
+  assert.equal(getRegistrationUniqueConflict(wrappedConflict), "email");
+  assert.equal(
+    getRegistrationUniqueConflict(
+      Object.assign(new Error("duplicate key"), {
+        code: "23505",
+        constraint: "some_other_unique_index",
+      }),
+    ),
+    "unknown",
+  );
+  assert.equal(getRegistrationUniqueConflict(new Error("network failure")), null);
+});
 
 test("normalizes Syrian local and international phone numbers", () => {
   assert.equal(normalizePhone("0912345678"), "+963912345678");

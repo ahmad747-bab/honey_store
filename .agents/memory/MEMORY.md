@@ -4,3 +4,4 @@
 - [HoneyFlow development fixture guards](honeyflow-development-guards.md) — require a development-mode command and explicit opt-in; Replit's runtime environment label can misreport the workspace shell.
 - [HoneyFlow preview routing](honeyflow-preview-routing.md) — use the Expo preview host for app routes and the regular Replit host for API requests.
 - [HoneyFlow cart quantity rules](honeyflow-cart-quantity-rules.md) — keep quantity increases separate from decreases and removals so stock or price changes never trap items in the cart.
+- [HoneyFlow email validation](honeyflow-email-validation.md) — use the generated registration email schema across mobile and server, trimming and normalizing before API validation.

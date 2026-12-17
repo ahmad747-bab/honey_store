@@ -26,6 +26,7 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { WebAwareForm } from '@/components/WebAwareForm';
 import { normalizeRegistrationPhone } from '@/lib/registration-validation';
+import { isValidEmail, normalizeEmail } from '@workspace/api-client-react';
 
 const syrianCities = [
   { ar: 'دمشق', en: 'Damascus' },
@@ -113,8 +114,8 @@ export default function RegisterScreen() {
       },
       email: {
         field: 'email',
-        ar: 'هذا البريد الإلكتروني مسجل مسبقًا.',
-        en: 'This email address is already registered.',
+        ar: 'هذا البريد الإلكتروني مستخدم بالفعل، جرّب تسجيل الدخول أو استخدم بريدًا آخر.',
+        en: 'This email address is already in use. Try signing in or use another email.',
       },
       city: {
         field: 'city',
@@ -180,17 +181,20 @@ export default function RegisterScreen() {
       return;
     }
 
-    const normalizedEmail = email.trim();
-    if (
-      normalizedEmail.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-    ) {
+    const normalizedEmail = normalizeEmail(email);
+    if (!normalizedEmail) {
       setErrorField('email');
       setFeedback(
         isArabic
-          ? 'أدخل بريدًا إلكترونيًا صحيحًا لا يتجاوز 254 حرفًا.'
-          : 'Enter a valid email address of no more than 254 characters.',
+          ? 'يرجى إدخال البريد الإلكتروني.'
+          : 'Please enter your email address.',
       );
+      return;
+    }
+
+    if (!isValidEmail(normalizedEmail)) {
+      setErrorField('email');
+      setFeedback(isArabic ? 'صيغة البريد الإلكتروني غير صحيحة.' : 'The email address format is invalid.');
       return;
     }
 
@@ -475,7 +479,7 @@ export default function RegisterScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
-                  maxLength={254}
+                  maxLength={260}
                   onChangeText={(value) => {
                     setEmail(value);
                     clearFeedback();
@@ -485,7 +489,9 @@ export default function RegisterScreen() {
                     Keyboard.dismiss();
                     setCitiesOpen(true);
                   }}
-                  placeholder="you@domain.com"
+                  placeholder={
+                    isArabic ? 'أدخل بريدك الإلكتروني' : 'Enter your email address'
+                  }
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="next"
                   ref={emailInputRef}

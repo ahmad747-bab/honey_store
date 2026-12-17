@@ -47,8 +47,8 @@ const translations: Record<string, { ar: string; en: string }> = {
     en: 'This account is currently unavailable.',
   },
   EMAIL_ALREADY_REGISTERED: {
-    ar: 'هذا البريد الإلكتروني مسجل مسبقًا.',
-    en: 'This email address is already registered.',
+    ar: 'هذا البريد الإلكتروني مستخدم بالفعل، جرّب تسجيل الدخول أو استخدم بريدًا آخر.',
+    en: 'This email address is already in use. Try signing in or use another email.',
   },
   PHONE_ALREADY_REGISTERED: {
     ar: 'رقم الجوال مسجل مسبقًا.',
@@ -166,8 +166,8 @@ export function getAuthErrorMessage(
     rawMessage.includes('timeout')
   ) {
     return isArabic
-      ? 'تعذر الوصول إلى خدمة التسجيل. تحقق من اتصال التطبيق بالخادم وحاول مجددًا.'
-      : 'Could not reach the registration service. Check the app-to-server connection and try again.';
+      ? 'تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.'
+      : 'Could not connect to the server. Please try again.';
   }
 
   const status = value?.status;

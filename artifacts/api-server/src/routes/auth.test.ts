@@ -12,6 +12,7 @@ import {
   users,
   verificationTokens,
 } from "@workspace/db";
+import { normalizeEmail } from "../lib/auth/identity";
 import app from "../app";
 
 const runId = randomBytes(5).toString("hex");
@@ -85,10 +86,18 @@ async function register(input: RegistrationInput) {
   });
   assert.equal(response.status, 201);
   const payload = await readJson<{
-    user: { id: string; status: string; approvalStatus: string | null };
+    user: {
+      id: string;
+      email: string;
+      status: string;
+      approvalStatus: string | null;
+      emailVerified: boolean;
+    };
     verification: { channel: string; developmentCode?: string };
   }>(response);
   assert.equal(payload.verification.channel, "email");
+  assert.equal(payload.user.email, normalizeEmail(input.email));
+  assert.equal(payload.user.emailVerified, false);
   assert.match(payload.verification.developmentCode ?? "", /^\d{4}$/);
   return payload;
 }
@@ -97,7 +106,7 @@ async function verifyRegistration(input: RegistrationInput, code: string) {
   const response = await request("/auth/verification/verify", {
     method: "POST",
     body: {
-      contact: input.email,
+      contact: normalizeEmail(input.email),
       channel: "email",
       purpose: "registration",
       code,
@@ -136,7 +145,11 @@ after(async () => {
 
 test("authentication and verification flows", async (t) => {
   const customer = registrationInput("customer");
-  const registeredCustomer = await register(customer);
+  const registrationAttempt = {
+    ...customer,
+    email: `  ${customer.email.toUpperCase()}  `,
+  };
+  const registeredCustomer = await register(registrationAttempt);
   const [persistedCustomer] = await db
     .select({
       fullName: users.fullName,
@@ -145,16 +158,18 @@ test("authentication and verification flows", async (t) => {
       passwordHash: users.passwordHash,
       accountType: users.accountType,
       status: users.status,
+      emailVerified: users.emailVerified,
       termsAcceptedAt: users.termsAcceptedAt,
     })
     .from(users)
     .where(eq(users.id, registeredCustomer.user.id))
     .limit(1);
   assert.ok(persistedCustomer);
-  assert.equal(persistedCustomer.email, customer.email);
+  assert.equal(persistedCustomer.email, normalizeEmail(customer.email));
   assert.equal(persistedCustomer.phone, customer.phone);
   assert.equal(persistedCustomer.accountType, "customer");
   assert.equal(persistedCustomer.status, "pending_verification");
+  assert.equal(persistedCustomer.emailVerified, false);
   assert.notEqual(persistedCustomer.passwordHash, customer.password);
   assert.ok(persistedCustomer.termsAcceptedAt);
   const [persistedProfile] = await db
@@ -203,6 +218,11 @@ test("authentication and verification flows", async (t) => {
       },
     });
     assert.equal(duplicateEmail.status, 409);
+    assert.deepEqual(await readJson(duplicateEmail), {
+      code: "EMAIL_ALREADY_REGISTERED",
+      message: "Email is already registered.",
+      field: "email",
+    });
 
     const duplicatePhone = await request("/auth/register", {
       method: "POST",

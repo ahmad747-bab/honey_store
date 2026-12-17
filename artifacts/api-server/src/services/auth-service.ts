@@ -56,6 +56,7 @@ import {
   normalizeEmail,
   normalizePhone,
   normalizeRegistrationPhone,
+  getRegistrationUniqueConflict,
 } from "../lib/auth/identity";
 import { enforceRateLimit } from "../lib/auth/rate-limit";
 import { broadcastNotificationsChanged } from "../lib/notification-realtime";
@@ -260,12 +261,7 @@ async function createSession(
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23505"
-  );
+  return getRegistrationUniqueConflict(error) !== null;
 }
 
 export async function registerUser(
@@ -296,7 +292,6 @@ export async function registerUser(
   if (!input.password.trim()) {
     throw new AuthError(400, "INVALID_PASSWORD", "Enter a non-empty password.", "password");
   }
-  assertDeliveryConfigured("email");
   await enforceRateLimit({
     action: "registration_ip",
     subject: metadata.ip,
@@ -326,6 +321,7 @@ export async function registerUser(
   if (phoneMatch.length > 0) {
     throw new AuthError(409, "PHONE_ALREADY_REGISTERED", "Phone is already registered.", "phone");
   }
+  assertDeliveryConfigured("email");
 
   const passwordHash = await hashPassword(input.password);
   let user: typeof users.$inferSelect;
@@ -359,7 +355,24 @@ export async function registerUser(
       return createdUser;
     });
   } catch (error) {
-    if (isUniqueConstraintError(error)) {
+    const uniqueConflict = getRegistrationUniqueConflict(error);
+    if (uniqueConflict === "email") {
+      throw new AuthError(
+        409,
+        "EMAIL_ALREADY_REGISTERED",
+        "Email is already registered.",
+        "email",
+      );
+    }
+    if (uniqueConflict === "phone") {
+      throw new AuthError(
+        409,
+        "PHONE_ALREADY_REGISTERED",
+        "Phone is already registered.",
+        "phone",
+      );
+    }
+    if (uniqueConflict === "unknown") {
       throw new AuthError(
         409,
         "EMAIL_OR_PHONE_ALREADY_REGISTERED",

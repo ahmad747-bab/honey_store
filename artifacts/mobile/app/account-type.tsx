@@ -15,7 +15,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-import { useRegisterUser } from '@workspace/api-client-react';
+import {
+  normalizeEmail,
+  useRegisterUser,
+} from '@workspace/api-client-react';
 import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -235,13 +238,18 @@ export default function AccountTypeScreen() {
     if (registrationInFlight.current || registerMutation.isPending) return;
     registrationInFlight.current = true;
     setFeedback('');
+    const normalizedEmail = normalizeEmail(registrationDraft.email);
     try {
       const result = await registerMutation.mutateAsync({
-        data: { ...registrationDraft, accountType: selectedType },
+        data: {
+          ...registrationDraft,
+          email: normalizedEmail,
+          accountType: selectedType,
+        },
       });
       setRegistrationDraft(null);
       setPendingVerification({
-        contact: registrationDraft.email,
+        contact: normalizedEmail,
         channel: 'email',
         purpose: 'registration',
         delivery: result.verification,
