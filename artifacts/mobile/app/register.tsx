@@ -389,7 +389,7 @@ export default function RegisterScreen() {
                 onSubmitEditing={() => phoneInputRef.current?.focus()}
                 returnKeyType="next"
                 maxLength={160}
-                placeholder={isArabic ? 'مثال: سارة عبدالعزيز' : 'Example: Sara Aziz'}
+                placeholder={isArabic ? 'أدخل اسمك الكامل' : 'Enter your full name'}
                 placeholderTextColor={colors.mutedForeground}
                 style={[
                   styles.textInput,
@@ -627,7 +627,7 @@ export default function RegisterScreen() {
                     clearFeedback();
                   }}
                   onSubmitEditing={continueToAccountType}
-                  placeholder={isArabic ? '8 أحرف على الأقل' : 'At least 8 characters'}
+                  placeholder={isArabic ? 'أدخل كلمة المرور' : 'Enter your password'}
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="go"
                   ref={passwordInputRef}
@@ -678,8 +678,8 @@ export default function RegisterScreen() {
                 ]}
               >
                 {isArabic
-                  ? 'من 8 إلى 128 حرفًا.'
-                  : 'Use 8 to 128 characters.'}
+                  ? 'أنشئ كلمة مرور قوية لحماية حسابك. استخدم من 8 إلى 128 حرفًا.'
+                  : 'Create a strong password to protect your account. Use 8–128 characters.'}
               </Text>
               {fieldError('password')}
             </View>
