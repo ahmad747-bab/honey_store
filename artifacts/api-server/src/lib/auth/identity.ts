@@ -9,6 +9,9 @@ export function normalizePhone(value: string): string {
   const digits = trimmed.replace(/\D/g, "");
   if (trimmed.startsWith("+")) return `+${digits}`;
   if (digits.startsWith("00")) return `+${digits.slice(2)}`;
+  if (digits.startsWith("09") && digits.length === 10) {
+    return `+963${digits.slice(1)}`;
+  }
   if (digits.startsWith("966")) return `+${digits}`;
   if (digits.startsWith("0") && digits.length === 10) {
     return `+966${digits.slice(1)}`;

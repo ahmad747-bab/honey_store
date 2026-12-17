@@ -294,8 +294,8 @@ export default function LoginScreen() {
                   }
                   placeholder={
                     isArabic
-                      ? '05XXXXXXXX أو name@domain.com'
-                      : 'name@domain.com or 05XXXXXXXX'
+                      ? '09XXXXXXXX أو name@domain.com'
+                      : 'name@domain.com or 09XXXXXXXX'
                   }
                   placeholderTextColor={colors.mutedForeground}
                   returnKeyType="next"
