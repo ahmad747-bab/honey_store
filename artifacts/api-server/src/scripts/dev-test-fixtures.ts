@@ -73,6 +73,7 @@ const deliveryFixture: Pick<
   | "estimatedMinDays"
   | "estimatedMaxDays"
   | "isActive"
+  | "isTestFixture"
   | "sortOrder"
 > = {
   code: "hf-test-standard-city",
@@ -89,6 +90,7 @@ const deliveryFixture: Pick<
   estimatedMinDays: null,
   estimatedMaxDays: null,
   isActive: true,
+  isTestFixture: true,
   sortOrder: 900,
 };
 
@@ -99,6 +101,7 @@ const paymentFixture = {
   descriptionAr: "اختبار فقط — لا يتم تحصيل أموال، ويبقى الطلب غير مدفوع.",
   descriptionEn: "TEST ONLY — no money is collected; orders remain unpaid.",
   isActive: true,
+  isTestFixture: true,
   sortOrder: 900,
 };
 
@@ -254,7 +257,12 @@ export async function seedDevelopmentTestFixtures(): Promise<void> {
         nameEn: deliveryMethods.nameEn,
       })
       .from(deliveryMethods)
-      .where(eq(deliveryMethods.code, deliveryFixture.code))
+      .where(
+        and(
+          eq(deliveryMethods.code, deliveryFixture.code),
+          eq(deliveryMethods.isTestFixture, true),
+        ),
+      )
       .limit(1);
     if (existingDelivery) {
       assertOwnedFixture(existingDelivery, deliveryFixture.nameEn);
@@ -272,7 +280,12 @@ export async function seedDevelopmentTestFixtures(): Promise<void> {
         nameEn: paymentMethods.nameEn,
       })
       .from(paymentMethods)
-      .where(eq(paymentMethods.code, paymentFixture.code))
+      .where(
+        and(
+          eq(paymentMethods.code, paymentFixture.code),
+          eq(paymentMethods.isTestFixture, true),
+        ),
+      )
       .limit(1);
     if (existingPayment) {
       assertOwnedFixture(existingPayment, paymentFixture.nameEn);
@@ -370,6 +383,7 @@ async function main() {
       .where(
         and(
           eq(deliveryMethods.code, deliveryFixture.code),
+          eq(deliveryMethods.isTestFixture, true),
           eq(deliveryMethods.nameEn, deliveryFixture.nameEn),
         ),
       )
@@ -380,6 +394,7 @@ async function main() {
       .where(
         and(
           eq(paymentMethods.code, paymentFixture.code),
+          eq(paymentMethods.isTestFixture, true),
           eq(paymentMethods.nameEn, paymentFixture.nameEn),
         ),
       )

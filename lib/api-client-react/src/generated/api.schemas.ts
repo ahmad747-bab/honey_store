@@ -1032,6 +1032,7 @@ export type PaymentMethodCode = typeof PaymentMethodCode[keyof typeof PaymentMet
 
 export const PaymentMethodCode = {
   cash_on_delivery: 'cash_on_delivery',
+  sham_cash: 'sham_cash',
 } as const;
 
 export interface PaymentMethod {
@@ -1042,6 +1043,43 @@ export interface PaymentMethod {
   descriptionAr: string | null;
   /** @nullable */
   descriptionEn: string | null;
+}
+
+export type AdminPendingPaymentOrderPaymentMethodCode = typeof AdminPendingPaymentOrderPaymentMethodCode[keyof typeof AdminPendingPaymentOrderPaymentMethodCode];
+
+
+export const AdminPendingPaymentOrderPaymentMethodCode = {
+  cash_on_delivery: 'cash_on_delivery',
+  sham_cash: 'sham_cash',
+} as const;
+
+export type AdminPendingPaymentOrderCurrencyCode = typeof AdminPendingPaymentOrderCurrencyCode[keyof typeof AdminPendingPaymentOrderCurrencyCode];
+
+
+export const AdminPendingPaymentOrderCurrencyCode = {
+  SYP: 'SYP',
+} as const;
+
+export interface AdminPendingPaymentOrder {
+  id: string;
+  reference: string;
+  paymentMethodCode: AdminPendingPaymentOrderPaymentMethodCode;
+  paymentMethodNameAr: string;
+  paymentMethodNameEn: string;
+  totalSyp: string;
+  currencyCode: AdminPendingPaymentOrderCurrencyCode;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface AdminPendingPaymentsResponse {
+  orders: AdminPendingPaymentOrder[];
+}
+
+export interface PaymentConfirmation {
+  orderId: string;
+  paymentStatus: OrderPaymentStatus;
+  paymentConfirmedAt: string;
 }
 
 export type OrderAddressSnapshotCountryCode = typeof OrderAddressSnapshotCountryCode[keyof typeof OrderAddressSnapshotCountryCode];
@@ -1139,17 +1177,20 @@ export interface AdminDeliveryPricingTier {
   toKm: number;
   /** @maxLength 30 */
   feeSyp: string;
+  isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;
 }
 
 export interface AdminDeliveryPricingTierInput {
+  id?: string;
   /** @minimum 0 */
   fromKm: number;
   /** @exclusiveMinimum 0 */
   toKm: number;
   /** @maxLength 30 */
   feeSyp: string;
+  isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;
 }
@@ -1179,14 +1220,18 @@ export interface AdminDeliveryPricingZone {
   centerLongitude: number;
   /** @exclusiveMinimum 0 */
   radiusKm: number;
-  /** @maxLength 30 */
-  feeSyp: string;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  feeSyp: string | null;
   isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;
 }
 
 export interface AdminDeliveryPricingZoneInput {
+  id?: string;
   /**
      * @minLength 1
      * @maxLength 120
@@ -1210,8 +1255,11 @@ export interface AdminDeliveryPricingZoneInput {
   centerLongitude: number;
   /** @exclusiveMinimum 0 */
   radiusKm: number;
-  /** @maxLength 30 */
-  feeSyp: string;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  feeSyp: string | null;
   isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;
@@ -1223,15 +1271,20 @@ export interface AdminDeliveryPricingSettings {
   /**
      * @minimum -90
      * @maximum 90
+     * @nullable
      */
-  originLatitude: number;
+  originLatitude: number | null;
   /**
      * @minimum -180
      * @maximum 180
+     * @nullable
      */
-  originLongitude: number;
-  /** @exclusiveMinimum 0 */
-  maximumDistanceKm: number;
+  originLongitude: number | null;
+  /**
+     * @exclusiveMinimum 0
+     * @nullable
+     */
+  maximumDistanceKm: number | null;
   /**
      * @maxLength 30
      * @nullable
@@ -1269,15 +1322,20 @@ export interface AdminDeliveryPricingRequest {
   /**
      * @minimum -90
      * @maximum 90
+     * @nullable
      */
-  originLatitude: number;
+  originLatitude: number | null;
   /**
      * @minimum -180
      * @maximum 180
+     * @nullable
      */
-  originLongitude: number;
-  /** @exclusiveMinimum 0 */
-  maximumDistanceKm: number;
+  originLongitude: number | null;
+  /**
+     * @exclusiveMinimum 0
+     * @nullable
+     */
+  maximumDistanceKm: number | null;
   /**
      * @maxLength 30
      * @nullable
@@ -1347,6 +1405,7 @@ export type CreateOrderRequestPaymentMethodCode = typeof CreateOrderRequestPayme
 
 export const CreateOrderRequestPaymentMethodCode = {
   cash_on_delivery: 'cash_on_delivery',
+  sham_cash: 'sham_cash',
 } as const;
 
 export interface CreateOrderRequest {
@@ -1385,6 +1444,7 @@ export type OrderDetailsPaymentMethodCode = typeof OrderDetailsPaymentMethodCode
 
 export const OrderDetailsPaymentMethodCode = {
   cash_on_delivery: 'cash_on_delivery',
+  sham_cash: 'sham_cash',
 } as const;
 
 /**
@@ -1422,6 +1482,8 @@ export interface OrderDetails {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   paymentMethodCode: OrderDetailsPaymentMethodCode;
+  /** @nullable */
+  paymentConfirmedAt: string | null;
   paymentMethodNameAr: string;
   paymentMethodNameEn: string;
   deliveryMethodCode: string;

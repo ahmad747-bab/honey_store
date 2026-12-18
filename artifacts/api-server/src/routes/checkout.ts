@@ -2,12 +2,14 @@ import { Router, type IRouter, type Response } from "express";
 import {
   CancelOrderResponse,
   CancelOrderParams,
+  ConfirmOrderPaymentResponse,
   CreateDeliveryAddressBody,
   CreateDeliveryAddressResponse,
   CreateOrderBody,
   CreateOrderResponse,
   DeleteDeliveryAddressParams,
   GetAdminDeliveryPricingResponse,
+  GetAdminPendingPaymentsResponse,
   GetCheckoutSummaryQueryParams,
   GetCheckoutSummaryResponse,
   GetDeliveryAddressesResponse,
@@ -26,12 +28,14 @@ import { validatedBody, validateBody } from "../middlewares/validate-body";
 import { getCurrentUser } from "../services/auth-service";
 import {
   cancelOrder,
+  confirmOrderPayment,
   CheckoutActionError,
   createDeliveryAddress,
   createOrder,
   deleteDeliveryAddress,
   getCheckoutSummary,
   getOrder,
+  getAdminPendingPayments,
   listDeliveryAddresses,
   updateDeliveryAddress,
 } from "../services/checkout-service";
@@ -107,6 +111,36 @@ router.post(
     }
   },
 );
+
+router.get("/admin/payments/pending", authenticate, async (_req, res) => {
+  try {
+    const result = await getAdminPendingPayments(authUserId(res));
+    res.json(GetAdminPendingPaymentsResponse.parse(result));
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
+});
+
+router.post("/admin/orders/:orderId/confirm-payment", authenticate, async (req, res) => {
+  const parsed = GetOrderParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: parsed.error.issues[0]?.message ?? "Invalid order ID.",
+      field: "orderId",
+    });
+    return;
+  }
+  try {
+    const result = await confirmOrderPayment(
+      authUserId(res),
+      parsed.data.orderId,
+    );
+    res.json(ConfirmOrderPaymentResponse.parse(result));
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
+});
 
 router.get("/addresses", authenticate, async (_req, res) => {
   const result = { addresses: await listDeliveryAddresses(authUserId(res)) };

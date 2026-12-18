@@ -10,6 +10,7 @@ import {
   deliveryMethods,
   deliveryMethodRoutes,
   deliveryPickupLocations,
+  deliveryPricingZones,
   orders,
   paymentMethods,
   productCategories,
@@ -36,7 +37,11 @@ let adminToken = "";
 let addressId = "";
 let deliveryMethodId = "";
 let pickupMethodId = "";
-let ownPaymentMethodId = "";
+let zoneDeliveryMethodId = "";
+let testFixtureDeliveryMethodId = "";
+let testFixturePaymentMethodId = "";
+let shamCashMethodId = "";
+const ownPaymentMethodIds: string[] = [];
 
 async function request(
   path: string,
@@ -178,12 +183,47 @@ before(async () => {
     .update(users)
     .set({ accountType: "admin" })
     .where(eq(users.id, adminId));
+
+  const [fixtureDelivery] = await db
+    .insert(deliveryMethods)
+    .values({
+      code: `fixture-delivery-${runId}`,
+      nameAr: "اختبار فقط — توصيل",
+      nameEn: "TEST ONLY — Delivery",
+      feeSyp: "0.00",
+      currencyCode: "SYP",
+      kind: "standard_city",
+      coverageCityCodes: ["damascus"],
+      isOperationallyVerified: true,
+      isActive: true,
+      isTestFixture: true,
+      sortOrder: 900,
+    })
+    .returning({ id: deliveryMethods.id });
+  testFixtureDeliveryMethodId = fixtureDelivery.id;
+  const [fixturePayment] = await db
+    .insert(paymentMethods)
+    .values({
+      code: "cash_on_delivery",
+      nameAr: "اختبار فقط — غير مدفوع",
+      nameEn: "TEST ONLY — Unpaid",
+      isActive: true,
+      isTestFixture: true,
+      sortOrder: 900,
+    })
+    .returning({ id: paymentMethods.id });
+  testFixturePaymentMethodId = fixturePayment.id;
 });
 
 after(async () => {
   await new Promise<void>((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
   });
+  if (customerId || otherCustomerId || adminId) {
+    await db
+      .delete(orders)
+      .where(inArray(orders.userId, [customerId, otherCustomerId, adminId].filter(Boolean)));
+  }
   if (customerId || otherCustomerId || adminId) {
     await db
       .delete(users)
@@ -198,8 +238,26 @@ after(async () => {
   if (pickupMethodId) {
     await db.delete(deliveryMethods).where(eq(deliveryMethods.id, pickupMethodId));
   }
-  if (ownPaymentMethodId) {
-    await db.delete(paymentMethods).where(eq(paymentMethods.id, ownPaymentMethodId));
+  if (zoneDeliveryMethodId) {
+    await db.delete(deliveryMethods).where(eq(deliveryMethods.id, zoneDeliveryMethodId));
+  }
+  if (ownPaymentMethodIds.length > 0) {
+    await db
+      .delete(paymentMethods)
+      .where(inArray(paymentMethods.id, ownPaymentMethodIds));
+  }
+  if (shamCashMethodId) {
+    await db.delete(paymentMethods).where(eq(paymentMethods.id, shamCashMethodId));
+  }
+  if (testFixtureDeliveryMethodId) {
+    await db
+      .delete(deliveryMethods)
+      .where(eq(deliveryMethods.id, testFixtureDeliveryMethodId));
+  }
+  if (testFixturePaymentMethodId) {
+    await db
+      .delete(paymentMethods)
+      .where(eq(paymentMethods.id, testFixturePaymentMethodId));
   }
   if (categoryId) {
     await db.delete(products).where(eq(products.categoryId, categoryId));
@@ -405,12 +463,27 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     blockers: string[];
     checkoutAvailable: boolean;
     addresses: Array<{ id: string }>;
+    deliveryMethods: Array<{ code: string }>;
+    paymentMethods: Array<{ code: string; nameEn: string }>;
   }>(beforeConfig);
   assert.ok(beforeConfigData.addresses.some((row) => row.id === addressId));
+  assert.equal(
+    beforeConfigData.deliveryMethods.some((row) => row.code === `fixture-delivery-${runId}`),
+    false,
+  );
+  assert.equal(
+    beforeConfigData.paymentMethods.some((row) => row.nameEn.startsWith("TEST ONLY")),
+    false,
+  );
   const activePaymentsBefore = await db
     .select({ id: paymentMethods.id })
     .from(paymentMethods)
-    .where(eq(paymentMethods.isActive, true))
+    .where(
+      and(
+        eq(paymentMethods.isActive, true),
+        eq(paymentMethods.isTestFixture, false),
+      ),
+    )
     .limit(1);
   if (activePaymentsBefore.length === 0) {
     assert.ok(beforeConfigData.blockers.includes("NO_PAYMENT_METHOD"));
@@ -421,6 +494,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     .where(
       and(
         eq(deliveryMethods.isActive, true),
+        eq(deliveryMethods.isTestFixture, false),
         eq(deliveryMethods.currencyCode, "SYP"),
       ),
     )
@@ -492,8 +566,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     minimumFeeSyp: null,
     maximumFeeSyp: null,
     tiers: [
-      { fromKm: 0, toKm: 10, feeSyp: "2.75", sortOrder: 0 },
-      { fromKm: 10, toKm: 100, feeSyp: "5.00", sortOrder: 1 },
+      { fromKm: 0, toKm: 10, feeSyp: "2.75", isActive: true, sortOrder: 0 },
+      { fromKm: 10, toKm: 100, feeSyp: "5.00", isActive: true, sortOrder: 1 },
     ],
     zones: [],
   } as const;
@@ -516,8 +590,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     body: {
       ...pricingRequest,
       tiers: [
-        { fromKm: 0, toKm: 10, feeSyp: "2.75", sortOrder: 0 },
-        { fromKm: 11, toKm: 100, feeSyp: "5.00", sortOrder: 1 },
+        { fromKm: 0, toKm: 10, feeSyp: "2.75", isActive: true, sortOrder: 0 },
+        { fromKm: 11, toKm: 100, feeSyp: "5.00", isActive: true, sortOrder: 1 },
       ],
     },
   });
@@ -625,7 +699,12 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   const existingPayment = await db
     .select()
     .from(paymentMethods)
-    .where(eq(paymentMethods.code, "cash_on_delivery"))
+    .where(
+      and(
+        eq(paymentMethods.code, "cash_on_delivery"),
+        eq(paymentMethods.isTestFixture, false),
+      ),
+    )
     .limit(1);
   let paymentCode: "cash_on_delivery" = "cash_on_delivery";
   let activePayment = existingPayment[0]?.isActive === true;
@@ -667,12 +746,27 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
         descriptionAr: null,
         descriptionEn: null,
         isActive: true,
+        isTestFixture: false,
         sortOrder: 999,
       })
       .returning({ id: paymentMethods.id });
-    ownPaymentMethodId = payment.id;
+    ownPaymentMethodIds.push(payment.id);
     activePayment = true;
   }
+  const [shamCashPayment] = await db
+    .insert(paymentMethods)
+    .values({
+      code: "sham_cash",
+      nameAr: "شام كاش",
+      nameEn: "Sham Cash",
+      descriptionAr: "يبقى الطلب غير مدفوع حتى يؤكد مسؤول مخوّل استلام المبلغ.",
+      descriptionEn: "The order remains unpaid until an authorized administrator confirms receipt.",
+      isActive: true,
+      isTestFixture: false,
+      sortOrder: 998,
+    })
+    .returning({ id: paymentMethods.id });
+  shamCashMethodId = shamCashPayment.id;
 
   const configured = await request(`/checkout?addressId=${addressId}`, {
     token: customerToken,
@@ -691,7 +785,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       estimatedMinDays: number | null;
       estimatedMaxDays: number | null;
     }>;
-    paymentMethods: Array<{ code: string }>;
+    paymentMethods: Array<{ code: string; descriptionEn: string | null }>;
     deliveryDistanceKm: number | null;
     deliveryDistanceMethod: string | null;
   }>(configured);
@@ -837,8 +931,12 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
 
   assert.ok(configuredData.paymentMethods.some((row) => row.code === paymentCode));
   assert.deepEqual(
-    configuredData.paymentMethods.map((row) => row.code),
-    ["cash_on_delivery"],
+    configuredData.paymentMethods.map((row) => row.code).sort(),
+    ["cash_on_delivery", "sham_cash"],
+  );
+  assert.ok(
+    configuredData.paymentMethods.find((row) => row.code === "sham_cash")
+      ?.descriptionEn?.includes("authorized administrator"),
   );
   assert.equal(configuredData.checkoutAvailable, true);
   assert.deepEqual(configuredData.blockers, []);
@@ -914,6 +1012,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     reference: string;
     status: string;
     paymentStatus: string;
+    paymentConfirmedAt: string | null;
     paymentMethodCode: string;
     createdAt: string;
     subtotalSyp: string;
@@ -942,6 +1041,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.ok(Number.isFinite(Date.parse(order.createdAt)));
   assert.equal(order.status, "pending_confirmation");
   assert.equal(order.paymentStatus, "unpaid");
+  assert.equal(order.paymentConfirmedAt, null);
   assert.equal(order.paymentMethodCode, "cash_on_delivery");
   assert.equal(order.subtotalSyp, "36.50");
   assert.equal(order.deliveryFeeSyp, "2.75");
@@ -1004,8 +1104,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     body: {
       ...pricingRequest,
       tiers: [
-        { fromKm: 0, toKm: 10, feeSyp: "9.00", sortOrder: 0 },
-        { fromKm: 10, toKm: 100, feeSyp: "12.00", sortOrder: 1 },
+        { fromKm: 0, toKm: 10, feeSyp: "9.00", isActive: true, sortOrder: 0 },
+        { fromKm: 10, toKm: 100, feeSyp: "12.00", isActive: true, sortOrder: 1 },
       ],
     },
   });
@@ -1068,6 +1168,288 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     .from(products)
     .where(eq(products.id, productId));
   assert.equal(stockAfterRepeatedCancel[0]?.stockQuantity, 7);
+
+  const zonesPricingRequest = {
+    mode: "zones",
+    isActive: true,
+    originLatitude: null,
+    originLongitude: null,
+    maximumDistanceKm: null,
+    baseFeeSyp: null,
+    pricePerKmSyp: null,
+    includedDistanceKm: null,
+    minimumFeeSyp: null,
+    maximumFeeSyp: null,
+    tiers: [],
+    zones: [
+      {
+        nameAr: "منطقة مجانية",
+        nameEn: "Free zone",
+        cityCode: "damascus",
+        centerLatitude: 33.5148,
+        centerLongitude: 36.2765,
+        radiusKm: 0.25,
+        feeSyp: "0.00",
+        isActive: true,
+        sortOrder: 0,
+      },
+      {
+        nameAr: "منطقة برسوم",
+        nameEn: "Paid zone",
+        cityCode: "damascus",
+        centerLatitude: 33.5348,
+        centerLongitude: 36.2765,
+        radiusKm: 0.25,
+        feeSyp: "3.00",
+        isActive: true,
+        sortOrder: 1,
+      },
+      {
+        nameAr: "منطقة بلا سعر معتمد",
+        nameEn: "Unpriced inactive zone",
+        cityCode: "aleppo",
+        centerLatitude: 36.2021,
+        centerLongitude: 37.1343,
+        radiusKm: 0.5,
+        feeSyp: null,
+        isActive: false,
+        sortOrder: 2,
+      },
+    ],
+  } as const;
+  const saveZones = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: zonesPricingRequest,
+  });
+  assert.equal(saveZones.status, 200);
+  const savedZones = await readJson<{
+    settings: {
+      zones: Array<{
+        id: string;
+        nameEn: string;
+        feeSyp: string | null;
+        isActive: boolean;
+        cityCode: string;
+      }>;
+    };
+  }>(saveZones);
+  assert.equal(savedZones.settings.zones.length, 3);
+  assert.equal(
+    savedZones.settings.zones.find((zone) => zone.nameEn === "Unpriced inactive zone")?.feeSyp,
+    null,
+  );
+  assert.equal(
+    savedZones.settings.zones.find((zone) => zone.nameEn === "Unpriced inactive zone")?.isActive,
+    false,
+  );
+  const freeZoneCheckout = await request(`/checkout?addressId=${addressId}`, {
+    token: customerToken,
+  });
+  const freeZoneMethod = (
+    await readJson<{
+      deliveryMethods: Array<{ code: string; isAvailable: boolean; feeSyp: string | null }>;
+    }>(freeZoneCheckout)
+  ).deliveryMethods.find((method) => method.code === "honeyflow-zone-delivery");
+  assert.equal(freeZoneMethod?.isAvailable, true);
+  assert.equal(freeZoneMethod?.feeSyp, "0.00");
+  const [zoneMethod] = await db
+    .select({ id: deliveryMethods.id, isActive: deliveryMethods.isActive, coverageCityCodes: deliveryMethods.coverageCityCodes })
+    .from(deliveryMethods)
+    .where(eq(deliveryMethods.code, "honeyflow-zone-delivery"))
+    .limit(1);
+  assert.ok(zoneMethod?.isActive);
+  assert.deepEqual(zoneMethod?.coverageCityCodes, ["damascus"]);
+  zoneDeliveryMethodId = zoneMethod.id;
+
+  const paidZoneAddressResponse = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      recipientName: "Paid Zone Recipient",
+      phone: "+963944123459",
+      cityCode: "damascus",
+      area: "Paid test zone",
+      street: "Test street",
+      latitude: 33.5348,
+      longitude: 36.2765,
+    },
+  });
+  assert.equal(paidZoneAddressResponse.status, 201);
+  const paidZoneAddressId = (await readJson<{ id: string }>(paidZoneAddressResponse)).id;
+  const paidZoneCheckout = await request(`/checkout?addressId=${paidZoneAddressId}`, {
+    token: customerToken,
+  });
+  const paidZoneMethod = (
+    await readJson<{
+      deliveryMethods: Array<{ code: string; isAvailable: boolean; feeSyp: string | null }>;
+    }>(paidZoneCheckout)
+  ).deliveryMethods.find((method) => method.code === "honeyflow-zone-delivery");
+  assert.equal(paidZoneMethod?.isAvailable, true);
+  assert.equal(paidZoneMethod?.feeSyp, "3.00");
+
+  const unsupportedZoneCheckout = await request(
+    `/checkout?addressId=${secondAddress.id}`,
+    { token: customerToken },
+  );
+  const unsupportedZoneMethod = (
+    await readJson<{
+      deliveryMethods: Array<{
+        code: string;
+        isAvailable: boolean;
+        unavailableReason: string | null;
+      }>;
+    }>(unsupportedZoneCheckout)
+  ).deliveryMethods.find((method) => method.code === "honeyflow-zone-delivery");
+  assert.equal(unsupportedZoneMethod?.isAvailable, false);
+  assert.equal(unsupportedZoneMethod?.unavailableReason, "CITY_NOT_COVERED");
+  const unsupportedZoneOrder = await request("/orders", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      addressId: secondAddress.id,
+      deliveryMethodCode: "honeyflow-zone-delivery",
+      paymentMethodCode: "sham_cash",
+      idempotencyKey: `unsupported-zone-${runId}`,
+    },
+  });
+  assert.equal(unsupportedZoneOrder.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(unsupportedZoneOrder)).code,
+    "DELIVERY_METHOD_UNAVAILABLE",
+  );
+
+  const addShamCashCart = await request("/cart/items", {
+    method: "POST",
+    token: customerToken,
+    body: { productId, quantity: 1 },
+  });
+  assert.equal(addShamCashCart.status, 200);
+  const shamCashOrderResponse = await request("/orders", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      addressId,
+      deliveryMethodCode: "honeyflow-zone-delivery",
+      paymentMethodCode: "sham_cash",
+      idempotencyKey: `sham-cash-${runId}`,
+    },
+  });
+  assert.equal(shamCashOrderResponse.status, 201);
+  const shamCashOrder = await readJson<{
+    id: string;
+    paymentStatus: string;
+    paymentMethodCode: string;
+    paymentConfirmedAt: string | null;
+    deliveryFeeSyp: string;
+    totalSyp: string;
+  }>(shamCashOrderResponse);
+  assert.equal(shamCashOrder.paymentStatus, "unpaid");
+  assert.equal(shamCashOrder.paymentMethodCode, "sham_cash");
+  assert.equal(shamCashOrder.paymentConfirmedAt, null);
+  assert.equal(shamCashOrder.deliveryFeeSyp, "0.00");
+  assert.equal(shamCashOrder.totalSyp, "18.25");
+
+  const customerPendingPayments = await request("/admin/payments/pending", {
+    token: customerToken,
+  });
+  assert.equal(customerPendingPayments.status, 403);
+  const adminPendingPayments = await request("/admin/payments/pending", {
+    token: adminToken,
+  });
+  assert.equal(adminPendingPayments.status, 200);
+  const pendingPayments = await readJson<{
+    orders: Array<{ id: string; paymentMethodCode: string; reference: string }>;
+  }>(adminPendingPayments);
+  assert.deepEqual(
+    pendingPayments.orders.map((pending) => pending.id),
+    [shamCashOrder.id],
+  );
+  const unauthorizedConfirm = await request(
+    `/admin/orders/${shamCashOrder.id}/confirm-payment`,
+    { method: "POST", token: customerToken },
+  );
+  assert.equal(unauthorizedConfirm.status, 403);
+  const confirmedPayment = await request(
+    `/admin/orders/${shamCashOrder.id}/confirm-payment`,
+    { method: "POST", token: adminToken },
+  );
+  assert.equal(confirmedPayment.status, 200);
+  const confirmation = await readJson<{
+    orderId: string;
+    paymentStatus: string;
+    paymentConfirmedAt: string;
+  }>(confirmedPayment);
+  assert.equal(confirmation.orderId, shamCashOrder.id);
+  assert.equal(confirmation.paymentStatus, "paid");
+  assert.ok(Number.isFinite(Date.parse(confirmation.paymentConfirmedAt)));
+  const confirmedOrderRow = await db
+    .select({
+      paymentStatus: orders.paymentStatus,
+      paymentConfirmedAt: orders.paymentConfirmedAt,
+      paymentConfirmedBy: orders.paymentConfirmedBy,
+    })
+    .from(orders)
+    .where(eq(orders.id, shamCashOrder.id));
+  assert.equal(confirmedOrderRow[0]?.paymentStatus, "paid");
+  assert.equal(confirmedOrderRow[0]?.paymentConfirmedBy, adminId);
+  assert.equal(
+    confirmedOrderRow[0]?.paymentConfirmedAt?.toISOString(),
+    confirmation.paymentConfirmedAt,
+  );
+  const repeatedConfirmation = await request(
+    `/admin/orders/${shamCashOrder.id}/confirm-payment`,
+    { method: "POST", token: adminToken },
+  );
+  assert.equal(repeatedConfirmation.status, 200);
+  assert.equal(
+    (await readJson<{ paymentConfirmedAt: string }>(repeatedConfirmation))
+      .paymentConfirmedAt,
+    confirmation.paymentConfirmedAt,
+  );
+  const confirmedOrderDetails = await request(`/orders/${shamCashOrder.id}`, {
+    token: customerToken,
+  });
+  const confirmedOrderDetailsData = await readJson<{
+    paymentStatus: string;
+    paymentConfirmedAt: string | null;
+  }>(confirmedOrderDetails);
+  assert.equal(confirmedOrderDetailsData.paymentStatus, "paid");
+  assert.equal(
+    confirmedOrderDetailsData.paymentConfirmedAt,
+    confirmation.paymentConfirmedAt,
+  );
+  const paidOrderCancel = await request(
+    `/orders/${shamCashOrder.id}/cancel`,
+    { method: "POST", token: customerToken },
+  );
+  assert.equal(paidOrderCancel.status, 409);
+  assert.equal((await readJson<{ code: string }>(paidOrderCancel)).code, "ORDER_NOT_CANCELLABLE");
+
+  const keptFreeZone = savedZones.settings.zones.find((zone) => zone.nameEn === "Free zone");
+  const keptInactiveZone = savedZones.settings.zones.find((zone) => zone.nameEn === "Unpriced inactive zone");
+  assert.ok(keptFreeZone?.id);
+  assert.ok(keptInactiveZone?.id);
+  const saveAfterDeactivation = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: {
+      ...zonesPricingRequest,
+      zones: [
+        { ...zonesPricingRequest.zones[0], id: keptFreeZone.id },
+        { ...zonesPricingRequest.zones[2], id: keptInactiveZone.id },
+      ],
+    },
+  });
+  assert.equal(saveAfterDeactivation.status, 200);
+  const persistedZones = await db
+    .select({ id: deliveryPricingZones.id, isActive: deliveryPricingZones.isActive })
+    .from(deliveryPricingZones)
+    .where(eq(deliveryPricingZones.settingsId, 1));
+  assert.equal(persistedZones.length, 3);
+  const omittedPaidZone = savedZones.settings.zones.find((zone) => zone.nameEn === "Paid zone");
+  assert.ok(omittedPaidZone);
+  assert.equal(persistedZones.find((zone) => zone.id === omittedPaidZone.id)?.isActive, false);
 
   await request(`/addresses/${addressId}`, {
     method: "DELETE",

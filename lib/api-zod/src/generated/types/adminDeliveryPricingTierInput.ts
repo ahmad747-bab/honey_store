@@ -7,12 +7,14 @@
  */
 
 export interface AdminDeliveryPricingTierInput {
+  id?: string;
   /** @minimum 0 */
   fromKm: number;
   /** @exclusiveMinimum 0 */
   toKm: number;
   /** @maxLength 30 */
   feeSyp: string;
+  isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;
 }

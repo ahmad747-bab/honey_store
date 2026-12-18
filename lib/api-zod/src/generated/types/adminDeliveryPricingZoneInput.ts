@@ -8,6 +8,7 @@
 import type { AddressCityCode } from './addressCityCode';
 
 export interface AdminDeliveryPricingZoneInput {
+  id?: string;
   /**
      * @minLength 1
      * @maxLength 120
@@ -31,8 +32,11 @@ export interface AdminDeliveryPricingZoneInput {
   centerLongitude: number;
   /** @exclusiveMinimum 0 */
   radiusKm: number;
-  /** @maxLength 30 */
-  feeSyp: string;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  feeSyp: string | null;
   isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;

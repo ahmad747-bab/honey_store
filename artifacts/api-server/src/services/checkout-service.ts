@@ -7,6 +7,7 @@ import type {
   DeliveryAddress as ApiDeliveryAddress,
   DeliveryMethod as ApiDeliveryMethod,
   DeliveryPickupLocation as ApiDeliveryPickupLocation,
+  AdminPendingPaymentsResponse,
   OrderDetails,
   OrderPickupSnapshot,
   UpdateDeliveryAddressRequest,
@@ -551,6 +552,7 @@ export async function getCheckoutSummary(
       .where(
         and(
           eq(deliveryMethods.isActive, true),
+          eq(deliveryMethods.isTestFixture, false),
           eq(deliveryMethods.currencyCode, HONEYFLOW_CURRENCY.code),
         ),
       )
@@ -561,7 +563,7 @@ export async function getCheckoutSummary(
       .where(
         and(
           eq(paymentMethods.isActive, true),
-          eq(paymentMethods.code, "cash_on_delivery"),
+          eq(paymentMethods.isTestFixture, false),
         ),
       )
       .orderBy(asc(paymentMethods.sortOrder), asc(paymentMethods.id)),
@@ -660,13 +662,19 @@ export async function getCheckoutSummary(
     cart,
     addresses,
     deliveryMethods: deliveryOptions,
-    paymentMethods: paymentRows.map((method) => ({
+    paymentMethods: paymentRows
+      .filter(
+        (method) =>
+          method.code !== "sham_cash" ||
+          Boolean(method.descriptionAr?.trim() && method.descriptionEn?.trim()),
+      )
+      .map((method) => ({
       code: method.code,
       nameAr: method.nameAr,
       nameEn: method.nameEn,
       descriptionAr: method.descriptionAr,
       descriptionEn: method.descriptionEn,
-    })),
+      })),
     deliveryDistanceKm: pricingResult?.quote?.directDistanceKm ?? null,
     deliveryDistanceMethod: pricingResult?.quote ? "direct_line" : null,
     deliveryPricingRevision: pricingResult?.quote?.revision ?? null,
@@ -723,6 +731,7 @@ async function readOrderDetails(
     reference: order.reference,
     status: order.status,
     paymentStatus: order.paymentStatus,
+    paymentConfirmedAt: order.paymentConfirmedAt,
     paymentMethodCode: order.paymentMethodCode,
     paymentMethodNameAr: order.paymentMethodNameAr,
     paymentMethodNameEn: order.paymentMethodNameEn,
@@ -780,6 +789,118 @@ export async function getOrder(
   orderId: string,
 ): Promise<OrderDetails> {
   return readOrderDetails(userId, orderId);
+}
+
+export async function getAdminPendingPayments(
+  adminId: string,
+): Promise<AdminPendingPaymentsResponse> {
+  const [admin] = await db
+    .select({ accountType: users.accountType, status: users.status })
+    .from(users)
+    .where(eq(users.id, adminId))
+    .limit(1);
+  if (!admin || admin.accountType !== "admin" || admin.status !== "active") {
+    throw new CheckoutActionError(
+      "ADMIN_ONLY",
+      403,
+      "Active administrator access is required.",
+    );
+  }
+  const rows = await db
+    .select({
+      id: orders.id,
+      reference: orders.reference,
+      paymentMethodCode: orders.paymentMethodCode,
+      paymentMethodNameAr: orders.paymentMethodNameAr,
+      paymentMethodNameEn: orders.paymentMethodNameEn,
+      totalSyp: orders.totalSyp,
+      currencyCode: orders.currencyCode,
+      status: orders.status,
+      createdAt: orders.createdAt,
+    })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.paymentStatus, "unpaid"),
+        inArray(orders.status, ["pending_confirmation", "fulfilled"]),
+      ),
+    )
+    .orderBy(asc(orders.createdAt), asc(orders.id))
+    .limit(100);
+  return { orders: rows };
+}
+
+export async function confirmOrderPayment(
+  adminId: string,
+  orderId: string,
+): Promise<{ orderId: string; paymentStatus: "paid"; paymentConfirmedAt: string }> {
+  const confirmation = await db.transaction(async (tx) => {
+    const [admin] = await tx
+      .select({ accountType: users.accountType, status: users.status })
+      .from(users)
+      .where(eq(users.id, adminId))
+      .for("share")
+      .limit(1);
+    if (!admin || admin.accountType !== "admin" || admin.status !== "active") {
+      throw new CheckoutActionError(
+        "ADMIN_ONLY",
+        403,
+        "Active administrator access is required.",
+      );
+    }
+
+    const [order] = await tx
+      .select({
+        status: orders.status,
+        paymentStatus: orders.paymentStatus,
+        paymentConfirmedAt: orders.paymentConfirmedAt,
+      })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .for("update")
+      .limit(1);
+    if (!order) {
+      throw new CheckoutActionError("ORDER_NOT_FOUND", 404, "Order not found.");
+    }
+    if (order.status === "cancelled") {
+      throw orderConflict(
+        "PAYMENT_CONFIRMATION_UNAVAILABLE",
+        "Cancelled orders cannot be marked as paid.",
+      );
+    }
+    if (order.paymentStatus === "paid") {
+      if (!order.paymentConfirmedAt) {
+        throw orderConflict(
+          "PAYMENT_CONFIRMATION_UNAVAILABLE",
+          "This order is already marked paid without a confirmation record.",
+        );
+      }
+      return order.paymentConfirmedAt;
+    }
+    if (order.paymentStatus !== "unpaid") {
+      throw orderConflict(
+        "PAYMENT_CONFIRMATION_UNAVAILABLE",
+        "Only unpaid orders can be confirmed as paid.",
+      );
+    }
+
+    const paymentConfirmedAt = new Date();
+    await tx
+      .update(orders)
+      .set({
+        paymentStatus: "paid",
+        paymentConfirmedAt,
+        paymentConfirmedBy: adminId,
+        updatedAt: paymentConfirmedAt,
+      })
+      .where(eq(orders.id, orderId));
+    return paymentConfirmedAt;
+  });
+  return {
+    orderId,
+    paymentStatus: "paid",
+    paymentConfirmedAt: confirmation.toISOString(),
+  };
 }
 
 function orderConflict(code: string, message: string) {
@@ -848,6 +969,7 @@ export async function createOrder(
         and(
           eq(deliveryMethods.code, input.deliveryMethodCode),
           eq(deliveryMethods.isActive, true),
+          eq(deliveryMethods.isTestFixture, false),
           eq(deliveryMethods.currencyCode, HONEYFLOW_CURRENCY.code),
         ),
       )
@@ -943,6 +1065,7 @@ export async function createOrder(
         and(
           eq(paymentMethods.code, input.paymentMethodCode),
           eq(paymentMethods.isActive, true),
+          eq(paymentMethods.isTestFixture, false),
         ),
       )
       .limit(1);
@@ -950,6 +1073,15 @@ export async function createOrder(
       throw orderConflict(
         "PAYMENT_METHOD_UNAVAILABLE",
         "The selected payment method is not configured.",
+      );
+    }
+    if (
+      payment.code === "sham_cash" &&
+      (!payment.descriptionAr?.trim() || !payment.descriptionEn?.trim())
+    ) {
+      throw orderConflict(
+        "PAYMENT_METHOD_UNAVAILABLE",
+        "The selected payment method is not fully configured.",
       );
     }
 
@@ -1171,8 +1303,14 @@ export async function createOrder(
       type: "order_received",
       titleAr: "تم تسجيل طلبك",
       titleEn: "Your order was recorded",
-      bodyAr: `تم تسجيل الطلب ${reference}. الدفع عند الاستلام لم يُحصّل بعد.`,
-      bodyEn: `Order ${reference} was recorded. Cash on delivery has not been collected.`,
+      bodyAr:
+        payment.code === "cash_on_delivery"
+          ? `تم تسجيل الطلب ${reference}. لم يتم تحصيل الدفع عند الاستلام بعد.`
+          : `تم تسجيل الطلب ${reference}. يبقى الدفع عبر شام كاش غير مؤكد حتى مراجعة المسؤول.`,
+      bodyEn:
+        payment.code === "cash_on_delivery"
+          ? `Order ${reference} was recorded. Cash on delivery has not been collected.`
+          : `Order ${reference} was recorded. Sham Cash remains unconfirmed until an administrator reviews receipt.`,
       relatedEntityType: "order",
       relatedEntityId: createdOrder.id,
       eventKey: `order:${createdOrder.id}:created`,

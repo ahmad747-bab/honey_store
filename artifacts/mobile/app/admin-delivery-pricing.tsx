@@ -31,8 +31,9 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
 
-type TierDraft = { fromKm: string; toKm: string; feeSyp: string };
+type TierDraft = { id?: string; fromKm: string; toKm: string; feeSyp: string; isActive: boolean };
 type ZoneDraft = {
+  id?: string;
   nameAr: string;
   nameEn: string;
   cityCode: AddressCityCode;
@@ -58,7 +59,7 @@ type PricingDraft = {
 };
 
 const emptyDraft = (): PricingDraft => ({
-  mode: 'distance_tiers',
+  mode: 'zones',
   isActive: false,
   originLatitude: '',
   originLongitude: '',
@@ -68,7 +69,7 @@ const emptyDraft = (): PricingDraft => ({
   includedDistanceKm: '',
   minimumFeeSyp: '',
   maximumFeeSyp: '',
-  tiers: [{ fromKm: '0', toKm: '', feeSyp: '' }],
+  tiers: [],
   zones: [],
 });
 
@@ -77,9 +78,9 @@ function draftFromSettings(settings: AdminDeliveryPricingSettings | null): Prici
   return {
     mode: settings.mode,
     isActive: settings.isActive,
-    originLatitude: String(settings.originLatitude),
-    originLongitude: String(settings.originLongitude),
-    maximumDistanceKm: String(settings.maximumDistanceKm),
+    originLatitude: settings.originLatitude === null ? '' : String(settings.originLatitude),
+    originLongitude: settings.originLongitude === null ? '' : String(settings.originLongitude),
+    maximumDistanceKm: settings.maximumDistanceKm === null ? '' : String(settings.maximumDistanceKm),
     baseFeeSyp: settings.baseFeeSyp ?? '',
     pricePerKmSyp: settings.pricePerKmSyp ?? '',
     includedDistanceKm:
@@ -87,11 +88,14 @@ function draftFromSettings(settings: AdminDeliveryPricingSettings | null): Prici
     minimumFeeSyp: settings.minimumFeeSyp ?? '',
     maximumFeeSyp: settings.maximumFeeSyp ?? '',
     tiers: settings.tiers.map((tier) => ({
+      id: tier.id,
       fromKm: String(tier.fromKm),
       toKm: String(tier.toKm),
       feeSyp: tier.feeSyp,
+      isActive: tier.isActive,
     })),
     zones: settings.zones.map((zone) => ({
+      id: zone.id,
       nameAr: zone.nameAr,
       nameEn: zone.nameEn,
       cityCode: zone.cityCode,
@@ -113,12 +117,20 @@ function numberField(value: string, label: string): number {
 }
 
 function toRequest(draft: PricingDraft): AdminDeliveryPricingRequest {
+  const hasOriginCoordinates =
+    draft.originLatitude.trim() !== '' || draft.originLongitude.trim() !== '';
   const common = {
     mode: draft.mode,
     isActive: draft.isActive,
-    originLatitude: numberField(draft.originLatitude, 'origin latitude'),
-    originLongitude: numberField(draft.originLongitude, 'origin longitude'),
-    maximumDistanceKm: numberField(draft.maximumDistanceKm, 'maximum distance'),
+    originLatitude: draft.mode === 'zones' && !hasOriginCoordinates
+      ? null
+      : numberField(draft.originLatitude, 'origin latitude'),
+    originLongitude: draft.mode === 'zones' && !hasOriginCoordinates
+      ? null
+      : numberField(draft.originLongitude, 'origin longitude'),
+    maximumDistanceKm: draft.mode === 'zones' && !draft.maximumDistanceKm.trim()
+      ? null
+      : numberField(draft.maximumDistanceKm, 'maximum distance'),
     baseFeeSyp: draft.mode === 'per_kilometer' ? draft.baseFeeSyp.trim() || null : null,
     pricePerKmSyp: draft.mode === 'per_kilometer' ? draft.pricePerKmSyp.trim() || null : null,
     includedDistanceKm: draft.mode === 'per_kilometer' && draft.includedDistanceKm.trim()
@@ -127,19 +139,22 @@ function toRequest(draft: PricingDraft): AdminDeliveryPricingRequest {
     minimumFeeSyp: draft.mode === 'per_kilometer' ? draft.minimumFeeSyp.trim() || null : null,
     maximumFeeSyp: draft.mode === 'per_kilometer' ? draft.maximumFeeSyp.trim() || null : null,
     tiers: draft.mode === 'distance_tiers' ? draft.tiers.map((tier, index) => ({
+      ...(tier.id ? { id: tier.id } : {}),
       fromKm: numberField(tier.fromKm, `tier ${index + 1} start`),
       toKm: numberField(tier.toKm, `tier ${index + 1} end`),
       feeSyp: tier.feeSyp.trim(),
+      isActive: tier.isActive,
       sortOrder: index,
     })) : [],
     zones: draft.mode === 'zones' ? draft.zones.map((zone, index) => ({
+      ...(zone.id ? { id: zone.id } : {}),
       nameAr: zone.nameAr.trim(),
       nameEn: zone.nameEn.trim(),
       cityCode: zone.cityCode,
       centerLatitude: numberField(zone.centerLatitude, `zone ${index + 1} latitude`),
       centerLongitude: numberField(zone.centerLongitude, `zone ${index + 1} longitude`),
       radiusKm: numberField(zone.radiusKm, `zone ${index + 1} radius`),
-      feeSyp: zone.feeSyp.trim(),
+      feeSyp: zone.feeSyp.trim() || null,
       isActive: zone.isActive,
       sortOrder: index,
     })) : [],
@@ -334,7 +349,10 @@ export default function AdminDeliveryPricingScreen() {
   const addTier = () => {
     const last = draft.tiers[draft.tiers.length - 1];
     updateDraft({
-      tiers: [...draft.tiers, { fromKm: last?.toKm ?? '', toKm: '', feeSyp: '' }],
+      tiers: [
+        ...draft.tiers,
+        { fromKm: last?.toKm ?? '', toKm: '', feeSyp: '', isActive: false },
+      ],
     });
   };
   const updateTier = (index: number, patch: Partial<TierDraft>) => {
@@ -349,12 +367,12 @@ export default function AdminDeliveryPricingScreen() {
         {
           nameAr: '',
           nameEn: '',
-          cityCode: SYRIAN_CITIES[0]!.code,
+          cityCode: SYRIAN_CITIES.find((city) => city.code === 'damascus')!.code,
           centerLatitude: '',
           centerLongitude: '',
           radiusKm: '',
           feeSyp: '',
-          isActive: true,
+          isActive: false,
         },
       ],
     });
@@ -363,6 +381,22 @@ export default function AdminDeliveryPricingScreen() {
     updateDraft({
       zones: draft.zones.map((zone, current) => current === index ? { ...zone, ...patch } : zone),
     });
+  };
+  const removeTier = (index: number) => {
+    const tier = draft.tiers[index];
+    if (tier?.id) {
+      updateTier(index, { isActive: false });
+      return;
+    }
+    updateDraft({ tiers: draft.tiers.filter((_, current) => current !== index) });
+  };
+  const removeZone = (index: number) => {
+    const zone = draft.zones[index];
+    if (zone?.id) {
+      updateZone(index, { isActive: false });
+      return;
+    }
+    updateDraft({ zones: draft.zones.filter((_, current) => current !== index) });
   };
   const locateZone = async (index: number) => {
     setWorking('location');
@@ -454,12 +488,17 @@ export default function AdminDeliveryPricingScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Text style={[styles.intro, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-            {t(
-              'تُحسب الرسوم من المسافة المباشرة بين نقطة الانطلاق وعنوان العميل، وليس من مسافة الطريق. لا تُفعّل التسعير قبل إدخال إعدادات صحيحة.',
-              'Fees use direct-line distance from the origin to the customer address, not driving distance. Do not activate pricing until the settings are valid.',
-            )}
+            {draft.mode === 'zones'
+              ? t(
+                  'تُحدَّد المنطقة بالمسافة المباشرة من مركزها. أضف المناطق وأسعارها المعتمدة، واترك المنطقة غير المجهزة غير مفعّلة.',
+                  'Zones use direct-line distance from each center. Add approved rates and keep unconfigured zones inactive.',
+                )
+              : t(
+                  'تُحسب الرسوم من المسافة المباشرة بين نقطة الانطلاق وعنوان العميل، وليس من مسافة الطريق. لا تُفعّل التسعير قبل إدخال إعدادات صحيحة.',
+                  'Fees use direct-line distance from the origin to the customer address, not driving distance. Do not activate pricing until the settings are valid.',
+                )}
           </Text>
-          {card(
+          {draft.mode !== 'zones' ? card(
             t('نقطة الانطلاق والتغطية', 'Origin and coverage'),
             <>
               <View style={[styles.fieldsRow, { flexDirection: rowDirection }]}>
@@ -479,7 +518,7 @@ export default function AdminDeliveryPricingScreen() {
               {field(t('أقصى مسافة مباشرة (كم)', 'Maximum direct distance (km)'), draft.maximumDistanceKm, (maximumDistanceKm) => updateDraft({ maximumDistanceKm }), 'delivery-pricing-maximum-distance', true)}
             </>,
             'delivery-pricing-origin-card',
-          )}
+          ) : null}
           {card(
             t('طريقة احتساب الرسوم', 'Fee calculation method'),
             <View style={styles.modeList}>
@@ -523,15 +562,15 @@ export default function AdminDeliveryPricingScreen() {
                     <View style={styles.flexField}>{field(t('إلى (كم)', 'To (km)'), tier.toKm, (toKm) => updateTier(index, { toKm }), `delivery-pricing-tier-${index}-to`, true)}</View>
                   </View>
                   {field(t('الرسوم (ل.س)', 'Fee (SYP)'), tier.feeSyp, (feeSyp) => updateTier(index, { feeSyp }), `delivery-pricing-tier-${index}-fee`, true)}
-                  {draft.tiers.length > 1 ? (
+                  {draft.tiers.length > 0 ? (
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() => updateDraft({ tiers: draft.tiers.filter((_, current) => current !== index) })}
+                      onPress={() => removeTier(index)}
                       style={[styles.removeButton, { flexDirection: rowDirection }]}
-                      testID={`delivery-pricing-tier-${index}-remove`}
+                      testID={`delivery-pricing-tier-${index}-deactivate`}
                     >
-                      <MaterialCommunityIcons name="trash-can-outline" size={17} color={colors.destructive} />
-                      <Text style={[styles.removeText, { color: colors.destructive }]}>{t('حذف الشريحة', 'Remove tier')}</Text>
+                      <MaterialCommunityIcons name={tier.id ? 'eye-off-outline' : 'close-circle-outline'} size={17} color={colors.destructive} />
+                      <Text style={[styles.removeText, { color: colors.destructive }]}>{tier.id ? t('إيقاف الشريحة', 'Deactivate tier') : t('إزالة المسودة', 'Remove draft')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -597,20 +636,25 @@ export default function AdminDeliveryPricingScreen() {
                   </Pressable>
                   <View style={[styles.fieldsRow, { flexDirection: rowDirection }]}>
                     <View style={styles.flexField}>{field(t('نصف القطر (كم)', 'Radius (km)'), zone.radiusKm, (radiusKm) => updateZone(index, { radiusKm }), `delivery-pricing-zone-${index}-radius`, true)}</View>
-                    <View style={styles.flexField}>{field(t('الرسوم (ل.س)', 'Fee (SYP)'), zone.feeSyp, (feeSyp) => updateZone(index, { feeSyp }), `delivery-pricing-zone-${index}-fee`, true)}</View>
+                    <View style={styles.flexField}>{field(t('الرسوم (ل.س)', 'Fee (SYP)'), zone.feeSyp, (feeSyp) => updateZone(index, { feeSyp, ...(!feeSyp.trim() ? { isActive: false } : {}) }), `delivery-pricing-zone-${index}-fee`, true)}</View>
                   </View>
+                  <Text style={[styles.helper, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                    {zone.feeSyp.trim() && Number(zone.feeSyp.replace(',', '.')) === 0
+                      ? t('رسوم التوصيل لهذه المنطقة مجانية.', 'Delivery is free in this zone.')
+                      : t('يمكن حفظ المنطقة دون رسوم، لكنها ستبقى غير متاحة حتى اعتماد سعرها.', 'A zone may be saved without a fee, but it stays unavailable until an approved fee is entered.')}
+                  </Text>
                   <View style={[styles.switchRow, { flexDirection: rowDirection }]}>
                     <Text style={[styles.helper, { color: colors.foreground }]}>{t('تفعيل المنطقة', 'Enable zone')}</Text>
-                    <Switch value={zone.isActive} onValueChange={(isActive) => updateZone(index, { isActive })} />
+                    <Switch value={zone.isActive} disabled={!zone.feeSyp.trim()} onValueChange={(isActive) => updateZone(index, { isActive })} />
                   </View>
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => updateDraft({ zones: draft.zones.filter((_, current) => current !== index) })}
+                    onPress={() => removeZone(index)}
                     style={[styles.removeButton, { flexDirection: rowDirection }]}
-                    testID={`delivery-pricing-zone-${index}-remove`}
+                    testID={`delivery-pricing-zone-${index}-deactivate`}
                   >
-                    <MaterialCommunityIcons name="trash-can-outline" size={17} color={colors.destructive} />
-                    <Text style={[styles.removeText, { color: colors.destructive }]}>{t('حذف المنطقة', 'Remove zone')}</Text>
+                    <MaterialCommunityIcons name={zone.id ? 'eye-off-outline' : 'close-circle-outline'} size={17} color={colors.destructive} />
+                    <Text style={[styles.removeText, { color: colors.destructive }]}>{zone.id ? t('إيقاف المنطقة', 'Deactivate zone') : t('إزالة المسودة', 'Remove draft')}</Text>
                   </Pressable>
                 </View>
               ))}
@@ -659,10 +703,13 @@ export default function AdminDeliveryPricingScreen() {
               {previewResult ? (
                 <View style={[styles.previewResult, { backgroundColor: colors.secondary }]} testID="delivery-pricing-preview-result">
                   <Text style={[styles.helper, { color: colors.foreground, writingDirection: textDirection }]}>
-                    {t('المسافة المباشرة', 'Direct-line distance')}: {previewResult.distance.toFixed(3)} km
+                    {t(
+                      draft.mode === 'zones' ? 'المسافة من مركز المنطقة' : 'المسافة المباشرة من نقطة الانطلاق',
+                      draft.mode === 'zones' ? 'Distance from zone center' : 'Direct-line distance from origin',
+                    )}: {previewResult.distance.toFixed(3)} km
                   </Text>
                   <Text style={[styles.resultFee, { color: colors.foreground }]}>
-                    {previewResult.fee} {t('ل.س', 'SYP')}
+                    {Number(previewResult.fee) === 0 ? t('مجاني', 'Free') : `${previewResult.fee} ${t('ل.س', 'SYP')}`}
                   </Text>
                   <Text style={[styles.helper, { color: colors.mutedForeground }]}>{previewResult.matchedRule}</Text>
                 </View>

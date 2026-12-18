@@ -11,4 +11,5 @@ export type OrderDetailsPaymentMethodCode = typeof OrderDetailsPaymentMethodCode
 
 export const OrderDetailsPaymentMethodCode = {
   cash_on_delivery: 'cash_on_delivery',
+  sham_cash: 'sham_cash',
 } as const;

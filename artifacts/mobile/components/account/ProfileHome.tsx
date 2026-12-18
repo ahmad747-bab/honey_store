@@ -75,6 +75,9 @@ export function ProfileHome({
         {u.accountType === 'admin' ? (
           <MenuRow locale={locale} icon="map-marker-distance" label={d.t('إعداد تسعير التوصيل', 'Configure delivery pricing')} onPress={() => router.push({ pathname: '/admin-delivery-pricing', params: { lang: locale } } as never)} testID="profile-row-admin-delivery-pricing" />
         ) : null}
+        {u.accountType === 'admin' ? (
+          <MenuRow locale={locale} icon="cash-check" label={d.t('تأكيد استلام المدفوعات', 'Confirm payment receipts')} onPress={() => router.push({ pathname: '/admin-payment-confirmation', params: { lang: locale } } as never)} testID="profile-row-admin-payment-confirmation" />
+        ) : null}
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />
         ) : null}

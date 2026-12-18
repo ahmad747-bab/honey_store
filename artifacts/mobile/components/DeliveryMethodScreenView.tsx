@@ -60,6 +60,7 @@ const copy = {
     continuing: 'جارٍ المتابعة',
     back: 'رجوع',
     currencyFallback: 'رسوم التوصيل',
+    free: 'مجاني',
   },
   en: {
     title: 'Delivery method',
@@ -92,6 +93,7 @@ const copy = {
     continuing: 'Continuing',
     back: 'Back',
     currencyFallback: 'Delivery fee',
+    free: 'Free',
   },
 } as const;
 
@@ -249,7 +251,12 @@ export function DeliveryMethodScreenView({
               const name = isArabic ? method.nameAr : method.nameEn;
               const description = isArabic ? method.descriptionAr : method.descriptionEn;
               const estimate = estimateFor(method);
-              const fee = method.feeSyp == null ? null : formatSypAmount(method.feeSyp, locale);
+              const isFree = method.feeSyp !== null && Number(method.feeSyp) === 0;
+              const fee = method.feeSyp == null
+                ? null
+                : isFree
+                  ? text.free
+                  : formatSypAmount(method.feeSyp, locale);
               return (
                 <View
                   key={method.code}

@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type {
   AdminDeliveryPricingPreviewRequest,
   AdminDeliveryPricingPreviewResponse,
@@ -14,6 +14,7 @@ import {
   deliveryPricingSettings,
   deliveryPricingTiers,
   deliveryPricingZones,
+  deliveryMethods,
   users,
 } from "@workspace/db";
 
@@ -123,17 +124,30 @@ function parseFee(value: string | null, field: string): bigint | null {
 }
 
 function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
-  if (!isCoordinatePairValid(input.originLatitude, input.originLongitude)) {
+  const distancePricing = input.mode !== "zones";
+  if (
+    (distancePricing &&
+      (input.originLatitude === null ||
+        input.originLongitude === null ||
+        !isCoordinatePairValid(input.originLatitude, input.originLongitude))) ||
+    ((input.originLatitude === null) !== (input.originLongitude === null))
+  ) {
     throw new DeliveryPricingError(
       "INVALID_DELIVERY_PRICING",
       400,
-      "Enter valid origin coordinates.",
+      "Enter a complete set of valid origin coordinates.",
     );
   }
   if (
-    !Number.isFinite(input.maximumDistanceKm) ||
-    input.maximumDistanceKm <= 0 ||
-    input.maximumDistanceKm > 5000
+    (distancePricing &&
+      (input.maximumDistanceKm === null ||
+        !Number.isFinite(input.maximumDistanceKm) ||
+        input.maximumDistanceKm <= 0 ||
+        input.maximumDistanceKm > 5000)) ||
+    (input.maximumDistanceKm !== null &&
+      (!Number.isFinite(input.maximumDistanceKm) ||
+        input.maximumDistanceKm <= 0 ||
+        input.maximumDistanceKm > 5000))
   ) {
     throw new DeliveryPricingError(
       "INVALID_DELIVERY_PRICING",
@@ -160,26 +174,30 @@ function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
   }
 
   if (input.mode === "distance_tiers") {
-    if (
-      input.tiers.length === 0 ||
-      input.tiers.some(
-        (tier) =>
-          !Number.isFinite(tier.fromKm) ||
-          !Number.isFinite(tier.toKm) ||
-          tier.fromKm < 0 ||
-          tier.toKm <= tier.fromKm ||
-          tier.toKm > 5000 ||
-          parseFee(tier.feeSyp, "Tier fee") === null,
-      )
-    ) {
+    const activeTiers = input.tiers.filter((tier) => tier.isActive);
+    if (input.tiers.some((tier) =>
+      !Number.isFinite(tier.fromKm) ||
+      !Number.isFinite(tier.toKm) ||
+      tier.fromKm < 0 ||
+      tier.toKm <= tier.fromKm ||
+      tier.toKm > 5000 ||
+      parseFee(tier.feeSyp, "Tier fee") === null
+    )) {
       throw new DeliveryPricingError(
         "INVALID_DELIVERY_PRICING",
         400,
         "Distance tiers need valid ranges and non-negative fees.",
       );
     }
-    const tiers = [...input.tiers].sort((a, b) => a.fromKm - b.fromKm);
-    if (Math.abs(tiers[0]!.fromKm) > 0.0005) {
+    if (input.isActive && activeTiers.length === 0) {
+      throw new DeliveryPricingError(
+        "INVALID_DELIVERY_PRICING",
+        400,
+        "Activate at least one valid distance tier before enabling delivery.",
+      );
+    }
+    const tiers = [...activeTiers].sort((a, b) => a.fromKm - b.fromKm);
+    if (input.isActive && Math.abs(tiers[0]!.fromKm) > 0.0005) {
       throw new DeliveryPricingError(
         "INVALID_DELIVERY_PRICING",
         400,
@@ -195,7 +213,11 @@ function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
         );
       }
     }
-    if (tiers[tiers.length - 1]!.toKm < input.maximumDistanceKm) {
+    if (
+      input.isActive &&
+      input.maximumDistanceKm !== null &&
+      tiers[tiers.length - 1]!.toKm < input.maximumDistanceKm
+    ) {
       throw new DeliveryPricingError(
         "INVALID_DELIVERY_PRICING",
         400,
@@ -205,13 +227,13 @@ function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
   }
 
   if (input.mode === "per_kilometer") {
-    if (
+    if (input.isActive && (
       parseFee(input.baseFeeSyp, "Base fee") === null ||
       parseFee(input.pricePerKmSyp, "Per-kilometer price") === null ||
       input.includedDistanceKm === null ||
       !Number.isFinite(input.includedDistanceKm) ||
       input.includedDistanceKm < 0
-    ) {
+    )) {
       throw new DeliveryPricingError(
         "INVALID_DELIVERY_PRICING",
         400,
@@ -222,17 +244,16 @@ function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
 
   if (
     input.mode === "zones" &&
-    (input.zones.length === 0 ||
-      !input.zones.some((zone) => zone.isActive) ||
-      input.zones.some(
-        (zone) =>
-          !zone.nameAr.trim() ||
-          !zone.nameEn.trim() ||
-          !isCoordinatePairValid(zone.centerLatitude, zone.centerLongitude) ||
-          !Number.isFinite(zone.radiusKm) ||
-          zone.radiusKm <= 0 ||
-          zone.radiusKm > 5000 ||
-          parseFee(zone.feeSyp, "Zone fee") === null,
+    ((input.isActive && !input.zones.some((zone) => zone.isActive)) ||
+      input.zones.some((zone) =>
+        !zone.nameAr.trim() ||
+        !zone.nameEn.trim() ||
+        !isCoordinatePairValid(zone.centerLatitude, zone.centerLongitude) ||
+        !Number.isFinite(zone.radiusKm) ||
+        zone.radiusKm <= 0 ||
+        zone.radiusKm > 5000 ||
+        (zone.isActive && parseFee(zone.feeSyp, "Zone fee") === null) ||
+        (!zone.isActive && zone.feeSyp !== null && parseFee(zone.feeSyp, "Zone fee") === null)
       ))
   ) {
     throw new DeliveryPricingError(
@@ -257,7 +278,10 @@ function toApiSettings(
     isActive: settings.isActive,
     originLatitude: settings.originLatitude,
     originLongitude: settings.originLongitude,
-    maximumDistanceKm: Number(settings.maximumDistanceKm),
+    maximumDistanceKm:
+      settings.maximumDistanceKm === null
+        ? null
+        : Number(settings.maximumDistanceKm),
     baseFeeSyp: settings.baseFeeSyp,
     pricePerKmSyp: settings.pricePerKmSyp,
     includedDistanceKm:
@@ -272,6 +296,7 @@ function toApiSettings(
       fromKm: Number(tier.fromKm),
       toKm: Number(tier.toKm),
       feeSyp: tier.feeSyp,
+      isActive: tier.isActive,
       sortOrder: tier.sortOrder,
     })),
     zones: zones.map((zone) => ({
@@ -335,7 +360,10 @@ async function loadPricingConfig(
     isActive: settings.isActive,
     originLatitude: settings.originLatitude,
     originLongitude: settings.originLongitude,
-    maximumDistanceKm: Number(settings.maximumDistanceKm),
+    maximumDistanceKm:
+      settings.maximumDistanceKm === null
+        ? null
+        : Number(settings.maximumDistanceKm),
     baseFeeSyp: settings.baseFeeSyp,
     pricePerKmSyp: settings.pricePerKmSyp,
     includedDistanceKm:
@@ -346,12 +374,15 @@ async function loadPricingConfig(
     maximumFeeSyp: settings.maximumFeeSyp,
     revision: settings.revision,
     tiers: tiers.map((tier) => ({
+      id: tier.id,
       fromKm: Number(tier.fromKm),
       toKm: Number(tier.toKm),
       feeSyp: tier.feeSyp,
+      isActive: tier.isActive,
       sortOrder: tier.sortOrder,
     })),
     zones: zones.map((zone) => ({
+      id: zone.id,
       nameAr: zone.nameAr,
       nameEn: zone.nameEn,
       cityCode: zone.cityCode,
@@ -412,7 +443,7 @@ export async function updateAdminDeliveryPricing(
         isActive: input.isActive,
         originLatitude: input.originLatitude,
         originLongitude: input.originLongitude,
-        maximumDistanceKm: input.maximumDistanceKm.toFixed(3),
+        maximumDistanceKm: input.maximumDistanceKm?.toFixed(3) ?? null,
         baseFeeSyp:
           input.baseFeeSyp === null
             ? null
@@ -444,7 +475,7 @@ export async function updateAdminDeliveryPricing(
           isActive: input.isActive,
           originLatitude: input.originLatitude,
           originLongitude: input.originLongitude,
-          maximumDistanceKm: input.maximumDistanceKm.toFixed(3),
+          maximumDistanceKm: input.maximumDistanceKm?.toFixed(3) ?? null,
           baseFeeSyp:
             input.baseFeeSyp === null
               ? null
@@ -470,38 +501,141 @@ export async function updateAdminDeliveryPricing(
           updatedAt: new Date(),
         },
       });
-    await tx
-      .delete(deliveryPricingTiers)
-      .where(eq(deliveryPricingTiers.settingsId, SETTINGS_ID));
-    await tx
-      .delete(deliveryPricingZones)
-      .where(eq(deliveryPricingZones.settingsId, SETTINGS_ID));
-    if (input.tiers.length > 0) {
-      await tx.insert(deliveryPricingTiers).values(
-        input.tiers.map((tier) => ({
-          settingsId: SETTINGS_ID,
-          fromKm: tier.fromKm.toFixed(3),
-          toKm: tier.toKm.toFixed(3),
-          feeSyp: sypMinorUnitsToAmount(parseSypMinorUnits(tier.feeSyp)!),
-          sortOrder: tier.sortOrder,
-        })),
+    const [existingTiers, existingZones] = await Promise.all([
+      tx
+        .select({ id: deliveryPricingTiers.id })
+        .from(deliveryPricingTiers)
+        .where(eq(deliveryPricingTiers.settingsId, SETTINGS_ID))
+        .for("update"),
+      tx
+        .select({ id: deliveryPricingZones.id })
+        .from(deliveryPricingZones)
+        .where(eq(deliveryPricingZones.settingsId, SETTINGS_ID))
+        .for("update"),
+    ]);
+    const existingTierIds = new Set(existingTiers.map((row) => row.id));
+    const existingZoneIds = new Set(existingZones.map((row) => row.id));
+    if (
+      input.tiers.some((tier) => tier.id && !existingTierIds.has(tier.id)) ||
+      input.zones.some((zone) => zone.id && !existingZoneIds.has(zone.id))
+    ) {
+      throw new DeliveryPricingError(
+        "INVALID_DELIVERY_PRICING",
+        400,
+        "A supplied pricing row does not belong to this settings record.",
       );
     }
-    if (input.zones.length > 0) {
-      await tx.insert(deliveryPricingZones).values(
-        input.zones.map((zone) => ({
+
+    const updatedAt = new Date();
+    await tx
+      .update(deliveryPricingTiers)
+      .set({ isActive: false, updatedAt })
+      .where(eq(deliveryPricingTiers.settingsId, SETTINGS_ID));
+    for (const tier of input.tiers) {
+      const values = {
+        fromKm: tier.fromKm.toFixed(3),
+        toKm: tier.toKm.toFixed(3),
+        feeSyp: sypMinorUnitsToAmount(parseSypMinorUnits(tier.feeSyp)!),
+        isActive: tier.isActive,
+        sortOrder: tier.sortOrder,
+        updatedAt,
+      };
+      if (tier.id) {
+        await tx
+          .update(deliveryPricingTiers)
+          .set(values)
+          .where(
+            and(
+              eq(deliveryPricingTiers.id, tier.id),
+              eq(deliveryPricingTiers.settingsId, SETTINGS_ID),
+            ),
+          );
+      } else {
+        await tx.insert(deliveryPricingTiers).values({
+          ...values,
           settingsId: SETTINGS_ID,
-          nameAr: zone.nameAr.trim(),
-          nameEn: zone.nameEn.trim(),
-          cityCode: zone.cityCode,
-          centerLatitude: zone.centerLatitude,
-          centerLongitude: zone.centerLongitude,
-          radiusKm: zone.radiusKm.toFixed(3),
-          feeSyp: sypMinorUnitsToAmount(parseSypMinorUnits(zone.feeSyp)!),
-          isActive: zone.isActive,
-          sortOrder: zone.sortOrder,
-        })),
-      );
+        });
+      }
+    }
+
+    await tx
+      .update(deliveryPricingZones)
+      .set({ isActive: false, updatedAt })
+      .where(eq(deliveryPricingZones.settingsId, SETTINGS_ID));
+    for (const zone of input.zones) {
+      const values = {
+        nameAr: zone.nameAr.trim(),
+        nameEn: zone.nameEn.trim(),
+        cityCode: zone.cityCode,
+        centerLatitude: zone.centerLatitude,
+        centerLongitude: zone.centerLongitude,
+        radiusKm: zone.radiusKm.toFixed(3),
+        feeSyp:
+          zone.feeSyp === null
+            ? null
+            : sypMinorUnitsToAmount(parseSypMinorUnits(zone.feeSyp)!),
+        isActive: zone.isActive,
+        sortOrder: zone.sortOrder,
+        updatedAt,
+      };
+      if (zone.id) {
+        await tx
+          .update(deliveryPricingZones)
+          .set(values)
+          .where(
+            and(
+              eq(deliveryPricingZones.id, zone.id),
+              eq(deliveryPricingZones.settingsId, SETTINGS_ID),
+            ),
+          );
+      } else {
+        await tx.insert(deliveryPricingZones).values({
+          ...values,
+          settingsId: SETTINGS_ID,
+        });
+      }
+    }
+
+    const activeZones =
+      input.mode === "zones" && input.isActive
+        ? input.zones.filter((zone) => zone.isActive && zone.feeSyp !== null)
+        : [];
+    const coverageCityCodes = [...new Set(activeZones.map((zone) => zone.cityCode))];
+    const methodIsActive = coverageCityCodes.length > 0;
+    const methodValues = {
+      nameAr: "التوصيل حسب المنطقة",
+      nameEn: "Zone-based delivery",
+      descriptionAr: "تُحسب الرسوم حسب منطقة عنوان التوصيل.",
+      descriptionEn: "The fee is calculated from the delivery address zone.",
+      feeSyp: null,
+      currencyCode: "SYP" as const,
+      kind: "standard_city" as const,
+      coverageCityCodes,
+      originCityCode: null,
+      isOperationallyVerified: methodIsActive,
+      coldChainVerified: false,
+      estimatedMinDays: null,
+      estimatedMaxDays: null,
+      isActive: methodIsActive,
+      isTestFixture: false,
+      sortOrder: 0,
+      updatedAt,
+    };
+    const [existingDeliveryMethod] = await tx
+      .select({ id: deliveryMethods.id })
+      .from(deliveryMethods)
+      .where(eq(deliveryMethods.code, "honeyflow-zone-delivery"))
+      .for("update");
+    if (existingDeliveryMethod) {
+      await tx
+        .update(deliveryMethods)
+        .set(methodValues)
+        .where(eq(deliveryMethods.id, existingDeliveryMethod.id));
+    } else if (methodIsActive) {
+      await tx.insert(deliveryMethods).values({
+        ...methodValues,
+        code: "honeyflow-zone-delivery",
+      });
     }
     return nextRevision;
   });
@@ -523,24 +657,37 @@ export function calculateDeliveryQuote(
   if (requireActive && !config.isActive) {
     return { quote: null, unavailableReason: "NO_DELIVERY_PRICING" };
   }
-  const distance = directDistanceKm(
-    config.originLatitude,
-    config.originLongitude,
-    latitude,
-    longitude,
-  );
-  if (distance > config.maximumDistanceKm) {
-    return { quote: null, unavailableReason: "DISTANCE_OUT_OF_RANGE" };
+  let distance = 0;
+  if (config.mode !== "zones") {
+    if (
+      config.originLatitude === null ||
+      config.originLongitude === null ||
+      config.maximumDistanceKm === null
+    ) {
+      return { quote: null, unavailableReason: "NO_DELIVERY_PRICING" };
+    }
+    distance = directDistanceKm(
+      config.originLatitude,
+      config.originLongitude,
+      latitude,
+      longitude,
+    );
+    if (distance > config.maximumDistanceKm) {
+      return { quote: null, unavailableReason: "DISTANCE_OUT_OF_RANGE" };
+    }
   }
 
   let feeMinor: bigint | null = null;
   let matchedRule: string;
   let selectedTier: PricingTier | null = null;
   let selectedZone: PricingZone | null = null;
+  let selectedZoneDistance: number | null = null;
   let rateSnapshot: Record<string, unknown> | null = null;
 
   if (config.mode === "distance_tiers") {
-    const sortedTiers = [...config.tiers].sort((a, b) => a.fromKm - b.fromKm);
+    const sortedTiers = config.tiers
+      .filter((tier) => tier.isActive)
+      .sort((a, b) => a.fromKm - b.fromKm);
     selectedTier =
       sortedTiers.find(
         (tier, index) =>
@@ -583,7 +730,10 @@ export function calculateDeliveryQuote(
     };
   } else {
     const matchingZones = config.zones
-      .filter((zone) => zone.isActive && zone.cityCode === cityCode)
+      .filter(
+        (zone) =>
+          zone.isActive && zone.feeSyp !== null && zone.cityCode === cityCode,
+      )
       .map((zone) => ({
         zone,
         zoneDistance: directDistanceKm(
@@ -599,9 +749,15 @@ export function calculateDeliveryQuote(
           left.zone.radiusKm - right.zone.radiusKm ||
           left.zone.sortOrder - right.zone.sortOrder,
       );
-    selectedZone = matchingZones[0]?.zone ?? null;
+    const selectedMatch = matchingZones[0];
+    selectedZone = selectedMatch?.zone ?? null;
     if (!selectedZone) {
       return { quote: null, unavailableReason: "ZONE_NOT_COVERED" };
+    }
+    selectedZoneDistance = selectedMatch!.zoneDistance;
+    distance = selectedZoneDistance;
+    if (selectedZone.feeSyp === null) {
+      return { quote: null, unavailableReason: "NO_DELIVERY_PRICING" };
     }
     feeMinor = parseSypMinorUnits(selectedZone.feeSyp);
     matchedRule = `${selectedZone.nameEn} zone`;
@@ -623,6 +779,7 @@ export function calculateDeliveryQuote(
         mode: config.mode,
         revision: config.revision,
         distanceMethod: "direct_line",
+        distanceReference: selectedZone ? "selected_zone_center" : "configured_origin",
         originLatitude: config.originLatitude,
         originLongitude: config.originLongitude,
         maximumDistanceKm: config.maximumDistanceKm,
@@ -641,6 +798,7 @@ export function calculateDeliveryQuote(
               nameAr: selectedZone.nameAr,
               nameEn: selectedZone.nameEn,
               cityCode: selectedZone.cityCode,
+              ...(selectedZone.id ? { id: selectedZone.id } : {}),
               centerLatitude: selectedZone.centerLatitude,
               centerLongitude: selectedZone.centerLongitude,
               radiusKm: selectedZone.radiusKm,

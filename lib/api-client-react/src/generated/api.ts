@@ -34,6 +34,7 @@ import type {
   AdminDeliveryPricingPreviewResponse,
   AdminDeliveryPricingRequest,
   AdminDeliveryPricingResponse,
+  AdminPendingPaymentsResponse,
   AdminProfessionalApplicationsResponse,
   AdminSupportContactChannelsResponse,
   AdminSupportMessageDetailResponse,
@@ -78,6 +79,7 @@ import type {
   PasswordChangeRequest,
   PasswordRecoveryRequest,
   PasswordResetRequest,
+  PaymentConfirmation,
   PharmacistLicenseDocument,
   PharmacistLicenseStatusResponse,
   PrepareQuotationPayload,
@@ -3169,6 +3171,182 @@ export const useUpdateAdminDeliveryPricing = <TError = ErrorType<BadRequestRespo
         TContext
       > => {
       return useMutation(getUpdateAdminDeliveryPricingMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminPendingPaymentsUrl = () => {
+
+
+
+
+  return `/api/admin/payments/pending`
+}
+
+/**
+ * @summary List unpaid, non-cancelled orders for an active administrator
+ */
+export const getAdminPendingPayments = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminPendingPaymentsResponse> => {
+
+  return customFetch<AdminPendingPaymentsResponse>(getGetAdminPendingPaymentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminPendingPaymentsQueryKey = () => {
+    return [
+    `/api/admin/payments/pending`
+    ] as const;
+    }
+
+
+export const getGetAdminPendingPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPendingPayments>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPendingPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminPendingPaymentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminPendingPayments>>> = ({ signal }) => getAdminPendingPayments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminPendingPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminPendingPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminPendingPayments>>>
+export type GetAdminPendingPaymentsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminPendingPayments<TData = Awaited<ReturnType<typeof getAdminPendingPayments>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPendingPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminPendingPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminPendingPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminPendingPayments<TData = Awaited<ReturnType<typeof getAdminPendingPayments>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPendingPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminPendingPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminPendingPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminPendingPayments<TData = Awaited<ReturnType<typeof getAdminPendingPayments>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPendingPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List unpaid, non-cancelled orders for an active administrator
+ */
+
+export function useGetAdminPendingPayments<TData = Awaited<ReturnType<typeof getAdminPendingPayments>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPendingPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminPendingPaymentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConfirmOrderPaymentUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/admin/orders/${orderId}/confirm-payment`
+}
+
+/**
+ * Only an active administrator may confirm actual receipt; the order remains unpaid until this action.
+ * @summary Record payment receipt for an unpaid order
+ */
+export const confirmOrderPayment = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<PaymentConfirmation> => {
+
+  return customFetch<PaymentConfirmation>(getConfirmOrderPaymentUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmOrderPaymentMutationKey = () => ['confirmOrderPayment'] as const;
+
+export const getConfirmOrderPaymentMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmOrderPayment>>, TError,ConfirmOrderPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmOrderPayment>>, TError,ConfirmOrderPaymentMutationVariables, TContext> => {
+
+const mutationKey = getConfirmOrderPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmOrderPayment>>, ConfirmOrderPaymentMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  confirmOrderPayment(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmOrderPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof confirmOrderPayment>>>
+
+    export type ConfirmOrderPaymentMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ApiError>
+    export type ConfirmOrderPaymentMutationVariables = {orderId: string}
+
+    /**
+ * @summary Record payment receipt for an unpaid order
+ */
+export const useConfirmOrderPayment = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmOrderPayment>>, TError,ConfirmOrderPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmOrderPayment>>,
+        TError,
+        ConfirmOrderPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmOrderPaymentMutationOptions(options), queryClient);
     }
 
 export const getPreviewAdminDeliveryPricingUrl = () => {

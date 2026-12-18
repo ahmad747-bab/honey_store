@@ -573,7 +573,7 @@ export function OrderDetailView({
               {order.items.length ? order.items.map((item, index) => <ProductRow key={`${item.slug}-${index}`} locale={locale} item={item} index={index} />) : <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.t('لا توجد منتجات مسجلة لهذا الطلب.', 'No recorded products for this order.')}</Text>}
               <View style={[detailStyles.separator, { backgroundColor: c.border }]} />
               <DetailLine locale={locale} title={d.t('المجموع الفرعي', 'Subtotal')} value={formatSyp(order.subtotalSyp, locale)} />
-              <DetailLine locale={locale} title={d.t('رسوم التوصيل', 'Delivery fee')} value={formatSyp(order.deliveryFeeSyp, locale)} />
+              <DetailLine locale={locale} title={d.t('رسوم التوصيل', 'Delivery fee')} value={Number(order.deliveryFeeSyp) === 0 ? d.t('مجاني', 'Free') : formatSyp(order.deliveryFeeSyp, locale)} />
               {Number(order.discountSyp) > 0 ? <DetailLine locale={locale} title={d.t('الخصم', 'Discount')} value={`−${formatSyp(order.discountSyp, locale)}`} /> : null}
               <View style={[detailStyles.totalRow, { borderTopColor: c.border, flexDirection: d.row }]}>
                 <Text style={[detailStyles.totalLabel, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('الإجمالي المحفوظ', 'Recorded total')}</Text>
@@ -606,7 +606,9 @@ export function OrderDetailView({
               <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('معلومات الدفع', 'Payment information')}</Text>
               <DetailLine locale={locale} title={d.t('وسيلة الدفع', 'Payment method')} value={d.isArabic ? order.paymentMethodNameAr : order.paymentMethodNameEn} />
               <DetailLine locale={locale} title={d.t('حالة الدفع', 'Payment status')} value={paymentStatusCopy(order.paymentStatus, locale)} />
-              {order.paymentMethodCode === 'cash_on_delivery' && order.paymentStatus === 'unpaid' ? <Notice locale={locale} text={d.t('الدفع عند الاستلام مسجل كغير مدفوع حتى يؤكد النظام خلاف ذلك.', 'Cash on delivery remains unpaid until the system records otherwise.')} /> : null}
+              {order.paymentConfirmedAt ? <DetailLine locale={locale} title={d.t('وقت تأكيد استلام المبلغ', 'Payment receipt confirmed')} value={formatOrderDateTime(order.paymentConfirmedAt, locale)} /> : null}
+              {order.paymentStatus === 'unpaid' && order.paymentMethodCode === 'cash_on_delivery' ? <Notice locale={locale} text={d.t('يبقى الطلب غير مدفوع حتى يؤكد مسؤول مخوّل استلام المبلغ عند التسليم.', 'The order remains unpaid until an authorized administrator confirms the cash was collected.')} /> : null}
+              {order.paymentStatus === 'unpaid' && order.paymentMethodCode === 'sham_cash' ? <Notice locale={locale} text={d.t('يبقى الطلب غير مدفوع حتى يؤكد مسؤول مخوّل استلام المبلغ عبر شام كاش.', 'The order remains unpaid until an authorized administrator confirms the Sham Cash payment was received.')} /> : null}
             </Card>
 
             <View style={[detailStyles.actions, { flexDirection: d.row }]}>

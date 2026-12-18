@@ -23,6 +23,8 @@ export interface OrderDetails {
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   paymentMethodCode: OrderDetailsPaymentMethodCode;
+  /** @nullable */
+  paymentConfirmedAt: Date | null;
   paymentMethodNameAr: string;
   paymentMethodNameEn: string;
   deliveryMethodCode: string;

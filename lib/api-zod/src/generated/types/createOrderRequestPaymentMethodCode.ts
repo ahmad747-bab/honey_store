@@ -11,4 +11,5 @@ export type CreateOrderRequestPaymentMethodCode = typeof CreateOrderRequestPayme
 
 export const CreateOrderRequestPaymentMethodCode = {
   cash_on_delivery: 'cash_on_delivery',
+  sham_cash: 'sham_cash',
 } as const;

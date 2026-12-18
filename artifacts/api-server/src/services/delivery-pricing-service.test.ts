@@ -19,8 +19,8 @@ const baseConfig = (): DeliveryPricingConfig => ({
   maximumFeeSyp: null,
   revision: 3,
   tiers: [
-    { fromKm: 0, toKm: 5, feeSyp: "2.00", sortOrder: 0 },
-    { fromKm: 5, toKm: 20, feeSyp: "4.00", sortOrder: 1 },
+    { fromKm: 0, toKm: 5, feeSyp: "2.00", isActive: true, sortOrder: 0 },
+    { fromKm: 5, toKm: 20, feeSyp: "4.00", isActive: true, sortOrder: 1 },
   ],
   zones: [],
 });
@@ -131,6 +131,28 @@ test("zone pricing selects the smallest matching circle and respects city covera
       isActive: true,
       sortOrder: 1,
     },
+    {
+      nameAr: "منطقة مجانية",
+      nameEn: "Free zone",
+      cityCode: "damascus",
+      centerLatitude: 0,
+      centerLongitude: 0,
+      radiusKm: 0.2,
+      feeSyp: "0.00",
+      isActive: true,
+      sortOrder: 2,
+    },
+    {
+      nameAr: "غير مفعّلة",
+      nameEn: "Inactive zone",
+      cityCode: "damascus",
+      centerLatitude: 0,
+      centerLongitude: 0,
+      radiusKm: 100,
+      feeSyp: null,
+      isActive: false,
+      sortOrder: 3,
+    },
   ];
   const inside = calculateDeliveryQuote(
     config,
@@ -140,6 +162,13 @@ test("zone pricing selects the smallest matching circle and respects city covera
   );
   assert.equal(inside.quote?.feeSyp, "3.50");
   assert.match(inside.quote?.matchedRule ?? "", /Near zone/);
+  const free = calculateDeliveryQuote(
+    config,
+    "damascus",
+    latitudeAtDistance(0.1),
+    0,
+  );
+  assert.equal(free.quote?.feeSyp, "0.00");
 
   assert.equal(
     calculateDeliveryQuote(

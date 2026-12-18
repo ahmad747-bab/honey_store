@@ -849,6 +849,62 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /admin/payments/pending:
+    get:
+      operationId: getAdminPendingPayments
+      tags: [checkout]
+      summary: List unpaid, non-cancelled orders for an active administrator
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Orders awaiting manual payment confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPendingPaymentsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/orders/{orderId}/confirm-payment:
+    post:
+      operationId: confirmOrderPayment
+      tags: [checkout]
+      summary: Record payment receipt for an unpaid order
+      description: Only an active administrator may confirm actual receipt; the order remains unpaid until this action.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Payment confirmation timestamp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentConfirmation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Order is cancelled or cannot be marked paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /admin/delivery-pricing/preview:
     post:
       operationId: previewAdminDeliveryPricing
@@ -3545,7 +3601,7 @@ components:
       properties:
         code:
           type: string
-          enum: [cash_on_delivery]
+          enum: [cash_on_delivery, sham_cash]
         nameAr:
           type: string
         nameEn:
@@ -3555,6 +3611,52 @@ components:
         descriptionEn:
           type: [string, "null"]
       required: [code, nameAr, nameEn, descriptionAr, descriptionEn]
+    AdminPendingPaymentOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        paymentMethodCode:
+          type: string
+          enum: [cash_on_delivery, sham_cash]
+        paymentMethodNameAr:
+          type: string
+        paymentMethodNameEn:
+          type: string
+        totalSyp:
+          type: string
+        currencyCode:
+          type: string
+          enum: [SYP]
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, reference, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, totalSyp, currencyCode, status, createdAt]
+    AdminPendingPaymentsResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminPendingPaymentOrder"
+      required: [orders]
+    PaymentConfirmation:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        paymentStatus:
+          $ref: "#/components/schemas/OrderPaymentStatus"
+        paymentConfirmedAt:
+          type: string
+          format: date-time
+      required: [orderId, paymentStatus, paymentConfirmedAt]
     OrderAddressSnapshot:
       type: object
       properties:
@@ -3642,13 +3744,18 @@ components:
         feeSyp:
           type: string
           maxLength: 30
+        isActive:
+          type: boolean
         sortOrder:
           type: integer
           minimum: 0
-      required: [id, fromKm, toKm, feeSyp, sortOrder]
+      required: [id, fromKm, toKm, feeSyp, isActive, sortOrder]
     AdminDeliveryPricingTierInput:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         fromKm:
           type: number
           minimum: 0
@@ -3658,10 +3765,12 @@ components:
         feeSyp:
           type: string
           maxLength: 30
+        isActive:
+          type: boolean
         sortOrder:
           type: integer
           minimum: 0
-      required: [fromKm, toKm, feeSyp, sortOrder]
+      required: [fromKm, toKm, feeSyp, isActive, sortOrder]
       additionalProperties: false
     AdminDeliveryPricingZone:
       type: object
@@ -3691,7 +3800,7 @@ components:
           type: number
           exclusiveMinimum: 0
         feeSyp:
-          type: string
+          type: [string, "null"]
           maxLength: 30
         isActive:
           type: boolean
@@ -3702,6 +3811,9 @@ components:
     AdminDeliveryPricingZoneInput:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         nameAr:
           type: string
           minLength: 1
@@ -3724,7 +3836,7 @@ components:
           type: number
           exclusiveMinimum: 0
         feeSyp:
-          type: string
+          type: [string, "null"]
           maxLength: 30
         isActive:
           type: boolean
@@ -3741,15 +3853,15 @@ components:
         isActive:
           type: boolean
         originLatitude:
-          type: number
+          type: [number, "null"]
           minimum: -90
           maximum: 90
         originLongitude:
-          type: number
+          type: [number, "null"]
           minimum: -180
           maximum: 180
         maximumDistanceKm:
-          type: number
+          type: [number, "null"]
           exclusiveMinimum: 0
         baseFeeSyp:
           type: [string, "null"]
@@ -3786,15 +3898,15 @@ components:
         isActive:
           type: boolean
         originLatitude:
-          type: number
+          type: [number, "null"]
           minimum: -90
           maximum: 90
         originLongitude:
-          type: number
+          type: [number, "null"]
           minimum: -180
           maximum: 180
         maximumDistanceKm:
-          type: number
+          type: [number, "null"]
           exclusiveMinimum: 0
         baseFeeSyp:
           type: [string, "null"]
@@ -3876,7 +3988,7 @@ components:
           format: uuid
         paymentMethodCode:
           type: string
-          enum: [cash_on_delivery]
+          enum: [cash_on_delivery, sham_cash]
         idempotencyKey:
           type: string
           minLength: 12
@@ -3928,7 +4040,10 @@ components:
           $ref: "#/components/schemas/OrderPaymentStatus"
         paymentMethodCode:
           type: string
-          enum: [cash_on_delivery]
+          enum: [cash_on_delivery, sham_cash]
+        paymentConfirmedAt:
+          type: [string, "null"]
+          format: date-time
         paymentMethodNameAr:
           type: string
         paymentMethodNameEn:
@@ -3987,7 +4102,7 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, deliveryMethodKind, deliveryOriginCityCode, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, pickupLocation, address, itemCount, subtotalSyp, deliveryFeeSyp, deliveryDistanceKm, deliveryDistanceMethod, deliveryPricingMode, deliveryPricingRevision, discountSyp, totalSyp, currencyCode, items, createdAt]
+      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentConfirmedAt, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, deliveryMethodKind, deliveryOriginCityCode, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, pickupLocation, address, itemCount, subtotalSyp, deliveryFeeSyp, deliveryDistanceKm, deliveryDistanceMethod, deliveryPricingMode, deliveryPricingRevision, discountSyp, totalSyp, currencyCode, items, createdAt]
     DeliveryAssignmentStatus:
       type: string
       enum: [assigned, preparing, out_for_delivery, arrived, delivered, cancelled]

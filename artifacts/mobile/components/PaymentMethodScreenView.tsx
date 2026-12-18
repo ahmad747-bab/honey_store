@@ -8,22 +8,21 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { PaymentMethod } from '@workspace/api-client-react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 
 export type PaymentMethodScreenViewProps = {
   locale: 'ar' | 'en';
-  /** True only when the API supplies an active, configured cash_on_delivery method. */
-  cashOnDeliveryConfigured: boolean;
-  /** True only when the selected delivery method is eligible for cash on delivery. */
-  deliveryEligibleForCashOnDelivery: boolean;
+  paymentMethods: PaymentMethod[];
+  deliveryEligible: boolean;
   selectedPaymentCode: string | null;
   isLoading: boolean;
   error: string | null;
   isContinuing?: boolean;
   onBack: () => void;
   onRetry: () => void;
-  onSelectPayment: (code: 'cash_on_delivery') => void;
+  onSelectPayment: (code: PaymentMethod['code']) => void;
   onContinue: () => void;
 };
 
@@ -31,15 +30,10 @@ const copy = {
   ar: {
     title: 'طريقة الدفع',
     explainer: 'اختر وسيلة الدفع المناسبة لإتمام مراجعة الطلب.',
-    cash: 'الدفع عند الاستلام',
-    cashDescription: 'ادفع نقدًا عند استلام طلبك.',
-    cashUnavailable: 'الدفع عند الاستلام غير متاح لطريقة التوصيل المحددة.',
-    cashNotConfigured: 'الدفع عند الاستلام غير مفعّل حالياً.',
-    online: 'الدفع الإلكتروني',
-    comingSoon: 'قريباً',
-    onlineDescription: 'الدفع عبر الإنترنت غير متاح حالياً.',
-    securityTitle: 'خصوصيتك أولاً',
-    securityBody: 'لا تجمع HoneyFlow بيانات البطاقة. سيصبح الدفع عبر الإنترنت متاحًا بعد تفعيل مزود دفع.',
+    noMethods: 'لا توجد وسائل دفع مفعّلة حالياً.',
+    unavailable: 'وسيلة الدفع غير متاحة لطريقة التوصيل المحددة.',
+    confirmationTitle: 'تأكيد الدفع',
+    confirmationBody: 'يبقى الطلب غير مدفوع حتى يؤكد مسؤول مخوّل استلام المبلغ فعلياً.',
     continue: 'متابعة لمراجعة الطلب',
     continuing: 'جارٍ المتابعة',
     back: 'رجوع',
@@ -50,15 +44,10 @@ const copy = {
   en: {
     title: 'Payment method',
     explainer: 'Choose how you would like to pay before reviewing your order.',
-    cash: 'Cash on delivery',
-    cashDescription: 'Pay in cash when your order arrives.',
-    cashUnavailable: 'Cash on delivery is unavailable for the selected delivery method.',
-    cashNotConfigured: 'Cash on delivery is not enabled right now.',
-    online: 'Online payment',
-    comingSoon: 'Coming soon',
-    onlineDescription: 'Online payment is not available yet.',
-    securityTitle: 'Your privacy comes first',
-    securityBody: 'HoneyFlow does not collect card details. Online payment will be available once a provider is activated.',
+    noMethods: 'No payment methods are active right now.',
+    unavailable: 'This payment method is unavailable for the selected delivery option.',
+    confirmationTitle: 'Payment confirmation',
+    confirmationBody: 'The order remains unpaid until an authorized administrator confirms actual receipt.',
     continue: 'Continue to review order',
     continuing: 'Continuing',
     back: 'Back',
@@ -70,8 +59,8 @@ const copy = {
 
 export function PaymentMethodScreenView({
   locale,
-  cashOnDeliveryConfigured,
-  deliveryEligibleForCashOnDelivery,
+  paymentMethods,
+  deliveryEligible,
   selectedPaymentCode,
   isLoading,
   error,
@@ -87,13 +76,14 @@ export function PaymentMethodScreenView({
   const direction = isArabic ? 'row-reverse' : 'row';
   const textDirection = isArabic ? 'rtl' : 'ltr';
   const text = copy[locale];
-  const canChooseCash =
-    cashOnDeliveryConfigured &&
-    deliveryEligibleForCashOnDelivery &&
-    !isLoading &&
-    !error;
-  const cashSelected = canChooseCash && selectedPaymentCode === 'cash_on_delivery';
-  const canContinue = cashSelected && !isContinuing;
+  const canChoosePayment = deliveryEligible && !isLoading && !error;
+  const canContinue =
+    Boolean(
+      selectedPaymentCode &&
+        paymentMethods.some((method) => method.code === selectedPaymentCode),
+    ) &&
+    canChoosePayment &&
+    !isContinuing;
   const topInset = Platform.OS === 'web' ? 67 : Math.max(insets.top, 8);
   const bottomInset = Platform.OS === 'web' ? 34 : Math.max(insets.bottom, 12);
 
@@ -167,86 +157,68 @@ export function PaymentMethodScreenView({
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canChooseCash, selected: cashSelected }}
-          disabled={!canChooseCash}
-          onPress={() => onSelectPayment('cash_on_delivery')}
-          style={[
-            styles.methodCard,
-            {
-              backgroundColor: colors.card,
-              borderColor: cashSelected ? colors.primary : colors.border,
-              opacity: canChooseCash ? 1 : 0.72,
-            },
-          ]}
-          testID="payment-method-select-cash-on-delivery"
-        >
-          <View style={[styles.methodMain, { flexDirection: direction }]}>
-            <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
-              <MaterialCommunityIcons name="cash-multiple" size={22} color={colors.primary} />
-            </View>
-            <View style={styles.methodCopy}>
-              <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                {text.cash}
-              </Text>
-              <Text style={[styles.methodDescription, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                {!cashOnDeliveryConfigured
-                  ? text.cashNotConfigured
-                  : canChooseCash
-                    ? text.cashDescription
-                    : text.cashUnavailable}
-              </Text>
-            </View>
-            <View
+        {!isLoading && !error && paymentMethods.length === 0 ? (
+          <View style={[styles.stateCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.stateText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+              {text.noMethods}
+            </Text>
+          </View>
+        ) : null}
+        {paymentMethods.map((method) => {
+          const selected =
+            canChoosePayment && selectedPaymentCode === method.code;
+          const name = isArabic ? method.nameAr : method.nameEn;
+          const description = isArabic ? method.descriptionAr : method.descriptionEn;
+          const icon =
+            method.code === 'cash_on_delivery' ? 'cash-multiple' : 'wallet-outline';
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canChoosePayment, selected }}
+              disabled={!canChoosePayment}
+              key={method.code}
+              onPress={() => onSelectPayment(method.code)}
               style={[
-                styles.radio,
+                styles.methodCard,
                 {
-                  borderColor: cashSelected ? colors.primary : colors.border,
-                  backgroundColor: cashSelected ? colors.primary : 'transparent',
+                  backgroundColor: colors.card,
+                  borderColor: selected ? colors.primary : colors.border,
+                  opacity: canChoosePayment ? 1 : 0.72,
                 },
               ]}
-              accessibilityElementsHidden
-              importantForAccessibility="no"
+              testID={`payment-method-select-${method.code}`}
             >
-              {cashSelected ? (
-                <MaterialCommunityIcons name="check" size={13} color={colors.primaryForeground} />
-              ) : null}
-            </View>
-          </View>
-        </Pressable>
-
-        <View
-          accessibilityRole="summary"
-          style={[styles.methodCard, styles.disabledCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-          testID="payment-method-online-disabled"
-        >
-          <View style={[styles.methodMain, { flexDirection: direction }]}>
-            <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
-              <MaterialCommunityIcons name="credit-card-outline" size={22} color={colors.mutedForeground} />
-            </View>
-            <View style={styles.methodCopy}>
-              <View style={[styles.onlineTitleRow, { flexDirection: direction }]}>
-                <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-                  {text.online}
-                </Text>
-                <View style={[styles.soonPill, { backgroundColor: colors.secondary }]}>
-                  <Text style={[styles.soonText, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                    {text.comingSoon}
+              <View style={[styles.methodMain, { flexDirection: direction }]}>
+                <View style={[styles.methodIcon, { backgroundColor: colors.secondary }]}>
+                  <MaterialCommunityIcons name={icon} size={22} color={colors.primary} />
+                </View>
+                <View style={styles.methodCopy}>
+                  <Text style={[styles.methodTitle, { color: colors.foreground, writingDirection: textDirection }]}>
+                    {name}
+                  </Text>
+                  <Text style={[styles.methodDescription, { color: colors.mutedForeground, writingDirection: textDirection }]}>
+                    {!deliveryEligible ? text.unavailable : description}
                   </Text>
                 </View>
+                <View
+                  style={[
+                    styles.radio,
+                    {
+                      borderColor: selected ? colors.primary : colors.border,
+                      backgroundColor: selected ? colors.primary : 'transparent',
+                    },
+                  ]}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                >
+                  {selected ? (
+                    <MaterialCommunityIcons name="check" size={13} color={colors.primaryForeground} />
+                  ) : null}
+                </View>
               </View>
-              <Text style={[styles.methodDescription, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-                {text.onlineDescription}
-              </Text>
-            </View>
-            <View
-              style={[styles.radio, { borderColor: colors.border }]}
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-            />
-          </View>
-        </View>
+            </Pressable>
+          );
+        })}
 
         <View
           style={[
@@ -255,13 +227,13 @@ export function PaymentMethodScreenView({
           ]}
           testID="payment-method-privacy-note"
         >
-          <MaterialCommunityIcons name="shield-check-outline" size={22} color={colors.primary} />
+            <MaterialCommunityIcons name="shield-check-outline" size={22} color={colors.primary} />
           <View style={styles.privacyCopy}>
             <Text style={[styles.privacyTitle, { color: colors.foreground, writingDirection: textDirection }]}>
-              {text.securityTitle}
+              {text.confirmationTitle}
             </Text>
             <Text style={[styles.privacyBody, { color: colors.mutedForeground, writingDirection: textDirection }]}>
-              {text.securityBody}
+              {text.confirmationBody}
             </Text>
           </View>
         </View>

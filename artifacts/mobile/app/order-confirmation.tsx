@@ -33,6 +33,7 @@ const copy = {
     total: 'إجمالي الطلب',
     payment: 'طريقة الدفع',
     paymentStatus: 'حالة الدفع',
+    paymentConfirmed: 'تأكيد استلام المبلغ',
     delivery: 'طريقة التوصيل',
     directDistance: 'المسافة المباشرة',
     directDistanceNote: 'خط مستقيم، لا مسافة الطريق',
@@ -66,6 +67,7 @@ const copy = {
     total: 'Order total',
     payment: 'Payment method',
     paymentStatus: 'Payment status',
+    paymentConfirmed: 'Payment receipt confirmed',
     delivery: 'Delivery method',
     directDistance: 'Direct-line distance',
     directDistanceNote: 'Straight line, not driving distance',
@@ -106,6 +108,18 @@ function formatOrderDate(value: string, locale: 'ar' | 'en') {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+  }).format(date);
+}
+
+function formatOrderDateTime(value: string, locale: 'ar' | 'en') {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(date);
 }
 
@@ -361,7 +375,7 @@ export default function OrderConfirmationScreen() {
               <InfoRow
                 label={text.payment}
                 value={isArabic ? order.paymentMethodNameAr : order.paymentMethodNameEn}
-                subValue={`${text.paymentStatus}: ${paymentStatusLabel}`}
+                subValue={`${text.paymentStatus}: ${paymentStatusLabel}${order.paymentConfirmedAt ? ` · ${text.paymentConfirmed}: ${formatOrderDateTime(order.paymentConfirmedAt, locale)}` : ''}`}
                 colors={colors}
                 rowDirection={direction}
                 direction={textDirection}

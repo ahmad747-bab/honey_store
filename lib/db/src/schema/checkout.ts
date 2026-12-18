@@ -37,6 +37,7 @@ export const deliveryCityCodeEnum = pgEnum("honeyflow_delivery_city_code", [
 
 export const paymentMethodCodeEnum = pgEnum("honeyflow_payment_method_code", [
   "cash_on_delivery",
+  "sham_cash",
 ]);
 
 export const deliveryMethodKindEnum = pgEnum(
@@ -136,6 +137,7 @@ export const deliveryMethods = pgTable(
     estimatedMinDays: integer("estimated_min_days"),
     estimatedMaxDays: integer("estimated_max_days"),
     isActive: boolean("is_active").default(false).notNull(),
+    isTestFixture: boolean("is_test_fixture").default(false).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -248,12 +250,16 @@ export const paymentMethods = pgTable(
     descriptionAr: text("description_ar"),
     descriptionEn: text("description_en"),
     isActive: boolean("is_active").default(false).notNull(),
+    isTestFixture: boolean("is_test_fixture").default(false).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
-    uniqueIndex("honeyflow_payment_methods_code_uq").on(table.code),
+    uniqueIndex("honeyflow_payment_methods_code_fixture_uq").on(
+      table.code,
+      table.isTestFixture,
+    ),
     index("honeyflow_payment_methods_active_order_idx").on(
       table.isActive,
       table.sortOrder,
@@ -268,13 +274,13 @@ export const deliveryPricingSettings = pgTable(
     id: integer("id").primaryKey(),
     mode: deliveryPricingModeEnum("mode").notNull(),
     isActive: boolean("is_active").default(false).notNull(),
-    originLatitude: doublePrecision("origin_latitude").notNull(),
-    originLongitude: doublePrecision("origin_longitude").notNull(),
+    originLatitude: doublePrecision("origin_latitude"),
+    originLongitude: doublePrecision("origin_longitude"),
     maximumDistanceKm: numeric("maximum_distance_km", {
       precision: 9,
       scale: 3,
       mode: "string",
-    }).notNull(),
+    }),
     baseFeeSyp: numeric("base_fee_syp", {
       precision: 12,
       scale: 2,
@@ -311,12 +317,13 @@ export const deliveryPricingSettings = pgTable(
     check("honeyflow_delivery_pricing_singleton_id", sql`${table.id} = 1`),
     check(
       "honeyflow_delivery_pricing_origin_coords_valid",
-      sql`${table.originLatitude} BETWEEN -90 AND 90
-        AND ${table.originLongitude} BETWEEN -180 AND 180`,
+      sql`(${table.originLatitude} IS NULL AND ${table.originLongitude} IS NULL)
+        OR (${table.originLatitude} BETWEEN -90 AND 90
+          AND ${table.originLongitude} BETWEEN -180 AND 180)`,
     ),
     check(
       "honeyflow_delivery_pricing_max_distance_valid",
-      sql`${table.maximumDistanceKm} > 0`,
+      sql`${table.maximumDistanceKm} IS NULL OR ${table.maximumDistanceKm} > 0`,
     ),
     check(
       "honeyflow_delivery_pricing_fees_nonnegative",
@@ -342,6 +349,7 @@ export const deliveryPricingTiers = pgTable(
     fromKm: numeric("from_km", { precision: 9, scale: 3, mode: "string" }).notNull(),
     toKm: numeric("to_km", { precision: 9, scale: 3, mode: "string" }).notNull(),
     feeSyp: numeric("fee_syp", { precision: 12, scale: 2, mode: "string" }).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -373,7 +381,7 @@ export const deliveryPricingZones = pgTable(
     centerLatitude: doublePrecision("center_latitude").notNull(),
     centerLongitude: doublePrecision("center_longitude").notNull(),
     radiusKm: numeric("radius_km", { precision: 9, scale: 3, mode: "string" }).notNull(),
-    feeSyp: numeric("fee_syp", { precision: 12, scale: 2, mode: "string" }).notNull(),
+    feeSyp: numeric("fee_syp", { precision: 12, scale: 2, mode: "string" }),
     isActive: boolean("is_active").default(true).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: createdAt(),
@@ -392,7 +400,11 @@ export const deliveryPricingZones = pgTable(
         AND ${table.centerLongitude} BETWEEN -180 AND 180`,
     ),
     check("honeyflow_delivery_pricing_zones_radius_valid", sql`${table.radiusKm} > 0`),
-    check("honeyflow_delivery_pricing_zones_fee_valid", sql`${table.feeSyp} >= 0`),
+    check(
+      "honeyflow_delivery_pricing_zones_fee_valid",
+      sql`(${table.feeSyp} IS NULL OR ${table.feeSyp} >= 0)
+        AND (NOT ${table.isActive} OR ${table.feeSyp} IS NOT NULL)`,
+    ),
   ],
 );
 
@@ -417,6 +429,10 @@ export const orders = pgTable(
     paymentStatus: orderPaymentStatusEnum("payment_status")
       .default("unpaid")
       .notNull(),
+    paymentConfirmedAt: timestamp("payment_confirmed_at", { withTimezone: true }),
+    paymentConfirmedBy: uuid("payment_confirmed_by").references(() => users.id, {
+      onDelete: "restrict",
+    }),
     paymentMethodCode: paymentMethodCodeEnum("payment_method_code").notNull(),
     paymentMethodNameAr: varchar("payment_method_name_ar", { length: 160 }).notNull(),
     paymentMethodNameEn: varchar("payment_method_name_en", { length: 160 }).notNull(),
@@ -472,6 +488,11 @@ export const orders = pgTable(
     ),
     index("honeyflow_orders_user_created_idx").on(table.userId, table.createdAt),
     index("honeyflow_orders_status_created_idx").on(table.status, table.createdAt),
+    index("honeyflow_orders_payment_pending_idx").on(
+      table.paymentStatus,
+      table.status,
+      table.createdAt,
+    ),
     check("honeyflow_orders_amounts_nonnegative", sql`
       ${table.subtotalSyp} >= 0 AND ${table.deliveryFeeSyp} >= 0
       AND ${table.discountSyp} >= 0 AND ${table.totalSyp} >= 0

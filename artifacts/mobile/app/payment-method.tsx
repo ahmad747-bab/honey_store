@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useGetCheckoutSummary } from '@workspace/api-client-react';
+import { useGetCheckoutSummary, type PaymentMethod } from '@workspace/api-client-react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PaymentMethodScreenView } from '@/components/PaymentMethodScreenView';
@@ -57,9 +57,7 @@ export default function PaymentMethodScreen() {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const [selectedPaymentCode, setSelectedPaymentCode] = useState<string | null>(
-    initialPaymentMethodCode === 'cash_on_delivery'
-      ? initialPaymentMethodCode
-      : null,
+    initialPaymentMethodCode ?? null,
   );
   const [isContinuing, setIsContinuing] = useState(false);
   const isAuthenticated = isSessionReady && Boolean(accessToken);
@@ -85,17 +83,16 @@ export default function PaymentMethodScreen() {
         (location) => location.id === pickupLocationId,
       ),
     );
-  const deliveryEligibleForCashOnDelivery =
+  const deliveryEligible =
     Boolean(selectedDelivery?.isAvailable) && selectedPickupLocationIsValid;
-  const cashOnDeliveryConfigured =
-    summary?.paymentMethods.some(
-      (method) => method.code === 'cash_on_delivery',
-    ) ?? false;
-  const canSelectCashOnDelivery =
-    cashOnDeliveryConfigured && deliveryEligibleForCashOnDelivery;
-  const effectivePaymentCode = canSelectCashOnDelivery
-    ? selectedPaymentCode ?? 'cash_on_delivery'
-    : null;
+  const paymentMethods = summary?.paymentMethods ?? [];
+  const effectivePaymentCode =
+    deliveryEligible &&
+    paymentMethods.some((method) => method.code === selectedPaymentCode)
+      ? selectedPaymentCode
+      : deliveryEligible
+        ? paymentMethods[0]?.code ?? null
+        : null;
   const isArabic = locale === 'ar';
 
   useEffect(() => {
@@ -136,7 +133,7 @@ export default function PaymentMethodScreen() {
     });
   }, [locale]);
 
-  const selectPayment = useCallback((code: 'cash_on_delivery') => {
+  const selectPayment = useCallback((code: PaymentMethod['code']) => {
     setSelectedPaymentCode(code);
     router.setParams({ paymentMethodCode: code });
   }, []);
@@ -145,8 +142,9 @@ export default function PaymentMethodScreen() {
     if (
       !addressId ||
       !deliveryMethodCode ||
-      !canSelectCashOnDelivery ||
-      effectivePaymentCode !== 'cash_on_delivery'
+      !deliveryEligible ||
+      !effectivePaymentCode ||
+      !paymentMethods.some((method) => method.code === effectivePaymentCode)
     ) {
       return;
     }
@@ -163,10 +161,11 @@ export default function PaymentMethodScreen() {
     });
   }, [
     addressId,
-    canSelectCashOnDelivery,
+    deliveryEligible,
     deliveryMethodCode,
     effectivePaymentCode,
     locale,
+    paymentMethods,
     pickupLocationId,
   ]);
 
@@ -236,8 +235,8 @@ export default function PaymentMethodScreen() {
 
   return (
     <PaymentMethodScreenView
-      cashOnDeliveryConfigured={cashOnDeliveryConfigured}
-      deliveryEligibleForCashOnDelivery={deliveryEligibleForCashOnDelivery}
+      paymentMethods={paymentMethods}
+      deliveryEligible={deliveryEligible}
       error={checkoutQuery.isError ? apiErrorMessage(checkoutQuery.error, locale) : null}
       isContinuing={isContinuing}
       isLoading={checkoutQuery.isLoading}

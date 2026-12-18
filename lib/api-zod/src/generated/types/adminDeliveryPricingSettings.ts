@@ -15,15 +15,20 @@ export interface AdminDeliveryPricingSettings {
   /**
      * @minimum -90
      * @maximum 90
+     * @nullable
      */
-  originLatitude: number;
+  originLatitude: number | null;
   /**
      * @minimum -180
      * @maximum 180
+     * @nullable
      */
-  originLongitude: number;
-  /** @exclusiveMinimum 0 */
-  maximumDistanceKm: number;
+  originLongitude: number | null;
+  /**
+     * @exclusiveMinimum 0
+     * @nullable
+     */
+  maximumDistanceKm: number | null;
   /**
      * @maxLength 30
      * @nullable

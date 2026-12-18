@@ -103,7 +103,7 @@ after(async () => {
   await pool.end();
 });
 
-test("seeded HoneyFlow test products complete an unpaid development order", async () => {
+test("test-only checkout fixtures remain hidden from customer checkout", async () => {
   const [product] = await db
     .select({ id: products.id, stockQuantity: products.stockQuantity })
     .from(products)
@@ -201,21 +201,16 @@ test("seeded HoneyFlow test products complete an unpaid development order", asyn
     }>;
     paymentMethods: Array<{ code: string; nameEn: string }>;
   }>(checkout);
-  assert.deepEqual(checkoutData.blockers, []);
-  assert.equal(checkoutData.checkoutAvailable, true);
+  assert.ok(checkoutData.blockers.includes("NO_DELIVERY_METHOD"));
+  assert.ok(checkoutData.blockers.includes("NO_PAYMENT_METHOD"));
+  assert.equal(checkoutData.checkoutAvailable, false);
   const delivery = checkoutData.deliveryMethods.find(
     (method) => method.code === "hf-test-standard-city",
   );
-  assert.ok(delivery?.isAvailable);
-  assert.equal(delivery.feeSyp, "0.00");
-  assert.equal(delivery.estimatedMinDays, null);
-  assert.equal(delivery.estimatedMaxDays, null);
-  assert.ok(
-    checkoutData.paymentMethods.some(
-      (method) =>
-        method.code === "cash_on_delivery" &&
-        method.nameEn.startsWith("TEST ONLY"),
-    ),
+  assert.equal(delivery, undefined);
+  assert.equal(
+    checkoutData.paymentMethods.some((method) => method.nameEn.startsWith("TEST ONLY")),
+    false,
   );
 
   const orderResponse = await request("/orders", {
@@ -228,29 +223,9 @@ test("seeded HoneyFlow test products complete an unpaid development order", asyn
       idempotencyKey: `hf-dev-checkout-${runId}`,
     },
   });
-  assert.equal(orderResponse.status, 201);
-  const order = await readJson<{
-    id: string;
-    status: string;
-    paymentStatus: string;
-    deliveryEstimatedMinDays: number | null;
-    deliveryEstimatedMaxDays: number | null;
-    items: Array<{ productId: string | null; unitPriceSyp: string }>;
-  }>(orderResponse);
-  assert.equal(order.status, "pending_confirmation");
-  assert.equal(order.paymentStatus, "unpaid");
-  assert.equal(order.deliveryEstimatedMinDays, null);
-  assert.equal(order.deliveryEstimatedMaxDays, null);
-  assert.equal(order.items[0]?.productId, testProductId);
-  assert.equal(order.items[0]?.unitPriceSyp, "12500.00");
-
-  const orderRead = await request(`/orders/${order.id}`, {
-    token: accessToken,
-  });
-  assert.equal(orderRead.status, 200);
-  const orderDetails = await readJson<{ id: string; paymentStatus: string }>(
-    orderRead,
+  assert.equal(orderResponse.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(orderResponse)).code,
+    "DELIVERY_METHOD_UNAVAILABLE",
   );
-  assert.equal(orderDetails.id, order.id);
-  assert.equal(orderDetails.paymentStatus, "unpaid");
 });

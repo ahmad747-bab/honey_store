@@ -14,6 +14,7 @@ export interface AdminDeliveryPricingTier {
   toKm: number;
   /** @maxLength 30 */
   feeSyp: string;
+  isActive: boolean;
   /** @minimum 0 */
   sortOrder: number;
 }
