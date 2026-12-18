@@ -126,8 +126,8 @@ test("test-only checkout fixtures remain hidden from customer checkout", async (
   const verified = await request("/auth/verification/verify", {
     method: "POST",
     body: {
-      contact: testPhone,
-      channel: "phone",
+      contact: email,
+      channel: "email",
       purpose: "registration",
       code: created.verification.developmentCode,
     },

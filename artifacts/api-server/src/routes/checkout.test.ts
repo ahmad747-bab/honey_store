@@ -759,14 +759,46 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       code: "sham_cash",
       nameAr: "شام كاش",
       nameEn: "Sham Cash",
-      descriptionAr: "يبقى الطلب غير مدفوع حتى يؤكد مسؤول مخوّل استلام المبلغ.",
-      descriptionEn: "The order remains unpaid until an authorized administrator confirms receipt.",
+      descriptionAr: null,
+      descriptionEn: null,
       isActive: true,
       isTestFixture: false,
       sortOrder: 998,
     })
     .returning({ id: paymentMethods.id });
   shamCashMethodId = shamCashPayment.id;
+  const missingShamCashDetails = await request(
+    `/checkout?addressId=${addressId}`,
+    { token: customerToken },
+  );
+  assert.equal(
+    (await readJson<{ paymentMethods: Array<{ code: string }> }>(
+      missingShamCashDetails,
+    )).paymentMethods.some((method) => method.code === "sham_cash"),
+    false,
+  );
+  const unconfiguredShamCashOrder = await request("/orders", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      addressId,
+      deliveryMethodCode: delivery.code,
+      paymentMethodCode: "sham_cash",
+      idempotencyKey: `unconfigured-sham-cash-${runId}`,
+    },
+  });
+  assert.equal(unconfiguredShamCashOrder.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(unconfiguredShamCashOrder)).code,
+    "PAYMENT_METHOD_UNAVAILABLE",
+  );
+  await db
+    .update(paymentMethods)
+    .set({
+      descriptionAr: "يبقى الطلب غير مدفوع حتى يؤكد مسؤول مخوّل استلام المبلغ.",
+      descriptionEn: "The order remains unpaid until an authorized administrator confirms receipt.",
+    })
+    .where(eq(paymentMethods.id, shamCashPayment.id));
 
   const configured = await request(`/checkout?addressId=${addressId}`, {
     token: customerToken,
@@ -1217,6 +1249,20 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       },
     ],
   } as const;
+  const unpricedActiveZone = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: {
+      ...zonesPricingRequest,
+      zones: [
+        {
+          ...zonesPricingRequest.zones[0],
+          feeSyp: null,
+        },
+      ],
+    },
+  });
+  assert.equal(unpricedActiveZone.status, 400);
   const saveZones = await request("/admin/delivery-pricing", {
     method: "PUT",
     token: adminToken,

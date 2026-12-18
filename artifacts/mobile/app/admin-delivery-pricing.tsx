@@ -102,7 +102,7 @@ function draftFromSettings(settings: AdminDeliveryPricingSettings | null): Prici
       centerLatitude: String(zone.centerLatitude),
       centerLongitude: String(zone.centerLongitude),
       radiusKm: String(zone.radiusKm),
-      feeSyp: zone.feeSyp,
+      feeSyp: zone.feeSyp ?? '',
       isActive: zone.isActive,
     })),
   };
