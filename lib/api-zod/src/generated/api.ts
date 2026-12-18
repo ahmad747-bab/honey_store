@@ -809,7 +809,8 @@ export const AddCartItemResponse = zod.object({
   "canIncrease": zod.boolean(),
   "issueCodes": zod.array(zod.enum(['PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE']))
 }),
-  "itemCount": zod.int().min(addCartItemResponseItemCountMin)
+  "itemCount": zod.int().min(addCartItemResponseItemCountMin),
+  "action": zod.enum(['added', 'increased'])
 })
 
 

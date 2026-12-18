@@ -1,7 +1,9 @@
 type Locale = 'ar' | 'en';
+export type CartFeedbackKind = 'success' | 'warning' | 'error' | 'info';
 
 const messages: Record<Locale, Record<string, string>> = {
   ar: {
+    CART_CONNECTION_FAILED: 'تعذر الاتصال، تحقق من الإنترنت وحاول مجدداً.',
     PRICE_CHANGED: 'تغيّر السعر. راجع السعر الحالي قبل المتابعة.',
     PRICE_UNVERIFIED: 'تعذر التحقق من عملة السعر.',
     PRICE_UNAVAILABLE: 'سعر المنتج غير متاح حاليًا.',
@@ -22,6 +24,7 @@ const messages: Record<Locale, Record<string, string>> = {
     CART_ERROR: 'تعذر تحديث السلة. تحقق من الاتصال والتوفر وحاول مرة أخرى.',
   },
   en: {
+    CART_CONNECTION_FAILED: 'Could not connect. Check your internet connection and try again.',
     PRICE_CHANGED: 'The price changed. Review the current price before continuing.',
     PRICE_UNVERIFIED: 'The price currency could not be verified.',
     PRICE_UNAVAILABLE: 'This product’s price is currently unavailable.',
@@ -53,18 +56,84 @@ function errorCode(error: unknown): string | null {
   return null;
 }
 
+function isNetworkFailure(error: unknown): boolean {
+  if (errorCode(error) === 'NETWORK_ERROR') return true;
+  if (!error || typeof error !== 'object' || !('message' in error)) return false;
+  const message = error.message;
+  return typeof message === 'string' &&
+    /failed to fetch|fetch failed|network request failed|networkerror|load failed/i.test(message);
+}
+
 export function cartActionMessage(error: unknown, locale: Locale): string {
   const code = errorCode(error);
+  if (isNetworkFailure(error)) return messages[locale].CART_CONNECTION_FAILED;
   return (code && messages[locale][code]) ||
     (locale === 'ar'
       ? messages.ar.CART_ERROR
       : messages.en.CART_ERROR);
 }
 
-export function cartAddedMessage(locale: Locale): string {
+export function cartAddSuccessMessage(
+  action: 'added' | 'increased',
+  locale: Locale,
+): string {
+  if (action === 'increased') {
+    return locale === 'ar'
+      ? 'المنتج موجود في السلة، تمت زيادة الكمية.'
+      : 'The product was already in your cart; its quantity was increased.';
+  }
   return locale === 'ar'
-    ? 'تمت إضافة المنتج إلى السلة.'
+    ? 'تمت إضافة المنتج إلى السلة بنجاح.'
     : 'The product was added to your cart.';
+}
+
+export function cartQuantityUpdatedMessage(locale: Locale): string {
+  return locale === 'ar'
+    ? 'تم تحديث كمية المنتج.'
+    : 'The product quantity was updated.';
+}
+
+export function cartItemRemovedMessage(locale: Locale): string {
+  return locale === 'ar'
+    ? 'تمت إزالة المنتج من السلة.'
+    : 'The product was removed from your cart.';
+}
+
+export function cartFeedbackKind(error: unknown): CartFeedbackKind {
+  const code = errorCode(error);
+  if (
+    code &&
+    [
+      'PRICE_CHANGED',
+      'PRICE_UNVERIFIED',
+      'PRICE_UNAVAILABLE',
+      'STOCK_UNKNOWN',
+      'OUT_OF_STOCK',
+      'INSUFFICIENT_STOCK',
+      'PRODUCT_UNAVAILABLE',
+      'PRODUCT_INACTIVE',
+      'PRODUCT_NOT_FOUND',
+      'INVALID_QUANTITY',
+    ].includes(code)
+  ) {
+    return 'warning';
+  }
+  if (code && ['CART_NOT_READY', 'CART_ACTION_IN_PROGRESS'].includes(code)) {
+    return 'info';
+  }
+  return 'error';
+}
+
+export function logCartActionFailure(error: unknown, action: string): void {
+  if (cartFeedbackKind(error) !== 'error') return;
+  const errorType =
+    error instanceof Error ? error.name : typeof error;
+  const code = errorCode(error);
+  console.info('[HoneyFlow cart]', {
+    action,
+    errorType,
+    code: code ?? 'UNCLASSIFIED',
+  });
 }
 
 export function isCartActionInProgress(error: unknown): boolean {

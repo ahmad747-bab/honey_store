@@ -272,10 +272,12 @@ test("cart and wishlist persist with authenticated access", async () => {
   const firstResult = await readJson<{
     item: { productId: string; quantity: number };
     itemCount: number;
+    action: "added" | "increased";
   }>(firstAdd);
   assert.equal(firstResult.item.productId, productId);
   assert.equal(firstResult.item.quantity, 2);
   assert.equal(firstResult.itemCount, 2);
+  assert.equal(firstResult.action, "added");
 
   const duplicateAdd = await request("/cart/items", {
     method: "POST",
@@ -285,10 +287,12 @@ test("cart and wishlist persist with authenticated access", async () => {
   const duplicateResult = await readJson<{
     item: { quantity: number; professionalPrice?: unknown };
     itemCount: number;
+    action: "added" | "increased";
   }>(duplicateAdd);
   assert.equal(duplicateAdd.status, 200);
   assert.equal(duplicateResult.item.quantity, 5);
   assert.equal(duplicateResult.itemCount, 5);
+  assert.equal(duplicateResult.action, "increased");
   assert.equal("professionalPrice" in duplicateResult.item, false);
 
   const cart = await readJson<{

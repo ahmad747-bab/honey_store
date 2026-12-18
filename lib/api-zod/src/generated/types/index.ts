@@ -34,6 +34,8 @@ export * from './appPreferencesTheme';
 export * from './approvalStatus';
 export * from './assignOrderDeliveryRequest';
 export * from './badRequestResponse';
+export * from './cartAddResult';
+export * from './cartAddResultAction';
 export * from './cartEntry';
 export * from './cartEntryIssueCodesItem';
 export * from './cartMutationResult';

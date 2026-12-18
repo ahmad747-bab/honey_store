@@ -14,6 +14,7 @@ import {
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
 import { CartActionError, useCart } from '@/providers/CartProvider';
+import { cartAddSuccessMessage, logCartActionFailure } from '@/lib/cart-errors';
 import {
   Button, Card, EmptyState, ErrorState, LoadingState, Notice, SectionHeader, errorMessage, formatDate, formatSyp, s, useDir, type Locale,
 } from './shared';
@@ -507,10 +508,15 @@ export function OrderDetailView({
         continue;
       }
       try {
-        await cart.addProduct(item.productId, item.quantity);
+        const action = await cart.addProduct(item.productId, item.quantity);
         added += 1;
-        results.push({ name, message: d.t('أُضيف بالسعر الحالي المعتمد.', 'Added using the current authorized price.'), added: true });
+        results.push({
+          name,
+          message: cartAddSuccessMessage(action, locale),
+          added: true,
+        });
       } catch (error) {
+        logCartActionFailure(error, 'reorder-product');
         if (isPriceChangeError(error)) priceReviewRequired = true;
         results.push({ name, message: getReorderReason(error, locale), added: false });
       }

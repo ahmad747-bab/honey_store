@@ -38,6 +38,7 @@ import type {
   ApiError,
   AssignOrderDeliveryRequest,
   BadRequestResponse,
+  CartAddResult,
   CartMutationResult,
   CartResult,
   CheckoutSummary,
@@ -2366,7 +2367,7 @@ export const getAddCartItemUrl = () => {
 /**
  * @summary Add a validated product quantity to the authenticated user's cart
  */
-export const addCartItem = async (addCartItemRequest: AddCartItemRequest, options?: Parameters<typeof customFetch>[1]): Promise<CartMutationResult> => {
+export const addCartItem = async (addCartItemRequest: AddCartItemRequest, options?: Parameters<typeof customFetch>[1]): Promise<CartAddResult> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -2382,7 +2383,7 @@ export const addCartItem = async (addCartItemRequest: AddCartItemRequest, option
     }
     return headers;
   };
-return customFetch<CartMutationResult>(getAddCartItemUrl(),
+return customFetch<CartAddResult>(getAddCartItemUrl(),
   {
     ...options,
     method: 'POST',

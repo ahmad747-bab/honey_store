@@ -641,11 +641,11 @@ paths:
               $ref: "#/components/schemas/AddCartItemRequest"
       responses:
         "200":
-          description: Cart item quantity updated
+          description: Cart item added or existing quantity increased
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CartMutationResult"
+                $ref: "#/components/schemas/CartAddResult"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -3140,6 +3140,18 @@ components:
           type: integer
           minimum: 0
       required: [item, itemCount]
+    CartAddResult:
+      type: object
+      properties:
+        item:
+          $ref: "#/components/schemas/CartEntry"
+        itemCount:
+          type: integer
+          minimum: 0
+        action:
+          type: string
+          enum: [added, increased]
+      required: [item, itemCount, action]
     WishlistResult:
       type: object
       properties:

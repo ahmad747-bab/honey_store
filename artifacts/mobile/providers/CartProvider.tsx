@@ -39,6 +39,8 @@ import {
 
 const GUEST_CART_KEY = 'honeyflow.cart.guest.v1';
 
+export type CartAddAction = 'added' | 'increased';
+
 export class CartActionError extends Error {
   constructor(
     readonly code: string,
@@ -58,7 +60,10 @@ type CartContextValue = {
   pendingProductIds: string[];
   error: string | null;
   notice: string | null;
-  addProduct: (productId: string, quantity?: number) => Promise<void>;
+  addProduct: (
+    productId: string,
+    quantity?: number,
+  ) => Promise<CartAddAction>;
   setQuantity: (
     productId: string,
     quantity: number,
@@ -179,6 +184,15 @@ function applyGuestPriceSnapshots(
 
 function apiErrorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return 'CART_ERROR';
+  if (
+    'message' in error &&
+    typeof error.message === 'string' &&
+    /failed to fetch|fetch failed|network request failed|networkerror|load failed/i.test(
+      error.message,
+    )
+  ) {
+    return 'NETWORK_ERROR';
+  }
   const data = 'data' in error ? error.data : null;
   if (data && typeof data === 'object' && 'code' in data) {
     return String(data.code);
@@ -388,16 +402,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 queryKey: getGetCheckoutSummaryQueryKey(),
               }),
             ]);
+            return result.action;
           } catch (error) {
             throw new CartActionError(
               apiErrorCode(error),
               'This item could not be added to the cart.',
             );
           }
-          return;
         }
 
-        await runGuestMutation(async () => {
+        return await runGuestMutation(async (): Promise<CartAddAction> => {
           if (!guestReady) {
             throw new CartActionError(
               'CART_NOT_READY',
@@ -461,11 +475,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           commitGuestPreview(
             applyGuestPriceSnapshots(preview, nextWithSnapshots),
           );
+          return existing ? 'increased' : 'added';
         });
       } catch (error) {
         if (error instanceof CartActionError) throw error;
+        const code = apiErrorCode(error);
         throw new CartActionError(
-          'CART_PREVIEW_FAILED',
+          code === 'CART_ERROR' ? 'CART_PREVIEW_FAILED' : code,
           'The item could not be checked against the current catalog.',
         );
       } finally {
@@ -613,8 +629,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
       } catch (error) {
         if (error instanceof CartActionError) throw error;
+        const code = apiErrorCode(error);
         throw new CartActionError(
-          'CART_PREVIEW_FAILED',
+          code === 'CART_ERROR' ? 'CART_PREVIEW_FAILED' : code,
           'The cart quantity could not be checked against the catalog.',
         );
       } finally {
@@ -658,9 +675,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 queryKey: getGetCheckoutSummaryQueryKey(),
               }),
             ]);
-          } catch {
+          } catch (error) {
+            const code = apiErrorCode(error);
             throw new CartActionError(
-              'CART_REMOVE_FAILED',
+              code === 'CART_ERROR' ? 'CART_REMOVE_FAILED' : code,
               'This item could not be removed.',
             );
           }

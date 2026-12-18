@@ -37,8 +37,10 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
 import {
   cartActionMessage,
-  cartAddedMessage,
+  cartAddSuccessMessage,
+  cartFeedbackKind,
   isCartActionInProgress,
+  logCartActionFailure,
 } from '@/lib/cart-errors';
 
 type Locale = 'ar' | 'en';
@@ -257,11 +259,15 @@ export default function ProductListingScreen() {
 
   const addToCart = async (product: CatalogProduct) => {
     try {
-      await addCartProduct(product.id);
-      cartFeedback.showCartFeedback(cartAddedMessage(locale), 'success');
+      const action = await addCartProduct(product.id);
+      cartFeedback.showCartFeedback(cartAddSuccessMessage(action, locale), 'success');
     } catch (error) {
       if (!isCartActionInProgress(error)) {
-        cartFeedback.showCartFeedback(cartActionMessage(error, locale), 'error');
+        logCartActionFailure(error, 'add-product');
+        cartFeedback.showCartFeedback(
+          cartActionMessage(error, locale),
+          cartFeedbackKind(error),
+        );
       }
     }
   };
@@ -719,7 +725,11 @@ export default function ProductListingScreen() {
         showsVerticalScrollIndicator={false}
         testID="product-listing-grid"
       />
-      <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
+      <CartActionToast
+        feedback={cartFeedback.feedback}
+        locale={locale}
+        onDismiss={cartFeedback.clearCartFeedback}
+      />
 
       <GuestBottomNavigation
         activeTab="categories"

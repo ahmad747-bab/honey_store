@@ -718,6 +718,21 @@ export interface CartMutationResult {
   itemCount: number;
 }
 
+export type CartAddResultAction = typeof CartAddResultAction[keyof typeof CartAddResultAction];
+
+
+export const CartAddResultAction = {
+  added: 'added',
+  increased: 'increased',
+} as const;
+
+export interface CartAddResult {
+  item: CartEntry;
+  /** @minimum 0 */
+  itemCount: number;
+  action: CartAddResultAction;
+}
+
 export interface WishlistResult {
   productIds: string[];
 }

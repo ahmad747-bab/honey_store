@@ -52,7 +52,12 @@ import {
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
-import { cartActionMessage } from '@/lib/cart-errors';
+import {
+  cartActionMessage,
+  cartAddSuccessMessage,
+  cartFeedbackKind,
+  logCartActionFailure,
+} from '@/lib/cart-errors';
 
 type Locale = 'ar' | 'en';
 type HomeTab = 'home' | 'categories';
@@ -386,15 +391,19 @@ export default function GuestHomeScreen() {
   ) => {
     setCartActionPending(true);
     try {
-      await addCartProduct(product.id, Math.max(1, quantity));
+      const action = await addCartProduct(product.id, Math.max(1, quantity));
       setProductActionNotice(null);
       cartFeedback.showCartFeedback(
-        localeName('تمت إضافة المنتج إلى السلة.', 'The product was added to your cart.'),
+        cartAddSuccessMessage(action, locale),
         'success',
       );
     } catch (error) {
       if ((error as { code?: string }).code !== 'CART_ACTION_IN_PROGRESS') {
-        cartFeedback.showCartFeedback(cartActionMessage(error, locale), 'error');
+        logCartActionFailure(error, 'add-product');
+        cartFeedback.showCartFeedback(
+          cartActionMessage(error, locale),
+          cartFeedbackKind(error),
+        );
       }
     } finally {
       setCartActionPending(false);
@@ -1672,10 +1681,20 @@ export default function GuestHomeScreen() {
               }
             />
           )}
-          <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
+          <CartActionToast
+            feedback={cartFeedback.feedback}
+            locale={locale}
+            onDismiss={cartFeedback.clearCartFeedback}
+          />
         </View>
       </Modal>
-      <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
+      {overlay === 'product' ? null : (
+        <CartActionToast
+          feedback={cartFeedback.feedback}
+          locale={locale}
+          onDismiss={cartFeedback.clearCartFeedback}
+        />
+      )}
     </View>
   );
 }

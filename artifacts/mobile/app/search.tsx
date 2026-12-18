@@ -28,8 +28,10 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
 import {
   cartActionMessage,
-  cartAddedMessage,
+  cartAddSuccessMessage,
+  cartFeedbackKind,
   isCartActionInProgress,
+  logCartActionFailure,
 } from '@/lib/cart-errors';
 
 const guestRecentSearchesKey = 'honeyflow.search.recent.v1';
@@ -521,11 +523,18 @@ export default function SearchScreen() {
   const addToCart = useCallback(
     async (product: CatalogProduct) => {
       try {
-        await addCartProduct(product.id, 1);
-        cartFeedback.showCartFeedback(cartAddedMessage(locale), 'success');
+        const action = await addCartProduct(product.id, 1);
+        cartFeedback.showCartFeedback(
+          cartAddSuccessMessage(action, locale),
+          'success',
+        );
       } catch (error) {
         if (!isCartActionInProgress(error)) {
-          cartFeedback.showCartFeedback(cartActionMessage(error, locale), 'error');
+          logCartActionFailure(error, 'add-product');
+          cartFeedback.showCartFeedback(
+            cartActionMessage(error, locale),
+            cartFeedbackKind(error),
+          );
         }
       }
     },
@@ -672,7 +681,11 @@ export default function SearchScreen() {
       resultCount={isDebouncing ? null : resultCount}
       wishlistIds={wishlistedProductIds}
     />
-      <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
+      <CartActionToast
+        feedback={cartFeedback.feedback}
+        locale={locale}
+        onDismiss={cartFeedback.clearCartFeedback}
+      />
     <Modal
       animationType="slide"
       onRequestClose={filters.close}

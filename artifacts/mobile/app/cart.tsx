@@ -7,7 +7,11 @@ import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import { useCart } from '@/providers/CartProvider';
 import {
   cartActionMessage,
+  cartFeedbackKind,
+  cartItemRemovedMessage,
   isCartActionInProgress,
+  cartQuantityUpdatedMessage,
+  logCartActionFailure,
 } from '@/lib/cart-errors';
 import { nextCartQuantity } from '@/lib/cart-quantity';
 
@@ -41,6 +45,10 @@ export default function CartScreen() {
     async (productId: string, quantity: number) => {
       try {
         await cart.setQuantity(productId, quantity);
+        cartFeedback.showCartFeedback(
+          cartQuantityUpdatedMessage(locale),
+          'success',
+        );
       } catch (error) {
         const code = (error as { code?: string }).code;
         if (code === 'PRICE_CHANGED') {
@@ -57,11 +65,17 @@ export default function CartScreen() {
               {
                 text: isArabic ? 'تأكيد السعر' : 'Accept price',
                 onPress: () => {
-                  void cart.setQuantity(productId, quantity, true).catch((error) => {
+                  void cart.setQuantity(productId, quantity, true).then(() => {
+                    cartFeedback.showCartFeedback(
+                      cartQuantityUpdatedMessage(locale),
+                      'success',
+                    );
+                  }).catch((error) => {
                     if (!isCartActionInProgress(error)) {
+                      logCartActionFailure(error, 'confirm-price-and-quantity');
                       cartFeedback.showCartFeedback(
                         cartActionMessage(error, locale),
-                        'error',
+                        cartFeedbackKind(error),
                       );
                     }
                   });
@@ -72,9 +86,10 @@ export default function CartScreen() {
           return;
         }
         if (!isCartActionInProgress(error)) {
+          logCartActionFailure(error, 'set-quantity');
           cartFeedback.showCartFeedback(
             cartActionMessage(error, locale),
-            'error',
+            cartFeedbackKind(error),
           );
         }
       }
@@ -86,11 +101,16 @@ export default function CartScreen() {
     async (productId: string) => {
       try {
         await cart.removeProduct(productId);
+        cartFeedback.showCartFeedback(
+          cartItemRemovedMessage(locale),
+          'success',
+        );
       } catch (error) {
         if (!isCartActionInProgress(error)) {
+          logCartActionFailure(error, 'remove-product');
           cartFeedback.showCartFeedback(
             cartActionMessage(error, locale),
-            'error',
+            cartFeedbackKind(error),
           );
         }
       }
@@ -140,7 +160,11 @@ export default function CartScreen() {
       onRemove={(productId) => void removeProduct(productId)}
       onRetry={() => void cart.refresh()}
     />
-    <CartActionToast feedback={cartFeedback.feedback} locale={locale} />
+    <CartActionToast
+      feedback={cartFeedback.feedback}
+      locale={locale}
+      onDismiss={cartFeedback.clearCartFeedback}
+    />
     </>
   );
 }

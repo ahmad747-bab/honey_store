@@ -324,8 +324,8 @@ export async function addUserCartItem(
   productId: string,
   quantity: number,
   professionalAccess: boolean,
-): Promise<CartMutationResult> {
-  await db.transaction(async (tx) => {
+): Promise<CartMutationResult & { action: "added" | "increased" }> {
+  const action = await db.transaction(async (tx): Promise<"added" | "increased"> => {
     const product = await readPurchaseProduct(tx, productId);
     const [existing] = await tx
       .select({
@@ -359,6 +359,7 @@ export async function addUserCartItem(
         .update(cartItems)
         .set({ quantity: nextQuantity, updatedAt: new Date() })
         .where(eq(cartItems.id, existing.id));
+      return "increased";
     } else {
       await tx.insert(cartItems).values({
         userId,
@@ -367,13 +368,14 @@ export async function addUserCartItem(
         unitPriceSnapshotSyp:
           currentMinor === null ? null : sypMinorUnitsToAmount(currentMinor),
       });
+      return "added";
     }
   });
 
   const cart = await getUserCart(userId, professionalAccess);
   const item = cart.items.find((entry) => entry.productId === productId);
   if (!item) throw new Error("Cart item was not returned after insertion.");
-  return { item, itemCount: cart.itemCount };
+  return { item, itemCount: cart.itemCount, action };
 }
 
 export async function updateUserCartItem(
