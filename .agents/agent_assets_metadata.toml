@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "3CN-wJG5lh5ly2HZe3iTl"
+uri = "file://attached_assets/damascus-delivery-coverage-review.html"
+type = "html"
+title = "خريطة مراجعة تغطية مناطق التوصيل في دمشق"
+description = "خريطة مستقلة تعرض حدود OpenStreetMap والدوائر الحالية وبدائل تغطية الحدود، مع جدول الفجوات والتداخلات للـ15 منطقة."
+logical_id = "828108be-f295-48e9-bbf0-d2e61474efb0"
+content_hash = "sha256:3839bce854afe5a2393990e0757bdebfe269823cb20c01cd08b7e44f698b1b79"
+size = 40584
+mtime_ms = 1797628800627
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/828108be-f295-48e9-bbf0-d2e61474efb0/6af18f1f-2daf-400f-b9b9-1f8a26579435"
+storage_version_token = "1797628802331971"
+content_type = "text/html"
