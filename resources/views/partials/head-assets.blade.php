@@ -229,82 +229,6 @@
         -webkit-mask: var(--drip-mask) repeat-x top / 240px 40px;
                 mask: var(--drip-mask) repeat-x top / 240px 40px;
     }
-    /* ---------- قطرات العسل المتحركة ----------
-       تُبنى بالـ JavaScript داخل كل .drip / .drip-top (طبقة .drip-live) وتحلّ محل الشكل الثابت أعلاه.
-       كل قطرة: ساق تطول ببطء (scaleY) + رأس دائري يتبعها، ثم تنفصل نقطة وتسقط وتعود القطرة قصيرة. */
-    .drip.has-live-drips::after, .drip-top.has-live-drips::before { display: none; }
-    .drip-live {
-        --c1: #c97a0a; --c2: #f2a516; --c3: #ffc94d;
-        position: absolute; inset-inline: 0; top: calc(100% - 2px); height: 0; z-index: 2; pointer-events: none;
-    }
-    .drip[class*="rounded"] > .drip-live { inset-inline: 1.75rem; }
-    .drip-live.is-top { top: 0; --c1: var(--drip-top, #fff8ec); --c2: var(--drip-top, #fff8ec); --c3: var(--drip-top, #fff8ec); }
-    .drip-bar {
-        position: absolute; inset-inline: 0; top: 0; height: 8px; border-radius: 0 0 4px 4px;
-        background:
-            linear-gradient(100deg, transparent 0, rgba(255, 246, 200, .65) 50%, transparent 100%) -260px 0 / 240px 100% no-repeat,
-            linear-gradient(180deg, var(--c1), var(--c2) 65%, var(--c3));
-        animation: dripShine 6s linear infinite;
-        filter: drop-shadow(0 3px 3px rgba(120, 53, 15, .22));
-    }
-    .is-top .drip-bar { background: var(--c2); filter: none; animation: none; }
-    @keyframes dripShine { to { background-position: calc(100% + 260px) 0, 0 0; } }
-    .drip-tear { position: absolute; top: 6px; inset-inline-start: var(--x); width: var(--w); margin-inline-start: calc(var(--w) / -2); }
-    /* انحناء التقاء القطرة بالشريط */
-    .drip-tear::before {
-        content: ''; position: absolute; top: -3px; left: 50%; width: calc(var(--w) * 2.2); height: 8px; transform: translateX(-50%);
-        background: var(--c2);
-        -webkit-mask: radial-gradient(circle at 0 100%, transparent 6.5px, #000 7px) left / 50% 100% no-repeat,
-                      radial-gradient(circle at 100% 100%, transparent 6.5px, #000 7px) right / 50% 100% no-repeat;
-                mask: radial-gradient(circle at 0 100%, transparent 6.5px, #000 7px) left / 50% 100% no-repeat,
-                      radial-gradient(circle at 100% 100%, transparent 6.5px, #000 7px) right / 50% 100% no-repeat;
-    }
-    .drip-tear .stem {
-        position: absolute; top: 0; left: 0; width: 100%; height: var(--len); transform-origin: top;
-        border-radius: 0 0 999px 999px;
-        background: linear-gradient(90deg, var(--c1), var(--c2) 45%, var(--c3) 70%, var(--c2));
-        animation: dripStem var(--dur) cubic-bezier(.45, 0, .7, 1) var(--delay) infinite;
-    }
-    .drip-tear .bulb {
-        position: absolute; left: 50%; top: calc(var(--len) - var(--w) * .55);
-        width: calc(var(--w) * 1.18); height: calc(var(--w) * 1.18); margin-left: calc(var(--w) * -.59);
-        border-radius: 50%;
-        background: radial-gradient(circle at 35% 30%, #fff4c9 0 14%, var(--c3) 38%, var(--c2) 68%, var(--c1));
-        box-shadow: 0 3px 5px rgba(120, 53, 15, .22);
-        animation: dripBulb var(--dur) cubic-bezier(.45, 0, .7, 1) var(--delay) infinite;
-    }
-    .is-top .drip-tear .stem, .is-top .drip-tear .bulb { background: var(--c2); box-shadow: none; }
-    .drip-tear .fall {
-        position: absolute; left: 50%; top: calc(var(--len) * 1.3 + var(--w) * .3);
-        width: calc(var(--w) * .8); height: calc(var(--w) * 1.05); margin-left: calc(var(--w) * -.4);
-        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-        background: radial-gradient(circle at 35% 30%, #fff4c9 0 12%, var(--c3) 40%, var(--c2) 70%, var(--c1));
-        opacity: 0;
-        animation: dripFall var(--dur) linear var(--delay) infinite;
-    }
-    .is-top .drip-tear .fall { background: var(--c2); }
-    /* الطول: يطول ببطء → يتمدد قبل الانفصال → يرجع قصيراً بعد سقوط النقطة */
-    @keyframes dripStem {
-        0%   { transform: scaleY(.55); }
-        58%  { transform: scaleY(1); }
-        70%  { transform: scaleY(1.3); }
-        72%  { transform: scaleY(.6); animation-timing-function: cubic-bezier(.2, .9, .3, 1.4); }
-        100% { transform: scaleY(.55); }
-    }
-    @keyframes dripBulb {
-        0%   { transform: translateY(calc(var(--len) * -.45)) scale(.82); }
-        58%  { transform: translateY(0) scale(1); }
-        70%  { transform: translateY(calc(var(--len) * .3)) scale(1.12, 1.2); }
-        72%  { transform: translateY(calc(var(--len) * -.4)) scale(.78); animation-timing-function: cubic-bezier(.2, .9, .3, 1.4); }
-        100% { transform: translateY(calc(var(--len) * -.45)) scale(.82); }
-    }
-    @keyframes dripFall {
-        0%, 69.5% { opacity: 0; transform: translateY(0) scale(.6); }
-        71%       { opacity: 1; transform: translateY(2px) scale(1); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
-        86%       { opacity: .9; }
-        100%      { opacity: 0; transform: translateY(52px) scale(.75, .9); }
-    }
-
     .falling-drop {
         position: absolute; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
         background: radial-gradient(circle at 35% 35%, #ffe08a, #f2a516 60%, #b45f06);
@@ -319,24 +243,95 @@
 
     /* ---------- النحل الطائر ---------- */
     .bees-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+    .bees-layer.bees-front { z-index: 3; } /* الرئيسية: النحل قدّام الكلام */
     .bee { position: absolute; width: 38px; height: 30px; left: -60px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .25)); }
     .bee svg { width: 100%; height: 100%; animation: beeBob .6s ease-in-out infinite alternate; }
     .bee .wing { transform-origin: 50% 90%; transform-box: fill-box; animation: flap .09s linear infinite alternate; }
-    .bee-1 { top: 22%; animation: flyA 16s linear infinite; }
-    .bee-2 { top: 58%; width: 28px; height: 22px; animation: flyB 21s linear infinite 4s; }
-    .bee-3 { top: 38%; width: 32px; height: 26px; animation: flyA 25s linear infinite 10s; }
+    .bee-1 { top: 40%; animation: flyA 16s linear infinite; }
+    .bee-2 { top: 72%; width: 28px; height: 22px; animation: flyB 21s linear infinite 4s; }
+    .bee-3 { top: 24%; width: 32px; height: 26px; animation: flyA 25s linear infinite 10s; }
+    @keyframes flyB {
+        0% { transform: translate(0, 0); }
+        30% { transform: translate(35vw, 35px); }
+        60% { transform: translate(65vw, -25px); }
+        100% { transform: translate(115vw, 20px); }
+    }
+    .bee i { font-style: normal; pointer-events: none; }
+
+    /* 👑 الملكة: تطير للأمام (رأسها باتجاه الحركة) بهدوء ووراءها لمعة */
+    .bee-queen { top: auto; bottom: 7%; width: 54px; height: 42px; left: auto; right: -90px; animation: queenFly 60s linear infinite 20s; }
+    .queen-sparkle { position: absolute; right: -12px; top: 0; font-size: 12px; animation: twinkle 1.6s ease-in-out infinite; }
+    @keyframes queenFly {
+        0%   { transform: translate(0, 0); }
+        12.5%  { transform: translate(-30vw, 14px); }
+        25%  { transform: translate(-60vw, -10px); }
+        37.5%  { transform: translate(-90vw, 12px); }
+        50%, 100% { transform: translate(-125vw, 0); }
+    }
+    @keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15) rotate(15deg); } }
+
+    /* 💥 مشهد الشجار: (أ) تطير للخلف من اليسار، (ب) تطير للأمام من اليمين، يصطدمان في المنتصف،
+       يهتزّان غاضبَين 💢، ثم تدير (ب) ظهرها وتبتعد كل واحدة بالاتجاه المعاكس */
+    .bee-duo { top: 12%; width: 32px; height: 26px; }
+    .bee-duo-a { left: -60px; animation: duoA 30s linear infinite 8s; }
+    .bee-duo-b { left: calc(100% + 30px); animation: duoB 30s linear infinite 8s; }
+    .bee-mad { position: absolute; top: -13px; left: 8px; font-size: 13px; opacity: 0; animation: beeMad 30s linear infinite 8s; }
+    .bee-boom { position: absolute; left: 24%; top: calc(12% + 1px); width: 24px; height: 24px; margin-left: -12px; font-style: normal; font-size: 21px; line-height: 24px; text-align: center; opacity: 0; animation: beeBoom 30s linear infinite 8s; }
+    @keyframes duoA {
+        0%, 10.2% { left: -60px; transform: none; }
+        18%  { left: calc(24% - 34px); transform: none; }
+        18.6%  { left: calc(24% - 31px); transform: none; }
+        19.8%  { left: calc(24% - 64px); transform: rotate(-16deg) translateY(-4px); }
+        21%  { transform: rotate(10deg); }
+        22.2%  { transform: rotate(-9deg) translateY(-2px); }
+        23.4%  { transform: rotate(8deg); }
+        24.6%  { transform: rotate(-6deg); }
+        25.8%  { transform: rotate(5deg) translateY(-1px); }
+        27%  { left: calc(24% - 64px); transform: none; }
+        28.8%  { left: calc(24% - 72px); transform: translateY(-6px) rotate(6deg); }
+        42%  { left: -90px; transform: translateY(-14px); }
+        100% { left: -90px; transform: translateY(-14px); }
+    }
+    @keyframes duoB {
+        0%   { left: calc(100% + 30px); transform: none; }
+        18%  { left: calc(24% + 4px); transform: none; }
+        18.6%  { left: calc(24% + 1px); transform: none; }
+        19.8%  { left: calc(24% + 32px); transform: rotate(16deg) translateY(-4px); }
+        21%  { transform: rotate(-10deg); }
+        22.2%  { transform: rotate(9deg) translateY(-2px); }
+        23.4%  { transform: rotate(-8deg); }
+        24.6%  { transform: rotate(6deg); }
+        25.8%  { transform: rotate(-5deg) translateY(-1px); }
+        27%  { left: calc(24% + 32px); transform: scaleX(1); }
+        28.2%  { transform: scaleX(-1); }
+        30%  { left: calc(24% + 36px); transform: scaleX(-1) translateY(-4px); }
+        43.2%  { left: calc(100% + 60px); transform: scaleX(-1) translateY(10px); }
+        100% { left: calc(100% + 60px); transform: scaleX(-1) translateY(10px); }
+    }
+    @keyframes beeBoom {
+        0%, 18.36% { opacity: 0; transform: scale(.2); }
+        18.96%     { opacity: 1; transform: scale(1.45) rotate(-12deg); }
+        20.4%       { opacity: 1; transform: scale(1) rotate(4deg); }
+        22.2%       { opacity: 0; transform: scale(.7); }
+        100%      { opacity: 0; transform: scale(.2); }
+    }
+    @keyframes beeMad {
+        0%, 20.1% { opacity: 0; transform: scale(.4); }
+        21%       { opacity: 1; transform: scale(1.3); }
+        22.8%       { transform: scale(1); }
+        24.6%       { transform: scale(1.25); }
+        26.4%       { transform: scale(1); }
+        28.2%       { transform: scale(1.2); }
+        31.2%       { opacity: 1; transform: scale(1); }
+        34.2%       { opacity: 0; transform: scale(.6); }
+        100%      { opacity: 0; transform: scale(.4); }
+    }
     @keyframes flyA {
         0% { transform: translate(0, 0); }
         25% { transform: translate(28vw, -40px); }
         50% { transform: translate(55vw, 25px); }
         75% { transform: translate(82vw, -30px); }
         100% { transform: translate(115vw, 10px); }
-    }
-    @keyframes flyB {
-        0% { transform: translate(0, 0); }
-        30% { transform: translate(35vw, 35px); }
-        60% { transform: translate(65vw, -25px); }
-        100% { transform: translate(115vw, 20px); }
     }
     @keyframes beeBob { from { transform: translateY(-3px) rotate(-4deg); } to { transform: translateY(3px) rotate(4deg); } }
     @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.35); } }
@@ -503,46 +498,10 @@
             onScroll();
         }
 
-        // قطرات العسل المتحركة: طبقة .drip-live داخل كل .drip (أسفل البانر) و .drip-top (أعلى الفوتر).
-        // العدد حسب العرض (قطرة لكل ~85px)، والأطوال والسرعات شبه عشوائية لكن ثابتة لكل صفحة.
-        function setupDrips() {
-            document.querySelectorAll('.drip, .drip-top').forEach((host, hostIndex) => {
-                const isTop = host.classList.contains('drip-top');
-                let layer = host.querySelector(':scope > .drip-live');
-                if (!layer) {
-                    layer = document.createElement('div');
-                    layer.className = 'drip-live' + (isTop ? ' is-top' : '');
-                    layer.setAttribute('aria-hidden', 'true');
-                    host.appendChild(layer);
-                }
-                const width = layer.getBoundingClientRect().width || host.getBoundingClientRect().width;
-                const count = Math.max(4, Math.round(width / 85));
-                if (Number(layer.dataset.count) === count) return;
-                layer.dataset.count = String(count);
-
-                let seed = 17 + hostIndex * 31;
-                const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-                let html = '<span class="drip-bar"></span>';
-                for (let i = 0; i < count; i++) {
-                    const x = ((i + 0.2 + rnd() * 0.6) / count) * 100;
-                    const len = Math.round((isTop ? 8 : 12) + rnd() * (isTop ? 16 : 22));
-                    const w = Math.round(9 + rnd() * 7);
-                    const dur = (5.5 + rnd() * 5).toFixed(2);
-                    const delay = (-rnd() * dur).toFixed(2);
-                    const falls = rnd() > 0.4;
-                    html += `<span class="drip-tear" style="--x:${x.toFixed(2)}%;--len:${len}px;--w:${w}px;--dur:${dur}s;--delay:${delay}s">`
-                        + '<i class="stem"></i><i class="bulb"></i>' + (falls ? '<i class="fall"></i>' : '') + '</span>';
-                }
-                layer.innerHTML = html;
-                host.classList.add('has-live-drips');
-            });
-        }
-        let dripTimer;
-        window.addEventListener('resize', () => { clearTimeout(dripTimer); dripTimer = setTimeout(setupDrips, 200); });
-
         document.addEventListener('DOMContentLoaded', setupScroll);
-        document.addEventListener('DOMContentLoaded', setupDrips);
         // بعد تهيئة Alpine حتى تشمل العناصر المولّدة بـ x-for
         document.addEventListener('alpine:initialized', () => requestAnimationFrame(setupReveal));
     })();
 </script>
+
+@include('partials.honey-drips')

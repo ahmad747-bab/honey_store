@@ -12,7 +12,7 @@
 
     <!-- ===== Hero ===== -->
     <section class="honey-banner drip text-white" style="--drip: #2b1405">
-        @include('partials.bees')
+        @include('partials.bees', ['playful' => true])
 
         <div class="relative z-[2] max-w-6xl mx-auto px-4 pt-12 pb-20 md:pt-16 md:pb-24 grid md:grid-cols-2 gap-10 items-center">
             <div class="space-y-6 text-center md:text-start" data-reveal>

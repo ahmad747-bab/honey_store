@@ -32,9 +32,12 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-8">
             @foreach ($products as $product)
-                <div x-data="{ open: false }" class="card-honey overflow-hidden flex flex-col justify-between">
+                <div x-data="{ open: false, toggle() { toggleHoneyCard(this, $el); } }"
+                     class="honey-card card-honey overflow-hidden flex flex-col justify-between"
+                     :class="open ? 'md:col-span-2 is-open' : ''"
+                     style="view-transition-name: honey-card-{{ $loop->index }}">
                     <div class="p-6 flex flex-col space-y-4">
                         <div class="flex flex-col sm:flex-row items-center gap-6">
                             <div class="zoom-img w-40 h-40 shrink-0 rounded-[1.75rem] overflow-hidden shadow-lg ring-4 ring-honey-200/70 bg-honey-50 flex items-center justify-center">
@@ -63,21 +66,26 @@
                             </div>
                         </div>
                         <div class="pt-2 flex justify-center">
-                            <button type="button" @click="open = !open" class="btn-honey !py-2.5 !px-6 text-sm cursor-pointer">
+                            <button type="button" @click="toggle()" :aria-expanded="open" class="btn-honey !py-2.5 !px-6 text-sm cursor-pointer">
                                 <span x-text="lang === 'ar' ? (open ? 'إخفاء التفاصيل والأسعار' : 'اقرأ المزيد & الأسعار') : (open ? 'Hide details & prices' : 'Read more & prices')">اقرأ المزيد & الأسعار</span>
                                 <svg class="w-4 h-4 transition-transform duration-300" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
                         </div>
                     </div>
 
-                    <div x-show="open" x-cloak x-transition class="bg-gradient-to-b from-honey-50 to-white border-t border-honey-200 p-6 space-y-6">
+                    <div x-show="open" x-cloak
+                         x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 -translate-y-3" x-transition:enter-end="opacity-100 translate-y-0"
+                         class="honey-details bg-gradient-to-b from-honey-50 to-white border-t border-honey-200 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                         @if ($product['detailImage'])
-                            <div class="w-full h-48 sm:h-52 rounded-2xl overflow-hidden shadow-inner border border-honey-300 bg-white">
-                                <img src="{{ $product['detailImage'] }}" alt="{{ $product['nameAr'] }}" loading="lazy" class="w-full h-full object-contain">
+                            <div class="md:order-2 relative w-full h-48 sm:h-52 md:h-64 rounded-2xl overflow-hidden shadow-inner border border-honey-300 bg-honey-100 isolate">
+                                {{-- خلفية مغبّشة من نفس الصورة تملأ الفراغ، والصورة فوقها مكبّرة 12% --}}
+                                <img src="{{ $product['detailImage'] }}" alt="" aria-hidden="true" loading="lazy" class="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-80 saturate-150">
+                                <div class="absolute inset-0 bg-gradient-to-t from-honey-900/15 via-transparent to-white/10"></div>
+                                <img src="{{ $product['detailImage'] }}" alt="{{ $product['nameAr'] }}" loading="lazy" class="relative block h-full w-auto max-w-full mx-auto object-contain scale-[1.12]" style="-webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);">
                             </div>
                         @endif
 
-                        <div class="space-y-3">
+                        <div class="space-y-3 md:order-1 md:row-span-2">
                             <x-t as="h4" class="font-bold text-honey-900 border-b border-honey-300 pb-1 text-lg"
                                  ar="الأحجام المتوفرة والأسعار:" en="Available sizes & prices:" />
                             <div class="grid grid-cols-1 gap-3">
@@ -113,7 +121,7 @@
                         </div>
 
                         @if (! empty($product['specsAr']))
-                            <div class="bg-white p-4 rounded-2xl border border-honey-200 space-y-2 text-sm text-gray-700">
+                            <div class="md:order-3 bg-white p-4 rounded-2xl border border-honey-200 space-y-2 text-sm text-gray-700">
                                 <x-t as="h4" class="font-bold text-honey-900 border-b pb-1"
                                      :ar="'مواصفات ' . $product['nameAr'] . ':'" :en="$product['nameEn'] . ' specifications:'" />
                                 @foreach ($product['specsAr'] as $i => $spec)
@@ -135,6 +143,29 @@
         @include('partials.selection-bar')
     </main>
 
+    <style>
+        .honey-card { scroll-margin-top: 92px; }
+        ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+        ::view-transition-old(*), ::view-transition-new(*) { height: 100%; }
+    </style>
+    <script>
+        // فتح/إغلاق بطاقة العسل: تأخذ عرض الصف كاملاً، وتنتقل البطاقات لأماكنها الجديدة بنعومة
+        function toggleHoneyCard(card, el) {
+            const opening = !card.open;
+            // Alpine يحدّث الصفحة في microtask؛ لا ننتظر $nextTick لأنه ينتظر إطار رسم متوقف أثناء الانتقال
+            const apply = () => { card.open = opening; return new Promise(r => setTimeout(r, 0)); };
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const done = (document.startViewTransition && !reduce)
+                ? document.startViewTransition(apply).finished
+                : apply();
+            if (opening) {
+                Promise.resolve(done).then(() => {
+                    const top = el.getBoundingClientRect().top;
+                    if (top < 80 || top > window.innerHeight * .5) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+                });
+            }
+        }
+    </script>
     @include('partials.site-footer')
     @include('partials.bottom-nav')
     @include('partials.cart-drawer')
