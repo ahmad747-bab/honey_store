@@ -15,7 +15,34 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->registerStoreServices();
+    }
+
+    /**
+     * طبقة الخدمات: الكونترولرات تعتمد على الواجهات (Contracts) فقط.
+     * STORE_BACKEND=database (الحالي) — وبعد الربط مع تطبيق HoneyFlow يُضاف 'honeyflow_api'
+     * بتطبيقات تستدعي الـ API، ويكون التبديل بتغيير هذا الإعداد فقط.
+     */
+    private function registerStoreServices(): void
+    {
+        $backend = config('store.backend', 'database');
+
+        $implementations = match ($backend) {
+            'database' => [
+                \App\Services\Store\Contracts\CatalogService::class => \App\Services\Store\Database\DatabaseCatalogService::class,
+                \App\Services\Store\Contracts\OrderService::class   => \App\Services\Store\Database\DatabaseOrderService::class,
+                \App\Services\Store\Contracts\AccountService::class => \App\Services\Store\Database\DatabaseAccountService::class,
+                \App\Services\Store\Contracts\AuthService::class    => \App\Services\Store\Database\DatabaseAuthService::class,
+            ],
+            default => throw new \InvalidArgumentException("Unknown STORE_BACKEND [{$backend}]."),
+        };
+
+        foreach ($implementations as $contract => $implementation) {
+            $this->app->singleton($contract, $implementation);
+        }
+
+        // رموز التحقق: مخزّنة في الكاش حالياً (نفس أسلوب API HoneyFlow)
+        $this->app->singleton(\App\Services\Store\Contracts\VerificationCodes::class, \App\Services\AuthCodeService::class);
     }
 
     /**

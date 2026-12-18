@@ -78,13 +78,14 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/addresses', [AccountController::class, 'addresses'])->name('addresses');
         Route::post('/addresses', [AccountController::class, 'storeAddress'])->name('addresses.store');
-        Route::put('/addresses/{address}', [AccountController::class, 'updateAddress'])->name('addresses.update');
-        Route::post('/addresses/{address}/default', [AccountController::class, 'makeDefaultAddress'])->name('addresses.default');
-        Route::delete('/addresses/{address}', [AccountController::class, 'destroyAddress'])->name('addresses.destroy');
+        Route::put('/addresses/{address}', [AccountController::class, 'updateAddress'])->whereNumber('address')->name('addresses.update');
+        Route::post('/addresses/{address}/default', [AccountController::class, 'makeDefaultAddress'])->whereNumber('address')->name('addresses.default');
+        Route::delete('/addresses/{address}', [AccountController::class, 'destroyAddress'])->whereNumber('address')->name('addresses.destroy');
 
         Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
         Route::post('/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
             ->middleware('throttle:orders')
+            ->whereNumber('order')
             ->name('orders.cancel');
     });
 

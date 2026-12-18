@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductVariant;
+use App\Services\Store\Contracts\CatalogService;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -296,30 +294,27 @@ class ChatbotController extends Controller
     }
 
     /**
-     * استبدال قوائم المنتجات والأسعار في ملف المعرفة ببيانات قاعدة البيانات الحالية،
+     * استبدال قوائم المنتجات والأسعار في ملف المعرفة ببيانات الكتالوج الحالية (CatalogService)،
      * حتى لا يذكر البوت سعراً أو منتجاً يختلف عن الموقع بعد تعديل الأدمن.
      * باقي أقسام الملف (السياسات، الشحن، الأسئلة الشائعة) تبقى كما هي.
      */
     private function withLiveCatalog(array $knowledge): array
     {
         try {
-            $products = Product::active()
-                ->with(['category', 'variants'])
-                ->orderBy('sort_order')
-                ->get();
+            $products = app(CatalogService::class)->publicCatalog();
         } catch (\Throwable $e) {
-            Log::warning('Chatbot: could not load catalog from DB, using JSON file. ' . $e->getMessage());
+            Log::warning('Chatbot: could not load catalog, using JSON file. ' . $e->getMessage());
 
             return $knowledge;
         }
 
-        if ($products->isEmpty()) {
+        if (! $products) {
             return $knowledge;
         }
 
         $currency = config('store.currency.ar', 'ليرة');
-        $priceText = fn (ProductVariant $v) => match ($v->availabilityStatus()) {
-            'available'    => number_format((float) $v->base_price) . ' ' . $currency,
+        $priceText = fn (array $v) => match ($v['status']) {
+            'available'    => number_format($v['basePrice']) . ' ' . $currency,
             'out_of_stock' => 'نفدت الكمية حالياً',
             default        => 'غير متوفر',
         };
@@ -327,18 +322,18 @@ class ChatbotController extends Controller
         $honey = [];
         $hive = [];
         foreach ($products as $product) {
-            if ($product->category?->slug === Category::HONEY) {
+            if ($product['isHoney']) {
                 $honey[] = [
-                    'name'           => $product->name_ar,
-                    'category'       => $product->category->name_ar,
-                    'benefits'       => array_map(fn ($b) => trim(($b['label'] ? $b['label'] . ': ' : '') . $b['text']), $product->benefits_ar ?? []),
-                    'prices'         => $product->variants->mapWithKeys(fn ($v) => [$v->weight_label => $priceText($v)])->all(),
-                    'specifications' => collect($product->specs_ar ?? [])->mapWithKeys(fn ($s, $i) => [($s['label'] ?: 'وصف ' . ($i + 1)) => $s['text']])->all(),
+                    'name'           => $product['nameAr'],
+                    'category'       => $product['categoryNameAr'],
+                    'benefits'       => array_map(fn ($b) => trim(($b['label'] ? $b['label'] . ': ' : '') . $b['text']), $product['benefitsAr']),
+                    'prices'         => collect($product['variants'])->mapWithKeys(fn ($v) => [$v['labelAr'] => $priceText($v)])->all(),
+                    'specifications' => collect($product['specsAr'])->mapWithKeys(fn ($s, $i) => [($s['label'] ?: 'وصف ' . ($i + 1)) => $s['text']])->all(),
                 ];
             } else {
                 $hive[] = [
-                    'name'     => $product->name_ar,
-                    'variants' => $product->variants->map(fn ($v) => ['size' => $v->weight_label, 'price' => $priceText($v)])->all(),
+                    'name'     => $product['nameAr'],
+                    'variants' => array_map(fn ($v) => ['size' => $v['labelAr'], 'price' => $priceText($v)], $product['variants']),
                 ];
             }
         }
@@ -360,15 +355,13 @@ class ChatbotController extends Controller
      * سطر مختصر لكل منتج بكل أحجامه وأسعارها، يُرسل مع كل سؤال
      * حتى يستطيع البوت المقارنة والإجابة عن الأسئلة العامة (أرخص، أغلى، ميزانية...).
      */
-    private function buildPriceList($products, callable $priceText): array
+    private function buildPriceList(array $products, callable $priceText): array
     {
         $list = [];
         foreach ($products as $product) {
-            $section = $product->category?->slug === Category::HONEY ? 'عسل' : 'منتج خلية';
-            $sizes = $product->variants
-                ->map(fn ($v) => $v->weight_label . ' = ' . $priceText($v))
-                ->implode(' | ');
-            $list[] = "[{$section}] {$product->name_ar}: {$sizes}";
+            $section = $product['isHoney'] ? 'عسل' : 'منتج خلية';
+            $sizes = implode(' | ', array_map(fn ($v) => $v['labelAr'] . ' = ' . $priceText($v), $product['variants']));
+            $list[] = "[{$section}] {$product['nameAr']}: {$sizes}";
         }
 
         return $list;
@@ -377,22 +370,22 @@ class ChatbotController extends Controller
     /**
      * حقائق محسوبة مسبقاً من الأسعار المتوفرة فعلاً، لأن النموذج قد يخطئ في المقارنة بين عشرات الأرقام.
      */
-    private function buildPriceSummary($products, string $currency): array
+    private function buildPriceSummary(array $products, string $currency): array
     {
         $fmt = fn ($row) => "{$row['name']} عبوة {$row['size']} بسعر " . number_format($row['price']) . " {$currency}";
 
         $rows = [];
         foreach ($products as $product) {
-            foreach ($product->variants as $v) {
-                if ($v->availabilityStatus() !== 'available') {
+            foreach ($product['variants'] as $v) {
+                if ($v['status'] !== 'available') {
                     continue;
                 }
                 $rows[] = [
-                    'honey' => $product->category?->slug === Category::HONEY,
-                    'name'  => $product->name_ar,
-                    'size'  => $v->weight_label,
-                    'grams' => (int) $v->weight_grams,
-                    'price' => (float) $v->base_price,
+                    'honey' => $product['isHoney'],
+                    'name'  => $product['nameAr'],
+                    'size'  => $v['labelAr'],
+                    'grams' => (int) $v['grams'],
+                    'price' => (float) $v['basePrice'],
                 ];
             }
         }

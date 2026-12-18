@@ -4,7 +4,9 @@
 --}}
 @php
     $isOld = old('form_id') === $formId;
-    $val = fn ($field, $default = '') => $isOld ? old($field, $default) : ($address->{$field} ?? $default);
+    // حقول النموذج ← مفاتيح العنوان القادم من AccountService
+    $keys = ['label' => 'label', 'city' => 'city', 'street_address' => 'street'];
+    $val = fn ($field, $default = '') => $isOld ? old($field, $default) : ($address[$keys[$field]] ?? $default);
 @endphp
 <form method="POST" action="{{ $action }}" class="space-y-4" novalidate
       x-data="{ label: @js($val('label', $address ? '' : 'المنزل')) }">
@@ -43,7 +45,7 @@
 
     @if ($isFirst)
         <input type="hidden" name="is_default" value="1">
-    @elseif (! ($address?->is_default))
+    @elseif (! ($address['isDefault'] ?? false))
         <label class="inline-flex items-center gap-2 text-sm font-medium text-amber-900 cursor-pointer select-none">
             <input type="checkbox" name="is_default" value="1" @checked($isOld ? old('is_default') : false)
                    class="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500">

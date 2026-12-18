@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Store\Contracts\VerificationCodes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -16,15 +17,9 @@ use Illuminate\Support\Str;
  * - الرمز يُخزَّن مُجزّأً (HMAC) وليس نصاً صريحاً.
  * - صلاحيته محدودة وعدد المحاولات محدود، ويُحذف بعد الاستخدام.
  */
-class AuthCodeService
+class AuthCodeService implements VerificationCodes
 {
-    public const PURPOSE_VERIFY = 'verify_email';
-    public const PURPOSE_RESET = 'password_reset';
-
-    public const OK = 'ok';
-    public const INVALID = 'invalid';
-    public const EXPIRED = 'expired';
-    public const TOO_MANY = 'too_many';
+    // الثوابت (PURPOSE_*, OK, INVALID, EXPIRED, TOO_MANY) معرّفة في الواجهة VerificationCodes
 
     /**
      * يُصدر رمزاً جديداً (يلغي أي رمز سابق لنفس الغرض).

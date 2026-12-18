@@ -47,10 +47,10 @@
 
     @forelse ($orders as $order)
         @php
-            $st = $statuses[$order->order_status] ?? ['ar' => $order->order_status, 'en' => $order->order_status, 'step' => 0];
+            $st = $statuses[$order['status']] ?? ['ar' => $order['status'], 'en' => $order['status'], 'step' => 0];
             $currentStep = $st['step'];
-            $pm = $payments[$order->payment_method] ?? ['ar' => $order->payment_method, 'en' => $order->payment_method];
-            $waText = rawurlencode("مرحباً، استفسار عن الطلب رقم #{$order->id}");
+            $pm = $payments[$order['paymentMethod']] ?? ['ar' => $order['paymentMethod'], 'en' => $order['paymentMethod']];
+            $waText = rawurlencode("مرحباً، استفسار عن الطلب رقم #{$order['id']}");
         @endphp
 
         <article class="card-honey overflow-hidden" x-data="{ open: {{ $loop->first ? 'true' : 'false' }} }" data-no-reveal>
@@ -60,19 +60,19 @@
                 <span class="hex-badge !w-12 !h-12 !text-xl shrink-0">📦</span>
                 <div class="flex-1 min-w-[10rem]">
                     <p class="font-display text-xl font-bold honey-text-dark">
-                        <x-t ar="طلب" en="Order" /> <span dir="ltr" class="inline-block">#{{ $order->id }}</span>
+                        <x-t ar="طلب" en="Order" /> <span dir="ltr" class="inline-block">#{{ $order['id'] }}</span>
                     </p>
-                    <p class="text-xs text-gray-500" dir="ltr">{{ optional($order->created_at)->format('Y/m/d — H:i') }}</p>
+                    <p class="text-xs text-gray-500" dir="ltr">{{ optional($order['createdAt'])->format('Y/m/d — H:i') }}</p>
                 </div>
-                <span class="status-pill {{ $statusColors[$order->order_status] ?? 'bg-stone-100 text-stone-700' }}">
+                <span class="status-pill {{ $statusColors[$order['status']] ?? 'bg-stone-100 text-stone-700' }}">
                     <x-t :ar="$st['ar']" :en="$st['en']" />
                 </span>
                 <div class="text-end">
                     <p class="font-display text-lg font-bold text-honey-800">
-                        {{ $money($order->total_price) }} <x-t :ar="$currency['ar']" :en="$currency['en']" class="text-xs font-sans" />
+                        {{ $money($order['totalPrice']) }} <x-t :ar="$currency['ar']" :en="$currency['en']" class="text-xs font-sans" />
                     </p>
                     <p class="text-xs text-gray-500">
-                        <x-t :ar="$order->total_items . ' قطعة'" :en="$order->total_items . ' item(s)'" />
+                        <x-t :ar="$order['totalItems'] . ' قطعة'" :en="$order['totalItems'] . ' item(s)'" />
                     </p>
                 </div>
                 <svg class="w-5 h-5 text-honey-700 transition-transform duration-300 shrink-0" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -84,7 +84,7 @@
                 <div class="p-5 sm:p-6 space-y-6">
 
                     {{-- مراحل الطلب --}}
-                    @if ($order->order_status === 'cancelled')
+                    @if ($order['status'] === 'cancelled')
                         <div class="flash flash-warn">
                             <span class="text-lg leading-none">🚫</span>
                             <x-t ar="تم إلغاء هذا الطلب وأُعيدت الكميات إلى المخزون." en="This order was cancelled and the items returned to stock." class="flex-1" />
@@ -103,35 +103,30 @@
 
                     {{-- المنتجات --}}
                     <ul class="divide-y divide-honey-100 rounded-2xl border border-honey-100 bg-white/70">
-                        @foreach ($order->items as $item)
-                            @php
-                                $variant = $item->variant;
-                                $product = $variant?->product;
-                                $img = $variant?->image_url ?: $product?->image_url;
-                            @endphp
+                        @foreach ($order['items'] as $item)
                             <li class="flex items-center gap-3 sm:gap-4 p-3 sm:p-4">
-                                @if ($img)
-                                    <img src="{{ asset($img) }}" alt="" loading="lazy" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-honey-100 shrink-0">
+                                @if ($item['image'])
+                                    <img src="{{ $item['image'] }}" alt="" loading="lazy" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-honey-100 shrink-0">
                                 @else
                                     <span class="w-14 h-14 rounded-xl bg-honey-50 grid place-items-center text-2xl shrink-0">🍯</span>
                                 @endif
                                 <div class="flex-1 min-w-0">
                                     <p class="font-bold text-gray-800 truncate">
-                                        <x-t :ar="$product?->name_ar ?? '—'" :en="$product?->name_en" />
+                                        <x-t :ar="$item['nameAr']" :en="$item['nameEn']" />
                                     </p>
                                     <p class="text-xs text-gray-500">
-                                        <x-t :ar="$variant?->weight_label ?? ''" :en="$variant?->weight_label_en" />
+                                        <x-t :ar="$item['sizeAr']" :en="$item['sizeEn']" />
                                         <span class="mx-1">·</span>
-                                        <span dir="ltr">{{ $item->quantity }} × {{ $money($item->unit_price) }}</span>
+                                        <span dir="ltr">{{ $item['quantity'] }} × {{ $money($item['unitPrice']) }}</span>
                                     </p>
                                 </div>
-                                <p class="font-bold text-honey-800 whitespace-nowrap">{{ $money($item->subtotal) }}</p>
+                                <p class="font-bold text-honey-800 whitespace-nowrap">{{ $money($item['subtotal']) }}</p>
                             </li>
                         @endforeach
                         <li class="flex items-center justify-between p-3 sm:p-4 bg-honey-50/60 rounded-b-2xl">
                             <span class="font-bold text-honey-900"><x-t ar="المجموع" en="Total" /></span>
                             <span class="font-display text-xl font-bold honey-text-dark">
-                                {{ $money($order->total_price) }} <x-t :ar="$currency['ar']" :en="$currency['en']" class="text-xs font-sans" />
+                                {{ $money($order['totalPrice']) }} <x-t :ar="$currency['ar']" :en="$currency['en']" class="text-xs font-sans" />
                             </span>
                         </li>
                     </ul>
@@ -140,22 +135,22 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                         <div class="rounded-2xl bg-honey-50/60 border border-honey-100 p-4 space-y-1">
                             <p class="text-xs font-bold text-honey-700">📍 <x-t ar="عنوان التوصيل" en="Delivery address" /></p>
-                            @if ($order->address)
-                                <p class="font-bold text-gray-800">{{ $order->address->label }} — {{ $order->address->city }}</p>
-                                <p class="text-gray-600 break-words">{{ $order->address->street_address }}</p>
+                            @if ($order['address'])
+                                <p class="font-bold text-gray-800">{{ $order['address']['label'] }} — {{ $order['address']['city'] }}</p>
+                                <p class="text-gray-600 break-words">{{ $order['address']['street'] }}</p>
                             @else
                                 <p class="text-gray-500">—</p>
                             @endif
-                            @if ($order->delivery)
-                                @php $ds = $deliveryStatus[$order->delivery->delivery_status] ?? [$order->delivery->delivery_status, $order->delivery->delivery_status]; @endphp
+                            @if ($order['deliveryStatus'])
+                                @php $ds = $deliveryStatus[$order['deliveryStatus']] ?? [$order['deliveryStatus'], $order['deliveryStatus']]; @endphp
                                 <p class="pt-1 text-xs text-gray-500">🚚 <x-t :ar="$ds[0]" :en="$ds[1]" /></p>
                             @endif
                         </div>
                         <div class="rounded-2xl bg-honey-50/60 border border-honey-100 p-4 space-y-1">
                             <p class="text-xs font-bold text-honey-700">💳 <x-t ar="طريقة الدفع" en="Payment method" /></p>
                             <p class="font-bold text-gray-800"><x-t :ar="$pm['ar']" :en="$pm['en']" /></p>
-                            @if ($order->payment)
-                                @php $ps = $paymentStatus[$order->payment->status] ?? [$order->payment->status, $order->payment->status]; @endphp
+                            @if ($order['paymentStatus'])
+                                @php $ps = $paymentStatus[$order['paymentStatus']] ?? [$order['paymentStatus'], $order['paymentStatus']]; @endphp
                                 <p class="text-xs text-gray-500"><x-t :ar="$ps[0]" :en="$ps[1]" /></p>
                             @endif
                         </div>
@@ -167,9 +162,9 @@
                            class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-br from-green-500 to-green-700 hover:brightness-110 text-white text-sm font-bold px-4 py-2 shadow-md transition">
                             💬 <x-t ar="استفسار عبر واتساب" en="Ask on WhatsApp" />
                         </a>
-                        @if ($order->order_status === 'pending')
-                            <form method="POST" action="{{ route('account.orders.cancel', $order) }}"
-                                  @submit="if (!confirm(lang === 'ar' ? 'هل تريد إلغاء الطلب #{{ $order->id }}؟' : 'Cancel order #{{ $order->id }}?')) $event.preventDefault()">
+                        @if ($order['canCancel'])
+                            <form method="POST" action="{{ route('account.orders.cancel', $order['id']) }}"
+                                  @submit="if (!confirm(lang === 'ar' ? 'هل تريد إلغاء الطلب #{{ $order['id'] }}؟' : 'Cancel order #{{ $order['id'] }}?')) $event.preventDefault()">
                                 @csrf
                                 <button type="submit" class="rounded-full border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 transition">
                                     <x-t ar="إلغاء الطلب" en="Cancel order" />

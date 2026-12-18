@@ -4,14 +4,13 @@
 @section('title_en', 'My details')
 
 @php
-    $profile = $user->businessProfile;
     $typeLabels = [
         'merchant'       => ['تاجر', 'Merchant'],
         'pharmacist'     => ['صيدلي', 'Pharmacist'],
         'other_business' => ['نشاط تجاري', 'Business'],
     ];
-    [$typeAr, $typeEn] = $profile ? ($typeLabels[$profile->business_type] ?? ['حساب تجاري', 'Business']) : ['زبون فردي', 'Individual customer'];
-    $approval = $profile?->approval_status;
+    [$typeAr, $typeEn] = $account['businessType'] ? ($typeLabels[$account['businessType']] ?? ['حساب تجاري', 'Business']) : ['زبون فردي', 'Individual customer'];
+    $approval = $account['approvalStatus'];
     $approvalUi = [
         'pending'  => ['بانتظار اعتماد الإدارة', 'Pending admin approval', 'bg-amber-100 text-amber-900'],
         'approved' => ['معتمد — أسعار خاصة مفعّلة', 'Approved — special prices active', 'bg-emerald-100 text-emerald-800'],
@@ -29,20 +28,20 @@
             @if ($approvalUi)
                 <span class="status-pill mt-2 {{ $approvalUi[2] }}"><x-t :ar="$approvalUi[0]" :en="$approvalUi[1]" /></span>
             @endif
-            @if ($profile?->business_name)
-                <p class="mt-2 text-xs text-gray-500 truncate">{{ $profile->business_name }}</p>
+            @if ($account['businessName'])
+                <p class="mt-2 text-xs text-gray-500 truncate">{{ $account['businessName'] }}</p>
             @endif
         </div>
 
         <a href="{{ route('account.orders') }}" class="card-honey p-5 group">
             <p class="text-xs font-bold text-honey-700"><x-t ar="طلباتي" en="My orders" /></p>
-            <p class="mt-1 font-display text-3xl font-bold honey-text-dark">{{ $ordersCount }}</p>
+            <p class="mt-1 font-display text-3xl font-bold honey-text-dark">{{ $account['ordersCount'] }}</p>
             <p class="mt-1 text-xs font-bold text-honey-600 group-hover:text-honey-800 transition"><x-t ar="عرض الطلبات ←" en="View orders →" /></p>
         </a>
 
         <a href="{{ route('account.addresses') }}" class="card-honey p-5 group">
             <p class="text-xs font-bold text-honey-700"><x-t ar="عناويني" en="Addresses" /></p>
-            <p class="mt-1 font-display text-3xl font-bold honey-text-dark">{{ $addressesCount }}</p>
+            <p class="mt-1 font-display text-3xl font-bold honey-text-dark">{{ $account['addressesCount'] }}</p>
             <p class="mt-1 text-xs font-bold text-honey-600 group-hover:text-honey-800 transition"><x-t ar="إدارة العناوين ←" en="Manage addresses →" /></p>
         </a>
     </div>
@@ -61,22 +60,22 @@
                     <div>
                         <label for="first_name" class="field-label"><x-t ar="الاسم الأول" en="First name" /> <span class="text-red-600">*</span></label>
                         <input id="first_name" name="first_name" type="text" maxlength="100" required
-                               value="{{ old('first_name', $user->first_name) }}" class="field-input">
+                               value="{{ old('first_name', $account['firstName']) }}" class="field-input">
                     </div>
                     <div>
                         <label for="last_name" class="field-label"><x-t ar="الكنية / الاسم الأخير" en="Last name" /> <span class="text-red-600">*</span></label>
                         <input id="last_name" name="last_name" type="text" maxlength="100" required
-                               value="{{ old('last_name', $user->last_name) }}" class="field-input">
+                               value="{{ old('last_name', $account['lastName']) }}" class="field-input">
                     </div>
                 </div>
 
                 <div>
                     <label for="email" class="field-label"><x-t ar="البريد الإلكتروني" en="Email" /></label>
-                    <input id="email" type="email" value="{{ $user->email }}" readonly dir="ltr" class="field-input text-start">
+                    <input id="email" type="email" value="{{ $account['email'] }}" readonly dir="ltr" class="field-input text-start">
                     <p class="field-hint"><x-t ar="لتغيير البريد الإلكتروني تواصل معنا عبر واتساب." en="To change your email, contact us on WhatsApp." /></p>
                 </div>
 
-                <div x-data="{ phone: @js(old('phone', $user->phone)) }">
+                <div x-data="{ phone: @js(old('phone', $account['phone'])) }">
                     <label for="phone" class="field-label flex items-center justify-between">
                         <span><x-t ar="رقم الهاتف" en="Phone number" /> <span class="text-red-600">*</span></span>
                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full"
@@ -137,7 +136,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500" data-no-reveal>
         <span>
             <x-t ar="عضو منذ" en="Member since" />
-            <span dir="ltr">{{ optional($user->created_at)->format('Y/m/d') }}</span>
+            <span dir="ltr">{{ $account['memberSince'] }}</span>
         </span>
         <form method="POST" action="{{ route('auth.logout') }}">
             @csrf

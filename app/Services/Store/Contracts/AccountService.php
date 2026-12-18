@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Services\Store\Contracts;
+
+use App\Models\User;
+
+/**
+ * "حسابي": المعلومات الشخصية وكلمة المرور والعناوين.
+ * كل العمليات مقيّدة بالمستخدم الممرَّر (لا وصول لبيانات حساب آخر).
+ */
+interface AccountService
+{
+    public const DELETED = 'deleted';
+    public const NOT_FOUND = 'not_found';
+    public const IN_USE = 'in_use';
+
+    /**
+     * @return array{firstName:string, lastName:string, fullName:string, email:string, phone:string, memberSince:?string,
+     *               businessType:?string, businessName:?string, approvalStatus:?string, ordersCount:int, addressesCount:int}
+     */
+    public function summary(User $user): array;
+
+    /** @param array{first_name:string, last_name:string, phone:string} $data */
+    public function updateProfile(User $user, array $data): void;
+
+    /** false إذا كانت كلمة المرور الحالية غير صحيحة */
+    public function changePassword(User $user, string $current, string $new): bool;
+
+    /** @return list<array{id:int, label:string, city:string, street:string, isDefault:bool, ordersCount:int}> */
+    public function addresses(User $user): array;
+
+    /** @param array{label:string, city:string, street_address:string, is_default:bool} $data */
+    public function addAddress(User $user, array $data): void;
+
+    /** @param array{label:string, city:string, street_address:string, is_default:bool} $data */
+    public function updateAddress(User $user, int $addressId, array $data): bool;
+
+    public function setDefaultAddress(User $user, int $addressId): bool;
+
+    /** DELETED | NOT_FOUND | IN_USE (مستخدم في طلبات سابقة) */
+    public function deleteAddress(User $user, int $addressId): string;
+}

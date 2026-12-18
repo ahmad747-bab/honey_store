@@ -2,30 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Address;
-use App\Models\Order;
-use App\Models\ProductVariant;
+use App\Services\Store\Contracts\AccountService;
+use App\Services\Store\Contracts\OrderService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 
 /**
  * صفحات "حسابي": المعلومات الشخصية، العناوين، وطلباتي.
- * كل استعلام مقيّد بالمستخدم المسجّل (لا يمكن رؤية/تعديل بيانات حساب آخر).
+ * البيانات من AccountService و OrderService، وكلها مقيّدة بالمستخدم المسجّل.
  */
 class AccountController extends Controller
 {
+    public function __construct(
+        private readonly AccountService $account,
+        private readonly OrderService $orders,
+    ) {
+    }
+
     // ───────────────────────── المعلومات الشخصية ─────────────────────────
 
     public function profile(Request $request)
     {
-        $user = $request->user()->loadMissing(['businessProfile', 'tier']);
-
-        return view('account.profile', [
-            'user'        => $user,
-            'ordersCount' => $user->orders()->count(),
-            'addressesCount' => $user->addresses()->count(),
-        ]);
+        return view('account.profile', ['account' => $this->account->summary($request->user())]);
     }
 
     public function updateProfile(Request $request)
@@ -41,27 +39,27 @@ class AccountController extends Controller
             'phone.regex'         => 'رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.',
         ]);
 
-        $request->user()->update($data);
+        $this->account->updateProfile($request->user(), $data);
 
         return back()->with('flash', ['ar' => 'تم حفظ معلوماتك الشخصية.', 'en' => 'Your personal details were saved.']);
     }
 
     public function updatePassword(Request $request)
     {
-        $request->validateWithBag('password', [
-            'current_password' => ['required', 'current_password'],
+        $data = $request->validateWithBag('password', [
+            'current_password' => ['required', 'string'],
             'password'         => ['required', 'confirmed', Password::min(8), 'different:current_password'],
         ], [
-            'current_password.required'         => 'يرجى إدخال كلمة المرور الحالية.',
-            'current_password.current_password' => 'كلمة المرور الحالية غير صحيحة.',
-            'password.required'                 => 'يرجى إدخال كلمة المرور الجديدة.',
-            'password.min'                      => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
-            'password.confirmed'                => 'تأكيد كلمة المرور غير متطابق.',
-            'password.different'                => 'كلمة المرور الجديدة يجب أن تختلف عن الحالية.',
+            'current_password.required' => 'يرجى إدخال كلمة المرور الحالية.',
+            'password.required'         => 'يرجى إدخال كلمة المرور الجديدة.',
+            'password.min'              => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
+            'password.confirmed'        => 'تأكيد كلمة المرور غير متطابق.',
+            'password.different'        => 'كلمة المرور الجديدة يجب أن تختلف عن الحالية.',
         ]);
 
-        $user = $request->user();
-        $user->forceFill(['password' => $request->input('password')])->save();
+        if (! $this->account->changePassword($request->user(), $data['current_password'], $data['password'])) {
+            return back()->withErrors(['current_password' => 'كلمة المرور الحالية غير صحيحة.'], 'password');
+        }
 
         // إبقاء هذه الجلسة فعّالة بعد تغيير كلمة المرور
         $request->session()->regenerate();
@@ -73,87 +71,43 @@ class AccountController extends Controller
 
     public function addresses(Request $request)
     {
-        $addresses = $request->user()->addresses()
-            ->withCount('orders')
-            ->orderByDesc('is_default')
-            ->orderBy('id')
-            ->get();
-
-        return view('account.addresses', ['addresses' => $addresses]);
+        return view('account.addresses', ['addresses' => $this->account->addresses($request->user())]);
     }
 
     public function storeAddress(Request $request)
     {
-        $user = $request->user();
-        $data = $this->validateAddress($request);
-
-        DB::transaction(function () use ($user, $data) {
-            $makeDefault = $data['is_default'] || ! $user->addresses()->exists();
-            if ($makeDefault) {
-                $user->addresses()->update(['is_default' => false]);
-            }
-            $user->addresses()->create([
-                'label'          => $data['label'],
-                'city'           => $data['city'],
-                'street_address' => $data['street_address'],
-                'is_default'     => $makeDefault,
-            ]);
-        });
+        $this->account->addAddress($request->user(), $this->validateAddress($request));
 
         return redirect()->route('account.addresses')->with('flash', ['ar' => 'تمت إضافة العنوان.', 'en' => 'Address added.']);
     }
 
-    public function updateAddress(Request $request, Address $address)
+    public function updateAddress(Request $request, int $address)
     {
-        $this->authorizeAddress($request, $address);
         $data = $this->validateAddress($request);
-
-        DB::transaction(function () use ($request, $address, $data) {
-            if ($data['is_default'] && ! $address->is_default) {
-                $request->user()->addresses()->update(['is_default' => false]);
-            }
-            $address->update([
-                'label'          => $data['label'],
-                'city'           => $data['city'],
-                'street_address' => $data['street_address'],
-                'is_default'     => $data['is_default'] || $address->is_default,
-            ]);
-        });
+        // 404 بدل 403 حتى لا يُعرف وجود عنوان لحساب آخر
+        abort_unless($this->account->updateAddress($request->user(), $address, $data), 404);
 
         return redirect()->route('account.addresses')->with('flash', ['ar' => 'تم تعديل العنوان.', 'en' => 'Address updated.']);
     }
 
-    public function makeDefaultAddress(Request $request, Address $address)
+    public function makeDefaultAddress(Request $request, int $address)
     {
-        $this->authorizeAddress($request, $address);
-
-        DB::transaction(function () use ($request, $address) {
-            $request->user()->addresses()->update(['is_default' => false]);
-            $address->update(['is_default' => true]);
-        });
+        abort_unless($this->account->setDefaultAddress($request->user(), $address), 404);
 
         return back()->with('flash', ['ar' => 'أصبح هذا عنوانك الافتراضي.', 'en' => 'This is now your default address.']);
     }
 
-    public function destroyAddress(Request $request, Address $address)
+    public function destroyAddress(Request $request, int $address)
     {
-        $this->authorizeAddress($request, $address);
+        $result = $this->account->deleteAddress($request->user(), $address);
+        abort_if($result === AccountService::NOT_FOUND, 404);
 
-        // orders.address_id إلزامي: لا يُحذف عنوان مرتبط بطلبات سابقة حتى يبقى سجل الطلبات صحيحاً
-        if ($address->orders()->exists()) {
+        if ($result === AccountService::IN_USE) {
             return back()->with('flash_error', [
                 'ar' => 'لا يمكن حذف عنوان مستخدم في طلبات سابقة. يمكنك تعديله أو إضافة عنوان جديد.',
                 'en' => 'This address is used by past orders and cannot be deleted. You can edit it or add a new one.',
             ]);
         }
-
-        DB::transaction(function () use ($request, $address) {
-            $wasDefault = $address->is_default;
-            $address->delete();
-            if ($wasDefault) {
-                $request->user()->addresses()->orderBy('id')->first()?->update(['is_default' => true]);
-            }
-        });
 
         return back()->with('flash', ['ar' => 'تم حذف العنوان.', 'en' => 'Address deleted.']);
     }
@@ -162,49 +116,22 @@ class AccountController extends Controller
 
     public function orders(Request $request)
     {
-        $orders = $request->user()->orders()
-            ->with(['items.variant.product', 'address', 'payment', 'delivery'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(10);
-
-        return view('account.orders', ['orders' => $orders]);
+        return view('account.orders', ['orders' => $this->orders->forUser($request->user())]);
     }
 
-    public function cancelOrder(Request $request, Order $order)
+    public function cancelOrder(Request $request, int $order)
     {
-        abort_unless($order->user_id === $request->user()->id, 404);
+        $result = $this->orders->cancel($request->user(), $order);
+        abort_if($result === OrderService::NOT_FOUND, 404);
 
-        $cancelled = DB::transaction(function () use ($order) {
-            // قفل الطلب لمنع إلغاء مزدوج أو تغيير حالته بالتزامن
-            $locked = Order::whereKey($order->id)->lockForUpdate()->first();
-            if (! $locked || $locked->order_status !== 'pending') {
-                return false;
-            }
-
-            // إرجاع الكميات إلى المخزون
-            foreach ($locked->items as $item) {
-                ProductVariant::whereKey($item->product_variant_id)->lockForUpdate()->increment('stock_quantity', $item->quantity);
-            }
-
-            $locked->update(['order_status' => 'cancelled']);
-            $locked->payment()->where('status', 'pending')->update(['status' => 'failed']);
-            $locked->delivery()->where('delivery_status', 'pending_assignment')->update([
-                'delivery_status' => 'failed',
-                'delivery_notes'  => 'ألغى الزبون الطلب قبل التأكيد.',
-            ]);
-
-            return true;
-        });
-
-        if (! $cancelled) {
+        if ($result === OrderService::NOT_CANCELLABLE) {
             return back()->with('flash_error', [
                 'ar' => 'لا يمكن إلغاء هذا الطلب لأنه لم يعد قيد المراجعة. تواصل معنا عبر واتساب.',
                 'en' => 'This order can no longer be cancelled. Please contact us on WhatsApp.',
             ]);
         }
 
-        return back()->with('flash', ['ar' => "تم إلغاء الطلب #{$order->id}.", 'en' => "Order #{$order->id} was cancelled."]);
+        return back()->with('flash', ['ar' => "تم إلغاء الطلب #{$order}.", 'en' => "Order #{$order} was cancelled."]);
     }
 
     // ───────────────────────── مساعدات ─────────────────────────
@@ -225,11 +152,5 @@ class AccountController extends Controller
         $data['is_default'] = $request->boolean('is_default');
 
         return $data;
-    }
-
-    private function authorizeAddress(Request $request, Address $address): void
-    {
-        // 404 بدل 403 حتى لا يُعرف وجود عنوان لحساب آخر
-        abort_unless($address->user_id === $request->user()->id, 404);
     }
 }

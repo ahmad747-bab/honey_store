@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Services\AuthCodeService;
+use App\Services\Store\Contracts\AuthService;
+use App\Services\Store\Contracts\VerificationCodes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -14,8 +15,10 @@ use Illuminate\Validation\Rules\Password;
  */
 class AuthCodeController extends Controller
 {
-    public function __construct(private readonly AuthCodeService $codes)
-    {
+    public function __construct(
+        private readonly VerificationCodes $codes,
+        private readonly AuthService $auth,
+    ) {
     }
 
     // ───────────────────────── تأكيد البريد الإلكتروني ─────────────────────────
@@ -55,7 +58,7 @@ class AuthCodeController extends Controller
             return back()->withErrors(['code' => $this->codeError($result)]);
         }
 
-        $user->forceFill(['email_verified_at' => now()])->save();
+        $this->auth->markEmailVerified($user);
 
         return redirect()->intended('/')->with('flash', [
             'ar' => 'تم تأكيد بريدك الإلكتروني بنجاح.',
@@ -101,8 +104,7 @@ class AuthCodeController extends Controller
         $devCode = null;
 
         // نفس الرسالة سواء كان البريد مسجلاً أم لا، حتى لا يُعرف من خلالها من لديه حساب
-        $user = User::whereRaw('lower(email) = ?', [$email])->first();
-        if ($user && $user->is_active) {
+        if ($this->auth->canResetPassword($email)) {
             $wait = $this->codes->secondsUntilResend($email, AuthCodeService::PURPOSE_RESET);
             if ($wait > 0) {
                 return back()->withInput()->withErrors(['email' => "يرجى الانتظار {$wait} ثانية قبل طلب رمز جديد."]);
@@ -151,21 +153,12 @@ class AuthCodeController extends Controller
         $request->session()->put('reset_email', $email);
 
         $result = $this->codes->verify($email, AuthCodeService::PURPOSE_RESET, $data['code']);
-        $user = User::whereRaw('lower(email) = ?', [$email])->first();
 
-        if ($result !== AuthCodeService::OK || ! $user) {
+        if ($result !== AuthCodeService::OK || ! $this->auth->resetPassword($email, $data['password'])) {
             return back()->withInput($request->only('email'))
                 ->withErrors(['code' => $this->codeError($result === AuthCodeService::OK ? AuthCodeService::INVALID : $result)]);
         }
 
-        $user->forceFill([
-            'password'       => $data['password'],
-            'remember_token' => Str::random(60),
-            // استلام الرمز على البريد يثبت ملكيته
-            'email_verified_at' => $user->email_verified_at ?? now(),
-        ])->save();
-
-        // تغيير remember_token يُبطل جلسات "تذكرني" القديمة على الأجهزة الأخرى
         $request->session()->forget('reset_email');
 
         return redirect()->route('auth.access')->with('status', 'تم تغيير كلمة المرور بنجاح. سجّل دخولك بكلمة المرور الجديدة.');

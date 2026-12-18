@@ -39,45 +39,45 @@
                 'method' => 'POST',
                 'formId' => 'new',
                 'address' => null,
-                'isFirst' => $addresses->isEmpty(),
+                'isFirst' => empty($addresses),
             ])
         </section>
 
         @forelse ($addresses as $address)
             <article class="card-honey p-5 sm:p-6" data-no-reveal>
-                <div x-show="editing !== {{ $address->id }}" class="flex flex-col sm:flex-row sm:items-start gap-4">
-                    <span class="hex-badge !w-12 !h-12 !text-xl shrink-0">{{ $address->is_default ? '🏡' : '📍' }}</span>
+                <div x-show="editing !== {{ $address['id'] }}" class="flex flex-col sm:flex-row sm:items-start gap-4">
+                    <span class="hex-badge !w-12 !h-12 !text-xl shrink-0">{{ $address['isDefault'] ? '🏡' : '📍' }}</span>
                     <div class="flex-1 min-w-0 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="font-display text-lg font-bold honey-text-dark">{{ $address->label }}</h3>
-                            @if ($address->is_default)
+                            <h3 class="font-display text-lg font-bold honey-text-dark">{{ $address['label'] }}</h3>
+                            @if ($address['isDefault'])
                                 <span class="status-pill bg-honey-100 text-honey-800">⭐ <x-t ar="الافتراضي" en="Default" /></span>
                             @endif
-                            @if ($address->orders_count > 0)
+                            @if ($address['ordersCount'] > 0)
                                 <span class="status-pill bg-stone-100 text-stone-600">
-                                    <x-t :ar="'مستخدم في ' . $address->orders_count . ' طلب'" :en="'Used in ' . $address->orders_count . ' order(s)'" />
+                                    <x-t :ar="'مستخدم في ' . $address['ordersCount'] . ' طلب'" :en="'Used in ' . $address['ordersCount'] . ' order(s)'" />
                                 </span>
                             @endif
                         </div>
-                        <p class="font-bold text-gray-700">{{ $address->city }}</p>
-                        <p class="text-sm text-gray-600 leading-relaxed break-words">{{ $address->street_address }}</p>
+                        <p class="font-bold text-gray-700">{{ $address['city'] }}</p>
+                        <p class="text-sm text-gray-600 leading-relaxed break-words">{{ $address['street'] }}</p>
                     </div>
 
                     <div class="flex flex-wrap sm:flex-col gap-2 sm:items-stretch shrink-0">
-                        <button type="button" @click="editing = {{ $address->id }}"
+                        <button type="button" @click="editing = {{ $address['id'] }}"
                                 class="rounded-full border border-honey-300 px-4 py-1.5 text-sm font-bold text-honey-800 hover:bg-honey-50 transition">
                             ✏️ <x-t ar="تعديل" en="Edit" />
                         </button>
-                        @unless ($address->is_default)
-                            <form method="POST" action="{{ route('account.addresses.default', $address) }}">
+                        @unless ($address['isDefault'])
+                            <form method="POST" action="{{ route('account.addresses.default', $address['id']) }}">
                                 @csrf
                                 <button type="submit" class="w-full rounded-full border border-honey-300 px-4 py-1.5 text-sm font-bold text-honey-800 hover:bg-honey-50 transition">
                                     ⭐ <x-t ar="اجعله افتراضياً" en="Make default" />
                                 </button>
                             </form>
                         @endunless
-                        @if ($address->orders_count === 0)
-                            <form method="POST" action="{{ route('account.addresses.destroy', $address) }}"
+                        @if ($address['ordersCount'] === 0)
+                            <form method="POST" action="{{ route('account.addresses.destroy', $address['id']) }}"
                                   @submit="if (!confirm(lang === 'ar' ? 'حذف هذا العنوان؟' : 'Delete this address?')) $event.preventDefault()">
                                 @csrf
                                 @method('DELETE')
@@ -90,12 +90,12 @@
                 </div>
 
                 {{-- نموذج تعديل هذا العنوان --}}
-                <div x-show="editing === {{ $address->id }}" x-cloak x-transition>
+                <div x-show="editing === {{ $address['id'] }}" x-cloak x-transition>
                     <h3 class="font-display text-xl font-bold honey-text-dark mb-5"><x-t ar="تعديل العنوان" en="Edit address" /></h3>
                     @include('account.partials.address-form', [
-                        'action' => route('account.addresses.update', $address),
+                        'action' => route('account.addresses.update', $address['id']),
                         'method' => 'PUT',
-                        'formId' => (string) $address->id,
+                        'formId' => (string) $address['id'],
                         'address' => $address,
                         'isFirst' => false,
                     ])
