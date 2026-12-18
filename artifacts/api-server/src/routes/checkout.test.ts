@@ -204,7 +204,7 @@ before(async () => {
   const [fixturePayment] = await db
     .insert(paymentMethods)
     .values({
-      code: "cash_on_delivery",
+      code: "sham_cash",
       nameAr: "اختبار فقط — غير مدفوع",
       nameEn: "TEST ONLY — Unpaid",
       isActive: true,
@@ -571,6 +571,27 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     ],
     zones: [],
   } as const;
+  const customerPricingWrite = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: customerToken,
+    body: pricingRequest,
+  });
+  assert.equal(customerPricingWrite.status, 403);
+  const customerPricingPreview = await request(
+    "/admin/delivery-pricing/preview",
+    {
+      method: "POST",
+      token: customerToken,
+      body: {
+        settings: pricingRequest,
+        cityCode: "damascus",
+        destinationLatitude: 33.5148,
+        destinationLongitude: 36.2765,
+      },
+    },
+  );
+  assert.equal(customerPricingPreview.status, 403);
+
   const savePricing = await request("/admin/delivery-pricing", {
     method: "PUT",
     token: adminToken,
@@ -1179,6 +1200,15 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   });
   assert.equal(cancel.status, 200);
   assert.equal((await readJson<{ status: string }>(cancel)).status, "cancelled");
+  const confirmCancelledOrder = await request(
+    `/admin/orders/${order.id}/confirm-payment`,
+    { method: "POST", token: adminToken },
+  );
+  assert.equal(confirmCancelledOrder.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(confirmCancelledOrder)).code,
+    "PAYMENT_CONFIRMATION_UNAVAILABLE",
+  );
   const afterCancelNotifications = await db.select().from(accountNotifications)
     .where(eq(accountNotifications.userId, customerId));
   assert.equal(afterCancelNotifications.filter((n) => n.type === "order_cancelled").length, 1);
@@ -1416,6 +1446,19 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     { method: "POST", token: customerToken },
   );
   assert.equal(unauthorizedConfirm.status, 403);
+  await db
+    .update(users)
+    .set({ status: "suspended" })
+    .where(eq(users.id, adminId));
+  const inactiveAdminConfirm = await request(
+    `/admin/orders/${shamCashOrder.id}/confirm-payment`,
+    { method: "POST", token: adminToken },
+  );
+  assert.equal(inactiveAdminConfirm.status, 403);
+  await db
+    .update(users)
+    .set({ status: "active" })
+    .where(eq(users.id, adminId));
   const confirmedPayment = await request(
     `/admin/orders/${shamCashOrder.id}/confirm-payment`,
     { method: "POST", token: adminToken },

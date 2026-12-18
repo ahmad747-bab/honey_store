@@ -12,9 +12,14 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { resolveStaticPath } = require('./path-utils');
 
 const STATIC_ROOT = path.resolve(__dirname, '..', 'static-build');
 const TEMPLATE_PATH = path.resolve(__dirname, 'templates', 'landing-page.html');
+const MANIFEST_PATHS = Object.freeze({
+  ios: path.join(STATIC_ROOT, 'ios', 'manifest.json'),
+  android: path.join(STATIC_ROOT, 'android', 'manifest.json'),
+});
 const basePath = (process.env.BASE_PATH || '/').replace(/\/+$/, '');
 
 const MIME_TYPES = {
@@ -64,9 +69,12 @@ function toScriptString(value) {
 }
 
 function serveManifest(platform, res) {
-  const manifestPath = path.join(STATIC_ROOT, platform, 'manifest.json');
+  const manifestPath =
+    platform === 'ios' || platform === 'android'
+      ? MANIFEST_PATHS[platform]
+      : null;
 
-  if (!fs.existsSync(manifestPath)) {
+  if (!manifestPath || !fs.existsSync(manifestPath)) {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(
       JSON.stringify({ error: `Manifest not found for platform: ${platform}` }),
@@ -101,10 +109,9 @@ function serveLandingPage(req, res, landingPageTemplate, appName) {
 }
 
 function serveStaticFile(urlPath, res) {
-  const safePath = path.normalize(urlPath).replace(/^(\.\.(\/|\\|$))+/, '');
-  const filePath = path.join(STATIC_ROOT, safePath);
+  const filePath = resolveStaticPath(STATIC_ROOT, urlPath);
 
-  if (!filePath.startsWith(STATIC_ROOT)) {
+  if (!filePath) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

@@ -314,12 +314,17 @@ function toApiSettings(
   };
 }
 
-async function requireActiveAdmin(userId: string): Promise<void> {
-  const [user] = await db
+async function requireActiveAdmin(
+  userId: string,
+  executor: PricingQuery = db,
+  lockForShare = false,
+): Promise<void> {
+  const query = executor
     .select({ accountType: users.accountType, status: users.status })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
+  const [user] = lockForShare ? await query.for("share") : await query;
   if (!user || user.accountType !== "admin" || user.status !== "active") {
     throw new DeliveryPricingError(
       "ADMIN_ONLY",
@@ -425,9 +430,9 @@ export async function updateAdminDeliveryPricing(
   userId: string,
   input: AdminDeliveryPricingRequest,
 ): Promise<AdminDeliveryPricingResponse> {
-  await requireActiveAdmin(userId);
   validatePricingRequest(input);
   const revision = await db.transaction(async (tx) => {
+    await requireActiveAdmin(userId, tx, true);
     await tx.execute(sql`select pg_advisory_xact_lock(734003200)`);
     const [existing] = await tx
       .select({ revision: deliveryPricingSettings.revision })
