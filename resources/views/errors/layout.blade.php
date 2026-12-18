@@ -54,11 +54,27 @@
         .btn-ghost { color: #ffe9a8; border: 1.5px solid rgba(255, 211, 97, .45); background: rgba(255, 255, 255, .04); }
         .btn:hover { transform: translateY(-2px); }
         .btn-ghost:hover { background: rgba(255, 211, 97, .12); }
-        .drips { position: fixed; top: 0; inset-inline: 0; height: 2.75rem; pointer-events: none;
-            background: radial-gradient(circle at 10% 0, #f2a516 0 1.1rem, transparent 1.15rem), radial-gradient(circle at 28% 0, #f2a516 0 .7rem, transparent .75rem),
-                        radial-gradient(circle at 47% 0, #f2a516 0 1.4rem, transparent 1.45rem), radial-gradient(circle at 66% 0, #f2a516 0 .8rem, transparent .85rem),
-                        radial-gradient(circle at 84% 0, #f2a516 0 1.2rem, transparent 1.25rem);
-            opacity: .9; }
+        /* قطرات عسل متحركة أعلى الصفحة (CSS فقط) */
+        .drips { position: fixed; top: 0; inset-inline: 0; height: 0; pointer-events: none; z-index: 5; }
+        .drips .bar { position: absolute; inset-inline: 0; top: 0; height: 9px;
+            background: linear-gradient(100deg, transparent 0, rgba(255,246,200,.6) 50%, transparent 100%) -260px 0 / 240px 100% no-repeat,
+                        linear-gradient(180deg, #c97a0a, #f2a516 65%, #ffc94d);
+            animation: shine 6s linear infinite; }
+        .tear { position: absolute; top: 7px; inset-inline-start: var(--x); width: var(--w); margin-inline-start: calc(var(--w) / -2); }
+        .tear::before { content: ""; position: absolute; top: -3px; left: 50%; width: calc(var(--w) * 2.2); height: 8px; transform: translateX(-50%); background: #f2a516;
+            -webkit-mask: radial-gradient(circle at 0 100%, transparent 6.5px, #000 7px) left / 50% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent 6.5px, #000 7px) right / 50% 100% no-repeat;
+                    mask: radial-gradient(circle at 0 100%, transparent 6.5px, #000 7px) left / 50% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent 6.5px, #000 7px) right / 50% 100% no-repeat; }
+        .tear .stem { position: absolute; top: 0; left: 0; width: 100%; height: var(--len); transform-origin: top; border-radius: 0 0 999px 999px;
+            background: linear-gradient(90deg, #c97a0a, #f2a516 45%, #ffc94d 70%, #f2a516); animation: stem var(--dur) cubic-bezier(.45,0,.7,1) var(--delay) infinite; }
+        .tear .bulb { position: absolute; left: 50%; top: calc(var(--len) - var(--w) * .55); width: calc(var(--w) * 1.18); height: calc(var(--w) * 1.18); margin-left: calc(var(--w) * -.59); border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fff4c9 0 14%, #ffc94d 38%, #f2a516 68%, #c97a0a); animation: bulb var(--dur) cubic-bezier(.45,0,.7,1) var(--delay) infinite; }
+        .tear .fall { position: absolute; left: 50%; top: calc(var(--len) * 1.3 + var(--w) * .3); width: calc(var(--w) * .8); height: calc(var(--w) * 1.05); margin-left: calc(var(--w) * -.4);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, #fff4c9 0 12%, #ffc94d 40%, #f2a516 70%, #c97a0a); opacity: 0;
+            animation: fall var(--dur) linear var(--delay) infinite; }
+        @keyframes shine { to { background-position: calc(100% + 260px) 0, 0 0; } }
+        @keyframes stem { 0% { transform: scaleY(.55); } 58% { transform: scaleY(1); } 70% { transform: scaleY(1.3); } 72% { transform: scaleY(.6); animation-timing-function: cubic-bezier(.2,.9,.3,1.4); } 100% { transform: scaleY(.55); } }
+        @keyframes bulb { 0% { transform: translateY(calc(var(--len) * -.45)) scale(.82); } 58% { transform: translateY(0) scale(1); } 70% { transform: translateY(calc(var(--len) * .3)) scale(1.12, 1.2); } 72% { transform: translateY(calc(var(--len) * -.4)) scale(.78); animation-timing-function: cubic-bezier(.2,.9,.3,1.4); } 100% { transform: translateY(calc(var(--len) * -.45)) scale(.82); } }
+        @keyframes fall { 0%, 69.5% { opacity: 0; transform: translateY(0) scale(.6); } 71% { opacity: 1; transform: translateY(2px) scale(1); animation-timing-function: cubic-bezier(.55,0,1,.45); } 86% { opacity: .9; } 100% { opacity: 0; transform: translateY(70px) scale(.75,.9); } }
         .brand { margin-top: 2.25rem; font-size: .8rem; color: rgba(255, 239, 204, .45); }
         @keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
         @keyframes glow { 50% { box-shadow: 0 0 0 14px rgba(255, 211, 97, .06); } }
@@ -67,7 +83,14 @@
     </style>
 </head>
 <body>
-    <div class="drips" aria-hidden="true"></div>
+    <div class="drips" aria-hidden="true">
+        <span class="bar"></span>
+        @php $seed = 23; $rnd = function () use (&$seed) { $seed = ($seed * 9301 + 49297) % 233280; return $seed / 233280; }; @endphp
+        @for ($i = 0; $i < 16; $i++)
+            @php $dur = round(5.5 + $rnd() * 5, 2); @endphp
+            <span class="tear" style="--x: {{ round(($i + .2 + $rnd() * .6) / 16 * 100, 2) }}%; --len: {{ (int) round(12 + $rnd() * 24) }}px; --w: {{ (int) round(9 + $rnd() * 7) }}px; --dur: {{ $dur }}s; --delay: -{{ round($rnd() * $dur, 2) }}s"><i class="stem"></i><i class="bulb"></i>@if ($rnd() > .4)<i class="fall"></i>@endif</span>
+        @endfor
+    </div>
     <main class="card">
         <div class="jar" aria-hidden="true"><span>@yield('icon')</span><i class="bee">🐝</i></div>
         <p class="code">@yield('code')</p>

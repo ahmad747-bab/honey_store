@@ -229,6 +229,82 @@
         -webkit-mask: var(--drip-mask) repeat-x top / 240px 40px;
                 mask: var(--drip-mask) repeat-x top / 240px 40px;
     }
+    /* ---------- قطرات العسل المتحركة ----------
+       تُبنى بالـ JavaScript داخل كل .drip / .drip-top (طبقة .drip-live) وتحلّ محل الشكل الثابت أعلاه.
+       كل قطرة: ساق تطول ببطء (scaleY) + رأس دائري يتبعها، ثم تنفصل نقطة وتسقط وتعود القطرة قصيرة. */
+    .drip.has-live-drips::after, .drip-top.has-live-drips::before { display: none; }
+    .drip-live {
+        --c1: #c97a0a; --c2: #f2a516; --c3: #ffc94d;
+        position: absolute; inset-inline: 0; top: calc(100% - 2px); height: 0; z-index: 2; pointer-events: none;
+    }
+    .drip[class*="rounded"] > .drip-live { inset-inline: 1.75rem; }
+    .drip-live.is-top { top: 0; --c1: var(--drip-top, #fff8ec); --c2: var(--drip-top, #fff8ec); --c3: var(--drip-top, #fff8ec); }
+    .drip-bar {
+        position: absolute; inset-inline: 0; top: 0; height: 8px; border-radius: 0 0 4px 4px;
+        background:
+            linear-gradient(100deg, transparent 0, rgba(255, 246, 200, .65) 50%, transparent 100%) -260px 0 / 240px 100% no-repeat,
+            linear-gradient(180deg, var(--c1), var(--c2) 65%, var(--c3));
+        animation: dripShine 6s linear infinite;
+        filter: drop-shadow(0 3px 3px rgba(120, 53, 15, .22));
+    }
+    .is-top .drip-bar { background: var(--c2); filter: none; animation: none; }
+    @keyframes dripShine { to { background-position: calc(100% + 260px) 0, 0 0; } }
+    .drip-tear { position: absolute; top: 6px; inset-inline-start: var(--x); width: var(--w); margin-inline-start: calc(var(--w) / -2); }
+    /* انحناء التقاء القطرة بالشريط */
+    .drip-tear::before {
+        content: ''; position: absolute; top: -3px; left: 50%; width: calc(var(--w) * 2.2); height: 8px; transform: translateX(-50%);
+        background: var(--c2);
+        -webkit-mask: radial-gradient(circle at 0 100%, transparent 6.5px, #000 7px) left / 50% 100% no-repeat,
+                      radial-gradient(circle at 100% 100%, transparent 6.5px, #000 7px) right / 50% 100% no-repeat;
+                mask: radial-gradient(circle at 0 100%, transparent 6.5px, #000 7px) left / 50% 100% no-repeat,
+                      radial-gradient(circle at 100% 100%, transparent 6.5px, #000 7px) right / 50% 100% no-repeat;
+    }
+    .drip-tear .stem {
+        position: absolute; top: 0; left: 0; width: 100%; height: var(--len); transform-origin: top;
+        border-radius: 0 0 999px 999px;
+        background: linear-gradient(90deg, var(--c1), var(--c2) 45%, var(--c3) 70%, var(--c2));
+        animation: dripStem var(--dur) cubic-bezier(.45, 0, .7, 1) var(--delay) infinite;
+    }
+    .drip-tear .bulb {
+        position: absolute; left: 50%; top: calc(var(--len) - var(--w) * .55);
+        width: calc(var(--w) * 1.18); height: calc(var(--w) * 1.18); margin-left: calc(var(--w) * -.59);
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #fff4c9 0 14%, var(--c3) 38%, var(--c2) 68%, var(--c1));
+        box-shadow: 0 3px 5px rgba(120, 53, 15, .22);
+        animation: dripBulb var(--dur) cubic-bezier(.45, 0, .7, 1) var(--delay) infinite;
+    }
+    .is-top .drip-tear .stem, .is-top .drip-tear .bulb { background: var(--c2); box-shadow: none; }
+    .drip-tear .fall {
+        position: absolute; left: 50%; top: calc(var(--len) * 1.3 + var(--w) * .3);
+        width: calc(var(--w) * .8); height: calc(var(--w) * 1.05); margin-left: calc(var(--w) * -.4);
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+        background: radial-gradient(circle at 35% 30%, #fff4c9 0 12%, var(--c3) 40%, var(--c2) 70%, var(--c1));
+        opacity: 0;
+        animation: dripFall var(--dur) linear var(--delay) infinite;
+    }
+    .is-top .drip-tear .fall { background: var(--c2); }
+    /* الطول: يطول ببطء → يتمدد قبل الانفصال → يرجع قصيراً بعد سقوط النقطة */
+    @keyframes dripStem {
+        0%   { transform: scaleY(.55); }
+        58%  { transform: scaleY(1); }
+        70%  { transform: scaleY(1.3); }
+        72%  { transform: scaleY(.6); animation-timing-function: cubic-bezier(.2, .9, .3, 1.4); }
+        100% { transform: scaleY(.55); }
+    }
+    @keyframes dripBulb {
+        0%   { transform: translateY(calc(var(--len) * -.45)) scale(.82); }
+        58%  { transform: translateY(0) scale(1); }
+        70%  { transform: translateY(calc(var(--len) * .3)) scale(1.12, 1.2); }
+        72%  { transform: translateY(calc(var(--len) * -.4)) scale(.78); animation-timing-function: cubic-bezier(.2, .9, .3, 1.4); }
+        100% { transform: translateY(calc(var(--len) * -.45)) scale(.82); }
+    }
+    @keyframes dripFall {
+        0%, 69.5% { opacity: 0; transform: translateY(0) scale(.6); }
+        71%       { opacity: 1; transform: translateY(2px) scale(1); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+        86%       { opacity: .9; }
+        100%      { opacity: 0; transform: translateY(52px) scale(.75, .9); }
+    }
+
     .falling-drop {
         position: absolute; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
         background: radial-gradient(circle at 35% 35%, #ffe08a, #f2a516 60%, #b45f06);
@@ -427,7 +503,45 @@
             onScroll();
         }
 
+        // قطرات العسل المتحركة: طبقة .drip-live داخل كل .drip (أسفل البانر) و .drip-top (أعلى الفوتر).
+        // العدد حسب العرض (قطرة لكل ~85px)، والأطوال والسرعات شبه عشوائية لكن ثابتة لكل صفحة.
+        function setupDrips() {
+            document.querySelectorAll('.drip, .drip-top').forEach((host, hostIndex) => {
+                const isTop = host.classList.contains('drip-top');
+                let layer = host.querySelector(':scope > .drip-live');
+                if (!layer) {
+                    layer = document.createElement('div');
+                    layer.className = 'drip-live' + (isTop ? ' is-top' : '');
+                    layer.setAttribute('aria-hidden', 'true');
+                    host.appendChild(layer);
+                }
+                const width = layer.getBoundingClientRect().width || host.getBoundingClientRect().width;
+                const count = Math.max(4, Math.round(width / 85));
+                if (Number(layer.dataset.count) === count) return;
+                layer.dataset.count = String(count);
+
+                let seed = 17 + hostIndex * 31;
+                const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+                let html = '<span class="drip-bar"></span>';
+                for (let i = 0; i < count; i++) {
+                    const x = ((i + 0.2 + rnd() * 0.6) / count) * 100;
+                    const len = Math.round((isTop ? 8 : 12) + rnd() * (isTop ? 16 : 22));
+                    const w = Math.round(9 + rnd() * 7);
+                    const dur = (5.5 + rnd() * 5).toFixed(2);
+                    const delay = (-rnd() * dur).toFixed(2);
+                    const falls = rnd() > 0.4;
+                    html += `<span class="drip-tear" style="--x:${x.toFixed(2)}%;--len:${len}px;--w:${w}px;--dur:${dur}s;--delay:${delay}s">`
+                        + '<i class="stem"></i><i class="bulb"></i>' + (falls ? '<i class="fall"></i>' : '') + '</span>';
+                }
+                layer.innerHTML = html;
+                host.classList.add('has-live-drips');
+            });
+        }
+        let dripTimer;
+        window.addEventListener('resize', () => { clearTimeout(dripTimer); dripTimer = setTimeout(setupDrips, 200); });
+
         document.addEventListener('DOMContentLoaded', setupScroll);
+        document.addEventListener('DOMContentLoaded', setupDrips);
         // بعد تهيئة Alpine حتى تشمل العناصر المولّدة بـ x-for
         document.addEventListener('alpine:initialized', () => requestAnimationFrame(setupReveal));
     })();
