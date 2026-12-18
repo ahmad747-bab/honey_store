@@ -124,6 +124,10 @@ before(async () => {
       popular: false,
       professionalPrice: 48.25,
       isSample: true,
+      benefitsAr: [{ label: "الفائدة", text: "محتوى عربي للاختبار" }],
+      benefitsEn: [{ label: "Benefit", text: "English test content" }],
+      specsAr: [{ label: "المواصفة", text: "محتوى عربي للاختبار" }],
+      specsEn: [{ label: "Specification", text: "English test content" }],
       sortOrder: 10,
     },
     {
@@ -318,7 +322,14 @@ test("public catalog supports categories, filters, cursor pages, and details", a
       `/products?category=${categorySlug}&availability=available`,
     );
     const availableResult = await readJson<{
-      items: Array<{ slug: string; professionalPrice?: unknown }>;
+      items: Array<{
+        slug: string;
+        professionalPrice?: unknown;
+        benefitsAr: Array<{ label: string; text: string }> | null;
+        benefitsEn: Array<{ label: string; text: string }> | null;
+        specsAr: Array<{ label: string; text: string }> | null;
+        specsEn: Array<{ label: string; text: string }> | null;
+      }>;
       totalCount: number;
     }>(available);
     assert.deepEqual(
@@ -327,6 +338,18 @@ test("public catalog supports categories, filters, cursor pages, and details", a
     );
     assert.equal(availableResult.totalCount, 1);
     assert.equal("professionalPrice" in availableResult.items[0], false);
+    assert.deepEqual(availableResult.items[0].benefitsAr, [
+      { label: "الفائدة", text: "محتوى عربي للاختبار" },
+    ]);
+    assert.deepEqual(availableResult.items[0].benefitsEn, [
+      { label: "Benefit", text: "English test content" },
+    ]);
+    assert.deepEqual(availableResult.items[0].specsAr, [
+      { label: "المواصفة", text: "محتوى عربي للاختبار" },
+    ]);
+    assert.deepEqual(availableResult.items[0].specsEn, [
+      { label: "Specification", text: "English test content" },
+    ]);
 
     const unavailable = await request(
       `/products?category=${categorySlug}&availability=unavailable`,
@@ -689,12 +712,28 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         slug: string;
         isSample: boolean;
         retailPrice: number | null;
+          benefitsAr: Array<{ label: string; text: string }> | null;
+          benefitsEn: Array<{ label: string; text: string }> | null;
+          specsAr: Array<{ label: string; text: string }> | null;
+          specsEn: Array<{ label: string; text: string }> | null;
         images: Array<{ imageRef: string; altAr: string | null }>;
       };
     }>(detail);
     assert.equal(result.product.slug, availableSlug);
     assert.equal(result.product.isSample, true);
     assert.equal(result.product.retailPrice, null);
+      assert.deepEqual(result.product.benefitsAr, [
+        { label: "الفائدة", text: "محتوى عربي للاختبار" },
+      ]);
+      assert.deepEqual(result.product.benefitsEn, [
+        { label: "Benefit", text: "English test content" },
+      ]);
+      assert.deepEqual(result.product.specsAr, [
+        { label: "المواصفة", text: "محتوى عربي للاختبار" },
+      ]);
+      assert.deepEqual(result.product.specsEn, [
+        { label: "Specification", text: "English test content" },
+      ]);
     assert.equal("professionalPrice" in result.product, false);
     assert.equal(
       result.product.images[0].imageRef,
@@ -750,6 +789,10 @@ test("public catalog supports categories, filters, cursor pages, and details", a
             retailPrice: number | null;
             priceCurrency: string | null;
             canPurchase: boolean;
+            benefitsAr: unknown;
+            benefitsEn: unknown;
+            specsAr: unknown;
+            specsEn: unknown;
             images: unknown[];
           };
         }>(response);
@@ -760,6 +803,10 @@ test("public catalog supports categories, filters, cursor pages, and details", a
         assert.equal(result.product.retailPrice, null);
         assert.equal(result.product.priceCurrency, null);
         assert.equal(result.product.canPurchase, false);
+        assert.equal(result.product.benefitsAr, null);
+        assert.equal(result.product.benefitsEn, null);
+        assert.equal(result.product.specsAr, null);
+        assert.equal(result.product.specsEn, null);
         assert.deepEqual(result.product.images, []);
       } finally {
         await db.delete(products).where(eq(products.id, product.id));

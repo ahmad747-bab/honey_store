@@ -8,6 +8,7 @@
 import type { CatalogProductPriceCurrency } from './catalogProductPriceCurrency';
 import type { ProductAvailability } from './productAvailability';
 import type { ProductCategorySummary } from './productCategorySummary';
+import type { ProductContentItem } from './productContentItem';
 import type { ProductImage } from './productImage';
 import type { ProductWeightUnit } from './productWeightUnit';
 
@@ -19,6 +20,10 @@ export interface CatalogProduct {
   nameEn: string;
   descriptionAr: string;
   descriptionEn: string;
+  benefitsAr: ProductContentItem[] | null;
+  benefitsEn: ProductContentItem[] | null;
+  specsAr: ProductContentItem[] | null;
+  specsEn: ProductContentItem[] | null;
   isSample: boolean;
   weight: number;
   weightUnit: ProductWeightUnit;

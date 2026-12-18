@@ -2920,6 +2920,15 @@ components:
         sortOrder:
           type: integer
       required: [id, imageRef, altAr, altEn, isPrimary, sortOrder]
+    ProductContentItem:
+      type: object
+      properties:
+        label:
+          type: string
+        text:
+          type: string
+      required: [label, text]
+      additionalProperties: false
     CatalogProduct:
       type: object
       properties:
@@ -2938,6 +2947,30 @@ components:
           type: string
         descriptionEn:
           type: string
+        benefitsAr:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ProductContentItem"
+            - type: "null"
+        benefitsEn:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ProductContentItem"
+            - type: "null"
+        specsAr:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ProductContentItem"
+            - type: "null"
+        specsEn:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ProductContentItem"
+            - type: "null"
         isSample:
           type: boolean
         weight:
@@ -2977,6 +3010,10 @@ components:
         - nameEn
         - descriptionAr
         - descriptionEn
+        - benefitsAr
+        - benefitsEn
+        - specsAr
+        - specsEn
         - isSample
         - weight
         - weightUnit

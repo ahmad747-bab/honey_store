@@ -1,0 +1,3808 @@
+{
+ "columns": [
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_approval_status",
+   "is_nullable": "NO",
+   "column_default": "'pending'::honeyflow_approval_status"
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "review_notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "reviewed_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "reviewed_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "title_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "title_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "body_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "body_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "read_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "category",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_account_notification_category",
+   "is_nullable": "NO",
+   "column_default": "'orders'::honeyflow_account_notification_category"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "type",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": "'order_received'::character varying"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "related_entity_type",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_account_notification_entity_type",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "related_entity_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "column_name": "event_key",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_rate_limits",
+   "column_name": "bucket_hash",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_rate_limits",
+   "column_name": "action",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_rate_limits",
+   "column_name": "attempt_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_rate_limits",
+   "column_name": "window_started_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_rate_limits",
+   "column_name": "expires_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "token_hash",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "expires_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "revoked_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "last_used_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "ip_hash",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "column_name": "user_agent",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "product_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "quantity",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "1"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "column_name": "unit_price_snapshot_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_cart_merge_receipts",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_cart_merge_receipts",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_cart_merge_receipts",
+   "column_name": "merge_id",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_cart_merge_receipts",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "recipient_name",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "phone",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "area",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "street",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "details",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "is_default",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "country_code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": "'SY'::character varying"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "address_label",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "building_apartment",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "column_name": "delivery_instructions",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "order_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "delivery_agent_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "assigned_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_assignment_status",
+   "is_nullable": "NO",
+   "column_default": "'assigned'::honeyflow_delivery_assignment_status"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "tracking_active",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "tracking_started_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "tracking_ended_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "destination_latitude",
+   "data_type": "double precision",
+   "udt_name": "float8",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "destination_longitude",
+   "data_type": "double precision",
+   "udt_name": "float8",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "delivery_assignment_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "delivery_agent_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "latitude",
+   "data_type": "double precision",
+   "udt_name": "float8",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "longitude",
+   "data_type": "double precision",
+   "udt_name": "float8",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "accuracy",
+   "data_type": "double precision",
+   "udt_name": "float8",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "recorded_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "delivery_method_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "destination_city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "fee_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "estimated_min_days",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "estimated_max_days",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "is_active",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "description_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "description_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "fee_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "currency_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_price_currency",
+   "is_nullable": "NO",
+   "column_default": "'SYP'::honeyflow_price_currency"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "is_active",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "sort_order",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "0"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "kind",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_method_kind",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "coverage_city_codes",
+   "data_type": "ARRAY",
+   "udt_name": "_honeyflow_delivery_city_code",
+   "is_nullable": "NO",
+   "column_default": "ARRAY[]::honeyflow_delivery_city_code[]"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "origin_city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "is_operationally_verified",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "cold_chain_verified",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "estimated_min_days",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "column_name": "estimated_max_days",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "delivery_method_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "address_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "address_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "operating_hours_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "operating_hours_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "eligible_customer_city_codes",
+   "data_type": "ARRAY",
+   "udt_name": "_honeyflow_delivery_city_code",
+   "is_nullable": "NO",
+   "column_default": "ARRAY[]::honeyflow_delivery_city_code[]"
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "is_active",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "order_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "product_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "slug",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "image_ref",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "unit_price_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "quantity",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "line_total_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "reference",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_snapshot_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "idempotency_key",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_order_status",
+   "is_nullable": "NO",
+   "column_default": "'pending_confirmation'::honeyflow_order_status"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "payment_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_order_payment_status",
+   "is_nullable": "NO",
+   "column_default": "'unpaid'::honeyflow_order_payment_status"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "payment_method_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_payment_method_code",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "payment_method_name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "payment_method_name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_method_code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_method_name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_method_name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "recipient_name",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "recipient_phone",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "area",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "street",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_details",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "subtotal_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_fee_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "discount_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "total_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "currency_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_price_currency",
+   "is_nullable": "NO",
+   "column_default": "'SYP'::honeyflow_price_currency"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "cancelled_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_country_code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": "'SY'::character varying"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_label",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_building_apartment",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "address_delivery_instructions",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_method_kind",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_method_kind",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_origin_city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_estimated_min_days",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "delivery_estimated_max_days",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_city_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_delivery_city_code",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_address_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_location_address_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_operating_hours_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "column_name": "pickup_operating_hours_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_payment_method_code",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "description_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "description_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "is_active",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "sort_order",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "0"
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "slug",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "icon_key",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "is_active",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "true"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "sort_order",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "0"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "created_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "updated_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "image_ref",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "image_alt_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "image_alt_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "description_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "column_name": "description_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "product_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "image_ref",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "alt_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "alt_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "is_primary",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "sort_order",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "0"
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "created_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "slug",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "category_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "description_ar",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "description_en",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "weight",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "weight_unit",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_product_weight_unit",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "origin_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "origin_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "retail_price",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "availability",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_product_availability",
+   "is_nullable": "NO",
+   "column_default": "'available'::honeyflow_product_availability"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_product_status",
+   "is_nullable": "NO",
+   "column_default": "'draft'::honeyflow_product_status"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "featured",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "popular",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "sort_order",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "0"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "created_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "updated_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "archived_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "is_sample",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "professional_price",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "price_currency",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_price_currency",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_products",
+   "column_name": "stock_quantity",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "approval_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "reviewer_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "decision",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "review_notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "column_name": "reviewed_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "approval_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "document_type",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": "'pharmacist_license'::character varying"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "storage_provider",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "storage_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "original_filename",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "mime_type",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "file_size_bytes",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "review_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "document_review_status",
+   "is_nullable": "NO",
+   "column_default": "'submitted'::document_review_status"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "review_notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "reviewed_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "reviewed_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "superseded_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "column_name": "quotation_request_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "column_name": "message",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "column_name": "previous_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_quotation_status",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "quotation_request_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "product_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "quantity",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "approved_quantity",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "unit_price_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "column_name": "line_total_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "reference_number",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "professional_account_type",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_account_type",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "delivery_city_code",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "delivery_city_name_ar",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "delivery_city_name_en",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "delivery_address",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "delivery_notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "additional_requirements",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_quotation_request_status",
+   "is_nullable": "NO",
+   "column_default": "'pending_review'::honeyflow_quotation_request_status"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "idempotency_key",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "quotation_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_quotation_status",
+   "is_nullable": "NO",
+   "column_default": "'PENDING_REVIEW'::honeyflow_quotation_status"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "expires_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "subtotal_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "discount_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "delivery_fee_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "additional_charges_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "total_syp",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "currency_code",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_price_currency",
+   "is_nullable": "NO",
+   "column_default": "'SYP'::honeyflow_price_currency"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "admin_notes",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "priced_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "priced_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "accepted_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "accepted_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "rejected_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "rejected_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "column_name": "rejection_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "quotation_request_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "from_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_quotation_status",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "to_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_quotation_status",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "actor_user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "note",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "column_name": "query",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "column_name": "normalized_query",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "column_name": "searched_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "id",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": "'default'::character varying"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "whatsapp_enabled",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "whatsapp_number",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "whatsapp_description",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "email_enabled",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "support_email",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "email_description",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "phone_enabled",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "customer_service_phone",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "phone_description",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "resend_from_email",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "updated_by",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "column_name": "support_message_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "column_name": "staff_user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "column_name": "staff_name",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "column_name": "message",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "reference",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "full_name",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "email",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "inquiry_type",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_support_inquiry_type",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "order_reference",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "subject",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "message",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_support_message_status",
+   "is_nullable": "NO",
+   "column_default": "'new'::honeyflow_support_message_status"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "email_notification_status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_support_email_notification_status",
+   "is_nullable": "NO",
+   "column_default": "'not_configured'::honeyflow_support_email_notification_status"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "idempotency_key_hash",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "request_fingerprint",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "city",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "address",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "business_name",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "license_number",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "profile_info",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "full_name",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "email",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "phone",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "password_hash",
+   "data_type": "text",
+   "udt_name": "text",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "account_type",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_account_type",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "status",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_account_status",
+   "is_nullable": "NO",
+   "column_default": "'pending_verification'::honeyflow_account_status"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "email_verified",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "phone_verified",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "is_nullable": "NO",
+   "column_default": "false"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "column_name": "terms_accepted_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "token_hash",
+   "data_type": "character varying",
+   "udt_name": "varchar",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "purpose",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_verification_purpose",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "channel",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_verification_channel",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "token_kind",
+   "data_type": "USER-DEFINED",
+   "udt_name": "honeyflow_verification_token_kind",
+   "is_nullable": "NO",
+   "column_default": "'code'::honeyflow_verification_token_kind"
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "expires_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "used_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "YES",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "attempt_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "is_nullable": "NO",
+   "column_default": "0"
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "column_name": "id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": "gen_random_uuid()"
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "column_name": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "column_name": "product_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "is_nullable": "NO",
+   "column_default": null
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "column_name": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "is_nullable": "NO",
+   "column_default": "now()"
+  }
+ ],
+ "enums": [
+  {
+   "typname": "document_review_status",
+   "labels": "submitted,approved,rejected"
+  },
+  {
+   "typname": "honeyflow_account_notification_category",
+   "labels": "orders,delivery,account,offers"
+  },
+  {
+   "typname": "honeyflow_account_notification_entity_type",
+   "labels": "order,delivery,account,quotation"
+  },
+  {
+   "typname": "honeyflow_account_status",
+   "labels": "pending_verification,pending_approval,active,suspended"
+  },
+  {
+   "typname": "honeyflow_account_type",
+   "labels": "customer,merchant,pharmacist,delivery_agent,admin"
+  },
+  {
+   "typname": "honeyflow_approval_status",
+   "labels": "pending,approved,rejected"
+  },
+  {
+   "typname": "honeyflow_delivery_assignment_status",
+   "labels": "assigned,preparing,out_for_delivery,arrived,delivered,cancelled"
+  },
+  {
+   "typname": "honeyflow_delivery_city_code",
+   "labels": "damascus,aleppo,idlib,daraa,homs,hama,latakia,tartus,deir_ez_zor,raqqa,hasakah,quneitra,as_suwayda,rif_dimashq"
+  },
+  {
+   "typname": "honeyflow_delivery_method_kind",
+   "labels": "standard_city,intercity_refrigerated,pickup"
+  },
+  {
+   "typname": "honeyflow_order_payment_status",
+   "labels": "unpaid,paid,failed,refunded"
+  },
+  {
+   "typname": "honeyflow_order_status",
+   "labels": "pending_confirmation,cancelled,fulfilled"
+  },
+  {
+   "typname": "honeyflow_payment_method_code",
+   "labels": "cash_on_delivery"
+  },
+  {
+   "typname": "honeyflow_price_currency",
+   "labels": "SYP"
+  },
+  {
+   "typname": "honeyflow_product_availability",
+   "labels": "available,unavailable"
+  },
+  {
+   "typname": "honeyflow_product_status",
+   "labels": "draft,published,archived"
+  },
+  {
+   "typname": "honeyflow_product_weight_unit",
+   "labels": "g,kg,ml"
+  },
+  {
+   "typname": "honeyflow_quotation_request_status",
+   "labels": "pending_review,in_review,quoted,closed,cancelled"
+  },
+  {
+   "typname": "honeyflow_quotation_status",
+   "labels": "PENDING_REVIEW,READY_FOR_CUSTOMER,ACCEPTED,REVISION_REQUESTED,REJECTED,EXPIRED"
+  },
+  {
+   "typname": "honeyflow_support_email_notification_status",
+   "labels": "sent,not_configured,failed"
+  },
+  {
+   "typname": "honeyflow_support_inquiry_type",
+   "labels": "general,order_issue,payment_issue,quotation_inquiry,delivery_issue,account_inquiry,complaint_suggestion,other"
+  },
+  {
+   "typname": "honeyflow_support_message_status",
+   "labels": "new,in_review,awaiting_customer,answered,closed"
+  },
+  {
+   "typname": "honeyflow_verification_channel",
+   "labels": "email,phone"
+  },
+  {
+   "typname": "honeyflow_verification_purpose",
+   "labels": "registration,password_reset"
+  },
+  {
+   "typname": "honeyflow_verification_token_kind",
+   "labels": "code,reset_token"
+  }
+ ],
+ "constraints": [
+  {
+   "table_name": "honeyflow_account_approvals",
+   "conname": "honeyflow_account_approvals_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "conname": "honeyflow_account_approvals_reviewed_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (reviewed_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "conname": "honeyflow_account_approvals_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_account_approvals",
+   "conname": "honeyflow_account_approvals_user_id_unique",
+   "contype": "u",
+   "definition": "UNIQUE (user_id)"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "conname": "honeyflow_account_notifications_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_account_notifications",
+   "conname": "honeyflow_account_notifications_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_auth_rate_limits",
+   "conname": "honeyflow_auth_rate_limits_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (bucket_hash)"
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "conname": "honeyflow_auth_sessions_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_auth_sessions",
+   "conname": "honeyflow_auth_sessions_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "conname": "honeyflow_cart_items_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "conname": "honeyflow_cart_items_product_id_honeyflow_products_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (product_id) REFERENCES honeyflow_products(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "conname": "honeyflow_cart_items_quantity_positive",
+   "contype": "c",
+   "definition": "CHECK ((quantity > 0))"
+  },
+  {
+   "table_name": "honeyflow_cart_items",
+   "conname": "honeyflow_cart_items_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_cart_merge_receipts",
+   "conname": "honeyflow_cart_merge_receipts_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_cart_merge_receipts",
+   "conname": "honeyflow_cart_merge_receipts_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "conname": "honeyflow_delivery_addresses_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_delivery_addresses",
+   "conname": "honeyflow_delivery_addresses_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "conname": "honeyflow_delivery_assignments_assigned_by_honeyflow_users_id_f",
+   "contype": "f",
+   "definition": "FOREIGN KEY (assigned_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "conname": "honeyflow_delivery_assignments_delivery_agent_id_honeyflow_user",
+   "contype": "f",
+   "definition": "FOREIGN KEY (delivery_agent_id) REFERENCES honeyflow_users(id) ON DELETE RESTRICT"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "conname": "honeyflow_delivery_assignments_dest_coords_valid",
+   "contype": "c",
+   "definition": "CHECK ((((destination_latitude IS NULL) AND (destination_longitude IS NULL)) OR (((destination_latitude >= ('-90'::integer)::double precision) AND (destination_latitude <= (90)::double precision)) AND ((destination_longitude >= ('-180'::integer)::double precision) AND (destination_longitude <= (180)::double precision)))))"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "conname": "honeyflow_delivery_assignments_order_id_honeyflow_orders_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (order_id) REFERENCES honeyflow_orders(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_assignments",
+   "conname": "honeyflow_delivery_assignments_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "conname": "honeyflow_delivery_locations_coords_valid",
+   "contype": "c",
+   "definition": "CHECK ((((latitude >= ('-90'::integer)::double precision) AND (latitude <= (90)::double precision)) AND ((longitude >= ('-180'::integer)::double precision) AND (longitude <= (180)::double precision)) AND ((accuracy IS NULL) OR (accuracy >= (0)::double precision))))"
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "conname": "honeyflow_delivery_locations_delivery_agent_id_honeyflow_users_",
+   "contype": "f",
+   "definition": "FOREIGN KEY (delivery_agent_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "conname": "honeyflow_delivery_locations_delivery_assignment_id_honeyflow_d",
+   "contype": "f",
+   "definition": "FOREIGN KEY (delivery_assignment_id) REFERENCES honeyflow_delivery_assignments(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_locations",
+   "conname": "honeyflow_delivery_locations_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "conname": "honeyflow_delivery_method_routes_delivery_method_id_honeyflow_d",
+   "contype": "f",
+   "definition": "FOREIGN KEY (delivery_method_id) REFERENCES honeyflow_delivery_methods(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "conname": "honeyflow_delivery_method_routes_estimate_valid",
+   "contype": "c",
+   "definition": "CHECK ((((estimated_min_days IS NULL) OR (estimated_min_days > 0)) AND ((estimated_max_days IS NULL) OR (estimated_max_days > 0)) AND ((estimated_min_days IS NULL) OR (estimated_max_days IS NULL) OR (estimated_min_days <= estimated_max_days))))"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "conname": "honeyflow_delivery_method_routes_fee_nonnegative",
+   "contype": "c",
+   "definition": "CHECK (((fee_syp IS NULL) OR (fee_syp >= (0)::numeric)))"
+  },
+  {
+   "table_name": "honeyflow_delivery_method_routes",
+   "conname": "honeyflow_delivery_method_routes_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "conname": "honeyflow_delivery_methods_estimate_valid",
+   "contype": "c",
+   "definition": "CHECK ((((estimated_min_days IS NULL) OR (estimated_min_days > 0)) AND ((estimated_max_days IS NULL) OR (estimated_max_days > 0)) AND ((estimated_min_days IS NULL) OR (estimated_max_days IS NULL) OR (estimated_min_days <= estimated_max_days))))"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "conname": "honeyflow_delivery_methods_fee_nonnegative",
+   "contype": "c",
+   "definition": "CHECK ((fee_syp >= (0)::numeric))"
+  },
+  {
+   "table_name": "honeyflow_delivery_methods",
+   "conname": "honeyflow_delivery_methods_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "conname": "honeyflow_delivery_pickup_locations_delivery_method_id_honeyflo",
+   "contype": "f",
+   "definition": "FOREIGN KEY (delivery_method_id) REFERENCES honeyflow_delivery_methods(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_delivery_pickup_locations",
+   "conname": "honeyflow_delivery_pickup_locations_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "conname": "honeyflow_order_items_amounts_nonnegative",
+   "contype": "c",
+   "definition": "CHECK (((unit_price_syp > (0)::numeric) AND (line_total_syp > (0)::numeric)))"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "conname": "honeyflow_order_items_order_id_honeyflow_orders_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (order_id) REFERENCES honeyflow_orders(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "conname": "honeyflow_order_items_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "conname": "honeyflow_order_items_product_id_honeyflow_products_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (product_id) REFERENCES honeyflow_products(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "conname": "honeyflow_order_items_quantity_positive",
+   "contype": "c",
+   "definition": "CHECK ((quantity > 0))"
+  },
+  {
+   "table_name": "honeyflow_order_items",
+   "conname": "honeyflow_order_items_total_matches_quantity",
+   "contype": "c",
+   "definition": "CHECK ((line_total_syp = (unit_price_syp * (quantity)::numeric)))"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "conname": "honeyflow_orders_address_id_honeyflow_delivery_addresses_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (address_id) REFERENCES honeyflow_delivery_addresses(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "conname": "honeyflow_orders_amounts_nonnegative",
+   "contype": "c",
+   "definition": "CHECK (((subtotal_syp >= (0)::numeric) AND (delivery_fee_syp >= (0)::numeric) AND (discount_syp >= (0)::numeric) AND (total_syp >= (0)::numeric)))"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "conname": "honeyflow_orders_pickup_location_id_honeyflow_delivery_pickup_l",
+   "contype": "f",
+   "definition": "FOREIGN KEY (pickup_location_id) REFERENCES honeyflow_delivery_pickup_locations(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "conname": "honeyflow_orders_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "conname": "honeyflow_orders_total_matches_components",
+   "contype": "c",
+   "definition": "CHECK ((total_syp = ((subtotal_syp + delivery_fee_syp) - discount_syp)))"
+  },
+  {
+   "table_name": "honeyflow_orders",
+   "conname": "honeyflow_orders_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_payment_methods",
+   "conname": "honeyflow_payment_methods_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "conname": "honeyflow_product_categories_created_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (created_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "conname": "honeyflow_product_categories_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_product_categories",
+   "conname": "honeyflow_product_categories_updated_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (updated_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "conname": "honeyflow_product_images_created_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (created_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "conname": "honeyflow_product_images_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_product_images",
+   "conname": "honeyflow_product_images_product_id_honeyflow_products_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (product_id) REFERENCES honeyflow_products(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "conname": "honeyflow_products_category_id_honeyflow_product_categories_id_",
+   "contype": "f",
+   "definition": "FOREIGN KEY (category_id) REFERENCES honeyflow_product_categories(id) ON DELETE RESTRICT"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "conname": "honeyflow_products_created_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (created_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "conname": "honeyflow_products_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "conname": "honeyflow_products_stock_quantity_nonnegative",
+   "contype": "c",
+   "definition": "CHECK (((stock_quantity IS NULL) OR (stock_quantity >= 0)))"
+  },
+  {
+   "table_name": "honeyflow_products",
+   "conname": "honeyflow_products_updated_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (updated_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "conname": "honeyflow_professional_application_reviews_approval_id_honeyflo",
+   "contype": "f",
+   "definition": "FOREIGN KEY (approval_id) REFERENCES honeyflow_account_approvals(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "conname": "honeyflow_professional_application_reviews_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "conname": "honeyflow_professional_application_reviews_reviewer_id_honeyflo",
+   "contype": "f",
+   "definition": "FOREIGN KEY (reviewer_id) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_professional_application_reviews",
+   "conname": "honeyflow_professional_application_reviews_user_id_honeyflow_us",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "conname": "honeyflow_professional_documents_approval_id_honeyflow_account_",
+   "contype": "f",
+   "definition": "FOREIGN KEY (approval_id) REFERENCES honeyflow_account_approvals(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "conname": "honeyflow_professional_documents_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "conname": "honeyflow_professional_documents_reviewed_by_honeyflow_users_id",
+   "contype": "f",
+   "definition": "FOREIGN KEY (reviewed_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_professional_documents",
+   "conname": "honeyflow_professional_documents_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "conname": "honeyflow_quotation_modification_requests_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "conname": "honeyflow_quotation_modification_requests_quotation_request_id_",
+   "contype": "f",
+   "definition": "FOREIGN KEY (quotation_request_id) REFERENCES honeyflow_quotation_requests(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_quotation_modification_requests",
+   "conname": "honeyflow_quotation_modification_requests_user_id_honeyflow_use",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "conname": "honeyflow_quotation_request_items_approved_qty_positive",
+   "contype": "c",
+   "definition": "CHECK (((approved_quantity IS NULL) OR ((approved_quantity >= 1) AND (approved_quantity <= 100000))))"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "conname": "honeyflow_quotation_request_items_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "conname": "honeyflow_quotation_request_items_product_id_honeyflow_products",
+   "contype": "f",
+   "definition": "FOREIGN KEY (product_id) REFERENCES honeyflow_products(id) ON DELETE RESTRICT"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "conname": "honeyflow_quotation_request_items_quantity_positive",
+   "contype": "c",
+   "definition": "CHECK (((quantity >= 1) AND (quantity <= 100000)))"
+  },
+  {
+   "table_name": "honeyflow_quotation_request_items",
+   "conname": "honeyflow_quotation_request_items_quotation_request_id_honeyflo",
+   "contype": "f",
+   "definition": "FOREIGN KEY (quotation_request_id) REFERENCES honeyflow_quotation_requests(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "conname": "honeyflow_quotation_requests_accepted_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (accepted_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "conname": "honeyflow_quotation_requests_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "conname": "honeyflow_quotation_requests_priced_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (priced_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "conname": "honeyflow_quotation_requests_rejected_by_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (rejected_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_quotation_requests",
+   "conname": "honeyflow_quotation_requests_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "conname": "honeyflow_quotation_status_history_actor_user_id_honeyflow_user",
+   "contype": "f",
+   "definition": "FOREIGN KEY (actor_user_id) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "conname": "honeyflow_quotation_status_history_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_quotation_status_history",
+   "conname": "honeyflow_quotation_status_history_quotation_request_id_honeyfl",
+   "contype": "f",
+   "definition": "FOREIGN KEY (quotation_request_id) REFERENCES honeyflow_quotation_requests(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "conname": "honeyflow_recent_searches_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_recent_searches",
+   "conname": "honeyflow_recent_searches_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "conname": "honeyflow_support_contact_settings_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_support_contact_settings",
+   "conname": "honeyflow_support_contact_settings_updated_by_honeyflow_users_i",
+   "contype": "f",
+   "definition": "FOREIGN KEY (updated_by) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "conname": "honeyflow_support_message_replies_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "conname": "honeyflow_support_message_replies_staff_user_id_honeyflow_users",
+   "contype": "f",
+   "definition": "FOREIGN KEY (staff_user_id) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_support_message_replies",
+   "conname": "honeyflow_support_message_replies_support_message_id_honeyflow_",
+   "contype": "f",
+   "definition": "FOREIGN KEY (support_message_id) REFERENCES honeyflow_support_messages(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "conname": "honeyflow_support_messages_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_support_messages",
+   "conname": "honeyflow_support_messages_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE SET NULL"
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "conname": "honeyflow_user_profiles_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (user_id)"
+  },
+  {
+   "table_name": "honeyflow_user_profiles",
+   "conname": "honeyflow_user_profiles_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_users",
+   "conname": "honeyflow_users_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "conname": "honeyflow_verification_tokens_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_verification_tokens",
+   "conname": "honeyflow_verification_tokens_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "conname": "honeyflow_wishlist_items_pkey",
+   "contype": "p",
+   "definition": "PRIMARY KEY (id)"
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "conname": "honeyflow_wishlist_items_product_id_honeyflow_products_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (product_id) REFERENCES honeyflow_products(id) ON DELETE CASCADE"
+  },
+  {
+   "table_name": "honeyflow_wishlist_items",
+   "conname": "honeyflow_wishlist_items_user_id_honeyflow_users_id_fk",
+   "contype": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES honeyflow_users(id) ON DELETE CASCADE"
+  }
+ ]
+}

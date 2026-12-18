@@ -134,6 +134,7 @@ export * from './productAvailability';
 export * from './productCategoriesResult';
 export * from './productCategory';
 export * from './productCategorySummary';
+export * from './productContentItem';
 export * from './productDetailResult';
 export * from './productFilterOptionsResult';
 export * from './productFilterPackageSize';

@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -79,6 +80,11 @@ export const productCategories = pgTable(
   ],
 );
 
+export type ProductContentItem = {
+  label: string;
+  text: string;
+};
+
 export const products = pgTable(
   "honeyflow_products",
   {
@@ -91,6 +97,10 @@ export const products = pgTable(
     nameEn: varchar("name_en", { length: 180 }).notNull(),
     descriptionAr: text("description_ar").notNull(),
     descriptionEn: text("description_en").notNull(),
+    benefitsAr: jsonb("benefits_ar").$type<ProductContentItem[]>(),
+    benefitsEn: jsonb("benefits_en").$type<ProductContentItem[]>(),
+    specsAr: jsonb("specs_ar").$type<ProductContentItem[]>(),
+    specsEn: jsonb("specs_en").$type<ProductContentItem[]>(),
     isSample: boolean("is_sample").default(false).notNull(),
     weight: integer("weight").notNull(),
     weightUnit: productWeightUnitEnum("weight_unit").notNull(),

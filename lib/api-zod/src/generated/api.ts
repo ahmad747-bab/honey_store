@@ -599,6 +599,22 @@ export const ListProductsResponse = zod.object({
   "nameEn": zod.string(),
   "descriptionAr": zod.string(),
   "descriptionEn": zod.string(),
+  "benefitsAr": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "benefitsEn": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "specsAr": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "specsEn": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
   "isSample": zod.boolean(),
   "weight": zod.int(),
   "weightUnit": zod.enum(['g', 'kg', 'ml']),
@@ -652,6 +668,22 @@ export const GetProductBySlugResponse = zod.object({
   "nameEn": zod.string(),
   "descriptionAr": zod.string(),
   "descriptionEn": zod.string(),
+  "benefitsAr": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "benefitsEn": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "specsAr": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "specsEn": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
   "isSample": zod.boolean(),
   "weight": zod.int(),
   "weightUnit": zod.enum(['g', 'kg', 'ml']),

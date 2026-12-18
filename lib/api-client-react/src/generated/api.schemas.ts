@@ -531,6 +531,11 @@ export interface ProductImage {
   sortOrder: number;
 }
 
+export interface ProductContentItem {
+  label: string;
+  text: string;
+}
+
 /**
  * Null means the stored price unit has not been verified.
  * @nullable
@@ -550,6 +555,10 @@ export interface CatalogProduct {
   nameEn: string;
   descriptionAr: string;
   descriptionEn: string;
+  benefitsAr: ProductContentItem[] | null;
+  benefitsEn: ProductContentItem[] | null;
+  specsAr: ProductContentItem[] | null;
+  specsEn: ProductContentItem[] | null;
   isSample: boolean;
   weight: number;
   weightUnit: ProductWeightUnit;

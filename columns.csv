@@ -1,0 +1,389 @@
+table_name,column_name,data_type,is_nullable,column_default
+honeyflow_account_approvals,id,uuid,NO,gen_random_uuid()
+honeyflow_account_approvals,user_id,uuid,NO,
+honeyflow_account_approvals,status,USER-DEFINED,NO,'pending'::honeyflow_approval_status
+honeyflow_account_approvals,review_notes,text,YES,
+honeyflow_account_approvals,reviewed_by,uuid,YES,
+honeyflow_account_approvals,reviewed_at,timestamp with time zone,YES,
+honeyflow_account_approvals,created_at,timestamp with time zone,NO,now()
+honeyflow_account_approvals,updated_at,timestamp with time zone,NO,now()
+honeyflow_account_notifications,id,uuid,NO,gen_random_uuid()
+honeyflow_account_notifications,user_id,uuid,NO,
+honeyflow_account_notifications,title_ar,text,NO,
+honeyflow_account_notifications,title_en,text,NO,
+honeyflow_account_notifications,body_ar,text,NO,
+honeyflow_account_notifications,body_en,text,NO,
+honeyflow_account_notifications,read_at,timestamp with time zone,YES,
+honeyflow_account_notifications,created_at,timestamp with time zone,NO,now()
+honeyflow_account_notifications,category,USER-DEFINED,NO,'orders'::honeyflow_account_notification_category
+honeyflow_account_notifications,type,character varying,NO,'order_received'::character varying
+honeyflow_account_notifications,related_entity_type,USER-DEFINED,YES,
+honeyflow_account_notifications,related_entity_id,uuid,YES,
+honeyflow_account_notifications,event_key,character varying,YES,
+honeyflow_auth_rate_limits,bucket_hash,character varying,NO,
+honeyflow_auth_rate_limits,action,character varying,NO,
+honeyflow_auth_rate_limits,attempt_count,integer,NO,
+honeyflow_auth_rate_limits,window_started_at,timestamp with time zone,NO,
+honeyflow_auth_rate_limits,expires_at,timestamp with time zone,NO,
+honeyflow_auth_sessions,id,uuid,NO,gen_random_uuid()
+honeyflow_auth_sessions,user_id,uuid,NO,
+honeyflow_auth_sessions,token_hash,character varying,NO,
+honeyflow_auth_sessions,expires_at,timestamp with time zone,NO,
+honeyflow_auth_sessions,revoked_at,timestamp with time zone,YES,
+honeyflow_auth_sessions,created_at,timestamp with time zone,NO,now()
+honeyflow_auth_sessions,last_used_at,timestamp with time zone,YES,
+honeyflow_auth_sessions,ip_hash,character varying,YES,
+honeyflow_auth_sessions,user_agent,character varying,YES,
+honeyflow_cart_items,id,uuid,NO,gen_random_uuid()
+honeyflow_cart_items,user_id,uuid,NO,
+honeyflow_cart_items,product_id,uuid,NO,
+honeyflow_cart_items,quantity,integer,NO,1
+honeyflow_cart_items,created_at,timestamp with time zone,NO,now()
+honeyflow_cart_items,updated_at,timestamp with time zone,NO,now()
+honeyflow_cart_items,unit_price_snapshot_syp,numeric,YES,
+honeyflow_cart_merge_receipts,id,uuid,NO,gen_random_uuid()
+honeyflow_cart_merge_receipts,user_id,uuid,NO,
+honeyflow_cart_merge_receipts,merge_id,character varying,NO,
+honeyflow_cart_merge_receipts,created_at,timestamp with time zone,NO,now()
+honeyflow_delivery_addresses,id,uuid,NO,gen_random_uuid()
+honeyflow_delivery_addresses,user_id,uuid,NO,
+honeyflow_delivery_addresses,recipient_name,character varying,NO,
+honeyflow_delivery_addresses,phone,character varying,NO,
+honeyflow_delivery_addresses,city_code,USER-DEFINED,NO,
+honeyflow_delivery_addresses,area,character varying,NO,
+honeyflow_delivery_addresses,street,character varying,NO,
+honeyflow_delivery_addresses,details,text,YES,
+honeyflow_delivery_addresses,is_default,boolean,NO,false
+honeyflow_delivery_addresses,created_at,timestamp with time zone,NO,now()
+honeyflow_delivery_addresses,updated_at,timestamp with time zone,NO,now()
+honeyflow_delivery_addresses,country_code,character varying,NO,'SY'::character varying
+honeyflow_delivery_addresses,address_label,character varying,YES,
+honeyflow_delivery_addresses,building_apartment,text,YES,
+honeyflow_delivery_addresses,delivery_instructions,text,YES,
+honeyflow_delivery_assignments,id,uuid,NO,gen_random_uuid()
+honeyflow_delivery_assignments,order_id,uuid,NO,
+honeyflow_delivery_assignments,delivery_agent_id,uuid,NO,
+honeyflow_delivery_assignments,assigned_by,uuid,YES,
+honeyflow_delivery_assignments,status,USER-DEFINED,NO,'assigned'::honeyflow_delivery_assignment_status
+honeyflow_delivery_assignments,tracking_active,boolean,NO,false
+honeyflow_delivery_assignments,tracking_started_at,timestamp with time zone,YES,
+honeyflow_delivery_assignments,tracking_ended_at,timestamp with time zone,YES,
+honeyflow_delivery_assignments,destination_latitude,double precision,YES,
+honeyflow_delivery_assignments,destination_longitude,double precision,YES,
+honeyflow_delivery_assignments,created_at,timestamp with time zone,NO,now()
+honeyflow_delivery_assignments,updated_at,timestamp with time zone,NO,now()
+honeyflow_delivery_locations,id,uuid,NO,gen_random_uuid()
+honeyflow_delivery_locations,delivery_assignment_id,uuid,NO,
+honeyflow_delivery_locations,delivery_agent_id,uuid,NO,
+honeyflow_delivery_locations,latitude,double precision,NO,
+honeyflow_delivery_locations,longitude,double precision,NO,
+honeyflow_delivery_locations,accuracy,double precision,YES,
+honeyflow_delivery_locations,recorded_at,timestamp with time zone,NO,
+honeyflow_delivery_locations,updated_at,timestamp with time zone,NO,now()
+honeyflow_delivery_method_routes,id,uuid,NO,gen_random_uuid()
+honeyflow_delivery_method_routes,delivery_method_id,uuid,NO,
+honeyflow_delivery_method_routes,destination_city_code,USER-DEFINED,NO,
+honeyflow_delivery_method_routes,fee_syp,numeric,YES,
+honeyflow_delivery_method_routes,estimated_min_days,integer,YES,
+honeyflow_delivery_method_routes,estimated_max_days,integer,YES,
+honeyflow_delivery_method_routes,is_active,boolean,NO,false
+honeyflow_delivery_method_routes,created_at,timestamp with time zone,NO,now()
+honeyflow_delivery_method_routes,updated_at,timestamp with time zone,NO,now()
+honeyflow_delivery_methods,id,uuid,NO,gen_random_uuid()
+honeyflow_delivery_methods,code,character varying,NO,
+honeyflow_delivery_methods,name_ar,character varying,NO,
+honeyflow_delivery_methods,name_en,character varying,NO,
+honeyflow_delivery_methods,description_ar,text,YES,
+honeyflow_delivery_methods,description_en,text,YES,
+honeyflow_delivery_methods,fee_syp,numeric,YES,
+honeyflow_delivery_methods,currency_code,USER-DEFINED,NO,'SYP'::honeyflow_price_currency
+honeyflow_delivery_methods,is_active,boolean,NO,false
+honeyflow_delivery_methods,sort_order,integer,NO,0
+honeyflow_delivery_methods,created_at,timestamp with time zone,NO,now()
+honeyflow_delivery_methods,updated_at,timestamp with time zone,NO,now()
+honeyflow_delivery_methods,kind,USER-DEFINED,YES,
+honeyflow_delivery_methods,coverage_city_codes,ARRAY,NO,ARRAY[]::honeyflow_delivery_city_code[]
+honeyflow_delivery_methods,origin_city_code,USER-DEFINED,YES,
+honeyflow_delivery_methods,is_operationally_verified,boolean,NO,false
+honeyflow_delivery_methods,cold_chain_verified,boolean,NO,false
+honeyflow_delivery_methods,estimated_min_days,integer,YES,
+honeyflow_delivery_methods,estimated_max_days,integer,YES,
+honeyflow_delivery_pickup_locations,id,uuid,NO,gen_random_uuid()
+honeyflow_delivery_pickup_locations,delivery_method_id,uuid,NO,
+honeyflow_delivery_pickup_locations,code,character varying,NO,
+honeyflow_delivery_pickup_locations,name_ar,character varying,NO,
+honeyflow_delivery_pickup_locations,name_en,character varying,NO,
+honeyflow_delivery_pickup_locations,city_code,USER-DEFINED,NO,
+honeyflow_delivery_pickup_locations,address_ar,text,NO,
+honeyflow_delivery_pickup_locations,address_en,text,NO,
+honeyflow_delivery_pickup_locations,operating_hours_ar,text,YES,
+honeyflow_delivery_pickup_locations,operating_hours_en,text,YES,
+honeyflow_delivery_pickup_locations,eligible_customer_city_codes,ARRAY,NO,ARRAY[]::honeyflow_delivery_city_code[]
+honeyflow_delivery_pickup_locations,is_active,boolean,NO,false
+honeyflow_delivery_pickup_locations,created_at,timestamp with time zone,NO,now()
+honeyflow_delivery_pickup_locations,updated_at,timestamp with time zone,NO,now()
+honeyflow_order_items,id,uuid,NO,gen_random_uuid()
+honeyflow_order_items,order_id,uuid,NO,
+honeyflow_order_items,product_id,uuid,YES,
+honeyflow_order_items,slug,character varying,NO,
+honeyflow_order_items,name_ar,character varying,NO,
+honeyflow_order_items,name_en,character varying,NO,
+honeyflow_order_items,image_ref,text,YES,
+honeyflow_order_items,unit_price_syp,numeric,NO,
+honeyflow_order_items,quantity,integer,NO,
+honeyflow_order_items,line_total_syp,numeric,NO,
+honeyflow_order_items,created_at,timestamp with time zone,NO,now()
+honeyflow_orders,id,uuid,NO,gen_random_uuid()
+honeyflow_orders,reference,character varying,NO,
+honeyflow_orders,user_id,uuid,NO,
+honeyflow_orders,address_id,uuid,YES,
+honeyflow_orders,address_snapshot_id,uuid,NO,
+honeyflow_orders,idempotency_key,character varying,NO,
+honeyflow_orders,status,USER-DEFINED,NO,'pending_confirmation'::honeyflow_order_status
+honeyflow_orders,payment_status,USER-DEFINED,NO,'unpaid'::honeyflow_order_payment_status
+honeyflow_orders,payment_method_code,USER-DEFINED,NO,
+honeyflow_orders,payment_method_name_ar,character varying,NO,
+honeyflow_orders,payment_method_name_en,character varying,NO,
+honeyflow_orders,delivery_method_code,character varying,NO,
+honeyflow_orders,delivery_method_name_ar,character varying,NO,
+honeyflow_orders,delivery_method_name_en,character varying,NO,
+honeyflow_orders,recipient_name,character varying,NO,
+honeyflow_orders,recipient_phone,character varying,NO,
+honeyflow_orders,city_code,USER-DEFINED,NO,
+honeyflow_orders,area,character varying,NO,
+honeyflow_orders,street,character varying,NO,
+honeyflow_orders,address_details,text,YES,
+honeyflow_orders,subtotal_syp,numeric,NO,
+honeyflow_orders,delivery_fee_syp,numeric,NO,
+honeyflow_orders,discount_syp,numeric,NO,
+honeyflow_orders,total_syp,numeric,NO,
+honeyflow_orders,currency_code,USER-DEFINED,NO,'SYP'::honeyflow_price_currency
+honeyflow_orders,created_at,timestamp with time zone,NO,now()
+honeyflow_orders,updated_at,timestamp with time zone,NO,now()
+honeyflow_orders,cancelled_at,timestamp with time zone,YES,
+honeyflow_orders,address_country_code,character varying,NO,'SY'::character varying
+honeyflow_orders,address_label,character varying,YES,
+honeyflow_orders,address_building_apartment,text,YES,
+honeyflow_orders,address_delivery_instructions,text,YES,
+honeyflow_orders,delivery_method_kind,USER-DEFINED,YES,
+honeyflow_orders,delivery_origin_city_code,USER-DEFINED,YES,
+honeyflow_orders,delivery_estimated_min_days,integer,YES,
+honeyflow_orders,delivery_estimated_max_days,integer,YES,
+honeyflow_orders,pickup_location_id,uuid,YES,
+honeyflow_orders,pickup_location_code,character varying,YES,
+honeyflow_orders,pickup_location_name_ar,character varying,YES,
+honeyflow_orders,pickup_location_name_en,character varying,YES,
+honeyflow_orders,pickup_location_city_code,USER-DEFINED,YES,
+honeyflow_orders,pickup_location_address_ar,text,YES,
+honeyflow_orders,pickup_location_address_en,text,YES,
+honeyflow_orders,pickup_operating_hours_ar,text,YES,
+honeyflow_orders,pickup_operating_hours_en,text,YES,
+honeyflow_payment_methods,id,uuid,NO,gen_random_uuid()
+honeyflow_payment_methods,code,USER-DEFINED,NO,
+honeyflow_payment_methods,name_ar,character varying,NO,
+honeyflow_payment_methods,name_en,character varying,NO,
+honeyflow_payment_methods,description_ar,text,YES,
+honeyflow_payment_methods,description_en,text,YES,
+honeyflow_payment_methods,is_active,boolean,NO,false
+honeyflow_payment_methods,sort_order,integer,NO,0
+honeyflow_payment_methods,created_at,timestamp with time zone,NO,now()
+honeyflow_payment_methods,updated_at,timestamp with time zone,NO,now()
+honeyflow_product_categories,id,uuid,NO,gen_random_uuid()
+honeyflow_product_categories,slug,character varying,NO,
+honeyflow_product_categories,name_ar,character varying,NO,
+honeyflow_product_categories,name_en,character varying,NO,
+honeyflow_product_categories,icon_key,character varying,YES,
+honeyflow_product_categories,is_active,boolean,NO,true
+honeyflow_product_categories,sort_order,integer,NO,0
+honeyflow_product_categories,created_by,uuid,YES,
+honeyflow_product_categories,updated_by,uuid,YES,
+honeyflow_product_categories,created_at,timestamp with time zone,NO,now()
+honeyflow_product_categories,updated_at,timestamp with time zone,NO,now()
+honeyflow_product_categories,image_ref,text,YES,
+honeyflow_product_categories,image_alt_ar,character varying,YES,
+honeyflow_product_categories,image_alt_en,character varying,YES,
+honeyflow_product_categories,description_ar,text,YES,
+honeyflow_product_categories,description_en,text,YES,
+honeyflow_product_images,id,uuid,NO,gen_random_uuid()
+honeyflow_product_images,product_id,uuid,NO,
+honeyflow_product_images,image_ref,text,NO,
+honeyflow_product_images,alt_ar,character varying,YES,
+honeyflow_product_images,alt_en,character varying,YES,
+honeyflow_product_images,is_primary,boolean,NO,false
+honeyflow_product_images,sort_order,integer,NO,0
+honeyflow_product_images,created_by,uuid,YES,
+honeyflow_product_images,created_at,timestamp with time zone,NO,now()
+honeyflow_products,id,uuid,NO,gen_random_uuid()
+honeyflow_products,slug,character varying,NO,
+honeyflow_products,category_id,uuid,NO,
+honeyflow_products,name_ar,character varying,NO,
+honeyflow_products,name_en,character varying,NO,
+honeyflow_products,description_ar,text,NO,
+honeyflow_products,description_en,text,NO,
+honeyflow_products,weight,integer,NO,
+honeyflow_products,weight_unit,USER-DEFINED,NO,
+honeyflow_products,origin_ar,character varying,YES,
+honeyflow_products,origin_en,character varying,YES,
+honeyflow_products,retail_price,numeric,YES,
+honeyflow_products,availability,USER-DEFINED,NO,'available'::honeyflow_product_availability
+honeyflow_products,status,USER-DEFINED,NO,'draft'::honeyflow_product_status
+honeyflow_products,featured,boolean,NO,false
+honeyflow_products,popular,boolean,NO,false
+honeyflow_products,sort_order,integer,NO,0
+honeyflow_products,created_by,uuid,YES,
+honeyflow_products,updated_by,uuid,YES,
+honeyflow_products,created_at,timestamp with time zone,NO,now()
+honeyflow_products,updated_at,timestamp with time zone,NO,now()
+honeyflow_products,archived_at,timestamp with time zone,YES,
+honeyflow_products,is_sample,boolean,NO,false
+honeyflow_products,professional_price,numeric,YES,
+honeyflow_products,price_currency,USER-DEFINED,YES,
+honeyflow_products,stock_quantity,integer,YES,
+honeyflow_professional_application_reviews,id,uuid,NO,gen_random_uuid()
+honeyflow_professional_application_reviews,approval_id,uuid,NO,
+honeyflow_professional_application_reviews,user_id,uuid,NO,
+honeyflow_professional_application_reviews,reviewer_id,uuid,YES,
+honeyflow_professional_application_reviews,decision,character varying,NO,
+honeyflow_professional_application_reviews,review_notes,text,NO,
+honeyflow_professional_application_reviews,reviewed_at,timestamp with time zone,NO,now()
+honeyflow_professional_documents,id,uuid,NO,gen_random_uuid()
+honeyflow_professional_documents,user_id,uuid,NO,
+honeyflow_professional_documents,approval_id,uuid,NO,
+honeyflow_professional_documents,document_type,character varying,NO,'pharmacist_license'::character varying
+honeyflow_professional_documents,storage_provider,character varying,NO,
+honeyflow_professional_documents,storage_key,text,NO,
+honeyflow_professional_documents,original_filename,character varying,NO,
+honeyflow_professional_documents,mime_type,character varying,NO,
+honeyflow_professional_documents,file_size_bytes,integer,NO,
+honeyflow_professional_documents,review_status,USER-DEFINED,NO,'submitted'::document_review_status
+honeyflow_professional_documents,review_notes,text,YES,
+honeyflow_professional_documents,reviewed_by,uuid,YES,
+honeyflow_professional_documents,reviewed_at,timestamp with time zone,YES,
+honeyflow_professional_documents,superseded_at,timestamp with time zone,YES,
+honeyflow_professional_documents,created_at,timestamp with time zone,NO,now()
+honeyflow_professional_documents,updated_at,timestamp with time zone,NO,now()
+honeyflow_quotation_modification_requests,id,uuid,NO,gen_random_uuid()
+honeyflow_quotation_modification_requests,quotation_request_id,uuid,NO,
+honeyflow_quotation_modification_requests,user_id,uuid,NO,
+honeyflow_quotation_modification_requests,message,text,NO,
+honeyflow_quotation_modification_requests,previous_status,USER-DEFINED,NO,
+honeyflow_quotation_modification_requests,created_at,timestamp with time zone,NO,now()
+honeyflow_quotation_request_items,id,uuid,NO,gen_random_uuid()
+honeyflow_quotation_request_items,quotation_request_id,uuid,NO,
+honeyflow_quotation_request_items,product_id,uuid,NO,
+honeyflow_quotation_request_items,quantity,integer,NO,
+honeyflow_quotation_request_items,created_at,timestamp with time zone,NO,now()
+honeyflow_quotation_request_items,approved_quantity,integer,YES,
+honeyflow_quotation_request_items,unit_price_syp,numeric,YES,
+honeyflow_quotation_request_items,line_total_syp,numeric,YES,
+honeyflow_quotation_requests,id,uuid,NO,gen_random_uuid()
+honeyflow_quotation_requests,reference_number,character varying,NO,
+honeyflow_quotation_requests,user_id,uuid,NO,
+honeyflow_quotation_requests,professional_account_type,USER-DEFINED,NO,
+honeyflow_quotation_requests,delivery_city_code,character varying,NO,
+honeyflow_quotation_requests,delivery_city_name_ar,character varying,NO,
+honeyflow_quotation_requests,delivery_city_name_en,character varying,NO,
+honeyflow_quotation_requests,delivery_address,text,NO,
+honeyflow_quotation_requests,delivery_notes,text,YES,
+honeyflow_quotation_requests,additional_requirements,text,YES,
+honeyflow_quotation_requests,status,USER-DEFINED,NO,'pending_review'::honeyflow_quotation_request_status
+honeyflow_quotation_requests,idempotency_key,character varying,YES,
+honeyflow_quotation_requests,created_at,timestamp with time zone,NO,now()
+honeyflow_quotation_requests,updated_at,timestamp with time zone,NO,now()
+honeyflow_quotation_requests,quotation_status,USER-DEFINED,NO,'PENDING_REVIEW'::honeyflow_quotation_status
+honeyflow_quotation_requests,expires_at,timestamp with time zone,YES,
+honeyflow_quotation_requests,subtotal_syp,numeric,YES,
+honeyflow_quotation_requests,discount_syp,numeric,YES,
+honeyflow_quotation_requests,delivery_fee_syp,numeric,YES,
+honeyflow_quotation_requests,additional_charges_syp,numeric,YES,
+honeyflow_quotation_requests,total_syp,numeric,YES,
+honeyflow_quotation_requests,currency_code,USER-DEFINED,NO,'SYP'::honeyflow_price_currency
+honeyflow_quotation_requests,admin_notes,text,YES,
+honeyflow_quotation_requests,priced_by,uuid,YES,
+honeyflow_quotation_requests,priced_at,timestamp with time zone,YES,
+honeyflow_quotation_requests,accepted_at,timestamp with time zone,YES,
+honeyflow_quotation_requests,accepted_by,uuid,YES,
+honeyflow_quotation_requests,rejected_at,timestamp with time zone,YES,
+honeyflow_quotation_requests,rejected_by,uuid,YES,
+honeyflow_quotation_requests,rejection_reason,text,YES,
+honeyflow_quotation_status_history,id,uuid,NO,gen_random_uuid()
+honeyflow_quotation_status_history,quotation_request_id,uuid,NO,
+honeyflow_quotation_status_history,from_status,USER-DEFINED,YES,
+honeyflow_quotation_status_history,to_status,USER-DEFINED,NO,
+honeyflow_quotation_status_history,actor_user_id,uuid,YES,
+honeyflow_quotation_status_history,note,text,YES,
+honeyflow_quotation_status_history,created_at,timestamp with time zone,NO,now()
+honeyflow_recent_searches,id,uuid,NO,gen_random_uuid()
+honeyflow_recent_searches,user_id,uuid,NO,
+honeyflow_recent_searches,query,character varying,NO,
+honeyflow_recent_searches,normalized_query,character varying,NO,
+honeyflow_recent_searches,searched_at,timestamp with time zone,NO,now()
+honeyflow_support_contact_settings,id,character varying,NO,'default'::character varying
+honeyflow_support_contact_settings,whatsapp_enabled,boolean,NO,false
+honeyflow_support_contact_settings,whatsapp_number,character varying,YES,
+honeyflow_support_contact_settings,whatsapp_description,character varying,YES,
+honeyflow_support_contact_settings,email_enabled,boolean,NO,false
+honeyflow_support_contact_settings,support_email,character varying,YES,
+honeyflow_support_contact_settings,email_description,character varying,YES,
+honeyflow_support_contact_settings,phone_enabled,boolean,NO,false
+honeyflow_support_contact_settings,customer_service_phone,character varying,YES,
+honeyflow_support_contact_settings,phone_description,character varying,YES,
+honeyflow_support_contact_settings,resend_from_email,character varying,YES,
+honeyflow_support_contact_settings,updated_by,uuid,YES,
+honeyflow_support_contact_settings,created_at,timestamp with time zone,NO,now()
+honeyflow_support_contact_settings,updated_at,timestamp with time zone,NO,now()
+honeyflow_support_message_replies,id,uuid,NO,gen_random_uuid()
+honeyflow_support_message_replies,support_message_id,uuid,NO,
+honeyflow_support_message_replies,staff_user_id,uuid,YES,
+honeyflow_support_message_replies,staff_name,character varying,NO,
+honeyflow_support_message_replies,message,text,NO,
+honeyflow_support_message_replies,created_at,timestamp with time zone,NO,now()
+honeyflow_support_messages,id,uuid,NO,gen_random_uuid()
+honeyflow_support_messages,reference,character varying,NO,
+honeyflow_support_messages,full_name,character varying,NO,
+honeyflow_support_messages,email,character varying,NO,
+honeyflow_support_messages,user_id,uuid,YES,
+honeyflow_support_messages,inquiry_type,USER-DEFINED,NO,
+honeyflow_support_messages,order_reference,character varying,YES,
+honeyflow_support_messages,subject,character varying,NO,
+honeyflow_support_messages,message,text,NO,
+honeyflow_support_messages,status,USER-DEFINED,NO,'new'::honeyflow_support_message_status
+honeyflow_support_messages,email_notification_status,USER-DEFINED,NO,'not_configured'::honeyflow_support_email_notification_status
+honeyflow_support_messages,idempotency_key_hash,character varying,NO,
+honeyflow_support_messages,request_fingerprint,character varying,NO,
+honeyflow_support_messages,created_at,timestamp with time zone,NO,now()
+honeyflow_support_messages,updated_at,timestamp with time zone,NO,now()
+honeyflow_user_profiles,user_id,uuid,NO,
+honeyflow_user_profiles,city,character varying,NO,
+honeyflow_user_profiles,address,text,YES,
+honeyflow_user_profiles,business_name,character varying,YES,
+honeyflow_user_profiles,license_number,character varying,YES,
+honeyflow_user_profiles,profile_info,jsonb,YES,
+honeyflow_user_profiles,created_at,timestamp with time zone,NO,now()
+honeyflow_user_profiles,updated_at,timestamp with time zone,NO,now()
+honeyflow_users,id,uuid,NO,gen_random_uuid()
+honeyflow_users,full_name,character varying,NO,
+honeyflow_users,email,character varying,NO,
+honeyflow_users,phone,character varying,NO,
+honeyflow_users,password_hash,text,NO,
+honeyflow_users,account_type,USER-DEFINED,NO,
+honeyflow_users,status,USER-DEFINED,NO,'pending_verification'::honeyflow_account_status
+honeyflow_users,email_verified,boolean,NO,false
+honeyflow_users,phone_verified,boolean,NO,false
+honeyflow_users,created_at,timestamp with time zone,NO,now()
+honeyflow_users,updated_at,timestamp with time zone,NO,now()
+honeyflow_users,terms_accepted_at,timestamp with time zone,NO,now()
+honeyflow_verification_tokens,id,uuid,NO,gen_random_uuid()
+honeyflow_verification_tokens,user_id,uuid,NO,
+honeyflow_verification_tokens,token_hash,character varying,NO,
+honeyflow_verification_tokens,purpose,USER-DEFINED,NO,
+honeyflow_verification_tokens,channel,USER-DEFINED,NO,
+honeyflow_verification_tokens,token_kind,USER-DEFINED,NO,'code'::honeyflow_verification_token_kind
+honeyflow_verification_tokens,expires_at,timestamp with time zone,NO,
+honeyflow_verification_tokens,used_at,timestamp with time zone,YES,
+honeyflow_verification_tokens,attempt_count,integer,NO,0
+honeyflow_verification_tokens,created_at,timestamp with time zone,NO,now()
+honeyflow_wishlist_items,id,uuid,NO,gen_random_uuid()
+honeyflow_wishlist_items,user_id,uuid,NO,
+honeyflow_wishlist_items,product_id,uuid,NO,
+honeyflow_wishlist_items,created_at,timestamp with time zone,NO,now()

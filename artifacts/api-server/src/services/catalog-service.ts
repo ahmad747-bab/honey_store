@@ -20,7 +20,13 @@ import type {
   ProductPageResult,
   ProductCategory as ProductCategoryResponse,
 } from "@workspace/api-zod";
-import { db, productCategories, productImages, products } from "@workspace/db";
+import {
+  db,
+  productCategories,
+  productImages,
+  products,
+  type ProductContentItem,
+} from "@workspace/db";
 
 export type CatalogSort =
   | "catalog"
@@ -192,6 +198,10 @@ function toCatalogProduct(
     nameEn: string;
     descriptionAr: string;
     descriptionEn: string;
+    benefitsAr: ProductContentItem[] | null;
+    benefitsEn: ProductContentItem[] | null;
+    specsAr: ProductContentItem[] | null;
+    specsEn: ProductContentItem[] | null;
     isSample: boolean;
     weight: number;
     weightUnit: "g" | "kg" | "ml";
@@ -220,6 +230,10 @@ function toCatalogProduct(
     nameEn: row.nameEn,
     descriptionAr: row.descriptionAr,
     descriptionEn: row.descriptionEn,
+    benefitsAr: row.benefitsAr,
+    benefitsEn: row.benefitsEn,
+    specsAr: row.specsAr,
+    specsEn: row.specsEn,
     isSample: row.isSample,
     weight: row.weight,
     weightUnit: row.weightUnit,
@@ -607,6 +621,10 @@ export async function listCatalogProducts(
       nameEn: products.nameEn,
       descriptionAr: products.descriptionAr,
       descriptionEn: products.descriptionEn,
+      benefitsAr: products.benefitsAr,
+      benefitsEn: products.benefitsEn,
+      specsAr: products.specsAr,
+      specsEn: products.specsEn,
       isSample: products.isSample,
       weight: products.weight,
       weightUnit: products.weightUnit,
@@ -699,6 +717,10 @@ export async function getCatalogProduct(
       nameEn: products.nameEn,
       descriptionAr: products.descriptionAr,
       descriptionEn: products.descriptionEn,
+      benefitsAr: products.benefitsAr,
+      benefitsEn: products.benefitsEn,
+      specsAr: products.specsAr,
+      specsEn: products.specsEn,
       isSample: products.isSample,
       weight: products.weight,
       weightUnit: products.weightUnit,
