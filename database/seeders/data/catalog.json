@@ -1,0 +1,2454 @@
+{
+    "categories": [
+        {
+            "slug": "honey",
+            "name_ar": "عسل طبيعي",
+            "name_en": "Natural Honey",
+            "sort_order": 1,
+            "products": [
+                {
+                    "slug": "thorn-honey",
+                    "name_ar": "عسل الأشواك",
+                    "name_en": "Thorn Honey",
+                    "image_url": "images/honey_1_1.jpg",
+                    "detail_image_url": "images/honey_1_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "دعم الجهاز الهضمي",
+                            "text": "يهدئ القولون العصبي وقرحة المعدة."
+                        },
+                        {
+                            "label": "فقر الدم",
+                            "text": "غني بالحديد والمعادن لرفع الهيموغلوبين."
+                        },
+                        {
+                            "label": "الكبد",
+                            "text": "ينشط وظائف الكبد ويساعد على طرد السموم."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Digestive Support",
+                            "text": "Soothes irritable bowel and stomach ulcers."
+                        },
+                        {
+                            "label": "Anemia",
+                            "text": "Rich in iron and minerals to raise hemoglobin."
+                        },
+                        {
+                            "label": "Liver",
+                            "text": "Stimulates liver function and helps flush out toxins."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبي الفاتح إلى الذهبي."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "حلو ورائع مع لمسة عشبية خفيفة."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "منعشة تعبق برائحة الزهور البرية والشوكية."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر الخامس إلى الشهر السابع."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light amber to golden."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Sweet and delightful with a light herbal touch."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Fresh, filled with the scent of wild and thorny flowers."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From May to July."
+                        }
+                    ],
+                    "sort_order": 1,
+                    "variants": [
+                        {
+                            "sku": "HONEY-01-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 100,
+                            "image_url": "images/honey_1_3.jpg",
+                            "is_active": true,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-01-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 550,
+                            "image_url": "images/honey_1_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-01-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 900,
+                            "image_url": "images/honey_1_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-01-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 1700,
+                            "image_url": "images/honey_1_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "black-seed-honey",
+                    "name_ar": "عسل حبة البركة",
+                    "name_en": "Black Seed Honey",
+                    "image_url": "images/honey_2_1.jpg",
+                    "detail_image_url": "images/honey_2_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "تعزيز المناعة",
+                            "text": "يحتوي على مضادات أكسدة قوية ترفع مناعة الجسم."
+                        },
+                        {
+                            "label": "الجهاز التنفسي",
+                            "text": "يخفف السعال، الربو، والتهابات الصدر."
+                        },
+                        {
+                            "label": "نشاط البنكرياس",
+                            "text": "يساعد في تنظيم مستويات السكر في الدم."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Immunity Boost",
+                            "text": "Contains powerful antioxidants that strengthen the body's immunity."
+                        },
+                        {
+                            "label": "Respiratory System",
+                            "text": "Relieves coughs, asthma and chest infections."
+                        },
+                        {
+                            "label": "Pancreas Activity",
+                            "text": "Helps regulate blood sugar levels."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبي الغامق المائل للسواد."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "قوي ومميز بنكهة حبة البركة الأصيلة."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "فواحة وعطرة تعكس خلاصة الحبة السوداء."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السادس إلى الشهر التاسع."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Dark amber, almost black."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Strong and distinctive with the authentic flavor of black seed."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Rich and fragrant, reflecting the essence of black seed."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From June to September."
+                        }
+                    ],
+                    "sort_order": 2,
+                    "variants": [
+                        {
+                            "sku": "HONEY-02-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 120,
+                            "image_url": "images/honey_2_3.jpg",
+                            "is_active": true,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-02-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 750,
+                            "image_url": "images/honey_2_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-02-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1350,
+                            "image_url": "images/honey_2_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-02-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2650,
+                            "image_url": "images/honey_2_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "mountain-honey",
+                    "name_ar": "العسل الجبلي",
+                    "name_en": "Mountain Honey",
+                    "image_url": "images/honey_3_1.jpg",
+                    "detail_image_url": "images/honey_3_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "مقوٍّ عام",
+                            "text": "يمنح الجسم طاقة فورية ويعالج الخمول والضعف العام."
+                        },
+                        {
+                            "label": "الصحة الجنسية",
+                            "text": "يعزز الخصوبة والقدرة الجنسية لدى الرجال والنساء."
+                        },
+                        {
+                            "label": "مكافحة الشيخوخة",
+                            "text": "غني بمضادات الأكسدة التي تحمي الخلايا."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "General Tonic",
+                            "text": "Gives the body instant energy and treats lethargy and general weakness."
+                        },
+                        {
+                            "label": "Sexual Health",
+                            "text": "Enhances fertility and sexual vitality in men and women."
+                        },
+                        {
+                            "label": "Anti-Aging",
+                            "text": "Rich in antioxidants that protect the cells."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبي الداكن الغني."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "عميق، قوي، وغني بعبق الأعشاب الجبلية."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "فواحة وقوية تعبر عن البيئة الجبلية البكر."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السادس إلى الشهر العاشر."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Rich dark amber."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Deep, strong and rich with the aroma of mountain herbs."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strong and fragrant, expressing the untouched mountain environment."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From June to October."
+                        }
+                    ],
+                    "sort_order": 3,
+                    "variants": [
+                        {
+                            "sku": "HONEY-03-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 110,
+                            "image_url": "images/honey_3_3.jpg",
+                            "is_active": true,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-03-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 750,
+                            "image_url": "images/honey_3_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-03-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1200,
+                            "image_url": "images/honey_3_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-03-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2100,
+                            "image_url": "images/honey_3_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "jurdi-mountain-honey",
+                    "name_ar": "عسل الجبلي الجردي",
+                    "name_en": "Jurdi Mountain Honey",
+                    "image_url": "images/honey_4_1.jpg",
+                    "detail_image_url": "images/honey_4_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "مقوٍّ عام",
+                            "text": "يمنح الجسم طاقة فورية ويعالج الخمول."
+                        },
+                        {
+                            "label": "الصحة الجنسية",
+                            "text": "يعزز الخصوبة والقدرة الجنسية."
+                        },
+                        {
+                            "label": "خصائص علاجية أقوى",
+                            "text": "المستخلص من أعالي الجبال القاحلة يكون عالي التركيز."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "General Tonic",
+                            "text": "Gives the body instant energy and treats lethargy."
+                        },
+                        {
+                            "label": "Sexual Health",
+                            "text": "Enhances fertility and sexual vitality."
+                        },
+                        {
+                            "label": "Stronger Healing Properties",
+                            "text": "Harvested from high arid mountains, it is highly concentrated."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبي العتيق الداكن."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "شديد التركيز، عميق، ولاذع قليلاً بطابع جردي فريد."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "قوية ونفاذة تعكس نقاء القمم الجردية العالية."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا (الجرد)."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السابع إلى الشهر العاشر."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Deep antique amber."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Highly concentrated, deep and slightly sharp with a unique highland character."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strong and penetrating, reflecting the purity of the high barren peaks."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria (the Jurd highlands)."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From July to October."
+                        }
+                    ],
+                    "sort_order": 4,
+                    "variants": [
+                        {
+                            "sku": "HONEY-04-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_4_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-04-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 1100,
+                            "image_url": "images/honey_4_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-04-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 2100,
+                            "image_url": "images/honey_4_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-04-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 4000,
+                            "image_url": "images/honey_4_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "sidr-honey",
+                    "name_ar": "عسل السدر",
+                    "name_en": "Sidr Honey",
+                    "image_url": "images/honey_5_1.jpg",
+                    "detail_image_url": "images/honey_5_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "مضاد حيوي طبيعي",
+                            "text": "يمتلك قدرة فائقة على محاربة الالتهابات البكتيرية."
+                        },
+                        {
+                            "label": "الجروح والحروق",
+                            "text": "يسرّع التئام الأنسجة عند تطبيقه موضعياً."
+                        },
+                        {
+                            "label": "الجهاز العصبي",
+                            "text": "مهدئ للأعصاب ويساعد على التخلص من الأرق والاسترخاء."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Natural Antibiotic",
+                            "text": "Has an outstanding ability to fight bacterial infections."
+                        },
+                        {
+                            "label": "Wounds & Burns",
+                            "text": "Speeds up tissue healing when applied topically."
+                        },
+                        {
+                            "label": "Nervous System",
+                            "text": "Calms the nerves and helps overcome insomnia and promote relaxation."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبي الغامق اللامع."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "فاخر، غني جداً، وحلاوة متوازنة لا تُوَصَف."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "زكية وعطرة للغاية تميز زهور السدر الأصيلة."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر العاشر إلى الشهر الثاني عشر."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Shiny dark amber."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Luxurious, very rich, with an indescribably balanced sweetness."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Highly fragrant, characteristic of authentic Sidr blossoms."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From October to December."
+                        }
+                    ],
+                    "sort_order": 5,
+                    "variants": [
+                        {
+                            "sku": "HONEY-05-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_5_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-05-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 2500,
+                            "image_url": "images/honey_5_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-05-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 5000,
+                            "image_url": "images/honey_5_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-05-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 9500,
+                            "image_url": "images/honey_5_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "jijan-honey",
+                    "name_ar": "عسل حلاب جيجان (الجيجان)",
+                    "name_en": "Jijan Honey",
+                    "image_url": "images/honey_6_1.jpg",
+                    "detail_image_url": "images/honey_6_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "المجاري البولية",
+                            "text": "مطهر قوي للمسالك البولية ويفتت الحصى الصغيرة."
+                        },
+                        {
+                            "label": "مضاد للروماتيزم",
+                            "text": "يخفف آلام المفاصل والعظام الروماتزمية."
+                        },
+                        {
+                            "label": "البروستاتا",
+                            "text": "يخفف من احتقان والتهابات البروستاتا."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Urinary Tract",
+                            "text": "A strong urinary tract cleanser that helps break up small stones."
+                        },
+                        {
+                            "label": "Anti-Rheumatic",
+                            "text": "Relieves rheumatic joint and bone pain."
+                        },
+                        {
+                            "label": "Prostate",
+                            "text": "Relieves prostate congestion and inflammation."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "البني الداكن."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "قوي، غني، وحلاوة طبيعية لذيذة ومميزة."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "زكية وفواحة جداً، تعكس عبير الأزهار البرية الجافة."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر الثامن إلى الشهر العاشر."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Dark brown."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Strong and rich with a delicious, distinctive natural sweetness."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Very fragrant, reflecting the scent of dry wildflowers."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From August to October."
+                        }
+                    ],
+                    "sort_order": 6,
+                    "variants": [
+                        {
+                            "sku": "HONEY-06-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_6_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-06-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 900,
+                            "image_url": "images/honey_6_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-06-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1900,
+                            "image_url": "images/honey_6_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-06-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 3750,
+                            "image_url": "images/honey_6_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "caper-honey",
+                    "name_ar": "عسل القبار (الشفلح)",
+                    "name_en": "Caper Honey",
+                    "image_url": "images/honey_7_1.jpg",
+                    "detail_image_url": "images/honey_7_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "الضعف الجنسي",
+                            "text": "يعالج مشاكل العجز الجنسي بشكل فعال جداً."
+                        },
+                        {
+                            "label": "الشرايين والدورة الدموية",
+                            "text": "ينشط الدورة الدموية يحمي القلب."
+                        },
+                        {
+                            "label": "آلام الظهر",
+                            "text": "يخفف من أوجاع الديسك وآلام المفاصل الحادة."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Sexual Weakness",
+                            "text": "Very effective in treating impotence problems."
+                        },
+                        {
+                            "label": "Arteries & Circulation",
+                            "text": "Stimulates blood circulation and protects the heart."
+                        },
+                        {
+                            "label": "Back Pain",
+                            "text": "Relieves herniated disc pain and acute joint pain."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبري الفاتح إلى الذهبي (وقد يميل للبني الداكن أحياناً)."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "حلو متوازن يمتزج بنكهة زهرية مع لمسة مرارة خفيفة جداً في النهاية."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "عطرية عشبية خفيفة ونفاذة."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا (حمص - ريف دمشق)."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السابع إلى الشهر الثامن."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light amber to golden (sometimes leaning to dark brown)."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Balanced sweetness blended with a floral note and a very light bitterness at the end."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Light, sharp herbal fragrance."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria (Homs and Rural Damascus)."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From July to August."
+                        }
+                    ],
+                    "sort_order": 7,
+                    "variants": [
+                        {
+                            "sku": "HONEY-07-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_7_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-07-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 750,
+                            "image_url": "images/honey_7_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-07-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1350,
+                            "image_url": "images/honey_7_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-07-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2650,
+                            "image_url": "images/honey_7_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "eucalyptus-honey",
+                    "name_ar": "عسل الكينا (الأوكالبتوس)",
+                    "name_en": "Eucalyptus Honey",
+                    "image_url": "images/honey_8_1.jpg",
+                    "detail_image_url": "images/honey_8_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "الجهاز التنفسي",
+                            "text": "الصديق الأول للرئتين؛ يعالج البلغم، الحساسية، والتهاب القصبات."
+                        },
+                        {
+                            "label": "صحة الفم",
+                            "text": "يطهر اللثة ويقضي على البكتيريا المسببة لرائحة الفم الكريهة."
+                        },
+                        {
+                            "label": "الكلى",
+                            "text": "يساعد في تنقية الكلى وطرد الفضلات."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Respiratory System",
+                            "text": "The lungs' best friend; treats phlegm, allergies and bronchitis."
+                        },
+                        {
+                            "label": "Oral Health",
+                            "text": "Cleanses the gums and eliminates the bacteria that cause bad breath."
+                        },
+                        {
+                            "label": "Kidneys",
+                            "text": "Helps purify the kidneys and flush out waste."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يتميز بلون عنبري (كهرماني) فاتح إلى متوسط، وقد يميل إلى الاصفرار قليلاً باختلاف فصيلة الشجرة."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "ذو مذاق قوي، غني ومتوازن، حلاوته واضحة وتترك خلفها نكهة عشبية خفيفة تشبه الكراميل، وقد تظهر فيه أحياناً لمحة مرار ذكية خفيفة جداً."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "يتمتع برائحة عطرية نفاثة ومميزة تعكس شجر الكينا بوضوح."
+                        },
+                        {
+                            "label": "القوام",
+                            "text": "قوام سائل متوسط إلى كثيف، وهو من الأعسال التي تميل إلى التبلور بشكل طبيعي وسريع (بسبب ارتفاع نسبة الجلوكوز فيه) ليتحول إلى قوام كريمي مجمد، وهو دليل على جودته ونقائه."
+                        },
+                        {
+                            "label": "مكان الإنتاج في سورية",
+                            "text": "تنتشر أشجار الكينا بكثرة في سورية كأحزمة خضراء حول الأراضي الزراعية، ومصدات للرياح، وضفاف الأنهار والمجاري المائية، ويتركز إنتاجه في المنطقة الساحلية (طرطوس واللاذقية) نظراً لتوفر الرطوبة العالية والأشجار الكثيفة، والمناطق المروية ووديان الأنهار مثل ضفاف نهر العاصي في ريف حماه وإدلب ومناطق الغاب، وغوطة دمشق وأرياف حمص حيث تُزرع الأشجار بكثرة حول البساتين والمزارع."
+                        },
+                        {
+                            "label": "وقت الإنتاج في سورية",
+                            "text": "يتم قطاف عسل الكينا من الشهر الرابع إلى الخامس أو من التاسع إلى العاشر."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light to medium amber, which may lean slightly towards yellow depending on the tree variety."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Strong, rich and balanced; its clear sweetness leaves a light caramel-like herbal note, sometimes with a very subtle hint of bitterness."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "A distinctive, penetrating aroma that clearly reflects the eucalyptus tree."
+                        },
+                        {
+                            "label": "Texture",
+                            "text": "Medium to thick liquid; it naturally and quickly crystallizes (due to its high glucose content) into a creamy set texture, a sign of its quality and purity."
+                        },
+                        {
+                            "label": "Origin in Syria",
+                            "text": "Eucalyptus trees are widespread in Syria as green belts around farmland, windbreaks and along rivers and streams. Production is concentrated on the coast (Tartus and Latakia) thanks to high humidity and dense trees, in irrigated areas and river valleys such as the Orontes banks in rural Hama, Idlib and Al-Ghab, and in the Damascus Ghouta and rural Homs where the trees are planted around orchards and farms."
+                        },
+                        {
+                            "label": "Harvest Season in Syria",
+                            "text": "Eucalyptus honey is harvested from April to May, or from September to October."
+                        }
+                    ],
+                    "sort_order": 8,
+                    "variants": [
+                        {
+                            "sku": "HONEY-08-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_8_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-08-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 1100,
+                            "image_url": "images/honey_8_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-08-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 2100,
+                            "image_url": "images/honey_8_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-08-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 4000,
+                            "image_url": "images/honey_8_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "creamed-honey",
+                    "name_ar": "العسل الكريمي (المتبلور الطبيعي)",
+                    "name_en": "Creamed Honey",
+                    "image_url": "images/honey_9_1.jpg",
+                    "detail_image_url": "images/honey_9_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "صحة الأطفال",
+                            "text": "سهل الهضم ومثالي لنمو الأطفال وتقوية عظامهم."
+                        },
+                        {
+                            "label": "البشرة والجمال",
+                            "text": "يرطب البشرة بعمق ويستخدم كقناع طبيعي لتغذية الوجه."
+                        },
+                        {
+                            "label": "الحلق",
+                            "text": "يغلف غشاء الحلق ويخفف من جفافه والتهابه."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Children's Health",
+                            "text": "Easy to digest and ideal for children's growth and stronger bones."
+                        },
+                        {
+                            "label": "Skin & Beauty",
+                            "text": "Deeply moisturizes the skin and is used as a natural mask to nourish the face."
+                        },
+                        {
+                            "label": "Throat",
+                            "text": "Coats the throat lining and relieves dryness and inflammation."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يميل دائماً إلى الأبيض العاجي أو الأصفر الباهت جداً؛ حيث تكتسب بلورات السكر الدقيقة لوناً فاتحاً جداً أثناء عملية التحريك المستمر، بغض النظر عن لون العسل الأصلي."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "حلو ومتوازن، وتكون حلاوته أقل حدة على اللسان مقارنة بالعسل السائل، كما يمتاز بقوام ناعم ومخملي يشبه الزبدة أو \"النوتيلا\" يذوب سريعاً في الفم."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "عطرية هادئة وخفيفة، تعكس رائحة الأزهار والنباتات التي جُمع منها العسل الأساسي قبل تحويله (كالكينا، القطن، أو اليانسون)."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Always tends to ivory white or very pale yellow; the fine sugar crystals take on a very light color during continuous stirring, regardless of the original honey's color."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Sweet and balanced, less intense on the tongue than liquid honey, with a smooth, velvety texture like butter or \"Nutella\" that melts quickly in the mouth."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "A calm, light fragrance reflecting the flowers and plants of the base honey before it was creamed (such as eucalyptus, cotton or anise)."
+                        }
+                    ],
+                    "sort_order": 9,
+                    "variants": [
+                        {
+                            "sku": "HONEY-09-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_9_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-09-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 750,
+                            "image_url": "images/honey_9_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-09-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1350,
+                            "image_url": "images/honey_9_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-09-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2650,
+                            "image_url": "images/honey_9_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "anise-honey",
+                    "name_ar": "عسل اليانسون",
+                    "name_en": "Anise Honey",
+                    "image_url": "images/honey_10_1.jpg",
+                    "detail_image_url": "images/honey_10_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "الغازات والانتفاخ",
+                            "text": "طارد ممتاز للغازات ومهدئ للمغص والتقلصات المعوية."
+                        },
+                        {
+                            "label": "الصداع",
+                            "text": "يسكن آلام الصداع والشقيقة الناتجة عن التوتر."
+                        },
+                        {
+                            "label": "مدر للحليب",
+                            "text": "مفيد جداً للمرأة المرضعة لزيادة إدرار الحليب."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Gas & Bloating",
+                            "text": "An excellent remedy for gas that soothes colic and intestinal cramps."
+                        },
+                        {
+                            "label": "Headaches",
+                            "text": "Eases headaches and migraines caused by stress."
+                        },
+                        {
+                            "label": "Lactation Aid",
+                            "text": "Very helpful for breastfeeding mothers to increase milk supply."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "العنبي الفاتح المائل للذهبي."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "حلو بنكهة اليانسون العطري المميزة والدافئة."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "عطرية قوية تعبق برائحة بذور اليانسون البري."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "سوريا."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السادس إلى الشهر التاسع."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light amber leaning to golden."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Sweet with the distinctive, warm flavor of aromatic anise."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strongly aromatic, filled with the scent of wild anise seeds."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From June to September."
+                        }
+                    ],
+                    "sort_order": 10,
+                    "variants": [
+                        {
+                            "sku": "HONEY-10-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_10_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-10-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 750,
+                            "image_url": "images/honey_10_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-10-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1250,
+                            "image_url": "images/honey_10_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-10-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2350,
+                            "image_url": "images/honey_10_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "citrus-honey",
+                    "name_ar": "عسل الحمضيات",
+                    "name_en": "Citrus Honey",
+                    "image_url": "images/honey_11_1.jpg",
+                    "detail_image_url": "images/honey_11_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "فيتامين C",
+                            "text": "غني جداً بالفيتامينات التي تقي من الإنفلونزا ونزلات البرد."
+                        },
+                        {
+                            "label": "مهدئ للأطفال",
+                            "text": "يساعد الأطفال على النوم الهادئ ويخفف المغص."
+                        },
+                        {
+                            "label": "فقر الدم",
+                            "text": "يسهل امتصاص الحديد في الجسم."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Vitamin C",
+                            "text": "Very rich in vitamins that protect against flu and colds."
+                        },
+                        {
+                            "label": "Calming for Children",
+                            "text": "Helps children sleep peacefully and relieves colic."
+                        },
+                        {
+                            "label": "Anemia",
+                            "text": "Improves iron absorption in the body."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "أصفر فاتح ذهبي، ويتحول إلى اللون الأبيض أو الكريمي عند التبلور."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "حلو خفيف ومنعش، يتميز بحموضة طبيعية خفيفة جداً تشبه نكهة الثمار."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "عطرية نفاذة وقوية، تشبه تماماً رائحة أزهار الليمون والبرتقال الفواحة."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "يتركز إنتاجه بشكل أساسي في محافظتي اللاذقية وطرطوس (المنطقة الساحلية)، وذلك بسبب انتشار البيوت البلاستيكية وبساتين الحمضيات الشاسعة على طول الساحل والسهول الساحلية."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من أواخر الشهر الثالث إلى بداية الشهر الخامس."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light golden yellow, turning white or creamy when it crystallizes."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Light, refreshing sweetness with a very gentle natural acidity like fruit."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strong and penetrating, exactly like fragrant lemon and orange blossoms."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Mainly produced in Latakia and Tartus (the coastal region), thanks to the many greenhouses and vast citrus orchards along the coast and coastal plains."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From late March to early May."
+                        }
+                    ],
+                    "sort_order": 11,
+                    "variants": [
+                        {
+                            "sku": "HONEY-11-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_11_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-11-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 500,
+                            "image_url": "images/honey_11_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-11-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 950,
+                            "image_url": "images/honey_11_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-11-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 1800,
+                            "image_url": "images/honey_11_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "thyme-honey",
+                    "name_ar": "عسل الزعتر",
+                    "name_en": "Thyme Honey",
+                    "image_url": "images/honey_12_1.jpg",
+                    "detail_image_url": "images/honey_12_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "مضاد للفطريات",
+                            "text": "يطهر الأمعاء والمعدة من الطفيليات والديدان."
+                        },
+                        {
+                            "label": "الكحة الجافة",
+                            "text": "يهدئ نوبات السعال الديكي والجاف بفعالية."
+                        },
+                        {
+                            "label": "الذاكرة",
+                            "text": "ينشط الدماغ ويزيد من القدرة على التركيز والاستيعاب."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Antifungal",
+                            "text": "Cleanses the intestines and stomach of parasites and worms."
+                        },
+                        {
+                            "label": "Dry Cough",
+                            "text": "Effectively soothes whooping and dry cough attacks."
+                        },
+                        {
+                            "label": "Memory",
+                            "text": "Stimulates the brain and improves focus and comprehension."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يتراوح بين العنبري الإيجابي (الأصفر الداكن) إلى الأحمر النحاسي، ويصبح داكناً أكثر كلما تخزن."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "قوي، حار قليلاً، شديد الحلاوة، ويترك أثراً دافئاً ومستساغاً في الحلق."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "عطرية نفاذة، قوية جداً، وتفوح برائحة نبتة الزعتر البري بوضوح بمجرد فتح العبوة."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "يُنتج في المنطقة الساحلية (الجبال الساحلية في اللاذقية وطرطوس)، وبادية الشام، والمناطق الجبلية في ريف دمشق مثل القلمون حيث ينمو الزعتر البري بكثرة."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "يُجنى العسل في الشهر السابع والثامن."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Ranges from deep amber (dark yellow) to coppery red, and darkens the longer it is stored."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Strong, slightly spicy, very sweet, leaving a warm and pleasant feeling in the throat."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Penetrating and very strong; the scent of wild thyme fills the air as soon as the jar is opened."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Produced in the coastal region (the coastal mountains of Latakia and Tartus), the Syrian steppe, and the mountainous areas of Rural Damascus such as Qalamoun, where wild thyme grows abundantly."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "Harvested in July and August."
+                        }
+                    ],
+                    "sort_order": 12,
+                    "variants": [
+                        {
+                            "sku": "HONEY-12-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_12_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-12-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 0,
+                            "image_url": "images/honey_12_4.jpg",
+                            "is_active": false,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-12-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1250,
+                            "image_url": "images/honey_12_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-12-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2350,
+                            "image_url": "images/honey_12_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "lavender-honey",
+                    "name_ar": "عسل الخزامى (اللافندر)",
+                    "name_en": "Lavender Honey",
+                    "image_url": "images/honey_13_1.jpg",
+                    "detail_image_url": "images/honey_13_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "محاربة القلق",
+                            "text": "مهدئ نفسي ممتاز ويزيل التوتر والاضطرابات النفسية."
+                        },
+                        {
+                            "label": "تجديد خلايا الجلد",
+                            "text": "يعالج الحروق السطحية وآثار حب الشباب."
+                        },
+                        {
+                            "label": "مضاد للفطريات",
+                            "text": "يكافح الالتهابات الفطرية الجلدية."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Fighting Anxiety",
+                            "text": "An excellent natural calmer that relieves stress and nervous tension."
+                        },
+                        {
+                            "label": "Skin Renewal",
+                            "text": "Treats superficial burns and acne marks."
+                        },
+                        {
+                            "label": "Antifungal",
+                            "text": "Fights fungal skin infections."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يتميز بلون عنبري خفيف (كهرماني فاتح)، ويتحول إلى اللون الذهبي الفاتح عند التبلور."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "طعمه عذب ومتوازن الحلاوة، ويترك نكهة عشبية عطرية رائعة ودائمة في الفم، مع حموضة خفيفة جداً."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "فواحة وعطرية قوية ومتخصصة جداً؛ تشبه عبق أزهار الخزامى الطازجة فور فتح العبوة."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "يُنتج بشكل أساسي في المناطق الساحلية (اللاذقية وطرطوس) والمرتفعات الجبلية المجاورة لها، بالإضافة إلى ريف حماة وحمص في المناطق التي نجحت فيها مشاريع استزراع اللافندر الاقتصادي مؤخراً."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السابع إلى الشهر الثامن"
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light amber, turning light golden when it crystallizes."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Fresh with balanced sweetness, leaving a wonderful, lasting herbal aroma in the mouth with a very light acidity."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strongly fragrant and very distinctive, like fresh lavender blossoms the moment the jar is opened."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Mainly produced in the coastal regions (Latakia and Tartus) and the nearby highlands, as well as rural Hama and Homs where commercial lavender farming has recently succeeded."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From July to August."
+                        }
+                    ],
+                    "sort_order": 13,
+                    "variants": [
+                        {
+                            "sku": "HONEY-13-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_13_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-13-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 0,
+                            "image_url": "images/honey_13_4.jpg",
+                            "is_active": false,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-13-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 0,
+                            "image_url": "images/honey_13_5.jpg",
+                            "is_active": false,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-13-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2950,
+                            "image_url": "images/honey_13_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "camelthorn-aqoul-honey",
+                    "name_ar": "عسل العاقول",
+                    "name_en": "Camelthorn (Aqoul) Honey",
+                    "image_url": "images/honey_14_1.jpg",
+                    "detail_image_url": "images/honey_14_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "البواسير",
+                            "text": "معروف شعبياً وطبياً بفوائده الكبيرة في تخفيف آلام البواسير والتهاباتها."
+                        },
+                        {
+                            "label": "الروماتيزم",
+                            "text": "يسكن آلام العظام الظهرية والمفصلية."
+                        },
+                        {
+                            "label": "مسيل طبيعي",
+                            "text": "يساهم في تنشيط الدورة الدموية ومنع التجلطات."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Hemorrhoids",
+                            "text": "Known in folk and medical practice for greatly easing hemorrhoid pain and inflammation."
+                        },
+                        {
+                            "label": "Rheumatism",
+                            "text": "Soothes back and joint bone pain."
+                        },
+                        {
+                            "label": "Natural Blood Thinner",
+                            "text": "Helps stimulate blood circulation and prevent clots."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يتميز بلونه العنبري الفاتح الذي قد يميل إلى الصفراء الذهبية، ويتحول إلى اللون الأبيض أو البيج الفاتح عند التبلور (التجمد)."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "طعمه حلو معتدل اللذاذة مع لوعة أو مرارة خفيفة جداً تظهر في نهاية التذوق، وهو مرغوب للذين لا يفضلون العسل شديد السكريات."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "يتمتع برائحة عشبية خفيفة وزكية تعكس عبير زهور أشواك البراري السورية."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "يُنتج في البادية السورية والمناطق الشرقية مثل دير الزور والرقة والحسكة، بالإضافة إلى بعض السهول الجافة والأراضي شبه الصحراوية في محافظات حلب وحماة وحمص."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر السابع إلى الشهر الثامن"
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Light amber that may lean to golden yellow, turning white or light beige when it crystallizes (sets)."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Moderately sweet with a very light bitter note at the end; favored by those who prefer less sugary honey."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "A light, pleasant herbal aroma reflecting the scent of Syrian wild thorn blossoms."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Produced in the Syrian steppe and eastern regions such as Deir ez-Zor, Raqqa and Hasakah, as well as some dry plains and semi-desert lands in Aleppo, Hama and Homs."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From July to August."
+                        }
+                    ],
+                    "sort_order": 14,
+                    "variants": [
+                        {
+                            "sku": "HONEY-14-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_14_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-14-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 0,
+                            "image_url": "images/honey_14_4.jpg",
+                            "is_active": false,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-14-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 2200,
+                            "image_url": "images/honey_14_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-14-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 0,
+                            "image_url": "images/honey_14_6.jpg",
+                            "is_active": false,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "bitter-murrar-honey",
+                    "name_ar": "عسل المرير (المرّار)",
+                    "name_en": "Bitter (Murrar) Honey",
+                    "image_url": "images/honey_15_1.jpg",
+                    "detail_image_url": "images/honey_15_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "مرضى السكري",
+                            "text": "يحتوي على نسب منخفضة جداً من السكروز، مما يجعله خياراً آمناً (باعتدال) لمرضى السكر."
+                        },
+                        {
+                            "label": "الكبد والمرارة",
+                            "text": "ينشط إفراز العصارة الصفراوية ويطهر الكبد."
+                        },
+                        {
+                            "label": "الأورام",
+                            "text": "غني جداً بمضادات الأكسدة التي تحارب الخلايا السرطانية."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Diabetics",
+                            "text": "Contains very low levels of sucrose, making it a safe choice (in moderation) for diabetics."
+                        },
+                        {
+                            "label": "Liver & Gallbladder",
+                            "text": "Stimulates bile secretion and cleanses the liver."
+                        },
+                        {
+                            "label": "Tumors",
+                            "text": "Very rich in antioxidants that fight cancer cells."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يتميز بلون أخضر فوسفوري واضح أو داكن يميل إلى الخضار عند تحريكه، وقد يتدرج أحياناً إلى اللون الكهرماني الداكن أو البني الفاتح إذا اختلط بنباتات برية أخرى."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "يبدأ بمذاق حلو معتدل، وينتهي بلسعة مرارة خفيفة ومميزة في الحلق، تمنحه نكهة برية عميقة وفريدة."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "يمتلك رائحة عشبية نفاذة وقوية تعكس طبيعة الزهور الشوكية البرية التي يتغذى عليها النحل."
+                        },
+                        {
+                            "label": "مكان الإنتاج",
+                            "text": "يُنتج في مناطق البادية والبراري الجافة مثل سهول حوران (درعا) والمناطق شبه الصحراوية."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر الخامس إلى الشهر السادس"
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "A clear phosphorescent or dark green that shows when stirred, sometimes shading to dark amber or light brown when mixed with other wild plants."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Starts moderately sweet and ends with a light, distinctive bitter sting in the throat, giving it a deep and unique wild flavor."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "A strong, penetrating herbal aroma reflecting the wild thorny flowers the bees feed on."
+                        },
+                        {
+                            "label": "Origin",
+                            "text": "Produced in the steppe and dry wilderness areas such as the Hauran plains (Daraa) and semi-desert regions."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From May to June."
+                        }
+                    ],
+                    "sort_order": 15,
+                    "variants": [
+                        {
+                            "sku": "HONEY-15-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_15_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-15-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 650,
+                            "image_url": "images/honey_15_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-15-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1250,
+                            "image_url": "images/honey_15_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-15-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 2350,
+                            "image_url": "images/honey_15_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "oak-honey",
+                    "name_ar": "عسل السنديان",
+                    "name_en": "Oak Honey",
+                    "image_url": "images/honey_16_1.jpg",
+                    "detail_image_url": "images/honey_16_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "القولون",
+                            "text": "يعالج حالات الإسهال المزمن والتهابات القولون بفضل خصائصه القابضة."
+                        },
+                        {
+                            "label": "المعادن الثقيلة",
+                            "text": "يزود الجسم بنسبة عالية جداً من الكالسيوم والماغنيسيوم."
+                        },
+                        {
+                            "label": "اللثة",
+                            "text": "يمنع نزيف اللثة ويقوي الأسنان."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Colon",
+                            "text": "Treats chronic diarrhea and colon inflammation thanks to its astringent properties."
+                        },
+                        {
+                            "label": "Essential Minerals",
+                            "text": "Provides the body with very high levels of calcium and magnesium."
+                        },
+                        {
+                            "label": "Gums",
+                            "text": "Prevents gum bleeding and strengthens the teeth."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "داكن جداً يميل إلى اللون الأسود أو البني المحروق، ويتميز بمظهر فخم وكثيف."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "غني ودافئ ذو حلاوة خفيفة (أقل حلاوة من العسل العادي) مع نكهة خشبية مميزة تشبه مناخ الغابات."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "قوية وعميقة تعكس رائحة خشب السنديان العتيق وأوراق الأشجار ونسمات الجبال."
+                        },
+                        {
+                            "label": "القوام",
+                            "text": "ثقيل جداً ولزج، ويتميز بأنه لا يتبلور (لا يتجمد) بسهولة خلال فصل الشتاء مثل باقي أنواع العسل."
+                        },
+                        {
+                            "label": "أماكن الإنتاج في سوريا",
+                            "text": "ينتج هذا العسل في المناطق الجبلية والبيئات الغابوية الكثيفة التي تنتشر فيها أشجار السنديان المعمرة، ومنها الساحل السوري: جبال غابات اللاذقية وطرطوس ومناطق جبل صنمين ومحيطها، والمنطقة الوسطى والغربية، والمنطقة الجنوبية."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "في فصل الصيف ويختلف وقت الإنتاج حسب الحرارة والرطوبة"
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Very dark, leaning to black or burnt brown, with a rich and dense appearance."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Rich and warm with a light sweetness (less sweet than regular honey) and a distinctive woody flavor reminiscent of the forest."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strong and deep, reflecting old oak wood, tree leaves and mountain breezes."
+                        },
+                        {
+                            "label": "Texture",
+                            "text": "Very thick and sticky; unlike other honeys, it does not easily crystallize (set) in winter."
+                        },
+                        {
+                            "label": "Origin in Syria",
+                            "text": "Produced in mountainous areas and dense forests where old oak trees grow, including the Syrian coast (the forest mountains of Latakia and Tartus), the Jabal Sanamayn area and its surroundings, and the central, western and southern regions."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "In summer; the timing varies with temperature and humidity."
+                        }
+                    ],
+                    "sort_order": 16,
+                    "variants": [
+                        {
+                            "sku": "HONEY-16-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_16_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-16-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 0,
+                            "image_url": "images/honey_16_4.jpg",
+                            "is_active": false,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-16-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 2000,
+                            "image_url": "images/honey_16_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-16-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 3900,
+                            "image_url": "images/honey_16_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                },
+                {
+                    "slug": "arugula-honey",
+                    "name_ar": "عسل الجرجير",
+                    "name_en": "Arugula Honey",
+                    "image_url": "images/honey_17_1.jpg",
+                    "detail_image_url": "images/honey_17_2.jpg",
+                    "benefits_ar": [
+                        {
+                            "label": "المقوي الجنسي",
+                            "text": "يعتبر من أقوى المنشطات الجنسية الطبيعية للرجال (يزيد عدد الحيوانات المنوية)."
+                        },
+                        {
+                            "label": "تساقط الشعر",
+                            "text": "يغذي بصيلات الشعر عند تناوله بانتظام أو إدخاله في الخلطات."
+                        },
+                        {
+                            "label": "الغدة الدرقية",
+                            "text": "يساعد في تنظيم إفرازات الغدة الهرمونية"
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Sexual Tonic",
+                            "text": "Considered one of the strongest natural sexual stimulants for men (increases sperm count)."
+                        },
+                        {
+                            "label": "Hair Loss",
+                            "text": "Nourishes the hair follicles when taken regularly or added to mixtures."
+                        },
+                        {
+                            "label": "Thyroid Gland",
+                            "text": "Helps regulate the gland's hormone secretions."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "اللون",
+                            "text": "يتراوح بين الأصفر الفاتح والذهبي، ولكنه يتحول سريعاً بعد قطافه بفترة وجيزة إلى الأبيض الكريمي نتيجة قابليته العالية والسرعية للتبلور."
+                        },
+                        {
+                            "label": "الطعم",
+                            "text": "قوي جداً، حار ومركّز، يترك لسعة خفيفة دافئة في الحلق تحاكي طعم أوراق الجرجير الطازجة واللاذعة."
+                        },
+                        {
+                            "label": "الرائحة",
+                            "text": "نفاذة وعطرية قوية تشبه رائحة زهور النباتات الحقلية والخردلية بشكل واضح بمجرد فتح العبوة."
+                        },
+                        {
+                            "label": "القوام",
+                            "text": "ناعم وكثيف جداً (كريمي)، ويعد من أسرع أنواع العسل تبلوراً وتجمداً بسبب طبيعة سكريات زهرة الجرجير."
+                        },
+                        {
+                            "label": "أماكن الإنتاج في سوريا",
+                            "text": "يزدهر إنتاج عسل الجرجير في المناطق التي تعتمد على الزراعات المروية والمساحات الحقلية الواسعة، وأبرزها غوطة دمشق وريفها: حيث تنتشر زراعة الخضروات الورقية والجرجير."
+                        },
+                        {
+                            "label": "وقت الإنتاج",
+                            "text": "من الشهر الرابع إلى الشهر الخامس"
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "Color",
+                            "text": "Ranges from light yellow to golden, but soon after harvest it turns creamy white due to its very high tendency to crystallize quickly."
+                        },
+                        {
+                            "label": "Taste",
+                            "text": "Very strong, spicy and concentrated, leaving a light warm sting in the throat like fresh, pungent arugula leaves."
+                        },
+                        {
+                            "label": "Aroma",
+                            "text": "Strongly pungent and aromatic, clearly resembling field and mustard plant blossoms as soon as the jar is opened."
+                        },
+                        {
+                            "label": "Texture",
+                            "text": "Smooth and very thick (creamy); one of the fastest honeys to crystallize and set due to the nature of arugula blossom sugars."
+                        },
+                        {
+                            "label": "Origin in Syria",
+                            "text": "Thrives in areas relying on irrigated farming and wide fields, most notably the Damascus Ghouta and its countryside, where leafy greens and arugula are widely grown."
+                        },
+                        {
+                            "label": "Harvest Season",
+                            "text": "From April to May."
+                        }
+                    ],
+                    "sort_order": 17,
+                    "variants": [
+                        {
+                            "sku": "HONEY-17-30",
+                            "weight_label": "٣٠ غرام",
+                            "weight_label_en": "30 g",
+                            "weight_grams": 30,
+                            "price": 0,
+                            "image_url": "images/honey_17_3.jpg",
+                            "is_active": false,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HONEY-17-250",
+                            "weight_label": "٢٥٠ غرام",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 1450,
+                            "image_url": "images/honey_17_4.jpg",
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HONEY-17-500",
+                            "weight_label": "٥٠٠ غرام",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 2800,
+                            "image_url": "images/honey_17_5.jpg",
+                            "is_active": true,
+                            "sort_order": 3
+                        },
+                        {
+                            "sku": "HONEY-17-1000",
+                            "weight_label": "١٠٠٠ غرام (كيلو)",
+                            "weight_label_en": "1 kg",
+                            "weight_grams": 1000,
+                            "price": 5450,
+                            "image_url": "images/honey_17_6.jpg",
+                            "is_active": true,
+                            "sort_order": 4
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "slug": "hive-products",
+            "name_ar": "منتجات خلية النحل",
+            "name_en": "Beehive Products",
+            "sort_order": 2,
+            "products": [
+                {
+                    "slug": "bee-royal-jelly",
+                    "name_ar": "غذاء ملكي صيني",
+                    "name_en": "Chinese Royal Jelly",
+                    "image_url": "images/bee_products_01_royal_jelly_chinese.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 1,
+                    "variants": [
+                        {
+                            "sku": "HIVE-ROYAL-JELLY-10",
+                            "weight_label": "10 غ",
+                            "weight_label_en": "10 g",
+                            "weight_grams": 10,
+                            "price": 200,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-palm-pollen",
+                    "name_ar": "طلع النخيل",
+                    "name_en": "Date Palm Pollen",
+                    "image_url": "images/bee_products_02_palm_pollen.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 2,
+                    "variants": [
+                        {
+                            "sku": "HIVE-PALM-POLLEN-10",
+                            "weight_label": "10 غ",
+                            "weight_label_en": "10 g",
+                            "weight_grams": 10,
+                            "price": 200,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-propolis",
+                    "name_ar": "عكبر عدسي",
+                    "name_en": "Lenticular Propolis",
+                    "image_url": "images/bee_products_03_lenticular_propolis.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 3,
+                    "variants": [
+                        {
+                            "sku": "HIVE-PROPOLIS-20",
+                            "weight_label": "20 غ",
+                            "weight_label_en": "20 g",
+                            "weight_grams": 20,
+                            "price": 400,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-propolis-oil-honey",
+                    "name_ar": "زيت العكبر مع العسل",
+                    "name_en": "Propolis Oil with Honey",
+                    "image_url": "images/bee_products_04_propolis_oil_honey.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 4,
+                    "variants": [
+                        {
+                            "sku": "HIVE-PROPOLIS-OIL-HONEY-80",
+                            "weight_label": "80 غ",
+                            "weight_label_en": "80 g",
+                            "weight_grams": 80,
+                            "price": 350,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-honey-vinegar",
+                    "name_ar": "خل العسل",
+                    "name_en": "Honey Vinegar",
+                    "image_url": "images/bee_products_05_honey_vinegar.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 5,
+                    "variants": [
+                        {
+                            "sku": "HIVE-HONEY-VINEGAR-500",
+                            "weight_label": "500 غ",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 350,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-bread",
+                    "name_ar": "خبز النحل",
+                    "name_en": "Bee Bread",
+                    "image_url": "images/bee_products_06_bee_bread.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 6,
+                    "variants": [
+                        {
+                            "sku": "HIVE-BREAD-250",
+                            "weight_label": "250 غ",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 980,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HIVE-BREAD-500",
+                            "weight_label": "500 غ",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1900,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 2
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-strengthening-mix",
+                    "name_ar": "خلطة مقوية",
+                    "name_en": "Strengthening Mix",
+                    "image_url": "images/bee_products_07_strengthening_mix.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 7,
+                    "variants": [
+                        {
+                            "sku": "HIVE-STRENGTHENING-MIX-185",
+                            "weight_label": "185 غ",
+                            "weight_label_en": "185 g",
+                            "weight_grams": 185,
+                            "price": 750,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-respiratory-mix",
+                    "name_ar": "خلطة تنفسية",
+                    "name_en": "Respiratory Mix",
+                    "image_url": "images/bee_products_08_respiratory_mix.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 8,
+                    "variants": [
+                        {
+                            "sku": "HIVE-RESPIRATORY-MIX-250",
+                            "weight_label": "250 غ",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 600,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-honey-nuts",
+                    "name_ar": "عسل بالمكسرات",
+                    "name_en": "Honey with Nuts",
+                    "image_url": "images/bee_products_13_honey_with_nuts.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 9,
+                    "variants": [
+                        {
+                            "sku": "HIVE-HONEY-NUTS-250",
+                            "weight_label": "250 غ",
+                            "weight_label_en": "250 g",
+                            "weight_grams": 250,
+                            "price": 650,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HIVE-HONEY-NUTS-500",
+                            "weight_label": "500 غ",
+                            "weight_label_en": "500 g",
+                            "weight_grams": 500,
+                            "price": 1300,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 2
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-joint-cream",
+                    "name_ar": "كريم للمفاصل بسم النحل",
+                    "name_en": "Bee Venom Joint Cream",
+                    "image_url": "images/bee_products_09_bee_venom_joint_cream.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 10,
+                    "variants": [
+                        {
+                            "sku": "HIVE-JOINT-CREAM",
+                            "weight_label": "عبوة واحدة",
+                            "weight_label_en": "Single item",
+                            "weight_grams": null,
+                            "price": 650,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-beauty-cream",
+                    "name_ar": "كريم نضارة وجمال",
+                    "name_en": "Beauty and Glow Cream",
+                    "image_url": "images/bee_products_10_beauty_glow_cream.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 11,
+                    "variants": [
+                        {
+                            "sku": "HIVE-BEAUTY-CREAM",
+                            "weight_label": "عبوة واحدة",
+                            "weight_label_en": "Single item",
+                            "weight_grams": null,
+                            "price": 500,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-skin-cream",
+                    "name_ar": "كريم رعاية البشرة بسم النحل",
+                    "name_en": "Bee Venom Skin Care Cream",
+                    "image_url": "images/bee_products_11_bee_venom_skin_care_cream.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 12,
+                    "variants": [
+                        {
+                            "sku": "HIVE-SKIN-CREAM",
+                            "weight_label": "عبوة واحدة",
+                            "weight_label_en": "Single item",
+                            "weight_grams": null,
+                            "price": 500,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        }
+                    ]
+                },
+                {
+                    "slug": "bee-honeycomb",
+                    "name_ar": "شهد العسل",
+                    "name_en": "Honeycomb",
+                    "image_url": "images/bee_products_12_honeycomb.jpg",
+                    "detail_image_url": null,
+                    "benefits_ar": [],
+                    "benefits_en": [],
+                    "specs_ar": [],
+                    "specs_en": [],
+                    "sort_order": 13,
+                    "variants": [
+                        {
+                            "sku": "HIVE-HONEYCOMB-200",
+                            "weight_label": "200 غ",
+                            "weight_label_en": "200 g",
+                            "weight_grams": 200,
+                            "price": 500,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 1
+                        },
+                        {
+                            "sku": "HIVE-HONEYCOMB-400",
+                            "weight_label": "400 غ",
+                            "weight_label_en": "400 g",
+                            "weight_grams": 400,
+                            "price": 1000,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 2
+                        },
+                        {
+                            "sku": "HIVE-HONEYCOMB-450",
+                            "weight_label": "450 غ",
+                            "weight_label_en": "450 g",
+                            "weight_grams": 450,
+                            "price": 1100,
+                            "image_url": null,
+                            "is_active": true,
+                            "sort_order": 3
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

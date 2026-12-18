@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -34,20 +37,22 @@ class ChatbotController extends Controller
             ], 200);
         }
 
-        $compactKnowledge = $this->buildRelevantKnowledge($decodedKnowledge, $userMessage, 4200);
+        $compactKnowledge = $this->buildRelevantKnowledge($decodedKnowledge, $userMessage, 14000);
 
         $systemPrompt = "أنت مساعد خدمة عملاء لبق وودود لمتجر {$storeName}. التزم بالقواعد التالية بدقة:\n"
-            . "1. خاطب الزبون بأسلوب مهذب، ودود، ومباشر على قدر سؤاله تماماً من بيانات المتجر المرفقة فقط.\n"
-            . "2. كن مختصراً وواضحاً؛ أجب عن المطلوب مباشرة دون مقدمات طويلة أو تفلسف أو شروحات جانبية غير مطلوبة.\n"
-            . "3. إذا سأل الزبون عن الأنواع أو المنتجات المتوفرة، اعرض القائمة كاملة بوضوح وترتيب ولباقة من بيانات المتجر.\n"
-            . "4. إذا سأل عن التوصيل أو الطلب أو الدفع، أجب بلطف من المعلومات المتوفرة، ووضّح أن المتجر يستقبل الطلبات وتقوم الشركة بمراجعة الطلب وتأكيد التوفر النهائي وتفاصيل التوصيل بعد وصول الطلب.\n"
-            . "5. إذا لم تكن المعلومة مذكورة في بيانات المتجر، اعتذر بلباقة ووضوح وأخبره أنها غير متوفرة حالياً في بيانات المتجر دون اختراع أي معلومات أو أسعار أو مواعيد.\n"
-            . "6. اكتب باللغة العربية بأسلوب طبيعي ومحبب للزبائن بدون استخدام علامات النجمة **.\n\n"
+            . "1. أجب من بيانات المتجر المرفقة فقط، بأسلوب مهذب ومباشر وعلى قدر السؤال، دون مقدمات طويلة.\n"
+            . "2. الأسعار والتوفر في «قائمة كل المنتجات» و«ملخص الأسعار» حديثة ومطابقة للموقع؛ استخدمها للإجابة عن أي سؤال عن سعر أو مقارنة (الأرخص، الأغلى، حسب الحجم أو الميزانية). اذكر الحجم مع كل سعر، ولا تقترح حجماً مكتوباً عنه «غير متوفر» أو «نفدت الكمية».\n"
+            . "3. إذا سأل عن الأنواع أو المنتجات المتوفرة، اعرضها بقائمة مرتبة وواضحة.\n"
+            . "4. الطلب يتطلب حساباً وتسجيل دخول. إذا سأل كيف يطلب أو عن الدفع أو التوصيل أو الحساب أو الأسعار التجارية، أجب من الأقسام المرفقة (account, how_to_order, payment, delivery, after_order, faq).\n"
+            . "5. إذا لم تكن المعلومة موجودة في البيانات، اعتذر بلطف وقل إنها غير متوفرة حالياً، واقترح التواصل مع المتجر عبر واتساب. لا تخترع أسعاراً أو مواعيد أو رسوماً أو معلومات طبية غير مذكورة.\n"
+            . "6. اكتب بلغة الزبون: العربية افتراضياً، والإنجليزية إذا كتب بالإنجليزية. بأسلوب طبيعي ومحبب وبدون علامات النجمة **.\n\n"
+            . ($this->isEnglish($userMessage) ? "The customer wrote in English: reply in clear, friendly English (translate product names and sizes).\n\n" : "")
             . "بيانات المتجر:\n" . $compactKnowledge;
 
         // القراءة من config فقط (env() يرجع null بعد config:cache)
-        $apiKey = config('services.groq.key');
-        $model = config('services.groq.model');
+        $apiKey = config('services.llm.key');
+        $model = config('services.llm.model');
+        $apiUrl = config('services.llm.url');
 
         if (! $apiKey) {
             return response()->json([
@@ -72,10 +77,10 @@ class ChatbotController extends Controller
                     },
                     throw: false
                 )
-                ->post('https://api.groq.com/openai/v1/chat/completions', [
+                ->post($apiUrl, [
                     'model' => $model,
                     'temperature' => 0.4,
-                    'max_tokens' => 450,
+                    'max_tokens' => 900,
                     'messages' => [
                         [
                             'role' => 'system',
@@ -233,6 +238,14 @@ class ChatbotController extends Controller
         )));
     }
 
+    private function isEnglish(string $message): bool
+    {
+        $latin = preg_match_all('/[a-zA-Z]/', $message);
+        $arabic = preg_match_all('/\p{Arabic}/u', $message);
+
+        return $latin > 0 && $latin > $arabic;
+    }
+
     private function isGreeting(string $message): bool
     {
         $normalized = trim(preg_replace('/[\p{P}\p{S}\s]+/u', ' ', $this->normalizeArabic($message)) ?? '');
@@ -272,7 +285,7 @@ class ChatbotController extends Controller
 
                 $decoded = json_decode($rawJson, true);
                 if (is_array($decoded)) {
-                    return $decoded;
+                    return $this->withLiveCatalog($decoded);
                 }
 
                 return ['raw_text' => preg_replace('/\s+/', ' ', trim($rawJson))];
@@ -280,6 +293,134 @@ class ChatbotController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * استبدال قوائم المنتجات والأسعار في ملف المعرفة ببيانات قاعدة البيانات الحالية،
+     * حتى لا يذكر البوت سعراً أو منتجاً يختلف عن الموقع بعد تعديل الأدمن.
+     * باقي أقسام الملف (السياسات، الشحن، الأسئلة الشائعة) تبقى كما هي.
+     */
+    private function withLiveCatalog(array $knowledge): array
+    {
+        try {
+            $products = Product::active()
+                ->with(['category', 'variants'])
+                ->orderBy('sort_order')
+                ->get();
+        } catch (\Throwable $e) {
+            Log::warning('Chatbot: could not load catalog from DB, using JSON file. ' . $e->getMessage());
+
+            return $knowledge;
+        }
+
+        if ($products->isEmpty()) {
+            return $knowledge;
+        }
+
+        $currency = config('store.currency.ar', 'ليرة');
+        $priceText = fn (ProductVariant $v) => match ($v->availabilityStatus()) {
+            'available'    => number_format((float) $v->base_price) . ' ' . $currency,
+            'out_of_stock' => 'نفدت الكمية حالياً',
+            default        => 'غير متوفر',
+        };
+
+        $honey = [];
+        $hive = [];
+        foreach ($products as $product) {
+            if ($product->category?->slug === Category::HONEY) {
+                $honey[] = [
+                    'name'           => $product->name_ar,
+                    'category'       => $product->category->name_ar,
+                    'benefits'       => array_map(fn ($b) => trim(($b['label'] ? $b['label'] . ': ' : '') . $b['text']), $product->benefits_ar ?? []),
+                    'prices'         => $product->variants->mapWithKeys(fn ($v) => [$v->weight_label => $priceText($v)])->all(),
+                    'specifications' => collect($product->specs_ar ?? [])->mapWithKeys(fn ($s, $i) => [($s['label'] ?: 'وصف ' . ($i + 1)) => $s['text']])->all(),
+                ];
+            } else {
+                $hive[] = [
+                    'name'     => $product->name_ar,
+                    'variants' => $product->variants->map(fn ($v) => ['size' => $v->weight_label, 'price' => $priceText($v)])->all(),
+                ];
+            }
+        }
+
+        if ($honey) {
+            $knowledge['products'] = $honey;
+        }
+        if ($hive) {
+            $knowledge['bee_hive_products'] = $hive;
+        }
+
+        $knowledge['price_list'] = $this->buildPriceList($products, $priceText);
+        $knowledge['price_summary'] = $this->buildPriceSummary($products, $currency);
+
+        return $knowledge;
+    }
+
+    /**
+     * سطر مختصر لكل منتج بكل أحجامه وأسعارها، يُرسل مع كل سؤال
+     * حتى يستطيع البوت المقارنة والإجابة عن الأسئلة العامة (أرخص، أغلى، ميزانية...).
+     */
+    private function buildPriceList($products, callable $priceText): array
+    {
+        $list = [];
+        foreach ($products as $product) {
+            $section = $product->category?->slug === Category::HONEY ? 'عسل' : 'منتج خلية';
+            $sizes = $product->variants
+                ->map(fn ($v) => $v->weight_label . ' = ' . $priceText($v))
+                ->implode(' | ');
+            $list[] = "[{$section}] {$product->name_ar}: {$sizes}";
+        }
+
+        return $list;
+    }
+
+    /**
+     * حقائق محسوبة مسبقاً من الأسعار المتوفرة فعلاً، لأن النموذج قد يخطئ في المقارنة بين عشرات الأرقام.
+     */
+    private function buildPriceSummary($products, string $currency): array
+    {
+        $fmt = fn ($row) => "{$row['name']} عبوة {$row['size']} بسعر " . number_format($row['price']) . " {$currency}";
+
+        $rows = [];
+        foreach ($products as $product) {
+            foreach ($product->variants as $v) {
+                if ($v->availabilityStatus() !== 'available') {
+                    continue;
+                }
+                $rows[] = [
+                    'honey' => $product->category?->slug === Category::HONEY,
+                    'name'  => $product->name_ar,
+                    'size'  => $v->weight_label,
+                    'grams' => (int) $v->weight_grams,
+                    'price' => (float) $v->base_price,
+                ];
+            }
+        }
+
+        $honey = collect($rows)->where('honey', true);
+        $hive = collect($rows)->where('honey', false);
+        $summary = [];
+
+        if ($honey->isNotEmpty()) {
+            $summary[] = 'أرخص عبوة عسل متوفرة: ' . $fmt($honey->sortBy('price')->first());
+            $summary[] = 'أغلى عبوة عسل متوفرة: ' . $fmt($honey->sortByDesc('price')->first());
+
+            foreach ($honey->groupBy('grams')->sortKeys() as $grams => $group) {
+                if ($grams <= 0) {
+                    continue;
+                }
+                $cheap = $group->sortBy('price')->first();
+                $dear = $group->sortByDesc('price')->first();
+                $summary[] = "عسل حجم {$cheap['size']}: الأرخص " . $fmt($cheap) . '، والأغلى ' . $fmt($dear);
+            }
+        }
+
+        if ($hive->isNotEmpty()) {
+            $summary[] = 'أرخص منتج من منتجات خلية النحل: ' . $fmt($hive->sortBy('price')->first());
+            $summary[] = 'أغلى منتج من منتجات خلية النحل: ' . $fmt($hive->sortByDesc('price')->first());
+        }
+
+        return $summary;
     }
 
     private function containsAny(string $haystack, array $needles): bool
@@ -296,147 +437,98 @@ class ChatbotController extends Controller
         return false;
     }
 
+    /**
+     * بناء سياق البوت لكل سؤال:
+     * ١) معلومات المتجر العامة كاملة (الحساب، الطلب، الدفع، التوصيل...) — صغيرة فتُرسل دائماً.
+     * ٢) ملخص الأسعار المحسوب + قائمة أسعار مختصرة لكل المنتجات — حتى يجيب عن أي سؤال مقارنة.
+     * ٣) التفاصيل الكاملة (فوائد/مواصفات) للمنتج المذكور بالاسم، ثم أسطر التفاصيل الأقرب للسؤال.
+     */
     private function buildRelevantKnowledge(array $knowledge, string $query, int $maxChars): string
     {
-        $lowerQuery = mb_strtolower($query, 'UTF-8');
+        $productSections = ['products', 'bee_hive_products', 'price_list', 'price_summary'];
+        $blocks = [];
 
-        $asksCatalog = $this->containsAny($lowerQuery, [
-            'أنواع', 'انواع', 'نوع', 'منتجات', 'منتج', 'متوفرة', 'متوفره', 'شو عندكم', 'ايش عندكم', 'قائمة', 'خلية النحل',
-        ]);
-
-        $asksShipping = $this->containsAny($lowerQuery, [
-            'توصيل', 'شحن', 'طلب', 'اطلب', 'أطلب', 'دفع', 'مدة', 'موعد', 'مواعيد', 'كمية', 'كميات',
-        ]);
-
-        $priorityLines = [];
-
-        foreach ($this->findMentionedProducts($knowledge, $query) as $product) {
-            $priorityLines[] = 'المنتج المسؤول عنه: ' . json_encode($product, JSON_UNESCAPED_UNICODE);
+        foreach ($knowledge as $key => $value) {
+            if (in_array($key, $productSections, true) || $key === 'store_name') {
+                continue;
+            }
+            $blocks[] = "[{$key}]\n" . (is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : (string) $value);
         }
 
-        if ($asksCatalog) {
-            $honeyNames = [];
-            if (! empty($knowledge['products']) && is_array($knowledge['products'])) {
-                foreach ($knowledge['products'] as $product) {
-                    if (is_array($product) && ! empty($product['name'])) {
-                        $honeyNames[] = trim((string) $product['name']);
-                    }
-                }
-            }
-            $honeyNames = array_values(array_unique(array_filter($honeyNames)));
-            if (! empty($honeyNames)) {
-                $priorityLines[] = 'أنواع العسل الطبيعي (' . count($honeyNames) . '): ' . implode('، ', $honeyNames);
-            }
-
-            $hiveNames = [];
-            if (! empty($knowledge['bee_hive_products']) && is_array($knowledge['bee_hive_products'])) {
-                foreach ($knowledge['bee_hive_products'] as $item) {
-                    if (is_array($item) && ! empty($item['name'])) {
-                        $hiveNames[] = trim((string) $item['name']);
-                    }
-                }
-            }
-            $hiveNames = array_values(array_unique(array_filter($hiveNames)));
-            if (! empty($hiveNames)) {
-                $priorityLines[] = 'منتجات خلية النحل (' . count($hiveNames) . '): ' . implode('، ', $hiveNames);
-            }
-
-            if (! empty($knowledge['standard_sizes'])) {
-                $priorityLines[] = 'الأحجام القياسية للعسل: ' . trim((string) $knowledge['standard_sizes']);
-            }
+        if (! empty($knowledge['price_summary'])) {
+            $blocks[] = "[ملخص الأسعار المحسوب من المتوفر حالياً]\n" . implode("\n", (array) $knowledge['price_summary']);
         }
 
-        if ($asksShipping) {
-            foreach (['order_fulfillment_policy', 'shipping_and_payment', 'faq'] as $sectionKey) {
-                if (! empty($knowledge[$sectionKey])) {
-                    $sectionJson = is_array($knowledge[$sectionKey])
-                        ? json_encode($knowledge[$sectionKey], JSON_UNESCAPED_UNICODE)
-                        : (string) $knowledge[$sectionKey];
-                    $priorityLines[] = $sectionKey . ': ' . $sectionJson;
-                }
-            }
+        if (! empty($knowledge['price_list'])) {
+            $blocks[] = "[قائمة كل المنتجات بأحجامها وأسعارها]\n" . implode("\n", (array) $knowledge['price_list']);
         }
 
+        $mentioned = $this->findMentionedProducts($knowledge, $query);
+        foreach ($mentioned as $product) {
+            $blocks[] = "[تفاصيل المنتج المسؤول عنه]\n" . json_encode($product, JSON_UNESCAPED_UNICODE);
+        }
+
+        $context = implode("\n\n", $blocks);
+
+        // باقي المساحة: أسطر الفوائد والمواصفات الأقرب لكلمات السؤال
         $terms = $this->searchTerms($query);
-
-        $scoredItems = [];
-        $fallbackItems = [];
-
-        $flatten = function ($node, string $prefix = '') use (&$flatten, &$scoredItems, &$fallbackItems, $terms) {
-            if (is_scalar($node) || $node === null) {
-                $val = trim((string) $node);
-                if ($val === '') {
-                    return;
-                }
-
-                $line = ($prefix !== '' ? $prefix . ': ' : '') . $val;
-                $fallbackItems[] = $line;
-
-                $haystack = $this->normalizeArabic($line);
-                $score = 0;
-
-                foreach ($terms as $term) {
-                    if (mb_strpos($haystack, $term, 0, 'UTF-8') !== false) {
-                        $score++;
-                    }
-                }
-
-                if ($score > 0) {
-                    $scoredItems[] = ['score' => $score, 'text' => $line];
+        $scored = [];
+        $flatten = function ($node, string $prefix) use (&$flatten, &$scored, $terms) {
+            if (is_array($node)) {
+                foreach ($node as $k => $v) {
+                    $flatten($v, $prefix . ' > ' . $k);
                 }
 
                 return;
             }
-
-            if (is_array($node)) {
-                foreach ($node as $key => $value) {
-                    $nextPrefix = $prefix !== '' ? $prefix . ' > ' . (string) $key : (string) $key;
-                    $flatten($value, $nextPrefix);
+            $line = $prefix . ': ' . trim((string) $node);
+            $haystack = $this->normalizeArabic($line);
+            $score = 0;
+            foreach ($terms as $term) {
+                if (mb_strpos($haystack, $term, 0, 'UTF-8') !== false) {
+                    $score++;
                 }
+            }
+            if ($score > 0) {
+                $scored[] = ['score' => $score, 'text' => $line];
             }
         };
-
-        $flatten($knowledge);
-
-        usort($scoredItems, fn ($a, $b) => $b['score'] <=> $a['score']);
-
-        $selected = [];
-        $used = [];
-
-        foreach ($priorityLines as $pLine) {
-            if (! isset($used[$pLine])) {
-                $selected[] = $pLine;
-                $used[$pLine] = true;
-            }
-        }
-
-        foreach ($scoredItems as $item) {
-            if (! isset($used[$item['text']])) {
-                $selected[] = $item['text'];
-                $used[$item['text']] = true;
-            }
-        }
-
-        if (! $asksCatalog) {
-            foreach ($fallbackItems as $line) {
-                if (! isset($used[$line])) {
-                    $selected[] = $line;
-                    $used[$line] = true;
+        foreach (['products', 'bee_hive_products'] as $section) {
+            foreach ((array) ($knowledge[$section] ?? []) as $item) {
+                if (is_array($item) && ! in_array($item, $mentioned, true)) {
+                    $flatten(array_diff_key($item, ['prices' => 1, 'variants' => 1]), (string) ($item['name'] ?? ''));
                 }
             }
         }
+        usort($scored, fn ($a, $b) => $b['score'] <=> $a['score']);
 
-        $joined = implode("\n", $selected);
-        if (mb_strlen($joined, 'UTF-8') > $maxChars) {
-            return mb_substr($joined, 0, $maxChars, 'UTF-8') . '...';
+        $extra = [];
+        $length = mb_strlen($context, 'UTF-8');
+        foreach ($scored as $row) {
+            $length += mb_strlen($row['text'], 'UTF-8') + 1;
+            if ($length > $maxChars) {
+                break;
+            }
+            $extra[] = $row['text'];
+        }
+        if ($extra) {
+            $context .= "\n\n[تفاصيل ذات صلة بالسؤال]\n" . implode("\n", $extra);
         }
 
-        return $joined;
+        return mb_strlen($context, 'UTF-8') > $maxChars
+            ? mb_substr($context, 0, $maxChars, 'UTF-8') . '...'
+            : $context;
     }
 
     private function buildFallbackReply(array $knowledge, string $query): string
     {
         $lowerQuery = mb_strtolower($query, 'UTF-8');
+
+        // أسئلة المقارنة (الأرخص/الأغلى) تُجاب من الملخص المحسوب من قاعدة البيانات
+        if (! empty($knowledge['price_summary']) && $this->containsAny($lowerQuery, ['ارخص', 'أرخص', 'اغلى', 'أغلى', 'cheap', 'expensive'])) {
+            return "أهلاً بك، إليك ملخص الأسعار المتوفرة حالياً:\n\n• "
+                . implode("\n• ", (array) $knowledge['price_summary']);
+        }
 
         $mentioned = $this->findMentionedProducts($knowledge, $query);
         if (! empty($mentioned)) {

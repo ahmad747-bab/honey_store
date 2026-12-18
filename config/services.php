@@ -40,6 +40,14 @@ return [
         'model' => env('GROQ_MODEL', 'qwen/qwen3.8-27b'),
     ],
 
+    // مزوّد الشات بوت (أي خدمة متوافقة مع OpenAI: Groq, Gemini, OpenRouter...)
+    // إذا ما انحطت LLM_* بيرجع يستخدم إعدادات Groq القديمة
+    'llm' => [
+        'url' => env('LLM_API_URL', 'https://api.groq.com/openai/v1/chat/completions'),
+        'key' => env('LLM_API_KEY', env('GROQ_API_KEY')),
+        'model' => env('LLM_MODEL', env('GROQ_MODEL', 'qwen/qwen3.8-27b')),
+    ],
+
     // رقم واتساب المتجر لاستقبال الطلبات (بصيغة دولية بدون +)
     'whatsapp' => [
         'phone' => env('WHATSAPP_PHONE', '963947751463'),

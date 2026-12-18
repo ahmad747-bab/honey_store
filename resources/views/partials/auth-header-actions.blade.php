@@ -58,6 +58,12 @@
 
 <div class="flex items-center gap-2 sm:gap-3">
     @guest
+        @php
+            // العودة لنفس الصفحة بعد الدخول
+            $returnQuery = request()->is('access') ? '' : 'return=' . urlencode('/' . ltrim(request()->path(), '/'));
+            $loginUrl = route('auth.access') . ($returnQuery ? '?' . $returnQuery : '');
+            $registerUrl = route('auth.access') . '?mode=register' . ($returnQuery ? '&' . $returnQuery : '');
+        @endphp
         <div x-data="{ menuOpen: false }"
              @mouseenter="if (window.matchMedia('(hover: hover)').matches) menuOpen = true"
              @mouseleave="if (window.matchMedia('(hover: hover)').matches) menuOpen = false"
@@ -65,7 +71,7 @@
              class="relative">
 
             <div class="flex items-center">
-                <a href="{{ route('auth.access') }}"
+                <a href="{{ $loginUrl }}"
                    @click="if (!window.matchMedia('(hover: hover)').matches && !menuOpen) { $event.preventDefault(); menuOpen = true; }"
                    class="bg-gradient-to-br from-honey-400 to-honey-600 hover:brightness-110 text-white px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition shadow-md whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
                     <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Login'"></span>
@@ -88,13 +94,13 @@
                  style="display: none;"
                  class="absolute end-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-amber-200 py-1.5 z-50 text-start">
 
-                <a href="{{ route('auth.access') }}"
+                <a href="{{ $loginUrl }}"
                    class="flex items-center justify-between px-4 py-2.5 text-sm font-bold text-amber-900 hover:bg-amber-50 transition">
                     <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Login'"></span>
                     <span class="text-xs text-amber-600">→</span>
                 </a>
 
-                <a href="{{ \Illuminate\Support\Facades\Route::has('register') ? route('register') : route('auth.access') . '?mode=register' }}"
+                <a href="{{ $registerUrl }}"
                    class="flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-amber-50 hover:text-amber-900 transition border-t border-amber-100">
                     <span x-text="lang === 'ar' ? 'إنشاء حساب جديد' : 'Sign Up'"></span>
                     <span class="text-xs text-amber-600">+</span>

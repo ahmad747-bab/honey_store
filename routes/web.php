@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthTierController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\StoreController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -17,15 +18,17 @@ Route::get('/lang/{locale}', function (string $locale) {
     return redirect()->back();
 })->name('lang.switch');
 
+// صفحات المتجر (المنتجات والأسعار من قاعدة البيانات)
+Route::get('/', [StoreController::class, 'home'])->name('home');
+Route::get('/honey-types', [StoreController::class, 'honeyTypes'])->name('honey-types');
+Route::get('/bee-products', [StoreController::class, 'beeProducts'])->name('bee-products');
+
 // الصفحات التعريفية
-Route::view('/', 'welcome')->name('home');
 Route::view('/about', 'about')->name('about');
 Route::view('/vision', 'vision')->name('vision');
 Route::view('/mission', 'mission')->name('mission');
 Route::view('/goals', 'goals')->name('goals');
 Route::view('/why', 'why')->name('why');
-Route::view('/honey-types', 'honey-types')->name('honey-types');
-Route::view('/bee-products', 'bee-products')->name('bee-products');
 
 // الدخول وإنشاء الحساب (للزوار فقط)
 Route::middleware('guest')->group(function () {

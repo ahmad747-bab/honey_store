@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Delivery extends Model
+{
+    // جدول deliveries بدون أعمدة توقيت created_at/updated_at
+    public $timestamps = false;
+
+    protected $table = 'deliveries';
+
+    protected $fillable = [
+        'order_id',
+        'courier_id',
+        'assigned_by',
+        'delivery_status',
+        'assigned_at',
+        'delivered_at',
+        'delivery_notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'assigned_at'  => 'datetime',
+            'delivered_at' => 'datetime',
+        ];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'order_id');
+    }
+
+    public function courier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'courier_id');
+    }
+}

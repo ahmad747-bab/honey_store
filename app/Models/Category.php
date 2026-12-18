@@ -10,11 +10,16 @@ class Category extends Model
     // جدول categories يحتوي created_at فقط
     public const UPDATED_AT = null;
 
+    public const HONEY = 'honey';
+    public const HIVE_PRODUCTS = 'hive-products';
+
     protected $table = 'categories';
 
     protected $fillable = [
         'name_ar',
         'name_en',
+        'slug',
+        'sort_order',
     ];
 
     public function products(): HasMany

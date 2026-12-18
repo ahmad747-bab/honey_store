@@ -7,7 +7,7 @@
     ];
 @endphp
 
-<nav class="fixed bottom-3 inset-x-0 z-[70] px-3" data-no-reveal>
+<nav class="fixed bottom-3 inset-x-0 z-[70] px-3 md:hidden" data-no-reveal>
     <div class="bottom-nav max-w-md mx-auto grid grid-cols-4 gap-1 p-1.5 rounded-2xl text-center">
         @foreach ($items as $item)
             <a href="{{ $item['url'] }}"
@@ -18,7 +18,7 @@
         @endforeach
 
         <button type="button"
-                @click="$store.cart.isOpen = true; $store.cart.checkout = false"
+                @click="$store.cart.open()"
                 class="relative rounded-xl px-1 py-1.5 text-honey-900 hover:bg-honey-100 text-[11px] sm:text-xs font-bold">
             <span class="nav-icon">🛒</span>
             <span x-text="lang === 'ar' ? 'السلة' : 'Cart'">السلة</span>

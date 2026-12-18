@@ -1,5 +1,5 @@
 {{-- الفوتر الموحّد مع قطرات عسل في أعلاه --}}
-<footer class="drip-top relative mt-20 bg-honey-950 text-honey-100 pt-16 pb-28 overflow-hidden" style="--drip-top: var(--cream)">
+<footer class="drip-top relative mt-20 bg-honey-950 text-honey-100 pt-16 pb-28 md:pb-10 overflow-hidden" style="--drip-top: var(--cream)">
     <div class="absolute inset-0 honey-banner opacity-60 -z-0"></div>
     <div class="relative max-w-6xl mx-auto px-4 grid gap-10 sm:grid-cols-3 text-center sm:text-start">
         <div class="space-y-3">

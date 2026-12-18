@@ -16,9 +16,14 @@ class ProductVariant extends Model
     protected $fillable = [
         'product_id',
         'weight_label',
+        'weight_label_en',
+        'weight_grams',
         'sku',
         'base_price',
         'stock_quantity',
+        'image_url',
+        'is_active',
+        'sort_order',
     ];
 
     protected function casts(): array
@@ -26,7 +31,29 @@ class ProductVariant extends Model
         return [
             'base_price'     => 'decimal:2',
             'stock_quantity' => 'integer',
+            'weight_grams'   => 'integer',
+            'is_active'      => 'boolean',
         ];
+    }
+
+    /**
+     * قابلة للطلب: مفعّلة ولها سعر وفي المخزون كمية.
+     */
+    public function isOrderable(): bool
+    {
+        return $this->is_active && (float) $this->base_price > 0 && $this->stock_quantity > 0;
+    }
+
+    /**
+     * حالة العرض في الواجهة: available | out_of_stock | unavailable
+     */
+    public function availabilityStatus(): string
+    {
+        if (! $this->is_active || (float) $this->base_price <= 0) {
+            return 'unavailable';
+        }
+
+        return $this->stock_quantity > 0 ? 'available' : 'out_of_stock';
     }
 
     public function product(): BelongsTo
@@ -60,11 +87,17 @@ class ProductVariant extends Model
             return $basePrice;
         }
 
-        $tierPrice = $this->tierPrices()
-            ->where('tier_id', $user->tier_id)
-            ->where('min_quantity', '<=', $quantity)
-            ->orderByDesc('min_quantity')
-            ->value('price');
+        $tierPrice = $this->relationLoaded('tierPrices')
+            ? $this->tierPrices
+                ->where('tier_id', $user->tier_id)
+                ->where('min_quantity', '<=', $quantity)
+                ->sortByDesc('min_quantity')
+                ->first()?->price
+            : $this->tierPrices()
+                ->where('tier_id', $user->tier_id)
+                ->where('min_quantity', '<=', $quantity)
+                ->orderByDesc('min_quantity')
+                ->value('price');
 
         if ($tierPrice !== null) {
             return round((float) $tierPrice, 2);

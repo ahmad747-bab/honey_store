@@ -1,418 +1,703 @@
 <div id="honey-chatbot-root" dir="rtl">
-    <!-- زر فتح وإغلاق النافذة العائم (محفوظ كما هو) -->
-    <button id="honey-chatbot-toggle" type="button" aria-label="فتح المساعد الذكي" title="مساعد المتجر الذكي">
-        <span class="honey-chatbot-pulse" aria-hidden="true"></span>
-        <svg id="honey-chatbot-icon" width="34" height="34" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- إطار سداسي مستوحى من خلية العسل -->
-            <path d="M14 2.2L24.2 8.1V19.9L14 25.8L3.8 19.9V8.1L14 2.2Z" fill="rgba(255,255,255,0.14)" stroke="#FEF3C7" stroke-width="1.6" stroke-linejoin="round"/>
-            <!-- فقاعة محادثة أنيقة -->
-            <path d="M8.5 10.5C8.5 9.39543 9.39543 8.5 10.5 8.5H17.5C18.6046 8.5 19.5 9.39543 19.5 10.5V15C19.5 16.1046 18.6046 17 17.5 17H12.3L9.3 19.5V17H10.5C9.39543 17 8.5 16.1046 8.5 15V10.5Z" fill="#FFFFFF"/>
-            <!-- نقاط الرسالة -->
+    {{-- نافذة المحادثة: تظهر فوق زر الفتح مباشرة --}}
+    <section id="hc-window" role="dialog" aria-modal="false" aria-labelledby="hc-title" aria-hidden="true">
+        <header class="hc-header">
+            <div class="hc-identity">
+                <span class="hc-avatar">
+                    <img src="{{ asset('images/logo.jpg') }}" alt="">
+                    <span class="hc-online" aria-hidden="true"></span>
+                </span>
+                <div class="hc-names">
+                    <h2 id="hc-title">مساعد إسراء</h2>
+                    <p><span class="hc-online-dot" aria-hidden="true"></span>متصل الآن • عسل إسراء الملكي</p>
+                </div>
+            </div>
+            <div class="hc-actions">
+                <button type="button" id="hc-reset" class="hc-icon-btn" aria-label="محادثة جديدة" title="محادثة جديدة">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+                </button>
+                <button type="button" id="hc-close" class="hc-icon-btn" aria-label="إغلاق المحادثة" title="إغلاق">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div id="hc-scroll" class="hc-scroll">
+            {{-- شاشة الترحيب: تظهر فقط قبل أول رسالة --}}
+            <div id="hc-welcome" class="hc-welcome">
+                <div class="hc-welcome-badge">
+                    <img src="{{ asset('images/logo.jpg') }}" alt="">
+                    <span class="hc-bee" aria-hidden="true">🐝</span>
+                </div>
+                <h3>أهلاً بك في عسل إسراء الملكي</h3>
+                <p>أنا مساعدك الذكي، اسألني عن أنواع العسل والأسعار والأحجام، أو عن طريقة الطلب والتوصيل.</p>
+                <div class="hc-cards">
+                    <button type="button" class="hc-card" data-query="شو أنواع العسل المتوفرة؟"><span>🍯</span>أنواع العسل</button>
+                    <button type="button" class="hc-card" data-query="شو منتجات خلية النحل المتوفرة؟"><span>🐝</span>منتجات الخلية</button>
+                    <button type="button" class="hc-card" data-query="شو أرخص عسل عندكم بكل حجم؟"><span>💰</span>أرخص الأسعار</button>
+                    <button type="button" class="hc-card" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟"><span>🚚</span>الطلب والتوصيل</button>
+                </div>
+            </div>
+
+            <div id="hc-list" class="hc-list" aria-live="polite"></div>
+        </div>
+
+        {{-- اقتراحات سريعة مختصرة بعد بدء المحادثة --}}
+        <div id="hc-quick" class="hc-quick" hidden>
+            <button type="button" class="hc-chip" data-query="شو أنواع العسل المتوفرة؟">🍯 أنواع العسل</button>
+            <button type="button" class="hc-chip" data-query="شو منتجات خلية النحل المتوفرة؟">🐝 منتجات الخلية</button>
+            <button type="button" class="hc-chip" data-query="شو أرخص عسل عندكم بكل حجم؟">💰 الأرخص</button>
+            <button type="button" class="hc-chip" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟">🚚 الطلب والتوصيل</button>
+        </div>
+
+        <form id="hc-form" class="hc-form" autocomplete="off">
+            <div class="hc-field">
+                <input id="hc-input" type="text" maxlength="1000" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
+                <button id="hc-send" type="submit" aria-label="إرسال" disabled>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" transform="matrix(-1 0 0 1 24 0)"/></svg>
+                </button>
+            </div>
+            <p class="hc-note">الإجابات من بيانات المتجر الحالية</p>
+        </form>
+    </section>
+
+    {{-- زر الفتح العائم: يتحول إلى ✕ عند فتح النافذة --}}
+    <button id="hc-toggle" type="button" aria-label="فتح مساعد المتجر" aria-expanded="false" aria-controls="hc-window" title="مساعد المتجر الذكي">
+        <span class="hc-pulse" aria-hidden="true"></span>
+        <svg class="hc-icon-chat" width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M14 2.2L24.2 8.1V19.9L14 25.8L3.8 19.9V8.1L14 2.2Z" fill="rgba(255,255,255,0.16)" stroke="#FEF3C7" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M8.5 10.5C8.5 9.4 9.4 8.5 10.5 8.5H17.5C18.6 8.5 19.5 9.4 19.5 10.5V15C19.5 16.1 18.6 17 17.5 17H12.3L9.3 19.5V17H10.5C9.4 17 8.5 16.1 8.5 15V10.5Z" fill="#FFFFFF"/>
             <circle cx="11.5" cy="12.75" r="1.05" fill="#92400E"/>
             <circle cx="14" cy="12.75" r="1.05" fill="#92400E"/>
             <circle cx="16.5" cy="12.75" r="1.05" fill="#92400E"/>
         </svg>
+        <svg class="hc-icon-close" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
-
-    <!-- نافذة الشات المنبثقة -->
-    <div id="honey-chatbot-window" class="honey-chatbot-hidden" role="dialog" aria-label="مساعد المتجر الذكي">
-        <div id="honey-chatbot-header">
-            <div class="honey-chatbot-title-wrap">
-                <span class="honey-chatbot-dot"></span>
-                <div>
-                    <div id="honey-chatbot-title">مساعد المتجر الذكي</div>
-                    <div id="honey-chatbot-subtitle">عسل إسراء الملكي • من بيانات المتجر</div>
-                </div>
-            </div>
-            <div class="honey-chatbot-header-actions">
-                <button id="honey-chatbot-reset" type="button" aria-label="محادثة جديدة" title="محادثة جديدة">↺</button>
-                <button id="honey-chatbot-close" type="button" aria-label="إغلاق النافذة" title="إغلاق">✕</button>
-            </div>
-        </div>
-
-        <div id="honey-chatbot-messages">
-            <div class="honey-msg honey-msg-bot">
-                أهلاً بك! يسعدني مساعدتك في معرفة أنواع العسل المتوفرة، منتجات خلية النحل، الأسعار والأحجام، أو تفاصيل التوصيل والطلب.
-            </div>
-        </div>
-
-        <div id="honey-chatbot-suggestions" aria-label="اقتراحات سريعة">
-            <button type="button" class="honey-chip" data-query="شو أنواع العسل المتوفرة؟">أنواع العسل</button>
-            <button type="button" class="honey-chip" data-query="شو منتجات خلية النحل المتوفرة؟">منتجات الخلية</button>
-            <button type="button" class="honey-chip" data-query="عرفني عن المتجر وطبيعة منتجاته">عن المتجر</button>
-            <button type="button" class="honey-chip" data-query="كيف بيتم التوصيل والطلب والدفع؟">التوصيل والطلب</button>
-        </div>
-
-        <div id="honey-chatbot-typing" class="honey-chatbot-hidden">جاري التحقق من بيانات المتجر...</div>
-
-        <form id="honey-chatbot-form">
-            <input
-                id="honey-chatbot-input"
-                type="text"
-                placeholder="اكتب سؤالك هنا بكل راحة..."
-                autocomplete="off"
-                maxlength="1000"
-                required
-            />
-            <button id="honey-chatbot-send" type="submit">إرسال</button>
-        </form>
-    </div>
 </div>
 
 <style>
     #honey-chatbot-root {
+        --hc-gold-1: #fbbf24;
+        --hc-gold-2: #f59e0b;
+        --hc-amber: #d97706;
+        --hc-brown: #92400e;
+        --hc-dark: #451a03;
+        --hc-cream: #fffaf0;
+        --hc-line: #f3e3bd;
         position: fixed;
         bottom: 84px;
         left: 24px;
         z-index: 99999;
         font-family: inherit;
     }
+    #honey-chatbot-root * { box-sizing: border-box; }
+    #honey-chatbot-root button,
+    #honey-chatbot-root input { font-family: inherit; }
 
-    #honey-chatbot-toggle {
+    /* ===== زر الفتح ===== */
+    #hc-toggle {
         position: relative;
-        width: 74px;
-        height: 74px;
+        width: 64px;
+        height: 64px;
         border-radius: 50%;
-        border: 2px solid rgba(254, 243, 199, 0.75);
-        background: linear-gradient(145deg, #c2590a, #853806);
-        color: #fff;
+        border: 2px solid rgba(254, 243, 199, 0.8);
+        background: linear-gradient(145deg, #e07b0c, #92400e);
         cursor: pointer;
-        box-shadow: 0 12px 28px rgba(120, 53, 15, 0.36), 0 0 0 6px rgba(180, 83, 9, 0.12);
-        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.25s ease;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 12px 28px rgba(120, 53, 15, 0.38), 0 0 0 6px rgba(217, 119, 6, 0.14);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
     }
-
-    #honey-chatbot-toggle:hover {
-        transform: translateY(-3px) scale(1.05);
-        background: linear-gradient(145deg, #d96b0f, #92400e);
-        box-shadow: 0 16px 34px rgba(120, 53, 15, 0.45), 0 0 0 8px rgba(217, 119, 6, 0.18);
+    #hc-toggle:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 16px 34px rgba(120, 53, 15, 0.45), 0 0 0 8px rgba(217, 119, 6, 0.2); }
+    #hc-toggle:active { transform: scale(0.96); }
+    #hc-toggle:focus-visible { outline: 3px solid #fde68a; outline-offset: 3px; }
+    #hc-toggle svg {
+        position: absolute;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
-
-    #honey-chatbot-toggle:active {
-        transform: scale(0.97);
-    }
-
-    .honey-chatbot-pulse {
+    #hc-toggle .hc-icon-close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    #honey-chatbot-root.is-open #hc-toggle .hc-icon-chat { opacity: 0; transform: rotate(90deg) scale(0.6); }
+    #honey-chatbot-root.is-open #hc-toggle .hc-icon-close { opacity: 1; transform: rotate(0) scale(1); }
+    .hc-pulse {
         position: absolute;
         inset: -5px;
         border-radius: 50%;
         border: 2px solid rgba(217, 119, 6, 0.45);
-        animation: honeyPulse 2.6s infinite;
+        animation: hcPulse 2.6s infinite;
         pointer-events: none;
     }
-
-    @keyframes honeyPulse {
-        0% {
-            transform: scale(0.96);
-            opacity: 0.75;
-        }
-        70% {
-            transform: scale(1.18);
-            opacity: 0;
-        }
-        100% {
-            transform: scale(1.18);
-            opacity: 0;
-        }
+    #honey-chatbot-root.is-open .hc-pulse { display: none; }
+    @keyframes hcPulse {
+        0% { transform: scale(0.96); opacity: 0.75; }
+        70%, 100% { transform: scale(1.2); opacity: 0; }
     }
 
-    #honey-chatbot-window {
-        position: fixed;
-        bottom: 20px;
-        left: 20px;
-        width: clamp(370px, 31vw, 540px);
-        max-width: calc(100vw - 32px);
-        height: clamp(560px, 82vh, 820px);
-        max-height: calc(100vh - 36px);
-        background: #fffdf7;
-        border-radius: 22px;
-        box-shadow: 0 22px 54px rgba(69, 26, 3, 0.28), 0 4px 14px rgba(0, 0, 0, 0.08);
-        border: 1px solid #f3d59b;
+    /* ===== النافذة ===== */
+    #hc-window {
+        position: absolute;
+        left: 0;
+        bottom: calc(100% + 14px);
+        width: 392px;
+        height: min(610px, calc(100vh - 190px));
+        min-height: 380px;
         display: flex;
         flex-direction: column;
+        background: var(--hc-cream);
+        border-radius: 26px;
         overflow: hidden;
+        border: 1px solid rgba(245, 158, 11, 0.25);
+        box-shadow: 0 28px 70px -12px rgba(69, 26, 3, 0.38), 0 10px 24px -8px rgba(0, 0, 0, 0.12);
+        transform-origin: bottom left;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(16px) scale(0.92);
+        pointer-events: none;
+        transition: opacity 0.28s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.38s;
+    }
+    #honey-chatbot-root.is-open #hc-window {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        pointer-events: auto;
+        transition: opacity 0.28s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
     }
 
-    .honey-chatbot-hidden {
-        display: none !important;
-    }
-
-    #honey-chatbot-header {
-        background: linear-gradient(135deg, #b45309 0%, #78350f 100%);
-        color: #fff;
-        padding: 16px 18px;
+    /* الهيدر: تدرج عسلي مع نقش خلايا سداسية خفيف */
+    .hc-header {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid rgba(254, 243, 199, 0.22);
-    }
-
-    .honey-chatbot-title-wrap {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-    }
-
-    .honey-chatbot-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: #4ade80;
-        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
-        display: inline-block;
+        gap: 10px;
+        padding: 16px 16px 16px 12px;
+        color: #fff;
+        background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M14 32l14 8v16 M14 32L0 40v16' fill='none' stroke='%23ffffff' stroke-opacity='0.13' stroke-width='1.2'/%3E%3C/svg%3E"),
+            linear-gradient(130deg, #f6b73c 0%, #e08a0b 45%, #b45309 100%);
         flex-shrink: 0;
     }
-
-    #honey-chatbot-title {
-        font-weight: 700;
-        font-size: 16px;
-        line-height: 1.3;
+    .hc-header::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.25);
     }
-
-    #honey-chatbot-subtitle {
+    .hc-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .hc-avatar { position: relative; flex-shrink: 0; }
+    .hc-avatar img {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2.5px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 4px 12px rgba(69, 26, 3, 0.3);
+        display: block;
+    }
+    .hc-online {
+        position: absolute;
+        bottom: 1px;
+        left: 1px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #22c55e;
+        border: 2px solid #fff;
+    }
+    .hc-names h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.25;
+        text-shadow: 0 1px 2px rgba(69, 26, 3, 0.35);
+    }
+    .hc-names p {
+        margin: 2px 0 0;
         font-size: 12px;
-        color: #fef3c7;
-        opacity: 0.95;
-        margin-top: 1px;
-    }
-
-    .honey-chatbot-header-actions {
+        color: #fff7e0;
         display: flex;
         align-items: center;
         gap: 6px;
+        white-space: nowrap;
     }
-
-    #honey-chatbot-reset,
-    #honey-chatbot-close {
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.18);
+    .hc-online-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #86efac;
+        box-shadow: 0 0 0 0 rgba(134, 239, 172, 0.7);
+        animation: hcLive 2s infinite;
+    }
+    @keyframes hcLive {
+        0% { box-shadow: 0 0 0 0 rgba(134, 239, 172, 0.7); }
+        70%, 100% { box-shadow: 0 0 0 6px rgba(134, 239, 172, 0); }
+    }
+    .hc-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .hc-icon-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.16);
         color: #fff;
-        width: 32px;
-        height: 32px;
-        border-radius: 9px;
-        font-size: 15px;
+        display: grid;
+        place-items: center;
         cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        line-height: 1;
-        transition: background 0.2s ease, transform 0.15s ease;
+        backdrop-filter: blur(4px);
+        transition: background 0.2s ease, transform 0.2s ease;
     }
+    .hc-icon-btn:hover { background: rgba(255, 255, 255, 0.3); transform: translateY(-1px); }
+    #hc-reset:hover svg { transform: rotate(-200deg); }
+    #hc-reset svg { transition: transform 0.5s ease; }
+    .hc-icon-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-    #honey-chatbot-reset:hover,
-    #honey-chatbot-close:hover {
-        background: rgba(255, 255, 255, 0.24);
-        transform: translateY(-1px);
-    }
-
-    #honey-chatbot-messages {
+    /* منطقة الرسائل */
+    .hc-scroll {
         flex: 1;
-        padding: 16px;
         overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        background: radial-gradient(circle at top right, #fffbeb 0%, #fef9ec 65%, #fdf3dc 100%);
+        padding: 18px 14px 10px;
+        background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M14 32l14 8v16 M14 32L0 40v16' fill='none' stroke='%23d97706' stroke-opacity='0.05' stroke-width='1'/%3E%3C/svg%3E"),
+            linear-gradient(180deg, #fffbf0 0%, #fff6e3 100%);
         scrollbar-width: thin;
-        scrollbar-color: #d97706 transparent;
+        scrollbar-color: rgba(217, 119, 6, 0.45) transparent;
+        overscroll-behavior: contain;
     }
 
-    .honey-msg {
-        max-width: 86%;
-        padding: 12px 15px;
-        border-radius: 16px;
-        font-size: 14.5px;
-        line-height: 1.65;
-        white-space: pre-line;
-        word-wrap: break-word;
-        box-shadow: 0 2px 8px rgba(120, 53, 15, 0.06);
+    /* شاشة الترحيب */
+    .hc-welcome { text-align: center; padding: 8px 6px 4px; animation: hcRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .hc-welcome[hidden] { display: none; }
+    .hc-welcome-badge { position: relative; width: 70px; height: 70px; margin: 2px auto 10px; }
+    .hc-welcome-badge img {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #fff;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25), 0 12px 26px rgba(120, 53, 15, 0.25);
     }
-
-    .honey-msg-user {
-        align-self: flex-start;
-        background: linear-gradient(135deg, #d97706, #b45309);
-        color: #ffffff;
-        border-bottom-right-radius: 5px;
+    .hc-bee {
+        position: absolute;
+        top: -6px;
+        right: -14px;
+        font-size: 24px;
+        animation: hcBee 4s ease-in-out infinite;
+        filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.15));
     }
-
-    .honey-msg-bot {
-        align-self: flex-end;
-        background: #ffffff;
-        color: #1f2937;
-        border: 1px solid #f3dfa6;
-        border-bottom-left-radius: 5px;
+    @keyframes hcBee {
+        0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+        25% { transform: translate(-10px, -8px) rotate(6deg); }
+        50% { transform: translate(-4px, 6px) rotate(-4deg); }
+        75% { transform: translate(6px, -4px) rotate(8deg); }
     }
-
-    #honey-chatbot-suggestions {
+    .hc-welcome h3 { margin: 0 0 4px; font-size: 17px; font-weight: 800; color: var(--hc-dark); }
+    .hc-welcome p { margin: 0 auto 14px; max-width: 300px; font-size: 13px; line-height: 1.7; color: #78350f; }
+    .hc-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hc-card {
         display: flex;
-        flex-wrap: wrap;
-        gap: 7px;
-        padding: 9px 14px;
-        background: #fffaf0;
-        border-top: 1px solid #f7e4b5;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 10px;
+        border-radius: 16px;
+        text-align: right;
+        border: 1px solid var(--hc-line);
+        background: rgba(255, 255, 255, 0.85);
+        color: var(--hc-dark);
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(120, 53, 15, 0.05);
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+    .hc-card span {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 19px;
+        background: linear-gradient(145deg, #fff3cf, #fde7a8);
+    }
+    .hc-card:hover { transform: translateY(-3px); border-color: var(--hc-gold-2); background: #fff; box-shadow: 0 10px 22px rgba(217, 119, 6, 0.16); }
+    .hc-card:focus-visible, .hc-chip:focus-visible { outline: 2px solid var(--hc-amber); outline-offset: 2px; }
+
+    /* الرسائل */
+    .hc-list { display: flex; flex-direction: column; gap: 14px; }
+    .hc-row { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; animation: hcRise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .hc-row.no-anim { animation: none; }
+    .hc-row-user { align-self: flex-start; }
+    .hc-row-bot { align-self: flex-end; }
+    @keyframes hcRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .hc-row-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 6px rgba(120, 53, 15, 0.2);
+        margin-bottom: 18px;
+    }
+    .hc-stack { display: flex; flex-direction: column; min-width: 0; max-width: 290px; }
+    .hc-row-user .hc-stack { align-items: flex-start; }
+    .hc-row-bot .hc-stack { align-items: flex-end; }
+    .hc-bubble {
+        padding: 11px 14px;
+        font-size: 14px;
+        line-height: 1.75;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+    }
+    .hc-row-user .hc-bubble {
+        background: linear-gradient(135deg, var(--hc-gold-1), var(--hc-gold-2));
+        color: var(--hc-dark);
+        font-weight: 600;
+        border-radius: 20px 20px 6px 20px;
+        box-shadow: 0 6px 16px rgba(245, 158, 11, 0.28);
+        white-space: pre-line;
+    }
+    .hc-row-bot .hc-bubble {
+        background: #fff;
+        color: #292524;
+        border: 1px solid var(--hc-line);
+        border-radius: 20px 20px 20px 6px;
+        box-shadow: 0 4px 14px rgba(120, 53, 15, 0.07);
+    }
+    .hc-row-bot.is-error .hc-bubble { border-color: #fecaca; background: #fff7f7; color: #7f1d1d; }
+    .hc-bubble p { margin: 0; }
+    .hc-bubble p + p, .hc-bubble p + ul, .hc-bubble p + ol, .hc-bubble ul + p, .hc-bubble ol + p { margin-top: 6px; }
+    .hc-bubble .hc-gap { height: 4px; }
+    .hc-bubble ul, .hc-bubble ol { margin: 4px 0; padding: 0 18px 0 0; }
+    .hc-bubble li { margin: 3px 0; padding-right: 2px; }
+    .hc-bubble ul li::marker { color: var(--hc-gold-2); }
+    .hc-bubble ol li::marker { color: var(--hc-amber); font-weight: 700; }
+    .hc-bubble strong { color: var(--hc-brown); font-weight: 800; }
+    .hc-time { font-size: 10.5px; color: #a8a29e; margin-top: 4px; padding: 0 6px; }
+
+    /* مؤشر الكتابة */
+    .hc-typing { display: inline-flex; gap: 5px; padding: 15px 16px; }
+    .hc-typing i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--hc-gold-2);
+        animation: hcDot 1.2s infinite ease-in-out;
+    }
+    .hc-typing i:nth-child(2) { animation-delay: 0.15s; }
+    .hc-typing i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes hcDot {
+        0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+        30% { transform: translateY(-6px); opacity: 1; }
     }
 
-    .honey-chip {
-        background: #ffffff;
-        color: #92400e;
-        border: 1px solid #eab308;
+    /* الاقتراحات السريعة */
+    .hc-quick {
+        display: flex;
+        gap: 7px;
+        padding: 8px 12px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: #fffaf0;
+        border-top: 1px solid #f7e8c4;
+        flex-shrink: 0;
+    }
+    .hc-quick::-webkit-scrollbar { display: none; }
+    .hc-quick[hidden] { display: none; }
+    .hc-chip {
+        flex-shrink: 0;
+        padding: 6px 12px;
         border-radius: 999px;
-        padding: 5px 12px;
+        border: 1px solid #f1d58f;
+        background: #fff;
+        color: var(--hc-brown);
         font-size: 12.5px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
         transition: all 0.2s ease;
     }
+    .hc-chip:hover { background: var(--hc-gold-2); border-color: var(--hc-gold-2); color: #fff; }
 
-    .honey-chip:hover {
-        background: #b45309;
-        border-color: #b45309;
-        color: #ffffff;
-        transform: translateY(-1px);
-    }
-
-    #honey-chatbot-typing {
-        padding: 8px 16px;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #78350f;
-        background: #fef3c7;
-        border-top: 1px solid #fde68a;
-    }
-
-    #honey-chatbot-form {
+    /* حقل الإدخال */
+    .hc-form { padding: 10px 12px 8px; background: #fff; border-top: 1px solid #f5e6c4; flex-shrink: 0; }
+    .hc-field {
         display: flex;
-        gap: 9px;
-        padding: 13px 14px;
-        border-top: 1px solid #f1dfb4;
-        background: #ffffff;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 5px 5px 5px;
+        padding-right: 16px;
+        border-radius: 999px;
+        background: #fff8ea;
+        border: 1.5px solid #f1dfb4;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
-
-    #honey-chatbot-input {
+    .hc-field:focus-within { border-color: var(--hc-gold-2); background: #fff; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15); }
+    #hc-input {
         flex: 1;
-        border: 1.5px solid #e5d3ab;
-        background: #fffdf9;
-        border-radius: 12px;
-        padding: 11px 14px;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
         font-size: 14.5px;
-        color: #1f2937;
-        outline: none;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        color: #292524;
+        padding: 8px 0;
     }
-
-    #honey-chatbot-input:focus {
-        border-color: #b45309;
-        box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.12);
-        background: #ffffff;
-    }
-
-    #honey-chatbot-send {
-        background: linear-gradient(135deg, #c2590a, #92400e);
+    #hc-input::placeholder { color: #b8a27a; }
+    #hc-send {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 0;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
         color: #fff;
-        border: none;
-        border-radius: 12px;
-        padding: 11px 18px;
-        font-size: 14.5px;
-        font-weight: 700;
         cursor: pointer;
-        transition: transform 0.15s ease, filter 0.2s ease;
+        background: linear-gradient(145deg, #f59e0b, #b45309);
+        box-shadow: 0 6px 14px rgba(217, 119, 6, 0.35);
+        transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    #hc-send:not(:disabled):hover { transform: scale(1.07); }
+    #hc-send:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; filter: grayscale(0.3); }
+    .hc-note { margin: 6px 0 0; text-align: center; font-size: 10.5px; color: #b6a68a; }
+
+    /* ===== الموبايل: النافذة شبه ملء الشاشة ===== */
+    @media (max-width: 767px) {
+        #honey-chatbot-root { bottom: 88px; left: 14px; }
+        #hc-toggle { width: 58px; height: 58px; }
+        #hc-window {
+            position: fixed;
+            inset: 10px;
+            width: auto;
+            height: auto;
+            min-height: 0;
+            border-radius: 22px;
+            transform-origin: bottom center;
+        }
+        #honey-chatbot-root.is-open #hc-toggle { opacity: 0; pointer-events: none; }
+        .hc-stack { max-width: 82vw; }
     }
 
-    #honey-chatbot-send:hover {
-        filter: brightness(1.06);
-        transform: translateY(-1px);
-    }
-
-    #honey-chatbot-send:disabled,
-    #honey-chatbot-input:disabled {
-        opacity: 0.65;
-        cursor: not-allowed;
-    }
-
-    @media (max-width: 768px) {
-        #honey-chatbot-root {
-            bottom: 88px;
-            left: 14px;
-        }
-
-        #honey-chatbot-toggle {
-            width: 64px;
-            height: 64px;
-        }
-
-        #honey-chatbot-window {
-            bottom: 12px;
-            left: 10px;
-            width: calc(100vw - 20px);
-            max-width: calc(100vw - 20px);
-            height: 80vh;
-            max-height: calc(100vh - 24px);
-            border-radius: 18px;
-        }
-
-        .honey-msg {
-            max-width: 90%;
-            font-size: 14px;
-        }
+    @media (prefers-reduced-motion: reduce) {
+        #honey-chatbot-root *, #honey-chatbot-root *::before { animation: none !important; transition: none !important; }
     }
 </style>
 
 <script>
     (function () {
-        const toggleBtn = document.getElementById('honey-chatbot-toggle');
-        const closeBtn = document.getElementById('honey-chatbot-close');
-        const resetBtn = document.getElementById('honey-chatbot-reset');
-        const chatWindow = document.getElementById('honey-chatbot-window');
-        const chatForm = document.getElementById('honey-chatbot-form');
-        const chatInput = document.getElementById('honey-chatbot-input');
-        const sendBtn = document.getElementById('honey-chatbot-send');
-        const messagesBox = document.getElementById('honey-chatbot-messages');
-        const typingEl = document.getElementById('honey-chatbot-typing');
-        const chips = document.querySelectorAll('.honey-chip');
+        const root = document.getElementById('honey-chatbot-root');
+        const toggleBtn = document.getElementById('hc-toggle');
+        const windowEl = document.getElementById('hc-window');
+        const closeBtn = document.getElementById('hc-close');
+        const resetBtn = document.getElementById('hc-reset');
+        const scrollEl = document.getElementById('hc-scroll');
+        const welcomeEl = document.getElementById('hc-welcome');
+        const listEl = document.getElementById('hc-list');
+        const quickEl = document.getElementById('hc-quick');
+        const form = document.getElementById('hc-form');
+        const input = document.getElementById('hc-input');
+        const sendBtn = document.getElementById('hc-send');
 
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
         const endpointUrl = '{{ route('chatbot.message') }}';
-        const welcomeText = 'أهلاً بك! يسعدني مساعدتك في معرفة أنواع العسل المتوفرة، منتجات خلية النحل، الأسعار والأحجام، أو تفاصيل التوصيل والطلب.';
+        const avatarUrl = '{{ asset('images/logo.jpg') }}';
 
-        function toggleWindow(forceState = null) {
-            const isHidden = chatWindow.classList.contains('honey-chatbot-hidden');
-            const shouldOpen = forceState !== null ? forceState : isHidden;
+        // المحادثة محفوظة في المتصفح (مثل السلة) لتبقى عند التنقل بين الصفحات، وتُمسح بعد ٢٤ ساعة
+        const STORE_KEY = 'esraa_royal_honey_chat_v1';
+        const OPEN_KEY = 'esraa_royal_honey_chat_open';
+        const MAX_MESSAGES = 50;
+        const TTL_MS = 24 * 60 * 60 * 1000;
 
-            if (shouldOpen) {
-                chatWindow.classList.remove('honey-chatbot-hidden');
-                chatInput.focus();
-                messagesBox.scrollTop = messagesBox.scrollHeight;
-            } else {
-                chatWindow.classList.add('honey-chatbot-hidden');
+        let history = loadHistory();
+        let busy = false;
+
+        function loadHistory() {
+            try {
+                const data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+                if (!data || !Array.isArray(data.messages) || Date.now() - data.saved > TTL_MS) return [];
+                return data.messages.filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'bot'));
+            } catch (e) {
+                return [];
             }
         }
 
-        function appendMessage(text, sender) {
+        function saveHistory() {
+            try {
+                history = history.slice(-MAX_MESSAGES);
+                localStorage.setItem(STORE_KEY, JSON.stringify({ saved: Date.now(), messages: history }));
+            } catch (e) { /* التخزين غير متاح: نكمل بدون حفظ */ }
+        }
+
+        // ---------- تنسيق آمن لردود البوت (النص يُهرَّب أولاً ثم تُضاف القوائم والخط العريض) ----------
+        function escapeHtml(s) {
+            return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function inlineFormat(s) {
+            return escapeHtml(s)
+                .replace(/\*\*(.+?)\*\*/g, '$1')
+                .replace(/(\d[\d,٬.]*\s*(?:ليرة(?:\s+(?:سورية|جديدة))?|ل\.س|new Syrian pounds?|SYP))/gi, '<strong>$1</strong>');
+        }
+
+        function formatBot(text) {
+            let html = '';
+            let listType = null;
+            let lastWasGap = true;
+            const closeList = () => { if (listType) { html += '</' + listType + '>'; listType = null; } };
+
+            text.split(/\r?\n/).forEach((raw) => {
+                const line = raw.trim();
+                let m;
+                if ((m = line.match(/^[-•*●▪]\s*(.+)$/))) {
+                    if (listType !== 'ul') { closeList(); html += '<ul>'; listType = 'ul'; }
+                    html += '<li>' + inlineFormat(m[1]) + '</li>';
+                    lastWasGap = false;
+                } else if ((m = line.match(/^(?:\d+|[٠-٩]+)\s*[.)\-]\s*(.+)$/))) {
+                    if (listType !== 'ol') { closeList(); html += '<ol>'; listType = 'ol'; }
+                    html += '<li>' + inlineFormat(m[1]) + '</li>';
+                    lastWasGap = false;
+                } else if (line === '') {
+                    closeList();
+                    if (!lastWasGap) { html += '<div class="hc-gap"></div>'; lastWasGap = true; }
+                } else {
+                    closeList();
+                    html += '<p>' + inlineFormat(line) + '</p>';
+                    lastWasGap = false;
+                }
+            });
+            closeList();
+            return html;
+        }
+
+        function formatTime(ts) {
+            try {
+                return new Date(ts).toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        // ---------- بناء الرسائل ----------
+        function buildRow(msg, animate) {
+            const row = document.createElement('div');
+            row.className = 'hc-row hc-row-' + msg.role + (msg.error ? ' is-error' : '') + (animate ? '' : ' no-anim');
+
+            const stack = document.createElement('div');
+            stack.className = 'hc-stack';
+
             const bubble = document.createElement('div');
-            bubble.className = 'honey-msg ' + (sender === 'user' ? 'honey-msg-user' : 'honey-msg-bot');
-            bubble.textContent = text;
-            messagesBox.appendChild(bubble);
-            messagesBox.scrollTop = messagesBox.scrollHeight;
+            bubble.className = 'hc-bubble';
+            if (msg.role === 'bot') {
+                bubble.innerHTML = formatBot(msg.text);
+            } else {
+                bubble.textContent = msg.text;
+            }
+            stack.appendChild(bubble);
+
+            const time = document.createElement('span');
+            time.className = 'hc-time';
+            time.textContent = formatTime(msg.t);
+            stack.appendChild(time);
+
+            row.appendChild(stack);
+            if (msg.role === 'bot') {
+                row.appendChild(makeAvatar());
+            }
+            return row;
+        }
+
+        function makeAvatar() {
+            const img = document.createElement('img');
+            img.className = 'hc-row-avatar';
+            img.src = avatarUrl;
+            img.alt = '';
+            return img;
+        }
+
+        function scrollToBottom(smooth) {
+            if (history.length === 0) { scrollEl.scrollTop = 0; return; }
+            scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+        }
+
+        function updateMode() {
+            const started = history.length > 0;
+            welcomeEl.hidden = started;
+            quickEl.hidden = !started;
+        }
+
+        function renderAll() {
+            listEl.innerHTML = '';
+            history.forEach((msg) => listEl.appendChild(buildRow(msg, false)));
+            updateMode();
+            scrollToBottom(false);
+        }
+
+        function addMessage(role, text, extra = {}) {
+            const msg = { role, text, t: Date.now(), ...extra };
+            history.push(msg);
+            saveHistory();
+            updateMode();
+            listEl.appendChild(buildRow(msg, true));
+            scrollToBottom(true);
+        }
+
+        function showTyping() {
+            const row = document.createElement('div');
+            row.className = 'hc-row hc-row-bot';
+            row.id = 'hc-typing-row';
+            const stack = document.createElement('div');
+            stack.className = 'hc-stack';
+            const bubble = document.createElement('div');
+            bubble.className = 'hc-bubble hc-typing';
+            bubble.setAttribute('aria-label', 'المساعد يكتب');
+            bubble.innerHTML = '<i></i><i></i><i></i>';
+            stack.appendChild(bubble);
+            row.appendChild(stack);
+            row.appendChild(makeAvatar());
+            listEl.appendChild(row);
+            scrollToBottom(true);
+        }
+
+        function hideTyping() {
+            document.getElementById('hc-typing-row')?.remove();
+        }
+
+        // ---------- فتح وإغلاق ----------
+        function setOpen(open) {
+            root.classList.toggle('is-open', open);
+            windowEl.setAttribute('aria-hidden', open ? 'false' : 'true');
+            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggleBtn.setAttribute('aria-label', open ? 'إغلاق مساعد المتجر' : 'فتح مساعد المتجر');
+            try { sessionStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (e) {}
+            if (open) {
+                scrollToBottom(false);
+                setTimeout(() => input.focus({ preventScroll: true }), 250);
+            }
         }
 
         function resetChat() {
-            messagesBox.innerHTML = '';
-            appendMessage(welcomeText, 'bot');
-            chatInput.value = '';
-            chatInput.focus();
+            history = [];
+            saveHistory();
+            renderAll();
+            input.value = '';
+            syncSend();
+            input.focus();
         }
 
-        async function submitQuestion(message) {
-            const trimmed = message.trim();
-            if (!trimmed || sendBtn.disabled) return;
+        function syncSend() {
+            sendBtn.disabled = busy || input.value.trim() === '';
+        }
 
-            appendMessage(trimmed, 'user');
-            chatInput.value = '';
-            chatInput.disabled = true;
-            sendBtn.disabled = true;
-            typingEl.classList.remove('honey-chatbot-hidden');
+        // ---------- الإرسال ----------
+        async function submitQuestion(message) {
+            const text = (message || '').trim();
+            if (!text || busy) return;
+
+            busy = true;
+            addMessage('user', text);
+            input.value = '';
+            syncSend();
+            showTyping();
 
             try {
                 const response = await fetch(endpointUrl, {
@@ -420,49 +705,50 @@
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken
+                        'X-CSRF-TOKEN': csrfToken,
                     },
-                    body: JSON.stringify({ message: trimmed })
+                    body: JSON.stringify({ message: text }),
                 });
 
                 let data = {};
-                try { data = await response.json(); } catch (parseError) { data = {}; }
+                try { data = await response.json(); } catch (e) { data = {}; }
+                hideTyping();
 
                 if (data.reply) {
-                    appendMessage(data.reply, 'bot');
+                    addMessage('bot', data.reply);
                 } else if (response.status === 419) {
-                    appendMessage('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', 'bot');
+                    addMessage('bot', 'انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', { error: true });
                 } else if (response.status === 429) {
-                    appendMessage('لقد أرسلت رسائل كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مجدداً.', 'bot');
+                    addMessage('bot', 'أرسلت رسائل كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.', { error: true });
                 } else if (response.status === 422) {
-                    appendMessage('الرسالة طويلة جداً أو غير صالحة. يرجى كتابة سؤال أقصر (حتى 1000 حرف).', 'bot');
+                    addMessage('bot', 'الرسالة طويلة جداً أو غير صالحة. يرجى كتابة سؤال أقصر (حتى 1000 حرف).', { error: true });
                 } else {
-                    appendMessage('عذراً، حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى بعد قليل.', 'bot');
+                    addMessage('bot', 'عذراً، حدث خطأ غير متوقع. يرجى المحاولة بعد قليل.', { error: true });
                 }
-            } catch (error) {
-                appendMessage('عذراً، حدث خطأ في الاتصال بالخادم، يرجى المحاولة مرة أخرى.', 'bot');
+            } catch (e) {
+                hideTyping();
+                addMessage('bot', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.', { error: true });
             } finally {
-                typingEl.classList.add('honey-chatbot-hidden');
-                chatInput.disabled = false;
-                sendBtn.disabled = false;
-                chatInput.focus();
+                busy = false;
+                syncSend();
+                input.focus({ preventScroll: true });
             }
         }
 
-        toggleBtn.addEventListener('click', () => toggleWindow());
-        closeBtn.addEventListener('click', () => toggleWindow(false));
+        // ---------- الأحداث ----------
+        toggleBtn.addEventListener('click', () => setOpen(!root.classList.contains('is-open')));
+        closeBtn.addEventListener('click', () => { setOpen(false); toggleBtn.focus(); });
         resetBtn.addEventListener('click', resetChat);
-
-        chips.forEach((chip) => {
-            chip.addEventListener('click', () => {
-                const query = chip.getAttribute('data-query') || '';
-                submitQuestion(query);
-            });
+        input.addEventListener('input', syncSend);
+        form.addEventListener('submit', (e) => { e.preventDefault(); submitQuestion(input.value); });
+        root.querySelectorAll('[data-query]').forEach((btn) => {
+            btn.addEventListener('click', () => submitQuestion(btn.getAttribute('data-query')));
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); toggleBtn.focus(); }
         });
 
-        chatForm.addEventListener('submit', function (e) {
-            e.preventDefault();
-            submitQuestion(chatInput.value);
-        });
+        renderAll();
+        try { if (sessionStorage.getItem(OPEN_KEY) === '1') setOpen(true); } catch (e) {}
     })();
 </script>

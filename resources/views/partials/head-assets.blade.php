@@ -2,6 +2,7 @@
     أصول الواجهة المشتركة لكل الصفحات: Tailwind و Alpine والخطوط وثيم العسل والحركات.
     يُضمَّن داخل <head> في كل صفحة.
 --}}
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
     tailwind.config = {
@@ -271,6 +272,12 @@
         border: 1px solid rgba(255, 211, 97, .35);
         box-shadow: 0 18px 40px -14px rgba(34, 16, 10, .6);
         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* الشاشات الكبيرة: لا يوجد شريط سفلي (من 768 فأكثر)، فننزل العناصر العائمة إلى الأسفل */
+    @media (min-width: 768px) {
+        #honey-chatbot-root { bottom: 24px !important; }
+        .selection-bar-wrap { bottom: 24px !important; }
     }
 
     /* احترام تفضيل تقليل الحركة */

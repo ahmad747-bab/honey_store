@@ -13,8 +13,14 @@ use Illuminate\Validation\Rule;
 
 class AuthTierController extends Controller
 {
-    public function showAccessForm()
+    public function showAccessForm(Request $request)
     {
+        // ?return=/honey-types : العودة لنفس الصفحة بعد الدخول (مسار داخلي فقط لمنع التحويل لمواقع خارجية)
+        $return = (string) $request->query('return', '');
+        if ($return !== '' && str_starts_with($return, '/') && ! str_starts_with($return, '//') && ! str_contains($return, '\\')) {
+            $request->session()->put('url.intended', url($return));
+        }
+
         return view('auth.access');
     }
 
@@ -131,7 +137,7 @@ class AuthTierController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect('/')->with('status', 'تم إنشاء الحساب وتسجيل الدخول بنجاح.');
+        return redirect()->intended('/')->with('status', 'تم إنشاء الحساب وتسجيل الدخول بنجاح.');
     }
 
     public function logout(Request $request)

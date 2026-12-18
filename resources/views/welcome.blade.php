@@ -53,8 +53,8 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             @foreach ([
                 ['n' => '30+', 'ar' => 'عاماً من الخبرة', 'en' => 'Years of Experience', 'icon' => '🏆'],
-                ['n' => '17', 'ar' => 'نوعاً من العسل', 'en' => 'Honey Varieties', 'icon' => '🍯'],
-                ['n' => '13', 'ar' => 'منتجاً من الخلية', 'en' => 'Hive Products', 'icon' => '🐝'],
+                ['n' => (string) $honeyCount, 'ar' => 'نوعاً من العسل', 'en' => 'Honey Varieties', 'icon' => '🍯'],
+                ['n' => (string) $hiveCount, 'ar' => 'منتجاً من الخلية', 'en' => 'Hive Products', 'icon' => '🐝'],
                 ['n' => '100%', 'ar' => 'طبيعي وصافٍ', 'en' => 'Pure & Natural', 'icon' => '🌼'],
             ] as $stat)
                 <div class="card-honey p-5 text-center">
@@ -74,7 +74,7 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-honey-950/90 via-honey-950/40 to-transparent"></div>
                     <div class="absolute bottom-0 inset-x-0 p-6 text-white">
                         <h3 class="font-display text-2xl font-bold" x-text="lang === 'ar' ? 'أنواع العسل الملكي' : 'Royal Honey Types'"></h3>
-                        <p class="text-sm text-honey-100/90" x-text="lang === 'ar' ? '17 نوعاً من العسل الطبيعي بأحجام متعددة' : '17 natural honey varieties in multiple sizes'"></p>
+                        <p class="text-sm text-honey-100/90" x-text="lang === 'ar' ? '{{ $honeyCount }} نوعاً من العسل الطبيعي بأحجام متعددة' : '{{ $honeyCount }} natural honey varieties in multiple sizes'"></p>
                         <span class="mt-3 inline-flex items-center gap-1 text-honey-300 font-bold text-sm group-hover:gap-3 transition-all" x-text="lang === 'ar' ? 'تسوّق الآن ←' : 'Shop now →'"></span>
                     </div>
                 </a>
