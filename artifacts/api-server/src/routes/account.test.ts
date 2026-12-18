@@ -42,7 +42,7 @@ before(async () => {
     const created = await response.json();
     ids.push(created.user.id);
     const verifiedResponse = await request("/auth/verification/verify", "POST", {
-      contact: phone, channel: "phone", purpose: "registration",
+      contact: created.user.email, channel: "email", purpose: "registration",
       code: created.verification.developmentCode,
     }, "");
     assert.equal(verifiedResponse.status, 200);
@@ -58,7 +58,7 @@ test("account editing is self-scoped, validated, persisted and cannot grant priv
   assert.equal((await request("/account", "GET", undefined, "")).status, 401);
   const before = await (await request("/account")).json();
   assert.equal(before.user.id, ids[0]);
-  assert.equal(before.user.phoneVerified, true);
+  assert.equal(before.user.emailVerified, true);
   assert.equal("passwordHash" in before.user, false);
   assert.deepEqual(before.appPreferences, {
     locale: "ar",

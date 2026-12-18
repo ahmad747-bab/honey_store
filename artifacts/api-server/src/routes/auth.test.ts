@@ -62,12 +62,13 @@ async function request(
     method?: string;
     body?: unknown;
     token?: string;
+    ip?: string;
   } = {},
 ) {
   return fetch(`${baseUrl}${path}`, {
     method: options.method ?? "GET",
     headers: {
-      "x-forwarded-for": testIp,
+      "x-forwarded-for": options.ip ?? testIp,
       ...(options.body === undefined ? {} : { "content-type": "application/json" }),
       ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
     },
@@ -398,12 +399,15 @@ test("authentication and verification flows", async (t) => {
     providerKeys.forEach((key) => delete process.env[key]);
     process.env.NODE_ENV = "production";
     try {
+      const providerRequestIp = `198.20.${randomInt(1, 250)}.${randomInt(1, 250)}`;
+      const providerRegistrationIp = `198.20.${randomInt(1, 250)}.${randomInt(1, 250)}`;
       const response = await request("/auth/password-reset/request", {
         method: "POST",
         body: {
           contact: `+9665${randomInt(10_000_000, 100_000_000)}`,
           channel: "phone",
         },
+        ip: providerRequestIp,
       });
       assert.equal(response.status, 503);
       assert.equal(
@@ -413,6 +417,7 @@ test("authentication and verification flows", async (t) => {
       const unconfiguredRegistration = await request("/auth/register", {
         method: "POST",
         body: registrationInput("email-sender-unconfigured"),
+        ip: providerRegistrationIp,
       });
       assert.equal(unconfiguredRegistration.status, 503);
       assert.equal(

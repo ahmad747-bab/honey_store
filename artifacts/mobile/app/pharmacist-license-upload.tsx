@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
+import { createElement } from 'react';
 import {
   getGetAccountQueryKey,
   getGetPharmacistLicenseQueryKey,
@@ -633,7 +634,22 @@ export default function PharmacistLicenseUploadScreen() {
                   ]}
                   testID="license-selected-file"
                 >
-                  {selectedFile.mimeType.startsWith('image/') ? (
+                  {selectedFile.mimeType === 'application/pdf' &&
+                  Platform.OS === 'web' ? (
+                    createElement('iframe', {
+                      src: selectedFile.uri,
+                      title: isArabic
+                        ? 'معاينة وثيقة الترخيص'
+                        : 'License document preview',
+                      style: {
+                        width: '100%',
+                        height: 240,
+                        border: 0,
+                        borderRadius: 12,
+                        backgroundColor: colors.background,
+                      },
+                    })
+                  ) : selectedFile.mimeType.startsWith('image/') ? (
                     <Image
                       source={{ uri: selectedFile.uri }}
                       style={styles.previewImage}

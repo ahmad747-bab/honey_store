@@ -85,8 +85,8 @@ async function registerSession(
   const verifiedResponse = await request("/auth/verification/verify", {
     method: "POST",
     body: {
-      contact: input.phone,
-      channel: "phone",
+      contact: input.email,
+      channel: "email",
       purpose: "registration",
       code: registered.verification.developmentCode,
     },
