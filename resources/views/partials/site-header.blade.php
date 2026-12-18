@@ -24,16 +24,16 @@
             </span>
             <span class="min-w-0 md:max-lg:hidden">
                 <span class="royal-brand-title block font-display text-[15px] sm:text-lg lg:text-xl font-bold honey-text-dark leading-tight whitespace-nowrap"
-                      x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'">عسل إسراء الملكي</span>
+                      x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'">{{ app()->getLocale() === 'en' ? 'Esraa Royal Honey' : 'عسل إسراء الملكي' }}</span>
                 <span class="hidden lg:block text-[11px] text-honey-700 font-semibold truncate"
-                      x-text="lang === 'ar' ? @js($subtitleAr) : @js($subtitleEn)">{{ $subtitleAr }}</span>
+                      x-text="lang === 'ar' ? @js($subtitleAr) : @js($subtitleEn)">{{ app()->getLocale() === 'en' ? $subtitleEn : $subtitleAr }}</span>
             </span>
         </a>
 
         <nav class="hidden md:flex items-center gap-3 lg:gap-6 text-[13px] lg:text-sm whitespace-nowrap shrink-0">
             @foreach ($navLinks as $link)
                 <a href="{{ $link['url'] }}" class="nav-link {{ $link['active'] ? 'is-active' : '' }}"
-                   x-text="lang === 'ar' ? @js($link['ar']) : @js($link['en'])">{{ $link['ar'] }}</a>
+                   x-text="lang === 'ar' ? @js($link['ar']) : @js($link['en'])">{{ app()->getLocale() === 'en' ? $link['en'] : $link['ar'] }}</a>
             @endforeach
         </nav>
 
@@ -44,7 +44,7 @@
                     class="hidden md:inline-flex relative items-center gap-1.5 bg-white/70 hover:bg-honey-100 text-honey-900 px-3 lg:px-3.5 py-2 rounded-full text-sm font-bold border border-honey-300 shadow-sm transition cursor-pointer"
                     :aria-label="lang === 'ar' ? 'السلة' : 'Cart'">
                 <span>🛒</span>
-                <span class="hidden lg:inline" x-text="lang === 'ar' ? 'السلة' : 'Cart'">السلة</span>
+                <span class="hidden lg:inline" x-text="lang === 'ar' ? 'السلة' : 'Cart'">{{ app()->getLocale() === 'en' ? 'Cart' : 'السلة' }}</span>
                 <span x-show="$store.cart.count > 0"
                       x-cloak
                       x-text="$store.cart.count"

@@ -64,6 +64,16 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // رموز التحقق: منع تخمين الرمز وإغراق البريد بالرسائل
+        RateLimiter::for('auth-codes', function (Request $request) {
+            $key = Str::lower((string) ($request->input('email') ?: $request->user()?->email)) . '|' . $request->ip();
+
+            return Limit::perMinute(6)->by('auth-codes:' . $key)->response(function () {
+                return back()->withInput(request()->only('email'))
+                    ->withErrors(['code' => 'محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.']);
+            });
+        });
+
         RateLimiter::for('orders', function (Request $request) {
             return Limit::perMinute(5)->by((string) ($request->user()?->id ?: $request->ip()));
         });

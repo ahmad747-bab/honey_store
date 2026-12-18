@@ -13,7 +13,7 @@
             <a href="{{ $item['url'] }}"
                class="rounded-xl px-1 py-1.5 text-honey-900 hover:bg-honey-100 text-[11px] sm:text-xs font-bold {{ $item['active'] ? 'is-active' : '' }}">
                 <span class="nav-icon">{{ $item['icon'] }}</span>
-                <span x-text="lang === 'ar' ? @js($item['ar']) : @js($item['en'])">{{ $item['ar'] }}</span>
+                <span x-text="lang === 'ar' ? @js($item['ar']) : @js($item['en'])">{{ app()->getLocale() === 'en' ? $item['en'] : $item['ar'] }}</span>
             </a>
         @endforeach
 
@@ -21,7 +21,7 @@
                 @click="$store.cart.open()"
                 class="relative rounded-xl px-1 py-1.5 text-honey-900 hover:bg-honey-100 text-[11px] sm:text-xs font-bold">
             <span class="nav-icon">🛒</span>
-            <span x-text="lang === 'ar' ? 'السلة' : 'Cart'">السلة</span>
+            <span x-text="lang === 'ar' ? 'السلة' : 'Cart'">{{ app()->getLocale() === 'en' ? 'Cart' : 'السلة' }}</span>
             <span x-show="$store.cart.count > 0"
                   x-cloak
                   x-text="$store.cart.count"

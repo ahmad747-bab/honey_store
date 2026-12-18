@@ -28,6 +28,15 @@ class OrderController extends Controller
         $user = $request->user();
         $user->loadMissing('businessProfile');
 
+        // عند تفعيل رموز التحقق: لا طلبات قبل تأكيد البريد
+        if (config('store.auth_codes.enabled') && ! $user->email_verified_at) {
+            $message = 'يرجى تأكيد بريدك الإلكتروني أولاً من صفحة رمز التحقق، ثم أعد إرسال الطلب.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message, 'verify_url' => route('verification.notice')], 403)
+                : redirect()->route('verification.notice')->withErrors(['code' => $message]);
+        }
+
         $validated = $request->validate([
             // إما عنوان محفوظ للمستخدم، أو مدينة + عنوان تفصيلي جديد
             'address_id' => [

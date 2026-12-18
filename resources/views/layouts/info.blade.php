@@ -3,7 +3,7 @@
     الأقسام المطلوبة: title (العنوان)، icon (إيموجي)، content (المحتوى).
 --}}
 @php
-    $locale = session('locale', 'ar');
+    $locale = app()->getLocale();
     $isAr = $locale === 'ar';
     $infoPages = [
         ['url' => url('/about'), 'path' => 'about', 'icon' => '🏛️', 'ar' => 'من نحن', 'en' => 'About'],

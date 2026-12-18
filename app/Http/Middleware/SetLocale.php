@@ -15,9 +15,12 @@ class SetLocale
 {
     public const SUPPORTED = ['ar', 'en'];
 
+    public const COOKIE = 'locale';
+
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get('locale', 'ar');
+        // الجلسة أولاً، ثم الكوكي (يتذكر اختيار الزائر بين الزيارات)، ثم العربية
+        $locale = $request->session()->get('locale') ?? $request->cookie(self::COOKIE) ?? 'ar';
 
         App::setLocale(in_array($locale, self::SUPPORTED, true) ? $locale : 'ar');
 

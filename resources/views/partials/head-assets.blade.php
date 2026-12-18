@@ -3,6 +3,29 @@
     يُضمَّن داخل <head> في كل صفحة.
 --}}
 <meta name="csrf-token" content="{{ csrf_token() }}">
+
+{{-- الأيقونة ومعاينة الرابط عند مشاركته (واتساب / فيسبوك / تيليجرام) --}}
+@php
+    $siteDescription = app()->getLocale() === 'en'
+        ? 'Natural Syrian honey and beehive products — over 30 years of royal quality. Order online and track your orders.'
+        : 'عسل طبيعي سوري ومنتجات خلية النحل بجودة ملكية منذ أكثر من 30 عاماً. اطلب أونلاين وتابع طلباتك بسهولة.';
+@endphp
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32.png') }}">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon-192.png') }}">
+<link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+<meta name="theme-color" content="#f2a516">
+<meta name="description" content="{{ $siteDescription }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="عسل إسراء الملكي — Esraa Royal Honey">
+<meta property="og:title" content="عسل إسراء الملكي — Esraa Royal Honey">
+<meta property="og:description" content="{{ $siteDescription }}">
+<meta property="og:url" content="{{ url()->current() }}">
+<meta property="og:image" content="{{ asset('images/og-image.jpg') }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'ar_SY' }}">
+<meta name="twitter:card" content="summary_large_image">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
     tailwind.config = {
@@ -274,6 +297,65 @@
         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     }
 
+    /* ---------- رسائل الحالة ---------- */
+    .flash {
+        display: flex; align-items: flex-start; gap: .65rem;
+        padding: .9rem 1.1rem; border-radius: 1rem; font-size: .9rem; font-weight: 600; line-height: 1.7;
+        border: 1px solid; animation: flashIn .45s var(--ease-out) both;
+    }
+    .flash-ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .flash-warn { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+    .flash-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    @keyframes flashIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- حقول النماذج ---------- */
+    .field-label { display: block; font-size: .875rem; font-weight: 700; color: #451a03; margin-bottom: .4rem; }
+    .field-input {
+        width: 100%; padding: .75rem 1rem; border-radius: .85rem; font-size: .9rem;
+        border: 1px solid #fde68a; background: rgba(255, 251, 235, .45); color: #1c1917;
+        transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .field-input:focus { outline: none; background: #fff; border-color: #f59e0b; box-shadow: 0 0 0 4px rgba(245, 158, 11, .15); }
+    .field-input[readonly] { background: #f5f5f4; color: #78716c; cursor: not-allowed; }
+    .field-hint { margin-top: .35rem; font-size: .75rem; color: rgba(146, 64, 14, .75); }
+
+    /* ---------- خانات رمز التحقق ---------- */
+    .otp-box {
+        width: 3rem; height: 3.6rem; text-align: center; font-size: 1.6rem; font-weight: 800; color: #451a03;
+        border-radius: .95rem; border: 2px solid #fde68a; background: #fffbeb;
+        transition: border-color .2s ease, box-shadow .2s ease, transform .25s var(--ease-out), background .2s ease;
+    }
+    .otp-box:focus { outline: none; border-color: #f59e0b; background: #fff; box-shadow: 0 0 0 5px rgba(245, 158, 11, .18); transform: translateY(-2px); }
+    .otp-box.is-filled { border-color: #f2a516; background: linear-gradient(160deg, #fff8ec, #ffefcc); }
+    @media (max-width: 380px) { .otp-box { width: 2.55rem; height: 3.1rem; font-size: 1.35rem; } }
+    .dev-code {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
+        padding: .75rem 1rem; border-radius: .95rem; font-size: .8rem; font-weight: 600; color: #78350f;
+        background: repeating-linear-gradient(-45deg, #fffbeb, #fffbeb 10px, #fef3c7 10px, #fef3c7 20px);
+        border: 1.5px dashed #f59e0b;
+    }
+    .dev-code-btn { padding: .35rem .85rem; border-radius: 999px; background: #78350f; color: #fff; font-weight: 800; font-size: .75rem; }
+    .dev-code-btn:hover { background: #92400e; }
+
+    /* ---------- صفحات الحساب ---------- */
+    .account-tabs { display: flex; gap: .4rem; padding: .35rem; border-radius: 1.1rem; background: rgba(255, 255, 255, .75); border: 1px solid rgba(242, 165, 22, .25); box-shadow: 0 12px 30px -20px rgba(90, 38, 7, .5); overflow-x: auto; scrollbar-width: none; }
+    .account-tabs::-webkit-scrollbar { display: none; }
+    .account-tab { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .65rem 1rem; border-radius: .85rem; font-size: .9rem; font-weight: 800; color: #86400e; white-space: nowrap; transition: background .25s ease, color .25s ease, transform .25s var(--ease-out); }
+    .account-tab:hover { background: #fff8ec; transform: translateY(-1px); }
+    .account-tab.is-active { background: linear-gradient(135deg, #ffd361, #f2a516); color: #2b1405; box-shadow: 0 10px 20px -12px rgba(226, 138, 11, .95); }
+    .status-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .7rem; border-radius: 999px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+    .order-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+    .order-step { position: relative; text-align: center; font-size: .68rem; font-weight: 700; color: #a8a29e; }
+    .order-step .dot { width: 1.75rem; height: 1.75rem; margin: 0 auto .3rem; display: grid; place-items: center; border-radius: 999px; background: #f5f5f4; border: 2px solid #e7e5e4; font-size: .8rem; transition: all .3s ease; }
+    .order-step::before { content: ''; position: absolute; top: .85rem; inset-inline-end: 50%; width: 100%; height: 3px; background: #e7e5e4; z-index: 0; }
+    .order-step:first-child::before { display: none; }
+    .order-step .dot { position: relative; z-index: 1; }
+    .order-step.is-done { color: #86400e; }
+    .order-step.is-done .dot { background: linear-gradient(145deg, #ffd361, #f2a516); border-color: #f2a516; color: #2b1405; }
+    .order-step.is-done::before { background: linear-gradient(90deg, #ffd361, #f2a516); }
+    .order-step.is-current .dot { box-shadow: 0 0 0 5px rgba(242, 165, 22, .22); animation: stepPulse 2s ease-in-out infinite; }
+    @keyframes stepPulse { 50% { box-shadow: 0 0 0 9px rgba(242, 165, 22, .08); } }
+
     /* الشاشات الكبيرة: لا يوجد شريط سفلي (من 768 فأكثر)، فننزل العناصر العائمة إلى الأسفل */
     @media (min-width: 768px) {
         #honey-chatbot-root { bottom: 24px !important; }
@@ -289,6 +371,19 @@
 </style>
 
 <script>
+    // زر اللغة: يبدّل الواجهة فوراً ويحفظ الاختيار في الخادم (جلسة + كوكي) ليبقى عند التنقل.
+    // الصفحات التي نصوصها من الخادم (data-server-lang) تُعاد تحميلها باللغة الجديدة.
+    window.toggleSiteLang = function (current) {
+        const next = current === 'ar' ? 'en' : 'ar';
+        const url = @js(url('/lang')) + '/' + next;
+        if (document.documentElement.hasAttribute('data-server-lang')) {
+            window.location.href = url;
+            return current;
+        }
+        fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => {});
+        return next;
+    };
+
     (function () {
         // إظهار العناصر بتدرّج عند الوصول إليها أثناء التمرير
         function setupReveal() {

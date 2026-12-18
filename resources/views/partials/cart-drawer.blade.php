@@ -83,6 +83,11 @@
                         <span>💬</span>
                         <span x-text="lang === 'ar' ? 'إرسال ملخص الطلب عبر واتساب' : 'Send order summary via WhatsApp'"></span>
                     </a>
+                    <a href="{{ url('/account/orders') }}"
+                       class="w-full rounded-full border-2 border-honey-300 hover:bg-honey-50 text-honey-900 font-extrabold py-3 transition flex items-center justify-center gap-2">
+                        <span>📦</span>
+                        <span x-text="lang === 'ar' ? 'متابعة الطلب في «طلباتي»' : 'Track it in “My orders”'"></span>
+                    </a>
                     <button type="button" @click="$store.cart.lastOrder = null; $store.cart.isOpen = false"
                             class="text-honey-800 hover:text-honey-600 text-sm font-bold transition"
                             x-text="lang === 'ar' ? 'متابعة التسوق' : 'Continue shopping'"></button>

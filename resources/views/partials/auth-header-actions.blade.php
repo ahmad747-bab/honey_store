@@ -137,13 +137,33 @@
                  x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                  x-transition:leave-end="opacity-0 translate-y-1 scale-95"
                  style="display: none;"
-                 class="absolute end-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-amber-200 py-1.5 z-50 text-start">
+                 class="absolute end-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-amber-200 py-1.5 z-50 text-start">
 
                 <div class="px-4 py-2 text-xs text-amber-800 bg-amber-50/70 border-b border-amber-100 font-semibold truncate">
-                    {{ Auth::user()->first_name }}
+                    {{ Auth::user()->full_name }}
                 </div>
 
-                <form action="{{ route('auth.logout') }}" method="POST" class="block">
+                @foreach ([
+                    ['account.profile', '👤', 'حسابي', 'My account'],
+                    ['account.orders', '📦', 'طلباتي', 'My orders'],
+                    ['account.addresses', '📍', 'عناويني', 'Addresses'],
+                ] as [$route, $icon, $ar, $en])
+                    <a href="{{ route($route) }}"
+                       class="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition {{ request()->routeIs($route) ? 'bg-amber-50 text-amber-900' : 'text-gray-700 hover:bg-amber-50 hover:text-amber-900' }}">
+                        <span class="text-base leading-none">{{ $icon }}</span>
+                        <span x-text="lang === 'ar' ? @js($ar) : @js($en)">{{ app()->getLocale() === 'en' ? $en : $ar }}</span>
+                    </a>
+                @endforeach
+
+                @if (config('store.auth_codes.enabled') && ! Auth::user()->email_verified_at)
+                    <a href="{{ route('verification.notice') }}"
+                       class="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 transition">
+                        <span class="text-base leading-none">✉️</span>
+                        <span x-text="lang === 'ar' ? 'تأكيد البريد' : 'Verify email'">تأكيد البريد</span>
+                    </a>
+                @endif
+
+                <form action="{{ route('auth.logout') }}" method="POST" class="block border-t border-amber-100 mt-1">
                     @csrf
                     <button type="submit"
                             class="w-full text-start px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 transition flex items-center justify-between cursor-pointer">
@@ -157,9 +177,7 @@
 
     <button type="button"
             {{-- الصفحات التي نصوصها من السيرفر (data-server-lang) تحتاج إعادة تحميل باللغة الجديدة --}}
-            @click="document.documentElement.hasAttribute('data-server-lang')
-                ? window.location.href = '{{ url('/lang') }}/' + (lang === 'ar' ? 'en' : 'ar')
-                : lang = lang === 'ar' ? 'en' : 'ar'"
+            @click="lang = toggleSiteLang(lang)"
             class="bg-white/70 hover:bg-honey-100 text-honey-900 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition border border-honey-300 shadow-sm whitespace-nowrap cursor-pointer">
         <span x-text="lang === 'ar' ? 'English' : 'عربي'"></span>
     </button>

@@ -1,12 +1,12 @@
 @extends('layouts.info')
 
 @section('icon', '⭐')
-@section('title'){{ session('locale', 'ar') == 'ar' ? 'لماذا عسل إسراء الملكي؟' : 'Why Esraa Royal Honey?' }}@endsection
+@section('title'){{ app()->getLocale() == 'ar' ? 'لماذا عسل إسراء الملكي؟' : 'Why Esraa Royal Honey?' }}@endsection
 
 @section('content')
-        <p class="lead">{{ session('locale', 'ar') == 'ar' ? 'لأننا نؤمن أن الجودة الحقيقية تبدأ من خلية النحل.' : 'Because we believe true quality starts from the beehive.' }}</p>
+        <p class="lead">{{ app()->getLocale() == 'ar' ? 'لأننا نؤمن أن الجودة الحقيقية تبدأ من خلية النحل.' : 'Because we believe true quality starts from the beehive.' }}</p>
         <ul>
-            @if(session('locale', 'ar') == 'ar')
+            @if(app()->getLocale() == 'ar')
                 <li>خبرة تمتد منذ عام 1994 في تربية النحل وإنتاج منتجات خلية النحل.</li>
                 <li>منتجات طبيعية يتم إنتاجها بعناية مع الحفاظ على خصائصها.</li>
                 <li>مناحل تُنقل إلى مراعي متنوعة لاختيار أفضل مصادر الرحيق.</li>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" x-data="royalAuthPage()" :lang="lang" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" x-data="royalAuthPage()" :lang="lang" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -188,6 +188,11 @@
                                        class="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500">
                                 <span x-text="lang === 'ar' ? 'تذكرني على هذا الجهاز' : 'Remember me on this device'"></span>
                             </label>
+                            @if (config('store.auth_codes.enabled'))
+                                <a href="{{ route('password.request') }}"
+                                   class="text-sm font-bold text-amber-700 hover:text-amber-900 transition"
+                                   x-text="lang === 'ar' ? 'نسيت كلمة المرور؟' : 'Forgot password?'">نسيت كلمة المرور؟</a>
+                            @endif
                         </div>
 
                         <button type="submit"
@@ -508,6 +513,7 @@
     </main>
 
     @include('partials.site-footer')
+    @include('partials.cart-drawer')
     @include('partials.chatbot-widget')
 
     <script>

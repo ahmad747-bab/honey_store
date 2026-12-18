@@ -1,11 +1,11 @@
 @extends('layouts.info')
 
 @section('icon', '🎯')
-@section('title'){{ session('locale', 'ar') == 'ar' ? 'أهداف الشركة' : 'Company Goals' }}@endsection
+@section('title'){{ app()->getLocale() == 'ar' ? 'أهداف الشركة' : 'Company Goals' }}@endsection
 
 @section('content')
         <ul>
-            @if(session('locale', 'ar') == 'ar')
+            @if(app()->getLocale() == 'ar')
                 <li>تقديم منتجات طبيعية عالية الجودة تلبي تطلعات العملاء.</li>
                 <li>الحفاظ على أعلى معايير الجودة والسلامة في جميع مراحل الإنتاج.</li>
                 <li>تطوير منتجات جديدة مستمدة من خلية النحل بما يواكب احتياجات السوق.</li>

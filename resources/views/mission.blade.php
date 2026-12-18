@@ -1,10 +1,10 @@
 @extends('layouts.info')
 
 @section('icon', '🌸')
-@section('title'){{ session('locale', 'ar') == 'ar' ? 'مهمة الشركة وطريقة العمل' : 'Mission & Workflow' }}@endsection
+@section('title'){{ app()->getLocale() == 'ar' ? 'مهمة الشركة وطريقة العمل' : 'Mission & Workflow' }}@endsection
 
 @section('content')
-        @if(session('locale', 'ar') == 'ar')
+        @if(app()->getLocale() == 'ar')
             <h3>مهمة الشركة:</h3>
             <p>نسعى إلى توفير منتجات طبيعية من خلية النحل تتميز بالجودة والنقاء، من خلال الاهتمام بالنحل ورعايته، واختيار أفضل المراعي، والاعتماد على أساليب إنتاج وتعبئة دقيقة تضمن وصول المنتج إلى المستهلك بأفضل صورة.</p>
             <h3>طريقة العمل:</h3>

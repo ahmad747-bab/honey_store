@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '404')
+@section('icon', '🍯')
+@section('title_ar', 'هذه الصفحة غير موجودة')
+@section('title_en', 'Page not found')
+@section('message_ar', 'يبدو أن النحلة ضلّت طريقها! ربما تغيّر الرابط أو حُذفت الصفحة. تفضّل بالعودة إلى المتجر.')
+@section('message_en', 'Looks like this bee lost its way. The link may have changed or the page was removed.')

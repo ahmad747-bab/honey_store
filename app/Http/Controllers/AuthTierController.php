@@ -49,6 +49,11 @@ class AuthTierController extends Controller
                 ])->onlyInput('email');
             }
 
+            // عند تفعيل رموز التحقق: الحساب غير المؤكد يُوجَّه لإدخال الرمز (ثم يعود لصفحته)
+            if (config('store.auth_codes.enabled') && ! $user->email_verified_at) {
+                return redirect()->route('verification.notice');
+            }
+
             return redirect()->intended('/')->with('status', 'تم تسجيل الدخول بنجاح.');
         }
 
@@ -136,6 +141,10 @@ class AuthTierController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        if (config('store.auth_codes.enabled')) {
+            return redirect()->route('verification.notice');
+        }
 
         return redirect()->intended('/')->with('status', 'تم إنشاء الحساب وتسجيل الدخول بنجاح.');
     }
