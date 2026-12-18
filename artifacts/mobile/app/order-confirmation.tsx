@@ -34,6 +34,8 @@ const copy = {
     payment: 'طريقة الدفع',
     paymentStatus: 'حالة الدفع',
     delivery: 'طريقة التوصيل',
+    directDistance: 'المسافة المباشرة',
+    directDistanceNote: 'خط مستقيم، لا مسافة الطريق',
     estimate: 'التسليم المتوقع',
     estimateDays: (min: number, max: number) =>
       min === max ? `خلال ${min} ${min === 1 ? 'يوم' : 'أيام'}` : `خلال ${min}–${max} أيام`,
@@ -65,6 +67,8 @@ const copy = {
     payment: 'Payment method',
     paymentStatus: 'Payment status',
     delivery: 'Delivery method',
+    directDistance: 'Direct-line distance',
+    directDistanceNote: 'Straight line, not driving distance',
     estimate: 'Estimated delivery',
     estimateDays: (min: number, max: number) =>
       min === max ? `Within ${min} ${min === 1 ? 'day' : 'days'}` : `Within ${min}–${max} days`,
@@ -369,6 +373,16 @@ export default function OrderConfirmationScreen() {
                 rowDirection={direction}
                 direction={textDirection}
               />
+              {order.deliveryDistanceKm !== null ? (
+                <InfoRow
+                  label={text.directDistance}
+                  value={`${order.deliveryDistanceKm.toFixed(3)} km`}
+                  subValue={text.directDistanceNote}
+                  colors={colors}
+                  rowDirection={direction}
+                  direction={textDirection}
+                />
+              ) : null}
             </View>
           </View>
 

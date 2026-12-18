@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressCityCode } from './addressCityCode';
+import type { DeliveryPricingMode } from './deliveryPricingMode';
 import type { OrderAddressSnapshot } from './orderAddressSnapshot';
 import type { OrderDetailsCurrencyCode } from './orderDetailsCurrencyCode';
+import type { OrderDetailsDeliveryDistanceMethod } from './orderDetailsDeliveryDistanceMethod';
 import type { OrderDetailsDeliveryMethodKind } from './orderDetailsDeliveryMethodKind';
 import type { OrderDetailsPaymentMethodCode } from './orderDetailsPaymentMethodCode';
 import type { OrderItem } from './orderItem';
@@ -38,6 +40,19 @@ export interface OrderDetails {
   itemCount: number;
   subtotalSyp: string;
   deliveryFeeSyp: string;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  deliveryDistanceKm: number | null;
+  /** @nullable */
+  deliveryDistanceMethod: OrderDetailsDeliveryDistanceMethod;
+  deliveryPricingMode: DeliveryPricingMode | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  deliveryPricingRevision: number | null;
   discountSyp: string;
   totalSyp: string;
   currencyCode: OrderDetailsCurrencyCode;

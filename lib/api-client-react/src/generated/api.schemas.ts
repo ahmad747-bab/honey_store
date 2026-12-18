@@ -771,6 +771,18 @@ export interface DeliveryAddress {
   street: string;
   /** @nullable */
   details: string | null;
+  /**
+     * @minimum -90
+     * @maximum 90
+     * @nullable
+     */
+  latitude: number | null;
+  /**
+     * @minimum -180
+     * @maximum 180
+     * @nullable
+     */
+  longitude: number | null;
   isDefault: boolean;
 }
 
@@ -820,6 +832,18 @@ export interface CreateDeliveryAddressRequest {
      * @nullable
      */
   details?: string | null;
+  /**
+     * @minimum -90
+     * @maximum 90
+     * @nullable
+     */
+  latitude?: number | null;
+  /**
+     * @minimum -180
+     * @maximum 180
+     * @nullable
+     */
+  longitude?: number | null;
   isDefault?: boolean;
 }
 
@@ -865,6 +889,18 @@ export interface UpdateDeliveryAddressRequest {
      * @nullable
      */
   details?: string | null;
+  /**
+     * @minimum -90
+     * @maximum 90
+     * @nullable
+     */
+  latitude?: number | null;
+  /**
+     * @minimum -180
+     * @maximum 180
+     * @nullable
+     */
+  longitude?: number | null;
   isDefault?: boolean;
 }
 
@@ -902,6 +938,10 @@ export const DeliveryMethodUnavailableReason = {
   INTERCITY_ROUTE_NOT_CONFIGURED: 'INTERCITY_ROUTE_NOT_CONFIGURED',
   PICKUP_LOCATION_NOT_CONFIGURED: 'PICKUP_LOCATION_NOT_CONFIGURED',
   METHOD_TYPE_NOT_CONFIGURED: 'METHOD_TYPE_NOT_CONFIGURED',
+  NO_DELIVERY_PRICING: 'NO_DELIVERY_PRICING',
+  ADDRESS_COORDINATES_REQUIRED: 'ADDRESS_COORDINATES_REQUIRED',
+  DISTANCE_OUT_OF_RANGE: 'DISTANCE_OUT_OF_RANGE',
+  ZONE_NOT_COVERED: 'ZONE_NOT_COVERED',
 } as const;
 
 export interface DeliveryPickupLocation {
@@ -1041,13 +1081,256 @@ export const CheckoutBlocker = {
   PRODUCT_UNAVAILABLE: 'PRODUCT_UNAVAILABLE',
 } as const;
 
+/**
+ * @nullable
+ */
+export type CheckoutSummaryDeliveryDistanceMethod = typeof CheckoutSummaryDeliveryDistanceMethod[keyof typeof CheckoutSummaryDeliveryDistanceMethod] | null;
+
+
+export const CheckoutSummaryDeliveryDistanceMethod = {
+  direct_line: 'direct_line',
+} as const;
+
 export interface CheckoutSummary {
   cart: CartResult;
   addresses: DeliveryAddress[];
   deliveryMethods: DeliveryMethod[];
   paymentMethods: PaymentMethod[];
+  /**
+     * Direct geodesic distance in kilometers; never a road distance.
+     * @minimum 0
+     * @nullable
+     */
+  deliveryDistanceKm: number | null;
+  /** @nullable */
+  deliveryDistanceMethod: CheckoutSummaryDeliveryDistanceMethod;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  deliveryPricingRevision: number | null;
   blockers: CheckoutBlocker[];
   checkoutAvailable: boolean;
+}
+
+export type DeliveryPricingMode = typeof DeliveryPricingMode[keyof typeof DeliveryPricingMode];
+
+
+export const DeliveryPricingMode = {
+  distance_tiers: 'distance_tiers',
+  per_kilometer: 'per_kilometer',
+  zones: 'zones',
+} as const;
+
+export interface AdminDeliveryPricingTier {
+  id: string;
+  /** @minimum 0 */
+  fromKm: number;
+  /** @exclusiveMinimum 0 */
+  toKm: number;
+  /** @maxLength 30 */
+  feeSyp: string;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface AdminDeliveryPricingTierInput {
+  /** @minimum 0 */
+  fromKm: number;
+  /** @exclusiveMinimum 0 */
+  toKm: number;
+  /** @maxLength 30 */
+  feeSyp: string;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface AdminDeliveryPricingZone {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  nameAr: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  nameEn: string;
+  cityCode: AddressCityCode;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  centerLatitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  centerLongitude: number;
+  /** @exclusiveMinimum 0 */
+  radiusKm: number;
+  /** @maxLength 30 */
+  feeSyp: string;
+  isActive: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface AdminDeliveryPricingZoneInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  nameAr: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  nameEn: string;
+  cityCode: AddressCityCode;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  centerLatitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  centerLongitude: number;
+  /** @exclusiveMinimum 0 */
+  radiusKm: number;
+  /** @maxLength 30 */
+  feeSyp: string;
+  isActive: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface AdminDeliveryPricingSettings {
+  mode: DeliveryPricingMode;
+  isActive: boolean;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  originLatitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  originLongitude: number;
+  /** @exclusiveMinimum 0 */
+  maximumDistanceKm: number;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  baseFeeSyp: string | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  pricePerKmSyp: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  includedDistanceKm: number | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  minimumFeeSyp: string | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  maximumFeeSyp: string | null;
+  /** @minimum 1 */
+  revision: number;
+  tiers: AdminDeliveryPricingTier[];
+  zones: AdminDeliveryPricingZone[];
+}
+
+export interface AdminDeliveryPricingRequest {
+  mode: DeliveryPricingMode;
+  isActive: boolean;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  originLatitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  originLongitude: number;
+  /** @exclusiveMinimum 0 */
+  maximumDistanceKm: number;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  baseFeeSyp: string | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  pricePerKmSyp: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  includedDistanceKm: number | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  minimumFeeSyp: string | null;
+  /**
+     * @maxLength 30
+     * @nullable
+     */
+  maximumFeeSyp: string | null;
+  tiers: AdminDeliveryPricingTierInput[];
+  zones: AdminDeliveryPricingZoneInput[];
+}
+
+export interface AdminDeliveryPricingResponse {
+  settings: AdminDeliveryPricingSettings | null;
+}
+
+export interface AdminDeliveryPricingPreviewRequest {
+  settings: AdminDeliveryPricingRequest;
+  cityCode: AddressCityCode;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  destinationLatitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  destinationLongitude: number;
+}
+
+export type AdminDeliveryPricingPreviewResponseDistanceMethod = typeof AdminDeliveryPricingPreviewResponseDistanceMethod[keyof typeof AdminDeliveryPricingPreviewResponseDistanceMethod];
+
+
+export const AdminDeliveryPricingPreviewResponseDistanceMethod = {
+  direct_line: 'direct_line',
+} as const;
+
+export interface AdminDeliveryPricingPreviewResponse {
+  distanceMethod: AdminDeliveryPricingPreviewResponseDistanceMethod;
+  /** @minimum 0 */
+  directDistanceKm: number;
+  /** @maxLength 30 */
+  feeSyp: string;
+  matchedRule: string;
 }
 
 export type CreateOrderRequestPaymentMethodCode = typeof CreateOrderRequestPaymentMethodCode[keyof typeof CreateOrderRequestPaymentMethodCode];
@@ -1107,6 +1390,16 @@ export const OrderDetailsDeliveryMethodKind = {
   pickup: 'pickup',
 } as const;
 
+/**
+ * @nullable
+ */
+export type OrderDetailsDeliveryDistanceMethod = typeof OrderDetailsDeliveryDistanceMethod[keyof typeof OrderDetailsDeliveryDistanceMethod] | null;
+
+
+export const OrderDetailsDeliveryDistanceMethod = {
+  direct_line: 'direct_line',
+} as const;
+
 export type OrderDetailsCurrencyCode = typeof OrderDetailsCurrencyCode[keyof typeof OrderDetailsCurrencyCode];
 
 
@@ -1137,6 +1430,19 @@ export interface OrderDetails {
   itemCount: number;
   subtotalSyp: string;
   deliveryFeeSyp: string;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  deliveryDistanceKm: number | null;
+  /** @nullable */
+  deliveryDistanceMethod: OrderDetailsDeliveryDistanceMethod;
+  deliveryPricingMode: DeliveryPricingMode | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  deliveryPricingRevision: number | null;
   discountSyp: string;
   totalSyp: string;
   currencyCode: OrderDetailsCurrencyCode;

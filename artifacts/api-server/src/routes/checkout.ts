@@ -7,11 +7,16 @@ import {
   CreateOrderBody,
   CreateOrderResponse,
   DeleteDeliveryAddressParams,
+  GetAdminDeliveryPricingResponse,
   GetCheckoutSummaryQueryParams,
   GetCheckoutSummaryResponse,
   GetDeliveryAddressesResponse,
   GetOrderParams,
   GetOrderResponse,
+  PreviewAdminDeliveryPricingBody,
+  PreviewAdminDeliveryPricingResponse,
+  UpdateAdminDeliveryPricingBody,
+  UpdateAdminDeliveryPricingResponse,
   UpdateDeliveryAddressBody,
   UpdateDeliveryAddressParams,
   UpdateDeliveryAddressResponse,
@@ -30,6 +35,12 @@ import {
   listDeliveryAddresses,
   updateDeliveryAddress,
 } from "../services/checkout-service";
+import {
+  DeliveryPricingError,
+  getAdminDeliveryPricing,
+  previewAdminDeliveryPricing,
+  updateAdminDeliveryPricing,
+} from "../services/delivery-pricing-service";
 
 const router: IRouter = Router();
 
@@ -38,6 +49,14 @@ function authUserId(res: { locals: Record<string, unknown> }): string {
 }
 
 function sendCheckoutError(res: Response, error: unknown) {
+  if (error instanceof DeliveryPricingError) {
+    res.status(error.status).json({
+      code: error.code,
+      message: error.message,
+      field: null,
+    });
+    return;
+  }
   if (!(error instanceof CheckoutActionError)) throw error;
   res.status(error.status).json({
     code: error.code,
@@ -45,6 +64,49 @@ function sendCheckoutError(res: Response, error: unknown) {
     field: null,
   });
 }
+
+router.get("/admin/delivery-pricing", authenticate, async (_req, res) => {
+  try {
+    const result = await getAdminDeliveryPricing(authUserId(res));
+    res.json(GetAdminDeliveryPricingResponse.parse(result));
+  } catch (error) {
+    sendCheckoutError(res, error);
+  }
+});
+
+router.put(
+  "/admin/delivery-pricing",
+  authenticate,
+  validateBody(UpdateAdminDeliveryPricingBody),
+  async (_req, res) => {
+    try {
+      const result = await updateAdminDeliveryPricing(
+        authUserId(res),
+        validatedBody(res),
+      );
+      res.json(UpdateAdminDeliveryPricingResponse.parse(result));
+    } catch (error) {
+      sendCheckoutError(res, error);
+    }
+  },
+);
+
+router.post(
+  "/admin/delivery-pricing/preview",
+  authenticate,
+  validateBody(PreviewAdminDeliveryPricingBody),
+  async (_req, res) => {
+    try {
+      const result = await previewAdminDeliveryPricing(
+        authUserId(res),
+        validatedBody(res),
+      );
+      res.json(PreviewAdminDeliveryPricingResponse.parse(result));
+    } catch (error) {
+      sendCheckoutError(res, error);
+    }
+  },
+);
 
 router.get("/addresses", authenticate, async (_req, res) => {
   const result = { addresses: await listDeliveryAddresses(authUserId(res)) };

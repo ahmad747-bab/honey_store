@@ -34,6 +34,11 @@ import {
   users,
 } from "@workspace/db";
 import {
+  getDeliveryQuoteForAddress,
+  type DeliveryQuoteResult,
+  type DeliveryQuoteUnavailableReason,
+} from "./delivery-pricing-service";
+import {
   currentPriceText,
   getUserCart,
   type CartProductRow,
@@ -85,6 +90,7 @@ function toApiDeliveryMethod(
   routes: Array<typeof deliveryMethodRoutes.$inferSelect>,
   pickupRows: Array<typeof deliveryPickupLocations.$inferSelect>,
   cartPricing?: { subtotalSyp: string | null; discountSyp: string },
+  pricingResult: DeliveryQuoteResult | null = null,
 ): ApiDeliveryMethod {
   const route =
     row.kind === "intercity_refrigerated" && address
@@ -96,11 +102,18 @@ function toApiDeliveryMethod(
           location.eligibleCustomerCityCodes.includes(address.cityCode),
         )
       : [];
-  const feeValue = route?.feeSyp ?? row.feeSyp;
+  const distanceBased =
+    row.kind === "standard_city" || row.kind === "intercity_refrigerated";
+  const feeValue = distanceBased
+    ? pricingResult?.quote?.feeSyp ?? null
+    : route?.feeSyp ?? row.feeSyp;
   const feeMinor =
     feeValue === null ? null : parseSypMinorUnits(feeValue);
   const feeConfigured =
-    row.isOperationallyVerified && feeMinor !== null && feeMinor >= 0n;
+    row.isOperationallyVerified &&
+    (distanceBased
+      ? feeMinor !== null && feeMinor >= 0n
+      : feeMinor !== null && feeMinor >= 0n);
 
   let unavailableReason: ApiDeliveryMethod["unavailableReason"] = null;
   if (!address) {
@@ -114,8 +127,6 @@ function toApiDeliveryMethod(
     !row.coldChainVerified
   ) {
     unavailableReason = "COLD_CHAIN_NOT_VERIFIED";
-  } else if (!feeConfigured) {
-    unavailableReason = "FEE_NOT_CONFIGURED";
   } else if (
     row.kind === "standard_city" &&
     !row.coverageCityCodes.includes(address.cityCode)
@@ -131,6 +142,14 @@ function toApiDeliveryMethod(
     eligiblePickupRows.length === 0
   ) {
     unavailableReason = "PICKUP_LOCATION_NOT_CONFIGURED";
+  } else if (
+    distanceBased &&
+    pricingResult &&
+    pricingResult.unavailableReason !== null
+  ) {
+    unavailableReason = pricingResult.unavailableReason;
+  } else if (!feeConfigured) {
+    unavailableReason = "FEE_NOT_CONFIGURED";
   }
 
   const canShowFee =
@@ -210,8 +229,41 @@ function toApiAddress(row: typeof deliveryAddresses.$inferSelect): ApiDeliveryAd
     buildingApartment: row.buildingApartment,
     instructions: row.instructions,
     details: row.details,
+    latitude: row.latitude,
+    longitude: row.longitude,
     isDefault: row.isDefault,
   };
+}
+
+function validateAddressCoordinates(
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+): void {
+  const hasLatitude = latitude !== undefined && latitude !== null;
+  const hasLongitude = longitude !== undefined && longitude !== null;
+  if (hasLatitude !== hasLongitude) {
+    throw new CheckoutActionError(
+      "INVALID_ADDRESS_COORDINATES",
+      400,
+      "Enter both latitude and longitude, or leave both empty.",
+    );
+  }
+  if (
+    hasLatitude &&
+    hasLongitude &&
+    (!Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude! < -90 ||
+      latitude! > 90 ||
+      longitude! < -180 ||
+      longitude! > 180)
+  ) {
+    throw new CheckoutActionError(
+      "INVALID_ADDRESS_COORDINATES",
+      400,
+      "Enter valid latitude and longitude coordinates.",
+    );
+  }
 }
 
 function normalizePhone(value: string): string {
@@ -277,6 +329,7 @@ export async function createDeliveryAddress(
   const buildingApartment = input.buildingApartment?.trim() || null;
   const instructions = input.instructions?.trim() || null;
   const details = input.details?.trim() || null;
+  validateAddressCoordinates(input.latitude, input.longitude);
 
   const [address] = await db.transaction(async (tx) => {
     await tx
@@ -309,6 +362,8 @@ export async function createDeliveryAddress(
         buildingApartment,
         instructions,
         details,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
         isDefault,
       })
       .returning();
@@ -359,6 +414,10 @@ export async function updateDeliveryAddress(
         "Select a supported Syrian city.",
       );
     }
+    const nextLatitude = input.latitude === undefined ? current.latitude : input.latitude;
+    const nextLongitude =
+      input.longitude === undefined ? current.longitude : input.longitude;
+    validateAddressCoordinates(nextLatitude, nextLongitude);
     let nextIsDefault = input.isDefault ?? current.isDefault;
     if (nextIsDefault) {
       await tx
@@ -411,6 +470,8 @@ export async function updateDeliveryAddress(
         ...(input.details === undefined
           ? {}
           : { details: input.details?.trim() || null }),
+        ...(input.latitude === undefined ? {} : { latitude: input.latitude }),
+        ...(input.longitude === undefined ? {} : { longitude: input.longitude }),
         isDefault: nextIsDefault,
         updatedAt: new Date(),
       })
@@ -553,6 +614,9 @@ export async function getCheckoutSummary(
             ),
         ])
       : [[], []];
+  const pricingResult = selectedAddress
+    ? await getDeliveryQuoteForAddress(selectedAddress)
+    : null;
   const deliveryOptions = deliveryRows.map((method) =>
     toApiDeliveryMethod(
       method,
@@ -560,6 +624,7 @@ export async function getCheckoutSummary(
       routeRows.filter((route) => route.deliveryMethodId === method.id),
       pickupRows.filter((location) => location.deliveryMethodId === method.id),
       { subtotalSyp: cart.subtotalSyp, discountSyp: cart.discountSyp },
+      pricingResult,
     ),
   );
 
@@ -602,6 +667,9 @@ export async function getCheckoutSummary(
       descriptionAr: method.descriptionAr,
       descriptionEn: method.descriptionEn,
     })),
+    deliveryDistanceKm: pricingResult?.quote?.directDistanceKm ?? null,
+    deliveryDistanceMethod: pricingResult?.quote ? "direct_line" : null,
+    deliveryPricingRevision: pricingResult?.quote?.revision ?? null,
     blockers: [...blockers],
     checkoutAvailable: blockers.size === 0,
   };
@@ -665,6 +733,12 @@ async function readOrderDetails(
     deliveryOriginCityCode: order.deliveryOriginCityCode,
     deliveryEstimatedMinDays: order.deliveryEstimatedMinDays,
     deliveryEstimatedMaxDays: order.deliveryEstimatedMaxDays,
+    deliveryDistanceKm:
+      order.deliveryDistanceKm === null ? null : Number(order.deliveryDistanceKm),
+    deliveryDistanceMethod:
+      order.deliveryDistanceKm === null ? null : "direct_line",
+    deliveryPricingMode: order.deliveryPricingMode,
+    deliveryPricingRevision: order.deliveryPricingRevision,
     pickupLocation,
     address: {
       id: order.addressSnapshotId,
@@ -809,13 +883,36 @@ export async function createOrder(
               ),
             )
         : [];
+    const pricingResult =
+      delivery.kind === "standard_city" ||
+      delivery.kind === "intercity_refrigerated"
+        ? await getDeliveryQuoteForAddress(address, tx, true)
+        : null;
     const deliveryOption = toApiDeliveryMethod(
       delivery,
       address,
       deliveryRoutes,
       activePickupLocations,
+      undefined,
+      pricingResult,
     );
     if (!deliveryOption.isAvailable || !deliveryOption.feeSyp) {
+      if (
+        pricingResult &&
+        pricingResult.quote === null &&
+        deliveryOption.unavailableReason === pricingResult.unavailableReason
+      ) {
+        const pricingMessages: Record<DeliveryQuoteUnavailableReason, string> = {
+          NO_DELIVERY_PRICING: "Delivery pricing has not been configured.",
+          ADDRESS_COORDINATES_REQUIRED: "Add coordinates to the delivery address.",
+          DISTANCE_OUT_OF_RANGE: "The delivery address is beyond the covered range.",
+          ZONE_NOT_COVERED: "The delivery address is outside the configured zones.",
+        };
+        throw orderConflict(
+          pricingResult.unavailableReason,
+          pricingMessages[pricingResult.unavailableReason],
+        );
+      }
       throw orderConflict(
         "DELIVERY_METHOD_UNAVAILABLE",
         "The selected delivery method is not available for this address.",
@@ -1057,6 +1154,11 @@ export async function createOrder(
         addressDetails: address.details,
         subtotalSyp: sypMinorUnitsToAmount(subtotalMinor),
         deliveryFeeSyp: sypMinorUnitsToAmount(deliveryFeeMinor),
+        deliveryDistanceKm:
+          pricingResult?.quote?.directDistanceKm.toFixed(3) ?? null,
+        deliveryPricingMode: pricingResult?.quote?.mode ?? null,
+        deliveryPricingRevision: pricingResult?.quote?.revision ?? null,
+        deliveryPricingSnapshot: pricingResult?.quote?.snapshot ?? null,
         discountSyp: "0.00",
         totalSyp: sypMinorUnitsToAmount(totalMinor),
         currencyCode: HONEYFLOW_CURRENCY.code,

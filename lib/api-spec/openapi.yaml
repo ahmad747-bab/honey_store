@@ -806,6 +806,75 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /admin/delivery-pricing:
+    get:
+      operationId: getAdminDeliveryPricing
+      tags: [checkout]
+      summary: Read the active delivery pricing configuration
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current delivery pricing configuration, if one exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDeliveryPricingResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      operationId: updateAdminDeliveryPricing
+      tags: [checkout]
+      summary: Save delivery pricing and geographic coverage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminDeliveryPricingRequest"
+      responses:
+        "200":
+          description: Saved delivery pricing configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDeliveryPricingResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/delivery-pricing/preview:
+    post:
+      operationId: previewAdminDeliveryPricing
+      tags: [checkout]
+      summary: Preview direct-distance delivery pricing without saving
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminDeliveryPricingPreviewRequest"
+      responses:
+        "200":
+          description: Calculated direct distance and delivery fee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDeliveryPricingPreviewResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /addresses/{addressId}:
     patch:
       operationId: updateDeliveryAddress
@@ -3212,9 +3281,17 @@ components:
           type: string
         details:
           type: [string, "null"]
+        latitude:
+          type: [number, "null"]
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: [number, "null"]
+          minimum: -180
+          maximum: 180
         isDefault:
           type: boolean
-      required: [id, countryCode, addressLabel, buildingApartment, instructions, recipientName, phone, cityCode, cityAr, cityEn, area, street, details, isDefault]
+      required: [id, countryCode, addressLabel, buildingApartment, instructions, recipientName, phone, cityCode, cityAr, cityEn, area, street, details, latitude, longitude, isDefault]
     DeliveryAddressList:
       type: object
       properties:
@@ -3256,6 +3333,14 @@ components:
         details:
           type: [string, "null"]
           maxLength: 500
+        latitude:
+          type: [number, "null"]
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: [number, "null"]
+          minimum: -180
+          maximum: 180
         isDefault:
           type: boolean
           default: false
@@ -3294,6 +3379,14 @@ components:
         details:
           type: [string, "null"]
           maxLength: 500
+        latitude:
+          type: [number, "null"]
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: [number, "null"]
+          minimum: -180
+          maximum: 180
         isDefault:
           type: boolean
       additionalProperties: false
@@ -3335,6 +3428,10 @@ components:
             - INTERCITY_ROUTE_NOT_CONFIGURED
             - PICKUP_LOCATION_NOT_CONFIGURED
             - METHOD_TYPE_NOT_CONFIGURED
+            - NO_DELIVERY_PRICING
+            - ADDRESS_COORDINATES_REQUIRED
+            - DISTANCE_OUT_OF_RANGE
+            - ZONE_NOT_COVERED
             - null
         originCityCode:
           allOf:
@@ -3473,13 +3570,260 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PaymentMethod"
+        deliveryDistanceKm:
+          type: [number, "null"]
+          minimum: 0
+          description: Direct geodesic distance in kilometers; never a road distance.
+        deliveryDistanceMethod:
+          type: [string, "null"]
+          enum: [direct_line, null]
+        deliveryPricingRevision:
+          type: [integer, "null"]
+          minimum: 1
         blockers:
           type: array
           items:
             $ref: "#/components/schemas/CheckoutBlocker"
         checkoutAvailable:
           type: boolean
-      required: [cart, addresses, deliveryMethods, paymentMethods, blockers, checkoutAvailable]
+      required: [cart, addresses, deliveryMethods, paymentMethods, deliveryDistanceKm, deliveryDistanceMethod, deliveryPricingRevision, blockers, checkoutAvailable]
+    DeliveryPricingMode:
+      type: string
+      enum: [distance_tiers, per_kilometer, zones]
+    AdminDeliveryPricingTier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromKm:
+          type: number
+          minimum: 0
+        toKm:
+          type: number
+          exclusiveMinimum: 0
+        feeSyp:
+          type: string
+          maxLength: 30
+        sortOrder:
+          type: integer
+          minimum: 0
+      required: [id, fromKm, toKm, feeSyp, sortOrder]
+    AdminDeliveryPricingTierInput:
+      type: object
+      properties:
+        fromKm:
+          type: number
+          minimum: 0
+        toKm:
+          type: number
+          exclusiveMinimum: 0
+        feeSyp:
+          type: string
+          maxLength: 30
+        sortOrder:
+          type: integer
+          minimum: 0
+      required: [fromKm, toKm, feeSyp, sortOrder]
+      additionalProperties: false
+    AdminDeliveryPricingZone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+          minLength: 1
+          maxLength: 120
+        nameEn:
+          type: string
+          minLength: 1
+          maxLength: 120
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        centerLatitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        centerLongitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        radiusKm:
+          type: number
+          exclusiveMinimum: 0
+        feeSyp:
+          type: string
+          maxLength: 30
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+          minimum: 0
+      required: [id, nameAr, nameEn, cityCode, centerLatitude, centerLongitude, radiusKm, feeSyp, isActive, sortOrder]
+    AdminDeliveryPricingZoneInput:
+      type: object
+      properties:
+        nameAr:
+          type: string
+          minLength: 1
+          maxLength: 120
+        nameEn:
+          type: string
+          minLength: 1
+          maxLength: 120
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        centerLatitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        centerLongitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        radiusKm:
+          type: number
+          exclusiveMinimum: 0
+        feeSyp:
+          type: string
+          maxLength: 30
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+          minimum: 0
+      required: [nameAr, nameEn, cityCode, centerLatitude, centerLongitude, radiusKm, feeSyp, isActive, sortOrder]
+      additionalProperties: false
+    AdminDeliveryPricingSettings:
+      type: object
+      properties:
+        mode:
+          $ref: "#/components/schemas/DeliveryPricingMode"
+        isActive:
+          type: boolean
+        originLatitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        originLongitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        maximumDistanceKm:
+          type: number
+          exclusiveMinimum: 0
+        baseFeeSyp:
+          type: [string, "null"]
+          maxLength: 30
+        pricePerKmSyp:
+          type: [string, "null"]
+          maxLength: 30
+        includedDistanceKm:
+          type: [number, "null"]
+          minimum: 0
+        minimumFeeSyp:
+          type: [string, "null"]
+          maxLength: 30
+        maximumFeeSyp:
+          type: [string, "null"]
+          maxLength: 30
+        revision:
+          type: integer
+          minimum: 1
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDeliveryPricingTier"
+        zones:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDeliveryPricingZone"
+      required: [mode, isActive, originLatitude, originLongitude, maximumDistanceKm, baseFeeSyp, pricePerKmSyp, includedDistanceKm, minimumFeeSyp, maximumFeeSyp, revision, tiers, zones]
+    AdminDeliveryPricingRequest:
+      type: object
+      properties:
+        mode:
+          $ref: "#/components/schemas/DeliveryPricingMode"
+        isActive:
+          type: boolean
+        originLatitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        originLongitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        maximumDistanceKm:
+          type: number
+          exclusiveMinimum: 0
+        baseFeeSyp:
+          type: [string, "null"]
+          maxLength: 30
+        pricePerKmSyp:
+          type: [string, "null"]
+          maxLength: 30
+        includedDistanceKm:
+          type: [number, "null"]
+          minimum: 0
+        minimumFeeSyp:
+          type: [string, "null"]
+          maxLength: 30
+        maximumFeeSyp:
+          type: [string, "null"]
+          maxLength: 30
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDeliveryPricingTierInput"
+        zones:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDeliveryPricingZoneInput"
+      required: [mode, isActive, originLatitude, originLongitude, maximumDistanceKm, baseFeeSyp, pricePerKmSyp, includedDistanceKm, minimumFeeSyp, maximumFeeSyp, tiers, zones]
+      additionalProperties: false
+    AdminDeliveryPricingResponse:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: "#/components/schemas/AdminDeliveryPricingSettings"
+          nullable: true
+      required: [settings]
+    AdminDeliveryPricingPreviewRequest:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/AdminDeliveryPricingRequest"
+        cityCode:
+          $ref: "#/components/schemas/AddressCityCode"
+        destinationLatitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        destinationLongitude:
+          type: number
+          minimum: -180
+          maximum: 180
+      required: [settings, cityCode, destinationLatitude, destinationLongitude]
+      additionalProperties: false
+    AdminDeliveryPricingPreviewResponse:
+      type: object
+      properties:
+        distanceMethod:
+          type: string
+          enum: [direct_line]
+        directDistanceKm:
+          type: number
+          minimum: 0
+        feeSyp:
+          type: string
+          maxLength: 30
+        matchedRule:
+          type: string
+      required: [distanceMethod, directDistanceKm, feeSyp, matchedRule]
     CreateOrderRequest:
       type: object
       properties:
@@ -3579,6 +3923,19 @@ components:
           type: string
         deliveryFeeSyp:
           type: string
+        deliveryDistanceKm:
+          type: [number, "null"]
+          minimum: 0
+        deliveryDistanceMethod:
+          type: [string, "null"]
+          enum: [direct_line, null]
+        deliveryPricingMode:
+          allOf:
+            - $ref: "#/components/schemas/DeliveryPricingMode"
+          nullable: true
+        deliveryPricingRevision:
+          type: [integer, "null"]
+          minimum: 1
         discountSyp:
           type: string
         totalSyp:
@@ -3593,7 +3950,7 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, deliveryMethodKind, deliveryOriginCityCode, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, pickupLocation, address, itemCount, subtotalSyp, deliveryFeeSyp, discountSyp, totalSyp, currencyCode, items, createdAt]
+      required: [id, reference, status, paymentStatus, paymentMethodCode, paymentMethodNameAr, paymentMethodNameEn, deliveryMethodCode, deliveryMethodNameAr, deliveryMethodNameEn, deliveryMethodKind, deliveryOriginCityCode, deliveryEstimatedMinDays, deliveryEstimatedMaxDays, pickupLocation, address, itemCount, subtotalSyp, deliveryFeeSyp, deliveryDistanceKm, deliveryDistanceMethod, deliveryPricingMode, deliveryPricingRevision, discountSyp, totalSyp, currencyCode, items, createdAt]
     DeliveryAssignmentStatus:
       type: string
       enum: [assigned, preparing, out_for_delivery, arrived, delivered, cancelled]

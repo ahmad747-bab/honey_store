@@ -983,6 +983,14 @@ export const MergeGuestCartResponse = zod.object({
 /**
  * @summary List the authenticated user's saved delivery addresses
  */
+export const getDeliveryAddressesResponseAddressesItemLatitudeMin = -90;
+export const getDeliveryAddressesResponseAddressesItemLatitudeMax = 90;
+
+export const getDeliveryAddressesResponseAddressesItemLongitudeMin = -180;
+export const getDeliveryAddressesResponseAddressesItemLongitudeMax = 180;
+
+
+
 export const GetDeliveryAddressesResponse = zod.object({
   "addresses": zod.array(zod.object({
   "id": zod.uuid(),
@@ -998,6 +1006,8 @@ export const GetDeliveryAddressesResponse = zod.object({
   "area": zod.string(),
   "street": zod.string(),
   "details": zod.string().nullable(),
+  "latitude": zod.number().min(getDeliveryAddressesResponseAddressesItemLatitudeMin).max(getDeliveryAddressesResponseAddressesItemLatitudeMax).nullable(),
+  "longitude": zod.number().min(getDeliveryAddressesResponseAddressesItemLongitudeMin).max(getDeliveryAddressesResponseAddressesItemLongitudeMax).nullable(),
   "isDefault": zod.boolean()
 }))
 })
@@ -1026,6 +1036,12 @@ export const createDeliveryAddressBodyInstructionsMax = 500;
 
 export const createDeliveryAddressBodyDetailsMax = 500;
 
+export const createDeliveryAddressBodyLatitudeMin = -90;
+export const createDeliveryAddressBodyLatitudeMax = 90;
+
+export const createDeliveryAddressBodyLongitudeMin = -180;
+export const createDeliveryAddressBodyLongitudeMax = 180;
+
 export const createDeliveryAddressBodyIsDefaultDefault = false;
 
 export const CreateDeliveryAddressBody = zod.object({
@@ -1038,8 +1054,18 @@ export const CreateDeliveryAddressBody = zod.object({
   "buildingApartment": zod.string().max(createDeliveryAddressBodyBuildingApartmentMax).nullish(),
   "instructions": zod.string().max(createDeliveryAddressBodyInstructionsMax).nullish(),
   "details": zod.string().max(createDeliveryAddressBodyDetailsMax).nullish(),
+  "latitude": zod.number().min(createDeliveryAddressBodyLatitudeMin).max(createDeliveryAddressBodyLatitudeMax).nullish(),
+  "longitude": zod.number().min(createDeliveryAddressBodyLongitudeMin).max(createDeliveryAddressBodyLongitudeMax).nullish(),
   "isDefault": zod.boolean().default(createDeliveryAddressBodyIsDefaultDefault)
 })
+
+export const createDeliveryAddressResponseLatitudeMin = -90;
+export const createDeliveryAddressResponseLatitudeMax = 90;
+
+export const createDeliveryAddressResponseLongitudeMin = -180;
+export const createDeliveryAddressResponseLongitudeMax = 180;
+
+
 
 export const CreateDeliveryAddressResponse = zod.object({
   "id": zod.uuid(),
@@ -1055,7 +1081,353 @@ export const CreateDeliveryAddressResponse = zod.object({
   "area": zod.string(),
   "street": zod.string(),
   "details": zod.string().nullable(),
+  "latitude": zod.number().min(createDeliveryAddressResponseLatitudeMin).max(createDeliveryAddressResponseLatitudeMax).nullable(),
+  "longitude": zod.number().min(createDeliveryAddressResponseLongitudeMin).max(createDeliveryAddressResponseLongitudeMax).nullable(),
   "isDefault": zod.boolean()
+})
+
+
+/**
+ * @summary Read the active delivery pricing configuration
+ */
+export const getAdminDeliveryPricingResponseSettingsOneOriginLatitudeMin = -90;
+export const getAdminDeliveryPricingResponseSettingsOneOriginLatitudeMax = 90;
+
+export const getAdminDeliveryPricingResponseSettingsOneOriginLongitudeMin = -180;
+export const getAdminDeliveryPricingResponseSettingsOneOriginLongitudeMax = 180;
+
+export const getAdminDeliveryPricingResponseSettingsOneMaximumDistanceKmExclusiveMin = 0;
+
+export const getAdminDeliveryPricingResponseSettingsOneBaseFeeSypMax = 30;
+
+export const getAdminDeliveryPricingResponseSettingsOnePricePerKmSypMax = 30;
+
+export const getAdminDeliveryPricingResponseSettingsOneIncludedDistanceKmMin = 0;
+
+export const getAdminDeliveryPricingResponseSettingsOneMinimumFeeSypMax = 30;
+
+export const getAdminDeliveryPricingResponseSettingsOneMaximumFeeSypMax = 30;
+
+
+export const getAdminDeliveryPricingResponseSettingsOneTiersItemFromKmMin = 0;
+
+export const getAdminDeliveryPricingResponseSettingsOneTiersItemToKmExclusiveMin = 0;
+
+export const getAdminDeliveryPricingResponseSettingsOneTiersItemFeeSypMax = 30;
+
+export const getAdminDeliveryPricingResponseSettingsOneTiersItemSortOrderMin = 0;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemNameArMax = 120;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemNameEnMax = 120;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMin = -90;
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMax = 90;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMin = -180;
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMax = 180;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemRadiusKmExclusiveMin = 0;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemFeeSypMax = 30;
+
+export const getAdminDeliveryPricingResponseSettingsOneZonesItemSortOrderMin = 0;
+
+
+
+export const GetAdminDeliveryPricingResponse = zod.object({
+  "settings": zod.union([zod.object({
+  "mode": zod.enum(['distance_tiers', 'per_kilometer', 'zones']),
+  "isActive": zod.boolean(),
+  "originLatitude": zod.number().min(getAdminDeliveryPricingResponseSettingsOneOriginLatitudeMin).max(getAdminDeliveryPricingResponseSettingsOneOriginLatitudeMax),
+  "originLongitude": zod.number().min(getAdminDeliveryPricingResponseSettingsOneOriginLongitudeMin).max(getAdminDeliveryPricingResponseSettingsOneOriginLongitudeMax),
+  "maximumDistanceKm": zod.number().gt(getAdminDeliveryPricingResponseSettingsOneMaximumDistanceKmExclusiveMin),
+  "baseFeeSyp": zod.string().max(getAdminDeliveryPricingResponseSettingsOneBaseFeeSypMax).nullable(),
+  "pricePerKmSyp": zod.string().max(getAdminDeliveryPricingResponseSettingsOnePricePerKmSypMax).nullable(),
+  "includedDistanceKm": zod.number().min(getAdminDeliveryPricingResponseSettingsOneIncludedDistanceKmMin).nullable(),
+  "minimumFeeSyp": zod.string().max(getAdminDeliveryPricingResponseSettingsOneMinimumFeeSypMax).nullable(),
+  "maximumFeeSyp": zod.string().max(getAdminDeliveryPricingResponseSettingsOneMaximumFeeSypMax).nullable(),
+  "revision": zod.int().min(1),
+  "tiers": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromKm": zod.number().min(getAdminDeliveryPricingResponseSettingsOneTiersItemFromKmMin),
+  "toKm": zod.number().gt(getAdminDeliveryPricingResponseSettingsOneTiersItemToKmExclusiveMin),
+  "feeSyp": zod.string().max(getAdminDeliveryPricingResponseSettingsOneTiersItemFeeSypMax),
+  "sortOrder": zod.int().min(getAdminDeliveryPricingResponseSettingsOneTiersItemSortOrderMin)
+})),
+  "zones": zod.array(zod.object({
+  "id": zod.uuid(),
+  "nameAr": zod.string().min(1).max(getAdminDeliveryPricingResponseSettingsOneZonesItemNameArMax),
+  "nameEn": zod.string().min(1).max(getAdminDeliveryPricingResponseSettingsOneZonesItemNameEnMax),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "centerLatitude": zod.number().min(getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMin).max(getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMax),
+  "centerLongitude": zod.number().min(getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMin).max(getAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMax),
+  "radiusKm": zod.number().gt(getAdminDeliveryPricingResponseSettingsOneZonesItemRadiusKmExclusiveMin),
+  "feeSyp": zod.string().max(getAdminDeliveryPricingResponseSettingsOneZonesItemFeeSypMax),
+  "isActive": zod.boolean(),
+  "sortOrder": zod.int().min(getAdminDeliveryPricingResponseSettingsOneZonesItemSortOrderMin)
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Save delivery pricing and geographic coverage
+ */
+export const updateAdminDeliveryPricingBodyOriginLatitudeMin = -90;
+export const updateAdminDeliveryPricingBodyOriginLatitudeMax = 90;
+
+export const updateAdminDeliveryPricingBodyOriginLongitudeMin = -180;
+export const updateAdminDeliveryPricingBodyOriginLongitudeMax = 180;
+
+export const updateAdminDeliveryPricingBodyMaximumDistanceKmExclusiveMin = 0;
+
+export const updateAdminDeliveryPricingBodyBaseFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingBodyPricePerKmSypMax = 30;
+
+export const updateAdminDeliveryPricingBodyIncludedDistanceKmMin = 0;
+
+export const updateAdminDeliveryPricingBodyMinimumFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingBodyMaximumFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingBodyTiersItemFromKmMin = 0;
+
+export const updateAdminDeliveryPricingBodyTiersItemToKmExclusiveMin = 0;
+
+export const updateAdminDeliveryPricingBodyTiersItemFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingBodyTiersItemSortOrderMin = 0;
+
+export const updateAdminDeliveryPricingBodyZonesItemNameArMax = 120;
+
+export const updateAdminDeliveryPricingBodyZonesItemNameEnMax = 120;
+
+export const updateAdminDeliveryPricingBodyZonesItemCenterLatitudeMin = -90;
+export const updateAdminDeliveryPricingBodyZonesItemCenterLatitudeMax = 90;
+
+export const updateAdminDeliveryPricingBodyZonesItemCenterLongitudeMin = -180;
+export const updateAdminDeliveryPricingBodyZonesItemCenterLongitudeMax = 180;
+
+export const updateAdminDeliveryPricingBodyZonesItemRadiusKmExclusiveMin = 0;
+
+export const updateAdminDeliveryPricingBodyZonesItemFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingBodyZonesItemSortOrderMin = 0;
+
+
+
+export const UpdateAdminDeliveryPricingBody = zod.object({
+  "mode": zod.enum(['distance_tiers', 'per_kilometer', 'zones']),
+  "isActive": zod.boolean(),
+  "originLatitude": zod.number().min(updateAdminDeliveryPricingBodyOriginLatitudeMin).max(updateAdminDeliveryPricingBodyOriginLatitudeMax),
+  "originLongitude": zod.number().min(updateAdminDeliveryPricingBodyOriginLongitudeMin).max(updateAdminDeliveryPricingBodyOriginLongitudeMax),
+  "maximumDistanceKm": zod.number().gt(updateAdminDeliveryPricingBodyMaximumDistanceKmExclusiveMin),
+  "baseFeeSyp": zod.string().max(updateAdminDeliveryPricingBodyBaseFeeSypMax).nullable(),
+  "pricePerKmSyp": zod.string().max(updateAdminDeliveryPricingBodyPricePerKmSypMax).nullable(),
+  "includedDistanceKm": zod.number().min(updateAdminDeliveryPricingBodyIncludedDistanceKmMin).nullable(),
+  "minimumFeeSyp": zod.string().max(updateAdminDeliveryPricingBodyMinimumFeeSypMax).nullable(),
+  "maximumFeeSyp": zod.string().max(updateAdminDeliveryPricingBodyMaximumFeeSypMax).nullable(),
+  "tiers": zod.array(zod.object({
+  "fromKm": zod.number().min(updateAdminDeliveryPricingBodyTiersItemFromKmMin),
+  "toKm": zod.number().gt(updateAdminDeliveryPricingBodyTiersItemToKmExclusiveMin),
+  "feeSyp": zod.string().max(updateAdminDeliveryPricingBodyTiersItemFeeSypMax),
+  "sortOrder": zod.int().min(updateAdminDeliveryPricingBodyTiersItemSortOrderMin)
+})),
+  "zones": zod.array(zod.object({
+  "nameAr": zod.string().min(1).max(updateAdminDeliveryPricingBodyZonesItemNameArMax),
+  "nameEn": zod.string().min(1).max(updateAdminDeliveryPricingBodyZonesItemNameEnMax),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "centerLatitude": zod.number().min(updateAdminDeliveryPricingBodyZonesItemCenterLatitudeMin).max(updateAdminDeliveryPricingBodyZonesItemCenterLatitudeMax),
+  "centerLongitude": zod.number().min(updateAdminDeliveryPricingBodyZonesItemCenterLongitudeMin).max(updateAdminDeliveryPricingBodyZonesItemCenterLongitudeMax),
+  "radiusKm": zod.number().gt(updateAdminDeliveryPricingBodyZonesItemRadiusKmExclusiveMin),
+  "feeSyp": zod.string().max(updateAdminDeliveryPricingBodyZonesItemFeeSypMax),
+  "isActive": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminDeliveryPricingBodyZonesItemSortOrderMin)
+}))
+})
+
+export const updateAdminDeliveryPricingResponseSettingsOneOriginLatitudeMin = -90;
+export const updateAdminDeliveryPricingResponseSettingsOneOriginLatitudeMax = 90;
+
+export const updateAdminDeliveryPricingResponseSettingsOneOriginLongitudeMin = -180;
+export const updateAdminDeliveryPricingResponseSettingsOneOriginLongitudeMax = 180;
+
+export const updateAdminDeliveryPricingResponseSettingsOneMaximumDistanceKmExclusiveMin = 0;
+
+export const updateAdminDeliveryPricingResponseSettingsOneBaseFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingResponseSettingsOnePricePerKmSypMax = 30;
+
+export const updateAdminDeliveryPricingResponseSettingsOneIncludedDistanceKmMin = 0;
+
+export const updateAdminDeliveryPricingResponseSettingsOneMinimumFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingResponseSettingsOneMaximumFeeSypMax = 30;
+
+
+export const updateAdminDeliveryPricingResponseSettingsOneTiersItemFromKmMin = 0;
+
+export const updateAdminDeliveryPricingResponseSettingsOneTiersItemToKmExclusiveMin = 0;
+
+export const updateAdminDeliveryPricingResponseSettingsOneTiersItemFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingResponseSettingsOneTiersItemSortOrderMin = 0;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemNameArMax = 120;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemNameEnMax = 120;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMin = -90;
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMax = 90;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMin = -180;
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMax = 180;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemRadiusKmExclusiveMin = 0;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemFeeSypMax = 30;
+
+export const updateAdminDeliveryPricingResponseSettingsOneZonesItemSortOrderMin = 0;
+
+
+
+export const UpdateAdminDeliveryPricingResponse = zod.object({
+  "settings": zod.union([zod.object({
+  "mode": zod.enum(['distance_tiers', 'per_kilometer', 'zones']),
+  "isActive": zod.boolean(),
+  "originLatitude": zod.number().min(updateAdminDeliveryPricingResponseSettingsOneOriginLatitudeMin).max(updateAdminDeliveryPricingResponseSettingsOneOriginLatitudeMax),
+  "originLongitude": zod.number().min(updateAdminDeliveryPricingResponseSettingsOneOriginLongitudeMin).max(updateAdminDeliveryPricingResponseSettingsOneOriginLongitudeMax),
+  "maximumDistanceKm": zod.number().gt(updateAdminDeliveryPricingResponseSettingsOneMaximumDistanceKmExclusiveMin),
+  "baseFeeSyp": zod.string().max(updateAdminDeliveryPricingResponseSettingsOneBaseFeeSypMax).nullable(),
+  "pricePerKmSyp": zod.string().max(updateAdminDeliveryPricingResponseSettingsOnePricePerKmSypMax).nullable(),
+  "includedDistanceKm": zod.number().min(updateAdminDeliveryPricingResponseSettingsOneIncludedDistanceKmMin).nullable(),
+  "minimumFeeSyp": zod.string().max(updateAdminDeliveryPricingResponseSettingsOneMinimumFeeSypMax).nullable(),
+  "maximumFeeSyp": zod.string().max(updateAdminDeliveryPricingResponseSettingsOneMaximumFeeSypMax).nullable(),
+  "revision": zod.int().min(1),
+  "tiers": zod.array(zod.object({
+  "id": zod.uuid(),
+  "fromKm": zod.number().min(updateAdminDeliveryPricingResponseSettingsOneTiersItemFromKmMin),
+  "toKm": zod.number().gt(updateAdminDeliveryPricingResponseSettingsOneTiersItemToKmExclusiveMin),
+  "feeSyp": zod.string().max(updateAdminDeliveryPricingResponseSettingsOneTiersItemFeeSypMax),
+  "sortOrder": zod.int().min(updateAdminDeliveryPricingResponseSettingsOneTiersItemSortOrderMin)
+})),
+  "zones": zod.array(zod.object({
+  "id": zod.uuid(),
+  "nameAr": zod.string().min(1).max(updateAdminDeliveryPricingResponseSettingsOneZonesItemNameArMax),
+  "nameEn": zod.string().min(1).max(updateAdminDeliveryPricingResponseSettingsOneZonesItemNameEnMax),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "centerLatitude": zod.number().min(updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMin).max(updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLatitudeMax),
+  "centerLongitude": zod.number().min(updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMin).max(updateAdminDeliveryPricingResponseSettingsOneZonesItemCenterLongitudeMax),
+  "radiusKm": zod.number().gt(updateAdminDeliveryPricingResponseSettingsOneZonesItemRadiusKmExclusiveMin),
+  "feeSyp": zod.string().max(updateAdminDeliveryPricingResponseSettingsOneZonesItemFeeSypMax),
+  "isActive": zod.boolean(),
+  "sortOrder": zod.int().min(updateAdminDeliveryPricingResponseSettingsOneZonesItemSortOrderMin)
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Preview direct-distance delivery pricing without saving
+ */
+export const previewAdminDeliveryPricingBodySettingsOriginLatitudeMin = -90;
+export const previewAdminDeliveryPricingBodySettingsOriginLatitudeMax = 90;
+
+export const previewAdminDeliveryPricingBodySettingsOriginLongitudeMin = -180;
+export const previewAdminDeliveryPricingBodySettingsOriginLongitudeMax = 180;
+
+export const previewAdminDeliveryPricingBodySettingsMaximumDistanceKmExclusiveMin = 0;
+
+export const previewAdminDeliveryPricingBodySettingsBaseFeeSypMax = 30;
+
+export const previewAdminDeliveryPricingBodySettingsPricePerKmSypMax = 30;
+
+export const previewAdminDeliveryPricingBodySettingsIncludedDistanceKmMin = 0;
+
+export const previewAdminDeliveryPricingBodySettingsMinimumFeeSypMax = 30;
+
+export const previewAdminDeliveryPricingBodySettingsMaximumFeeSypMax = 30;
+
+export const previewAdminDeliveryPricingBodySettingsTiersItemFromKmMin = 0;
+
+export const previewAdminDeliveryPricingBodySettingsTiersItemToKmExclusiveMin = 0;
+
+export const previewAdminDeliveryPricingBodySettingsTiersItemFeeSypMax = 30;
+
+export const previewAdminDeliveryPricingBodySettingsTiersItemSortOrderMin = 0;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemNameArMax = 120;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemNameEnMax = 120;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemCenterLatitudeMin = -90;
+export const previewAdminDeliveryPricingBodySettingsZonesItemCenterLatitudeMax = 90;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemCenterLongitudeMin = -180;
+export const previewAdminDeliveryPricingBodySettingsZonesItemCenterLongitudeMax = 180;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemRadiusKmExclusiveMin = 0;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemFeeSypMax = 30;
+
+export const previewAdminDeliveryPricingBodySettingsZonesItemSortOrderMin = 0;
+
+export const previewAdminDeliveryPricingBodyDestinationLatitudeMin = -90;
+export const previewAdminDeliveryPricingBodyDestinationLatitudeMax = 90;
+
+export const previewAdminDeliveryPricingBodyDestinationLongitudeMin = -180;
+export const previewAdminDeliveryPricingBodyDestinationLongitudeMax = 180;
+
+
+
+export const PreviewAdminDeliveryPricingBody = zod.object({
+  "settings": zod.object({
+  "mode": zod.enum(['distance_tiers', 'per_kilometer', 'zones']),
+  "isActive": zod.boolean(),
+  "originLatitude": zod.number().min(previewAdminDeliveryPricingBodySettingsOriginLatitudeMin).max(previewAdminDeliveryPricingBodySettingsOriginLatitudeMax),
+  "originLongitude": zod.number().min(previewAdminDeliveryPricingBodySettingsOriginLongitudeMin).max(previewAdminDeliveryPricingBodySettingsOriginLongitudeMax),
+  "maximumDistanceKm": zod.number().gt(previewAdminDeliveryPricingBodySettingsMaximumDistanceKmExclusiveMin),
+  "baseFeeSyp": zod.string().max(previewAdminDeliveryPricingBodySettingsBaseFeeSypMax).nullable(),
+  "pricePerKmSyp": zod.string().max(previewAdminDeliveryPricingBodySettingsPricePerKmSypMax).nullable(),
+  "includedDistanceKm": zod.number().min(previewAdminDeliveryPricingBodySettingsIncludedDistanceKmMin).nullable(),
+  "minimumFeeSyp": zod.string().max(previewAdminDeliveryPricingBodySettingsMinimumFeeSypMax).nullable(),
+  "maximumFeeSyp": zod.string().max(previewAdminDeliveryPricingBodySettingsMaximumFeeSypMax).nullable(),
+  "tiers": zod.array(zod.object({
+  "fromKm": zod.number().min(previewAdminDeliveryPricingBodySettingsTiersItemFromKmMin),
+  "toKm": zod.number().gt(previewAdminDeliveryPricingBodySettingsTiersItemToKmExclusiveMin),
+  "feeSyp": zod.string().max(previewAdminDeliveryPricingBodySettingsTiersItemFeeSypMax),
+  "sortOrder": zod.int().min(previewAdminDeliveryPricingBodySettingsTiersItemSortOrderMin)
+})),
+  "zones": zod.array(zod.object({
+  "nameAr": zod.string().min(1).max(previewAdminDeliveryPricingBodySettingsZonesItemNameArMax),
+  "nameEn": zod.string().min(1).max(previewAdminDeliveryPricingBodySettingsZonesItemNameEnMax),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "centerLatitude": zod.number().min(previewAdminDeliveryPricingBodySettingsZonesItemCenterLatitudeMin).max(previewAdminDeliveryPricingBodySettingsZonesItemCenterLatitudeMax),
+  "centerLongitude": zod.number().min(previewAdminDeliveryPricingBodySettingsZonesItemCenterLongitudeMin).max(previewAdminDeliveryPricingBodySettingsZonesItemCenterLongitudeMax),
+  "radiusKm": zod.number().gt(previewAdminDeliveryPricingBodySettingsZonesItemRadiusKmExclusiveMin),
+  "feeSyp": zod.string().max(previewAdminDeliveryPricingBodySettingsZonesItemFeeSypMax),
+  "isActive": zod.boolean(),
+  "sortOrder": zod.int().min(previewAdminDeliveryPricingBodySettingsZonesItemSortOrderMin)
+}))
+}),
+  "cityCode": zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),
+  "destinationLatitude": zod.number().min(previewAdminDeliveryPricingBodyDestinationLatitudeMin).max(previewAdminDeliveryPricingBodyDestinationLatitudeMax),
+  "destinationLongitude": zod.number().min(previewAdminDeliveryPricingBodyDestinationLongitudeMin).max(previewAdminDeliveryPricingBodyDestinationLongitudeMax)
+})
+
+export const previewAdminDeliveryPricingResponseDirectDistanceKmMin = 0;
+
+export const previewAdminDeliveryPricingResponseFeeSypMax = 30;
+
+
+
+export const PreviewAdminDeliveryPricingResponse = zod.object({
+  "distanceMethod": zod.enum(['direct_line']),
+  "directDistanceKm": zod.number().min(previewAdminDeliveryPricingResponseDirectDistanceKmMin),
+  "feeSyp": zod.string().max(previewAdminDeliveryPricingResponseFeeSypMax),
+  "matchedRule": zod.string()
 })
 
 
@@ -1086,6 +1458,12 @@ export const updateDeliveryAddressBodyInstructionsMax = 500;
 
 export const updateDeliveryAddressBodyDetailsMax = 500;
 
+export const updateDeliveryAddressBodyLatitudeMin = -90;
+export const updateDeliveryAddressBodyLatitudeMax = 90;
+
+export const updateDeliveryAddressBodyLongitudeMin = -180;
+export const updateDeliveryAddressBodyLongitudeMax = 180;
+
 
 
 export const UpdateDeliveryAddressBody = zod.object({
@@ -1098,8 +1476,18 @@ export const UpdateDeliveryAddressBody = zod.object({
   "buildingApartment": zod.string().max(updateDeliveryAddressBodyBuildingApartmentMax).nullish(),
   "instructions": zod.string().max(updateDeliveryAddressBodyInstructionsMax).nullish(),
   "details": zod.string().max(updateDeliveryAddressBodyDetailsMax).nullish(),
+  "latitude": zod.number().min(updateDeliveryAddressBodyLatitudeMin).max(updateDeliveryAddressBodyLatitudeMax).nullish(),
+  "longitude": zod.number().min(updateDeliveryAddressBodyLongitudeMin).max(updateDeliveryAddressBodyLongitudeMax).nullish(),
   "isDefault": zod.boolean().optional()
 })
+
+export const updateDeliveryAddressResponseLatitudeMin = -90;
+export const updateDeliveryAddressResponseLatitudeMax = 90;
+
+export const updateDeliveryAddressResponseLongitudeMin = -180;
+export const updateDeliveryAddressResponseLongitudeMax = 180;
+
+
 
 export const UpdateDeliveryAddressResponse = zod.object({
   "id": zod.uuid(),
@@ -1115,6 +1503,8 @@ export const UpdateDeliveryAddressResponse = zod.object({
   "area": zod.string(),
   "street": zod.string(),
   "details": zod.string().nullable(),
+  "latitude": zod.number().min(updateDeliveryAddressResponseLatitudeMin).max(updateDeliveryAddressResponseLatitudeMax).nullable(),
+  "longitude": zod.number().min(updateDeliveryAddressResponseLongitudeMin).max(updateDeliveryAddressResponseLongitudeMax).nullable(),
   "isDefault": zod.boolean()
 })
 
@@ -1139,6 +1529,15 @@ export const GetCheckoutSummaryQueryParams = zod.object({
 
 export const getCheckoutSummaryResponseCartItemCountMin = 0;
 
+export const getCheckoutSummaryResponseAddressesItemLatitudeMin = -90;
+export const getCheckoutSummaryResponseAddressesItemLatitudeMax = 90;
+
+export const getCheckoutSummaryResponseAddressesItemLongitudeMin = -180;
+export const getCheckoutSummaryResponseAddressesItemLongitudeMax = 180;
+
+
+
+export const getCheckoutSummaryResponseDeliveryDistanceKmMin = 0;
 
 
 
@@ -1186,6 +1585,8 @@ export const GetCheckoutSummaryResponse = zod.object({
   "area": zod.string(),
   "street": zod.string(),
   "details": zod.string().nullable(),
+  "latitude": zod.number().min(getCheckoutSummaryResponseAddressesItemLatitudeMin).max(getCheckoutSummaryResponseAddressesItemLatitudeMax).nullable(),
+  "longitude": zod.number().min(getCheckoutSummaryResponseAddressesItemLongitudeMin).max(getCheckoutSummaryResponseAddressesItemLongitudeMax).nullable(),
   "isDefault": zod.boolean()
 })),
   "deliveryMethods": zod.array(zod.object({
@@ -1199,7 +1600,7 @@ export const GetCheckoutSummaryResponse = zod.object({
   "currencyCode": zod.enum(['SYP']),
   "kind": zod.union([zod.literal('standard_city'),zod.literal('intercity_refrigerated'),zod.literal('pickup'),zod.literal(null)]).nullable(),
   "isAvailable": zod.boolean(),
-  "unavailableReason": zod.union([zod.literal('ADDRESS_REQUIRED'),zod.literal('SERVICE_NOT_VERIFIED'),zod.literal('COLD_CHAIN_NOT_VERIFIED'),zod.literal('FEE_NOT_CONFIGURED'),zod.literal('CITY_NOT_COVERED'),zod.literal('INTERCITY_ROUTE_NOT_CONFIGURED'),zod.literal('PICKUP_LOCATION_NOT_CONFIGURED'),zod.literal('METHOD_TYPE_NOT_CONFIGURED'),zod.literal(null)]).nullable(),
+  "unavailableReason": zod.union([zod.literal('ADDRESS_REQUIRED'),zod.literal('SERVICE_NOT_VERIFIED'),zod.literal('COLD_CHAIN_NOT_VERIFIED'),zod.literal('FEE_NOT_CONFIGURED'),zod.literal('CITY_NOT_COVERED'),zod.literal('INTERCITY_ROUTE_NOT_CONFIGURED'),zod.literal('PICKUP_LOCATION_NOT_CONFIGURED'),zod.literal('METHOD_TYPE_NOT_CONFIGURED'),zod.literal('NO_DELIVERY_PRICING'),zod.literal('ADDRESS_COORDINATES_REQUIRED'),zod.literal('DISTANCE_OUT_OF_RANGE'),zod.literal('ZONE_NOT_COVERED'),zod.literal(null)]).nullable(),
   "originCityCode": zod.union([zod.enum(['damascus', 'aleppo', 'idlib', 'daraa', 'homs', 'hama', 'latakia', 'tartus', 'deir_ez_zor', 'raqqa', 'hasakah', 'quneitra', 'as_suwayda', 'rif_dimashq']),zod.null()]),
   "estimatedMinDays": zod.int().min(1).nullable(),
   "estimatedMaxDays": zod.int().min(1).nullable(),
@@ -1224,6 +1625,9 @@ export const GetCheckoutSummaryResponse = zod.object({
   "descriptionAr": zod.string().nullable(),
   "descriptionEn": zod.string().nullable()
 })),
+  "deliveryDistanceKm": zod.number().min(getCheckoutSummaryResponseDeliveryDistanceKmMin).nullable().describe('Direct geodesic distance in kilometers; never a road distance.'),
+  "deliveryDistanceMethod": zod.union([zod.literal('direct_line'),zod.literal(null)]).nullable(),
+  "deliveryPricingRevision": zod.int().min(1).nullable(),
   "blockers": zod.array(zod.enum(['EMPTY_CART', 'ACCOUNT_INACTIVE', 'NO_ADDRESS', 'NO_DELIVERY_METHOD', 'NO_PAYMENT_METHOD', 'SAMPLE_PRODUCT', 'PRICE_UNVERIFIED', 'PRICE_UNAVAILABLE', 'PRICE_CHANGED', 'STOCK_UNKNOWN', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE'])),
   "checkoutAvailable": zod.boolean()
 })
@@ -1288,6 +1692,9 @@ export const CreateOrderBody = zod.object({
   "acceptPriceChanges": zod.boolean().default(createOrderBodyAcceptPriceChangesDefault)
 })
 
+export const createOrderResponseDeliveryDistanceKmMin = 0;
+
+
 
 
 
@@ -1337,6 +1744,10 @@ export const CreateOrderResponse = zod.object({
   "itemCount": zod.int(),
   "subtotalSyp": zod.string(),
   "deliveryFeeSyp": zod.string(),
+  "deliveryDistanceKm": zod.number().min(createOrderResponseDeliveryDistanceKmMin).nullable(),
+  "deliveryDistanceMethod": zod.union([zod.literal('direct_line'),zod.literal(null)]).nullable(),
+  "deliveryPricingMode": zod.union([zod.enum(['distance_tiers', 'per_kilometer', 'zones']),zod.null()]),
+  "deliveryPricingRevision": zod.int().min(1).nullable(),
   "discountSyp": zod.string(),
   "totalSyp": zod.string(),
   "currencyCode": zod.enum(['SYP']),
@@ -1360,6 +1771,9 @@ export const CreateOrderResponse = zod.object({
 export const GetOrderParams = zod.object({
   "orderId": zod.uuid()
 })
+
+export const getOrderResponseDeliveryDistanceKmMin = 0;
+
 
 
 
@@ -1410,6 +1824,10 @@ export const GetOrderResponse = zod.object({
   "itemCount": zod.int(),
   "subtotalSyp": zod.string(),
   "deliveryFeeSyp": zod.string(),
+  "deliveryDistanceKm": zod.number().min(getOrderResponseDeliveryDistanceKmMin).nullable(),
+  "deliveryDistanceMethod": zod.union([zod.literal('direct_line'),zod.literal(null)]).nullable(),
+  "deliveryPricingMode": zod.union([zod.enum(['distance_tiers', 'per_kilometer', 'zones']),zod.null()]),
+  "deliveryPricingRevision": zod.int().min(1).nullable(),
   "discountSyp": zod.string(),
   "totalSyp": zod.string(),
   "currencyCode": zod.enum(['SYP']),
@@ -1433,6 +1851,9 @@ export const GetOrderResponse = zod.object({
 export const CancelOrderParams = zod.object({
   "orderId": zod.uuid()
 })
+
+export const cancelOrderResponseDeliveryDistanceKmMin = 0;
+
 
 
 
@@ -1483,6 +1904,10 @@ export const CancelOrderResponse = zod.object({
   "itemCount": zod.int(),
   "subtotalSyp": zod.string(),
   "deliveryFeeSyp": zod.string(),
+  "deliveryDistanceKm": zod.number().min(cancelOrderResponseDeliveryDistanceKmMin).nullable(),
+  "deliveryDistanceMethod": zod.union([zod.literal('direct_line'),zod.literal(null)]).nullable(),
+  "deliveryPricingMode": zod.union([zod.enum(['distance_tiers', 'per_kilometer', 'zones']),zod.null()]),
+  "deliveryPricingRevision": zod.int().min(1).nullable(),
   "discountSyp": zod.string(),
   "totalSyp": zod.string(),
   "currencyCode": zod.enum(['SYP']),

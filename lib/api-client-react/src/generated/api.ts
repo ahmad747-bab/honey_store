@@ -30,6 +30,10 @@ import type {
   AccountUpdate,
   AddCartItemRequest,
   AddWishlistItemRequest,
+  AdminDeliveryPricingPreviewRequest,
+  AdminDeliveryPricingPreviewResponse,
+  AdminDeliveryPricingRequest,
+  AdminDeliveryPricingResponse,
   AdminProfessionalApplicationsResponse,
   AdminSupportContactChannelsResponse,
   AdminSupportMessageDetailResponse,
@@ -2976,6 +2980,283 @@ export const useCreateDeliveryAddress = <TError = ErrorType<BadRequestResponse |
         TContext
       > => {
       return useMutation(getCreateDeliveryAddressMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminDeliveryPricingUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-pricing`
+}
+
+/**
+ * @summary Read the active delivery pricing configuration
+ */
+export const getAdminDeliveryPricing = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminDeliveryPricingResponse> => {
+
+  return customFetch<AdminDeliveryPricingResponse>(getGetAdminDeliveryPricingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminDeliveryPricingQueryKey = () => {
+    return [
+    `/api/admin/delivery-pricing`
+    ] as const;
+    }
+
+
+export const getGetAdminDeliveryPricingQueryOptions = <TData = Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminDeliveryPricingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminDeliveryPricing>>> = ({ signal }) => getAdminDeliveryPricing({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminDeliveryPricingQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDeliveryPricing>>>
+export type GetAdminDeliveryPricingQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminDeliveryPricing<TData = Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDeliveryPricing>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDeliveryPricing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDeliveryPricing<TData = Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminDeliveryPricing>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminDeliveryPricing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminDeliveryPricing<TData = Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read the active delivery pricing configuration
+ */
+
+export function useGetAdminDeliveryPricing<TData = Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDeliveryPricing>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminDeliveryPricingQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminDeliveryPricingUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-pricing`
+}
+
+/**
+ * @summary Save delivery pricing and geographic coverage
+ */
+export const updateAdminDeliveryPricing = async (adminDeliveryPricingRequest: AdminDeliveryPricingRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminDeliveryPricingResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminDeliveryPricingResponse>(getUpdateAdminDeliveryPricingUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminDeliveryPricingRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminDeliveryPricingMutationKey = () => ['updateAdminDeliveryPricing'] as const;
+
+export const getUpdateAdminDeliveryPricingMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDeliveryPricing>>, TError,UpdateAdminDeliveryPricingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminDeliveryPricing>>, TError,UpdateAdminDeliveryPricingMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminDeliveryPricingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminDeliveryPricing>>, UpdateAdminDeliveryPricingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminDeliveryPricing(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminDeliveryPricingMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminDeliveryPricing>>>
+    export type UpdateAdminDeliveryPricingMutationBody = BodyType<AdminDeliveryPricingRequest>
+    export type UpdateAdminDeliveryPricingMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type UpdateAdminDeliveryPricingMutationVariables = {data: BodyType<AdminDeliveryPricingRequest>}
+
+    /**
+ * @summary Save delivery pricing and geographic coverage
+ */
+export const useUpdateAdminDeliveryPricing = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminDeliveryPricing>>, TError,UpdateAdminDeliveryPricingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminDeliveryPricing>>,
+        TError,
+        UpdateAdminDeliveryPricingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminDeliveryPricingMutationOptions(options), queryClient);
+    }
+
+export const getPreviewAdminDeliveryPricingUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-pricing/preview`
+}
+
+/**
+ * @summary Preview direct-distance delivery pricing without saving
+ */
+export const previewAdminDeliveryPricing = async (adminDeliveryPricingPreviewRequest: AdminDeliveryPricingPreviewRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminDeliveryPricingPreviewResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminDeliveryPricingPreviewResponse>(getPreviewAdminDeliveryPricingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminDeliveryPricingPreviewRequest)
+  }
+);}
+
+
+
+
+
+export const getPreviewAdminDeliveryPricingMutationKey = () => ['previewAdminDeliveryPricing'] as const;
+
+export const getPreviewAdminDeliveryPricingMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewAdminDeliveryPricing>>, TError,PreviewAdminDeliveryPricingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewAdminDeliveryPricing>>, TError,PreviewAdminDeliveryPricingMutationVariables, TContext> => {
+
+const mutationKey = getPreviewAdminDeliveryPricingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewAdminDeliveryPricing>>, PreviewAdminDeliveryPricingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewAdminDeliveryPricing(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewAdminDeliveryPricingMutationResult = NonNullable<Awaited<ReturnType<typeof previewAdminDeliveryPricing>>>
+    export type PreviewAdminDeliveryPricingMutationBody = BodyType<AdminDeliveryPricingPreviewRequest>
+    export type PreviewAdminDeliveryPricingMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type PreviewAdminDeliveryPricingMutationVariables = {data: BodyType<AdminDeliveryPricingPreviewRequest>}
+
+    /**
+ * @summary Preview direct-distance delivery pricing without saving
+ */
+export const usePreviewAdminDeliveryPricing = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewAdminDeliveryPricing>>, TError,PreviewAdminDeliveryPricingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewAdminDeliveryPricing>>,
+        TError,
+        PreviewAdminDeliveryPricingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewAdminDeliveryPricingMutationOptions(options), queryClient);
     }
 
 export const getUpdateDeliveryAddressUrl = (addressId: string,) => {

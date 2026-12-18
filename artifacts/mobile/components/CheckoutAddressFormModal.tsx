@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import type {
   CreateDeliveryAddressRequest,
   DeliveryAddress,
@@ -52,6 +53,14 @@ const labels = {
     street: 'الشارع أو العنوان',
     building: 'رقم البناء والشقة (اختياري)',
     instructions: 'تعليمات إضافية للتوصيل (اختياري)',
+    deliveryLocation: 'إحداثيات موقع التوصيل',
+    deliveryLocationHelp: 'تُستخدم لحساب المسافة المباشرة ورسوم التوصيل، وليست مسافة الطريق.',
+    latitude: 'خط العرض',
+    longitude: 'خط الطول',
+    useCurrentLocation: 'استخدام موقعي الحالي',
+    locating: 'جارٍ تحديد الموقع',
+    locationPermission: 'اسمح للتطبيق بالوصول إلى الموقع أو أدخل الإحداثيات يدويًا.',
+    invalidCoordinates: 'أدخل خط العرض وخط الطول معًا بصيغة صحيحة.',
     default: 'تعيين كعنوان افتراضي',
     save: 'حفظ العنوان والمتابعة',
     saving: 'جارٍ الحفظ',
@@ -76,6 +85,14 @@ const labels = {
     street: 'Street or address',
     building: 'Building and apartment (optional)',
     instructions: 'Additional delivery instructions (optional)',
+    deliveryLocation: 'Delivery location coordinates',
+    deliveryLocationHelp: 'Used to calculate direct-line distance and delivery fees, not driving distance.',
+    latitude: 'Latitude',
+    longitude: 'Longitude',
+    useCurrentLocation: 'Use my current location',
+    locating: 'Getting location',
+    locationPermission: 'Allow location access or enter coordinates manually.',
+    invalidCoordinates: 'Enter valid latitude and longitude together.',
     default: 'Set as default address',
     save: 'Save address and continue',
     saving: 'Saving',
@@ -117,7 +134,10 @@ export function CheckoutAddressFormModal({
   const [street, setStreet] = useState('');
   const [buildingApartment, setBuildingApartment] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
   const [isDefault, setIsDefault] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
   const [showCities, setShowCities] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -131,6 +151,8 @@ export function CheckoutAddressFormModal({
     setStreet(address?.street ?? '');
     setBuildingApartment(address?.buildingApartment ?? '');
     setInstructions(address?.instructions ?? address?.details ?? '');
+    setLatitude(address?.latitude == null ? '' : String(address.latitude));
+    setLongitude(address?.longitude == null ? '' : String(address.longitude));
     setIsDefault(address?.isDefault ?? false);
     setShowCities(false);
     setLocalError(null);
@@ -154,6 +176,24 @@ export function CheckoutAddressFormModal({
       setLocalError(text.requiredAddress);
       return;
     }
+    const hasLatitude = latitude.trim().length > 0;
+    const hasLongitude = longitude.trim().length > 0;
+    const parsedLatitude = hasLatitude ? Number(latitude.replace(',', '.')) : null;
+    const parsedLongitude = hasLongitude ? Number(longitude.replace(',', '.')) : null;
+    if (
+      hasLatitude !== hasLongitude ||
+      (hasLatitude &&
+        hasLongitude &&
+        (!Number.isFinite(parsedLatitude) ||
+          !Number.isFinite(parsedLongitude) ||
+          parsedLatitude! < -90 ||
+          parsedLatitude! > 90 ||
+          parsedLongitude! < -180 ||
+          parsedLongitude! > 180))
+    ) {
+      setLocalError(text.invalidCoordinates);
+      return;
+    }
     onSave({
       addressLabel,
       recipientName: recipientName.trim(),
@@ -164,8 +204,34 @@ export function CheckoutAddressFormModal({
       buildingApartment: buildingApartment.trim() || null,
       instructions: instructions.trim() || null,
       details: null,
+      latitude: parsedLatitude,
+      longitude: parsedLongitude,
       isDefault,
     });
+  };
+
+  const useCurrentLocation = async () => {
+    setIsLocating(true);
+    setLocalError(null);
+    try {
+      let permission = await Location.getForegroundPermissionsAsync();
+      if (!permission.granted) {
+        permission = await Location.requestForegroundPermissionsAsync();
+      }
+      if (!permission.granted) {
+        setLocalError(text.locationPermission);
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setLatitude(position.coords.latitude.toFixed(6));
+      setLongitude(position.coords.longitude.toFixed(6));
+    } catch {
+      setLocalError(text.locationPermission);
+    } finally {
+      setIsLocating(false);
+    }
   };
 
   const field = (
@@ -173,7 +239,12 @@ export function CheckoutAddressFormModal({
     value: string,
     onChangeText: (next: string) => void,
     accessibilityLabel: string,
-    options: { phone?: boolean; multiline?: boolean; testID?: string } = {},
+    options: {
+      phone?: boolean;
+      multiline?: boolean;
+      testID?: string;
+      keyboardType?: 'default' | 'decimal-pad' | 'phone-pad';
+    } = {},
   ) => (
     <View style={styles.field}>
       <Text
@@ -186,8 +257,8 @@ export function CheckoutAddressFormModal({
       </Text>
       <TextInput
         accessibilityLabel={accessibilityLabel}
-        autoCapitalize={options.phone ? 'none' : 'words'}
-        keyboardType={options.phone ? 'phone-pad' : 'default'}
+        autoCapitalize={options.phone || options.keyboardType === 'decimal-pad' ? 'none' : 'words'}
+        keyboardType={options.keyboardType ?? (options.phone ? 'phone-pad' : 'default')}
         multiline={options.multiline}
         onChangeText={(next) => {
           setLocalError(null);
@@ -329,6 +400,45 @@ export function CheckoutAddressFormModal({
         multiline: true,
         testID: 'delivery-address-instructions',
       })}
+      <View style={[styles.locationCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.fieldLabel, { color: colors.foreground, writingDirection: inputDirection }]}>
+          {text.deliveryLocation}
+        </Text>
+        <Text style={[styles.locationHelp, { color: colors.mutedForeground, writingDirection: inputDirection }]}>
+          {text.deliveryLocationHelp}
+        </Text>
+        <View style={[styles.coordinateRow, { flexDirection: direction }]}>
+          <View style={styles.coordinateField}>
+            {field(text.latitude, latitude, setLatitude, text.latitude, {
+              keyboardType: 'decimal-pad',
+              testID: 'delivery-address-latitude',
+            })}
+          </View>
+          <View style={styles.coordinateField}>
+            {field(text.longitude, longitude, setLongitude, text.longitude, {
+              keyboardType: 'decimal-pad',
+              testID: 'delivery-address-longitude',
+            })}
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isLocating }}
+          disabled={isLocating}
+          onPress={useCurrentLocation}
+          style={[styles.locationButton, { borderColor: colors.border, flexDirection: direction }]}
+          testID="delivery-address-use-current-location"
+        >
+          {isLocating ? (
+            <ActivityIndicator color={colors.primary} size="small" />
+          ) : (
+            <MaterialCommunityIcons name="crosshairs-gps" size={17} color={colors.primary} />
+          )}
+          <Text style={[styles.locationButtonText, { color: colors.foreground }]}>
+            {isLocating ? text.locating : text.useCurrentLocation}
+          </Text>
+        </Pressable>
+      </View>
 
       <View
         style={[
@@ -486,6 +596,12 @@ const styles = StyleSheet.create({
   inlineTitle: { paddingHorizontal: 18, paddingTop: 17, fontFamily: 'Cairo_700Bold', fontSize: 15, textAlign: 'right' },
   inlineFormContent: { paddingHorizontal: 15, paddingTop: 12, gap: 11 },
   field: { gap: 7 },
+  locationCard: { gap: 9, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 12 },
+  locationHelp: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 17 },
+  coordinateRow: { gap: 9 },
+  coordinateField: { flex: 1 },
+  locationButton: { minHeight: 40, borderWidth: StyleSheet.hairlineWidth, borderRadius: 11, alignItems: 'center', justifyContent: 'center', gap: 7 },
+  locationButtonText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
   labelOptions: { gap: 8 },
   labelOption: { minHeight: 38, flex: 1, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   labelOptionText: { fontFamily: 'Cairo_500Medium', fontSize: 12 },

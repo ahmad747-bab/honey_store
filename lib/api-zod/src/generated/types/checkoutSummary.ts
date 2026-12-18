@@ -7,6 +7,7 @@
  */
 import type { CartResult } from './cartResult';
 import type { CheckoutBlocker } from './checkoutBlocker';
+import type { CheckoutSummaryDeliveryDistanceMethod } from './checkoutSummaryDeliveryDistanceMethod';
 import type { DeliveryAddress } from './deliveryAddress';
 import type { DeliveryMethod } from './deliveryMethod';
 import type { PaymentMethod } from './paymentMethod';
@@ -16,6 +17,19 @@ export interface CheckoutSummary {
   addresses: DeliveryAddress[];
   deliveryMethods: DeliveryMethod[];
   paymentMethods: PaymentMethod[];
+  /**
+     * Direct geodesic distance in kilometers; never a road distance.
+     * @minimum 0
+     * @nullable
+     */
+  deliveryDistanceKm: number | null;
+  /** @nullable */
+  deliveryDistanceMethod: CheckoutSummaryDeliveryDistanceMethod;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  deliveryPricingRevision: number | null;
   blockers: CheckoutBlocker[];
   checkoutAvailable: boolean;
 }

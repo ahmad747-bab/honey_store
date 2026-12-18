@@ -58,6 +58,7 @@ function RootLayoutNav() {
       <Stack.Screen name="delivery-details" options={{ headerShown: false }} />
       <Stack.Screen name="professional-registration" options={{ headerShown: false }} />
       <Stack.Screen name="admin-professional-applications" options={{ headerShown: false }} />
+      <Stack.Screen name="admin-delivery-pricing" options={{ headerShown: false }} />
       <Stack.Screen name="pharmacist-license-upload" options={{ headerShown: false }} />
       <Stack.Screen name="account-verification-status" options={{ headerShown: false }} />
       <Stack.Screen name="quotation-request" options={{ headerShown: false }} />

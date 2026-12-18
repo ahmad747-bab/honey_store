@@ -584,6 +584,7 @@ export function OrderDetailView({
             <Card style={detailStyles.sectionCard}>
               <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('معلومات التوصيل', 'Delivery information')}</Text>
               <DetailLine locale={locale} title={d.t('طريقة التوصيل', 'Delivery method')} value={d.isArabic ? order.deliveryMethodNameAr : order.deliveryMethodNameEn} />
+              {order.deliveryDistanceKm !== null ? <DetailLine locale={locale} title={d.t('المسافة المباشرة (خط مستقيم)', 'Direct-line distance')} value={`${order.deliveryDistanceKm.toFixed(3)} km · ${d.t('ليست مسافة الطريق', 'not driving distance')}`} /> : null}
               {typeof order.deliveryEstimatedMinDays === 'number' && typeof order.deliveryEstimatedMaxDays === 'number' ? <DetailLine locale={locale} title={d.t('التقدير المسجل', 'Recorded estimate')} value={order.deliveryEstimatedMinDays === order.deliveryEstimatedMaxDays ? d.t(`${order.deliveryEstimatedMinDays} يوم`, `${order.deliveryEstimatedMinDays} day${order.deliveryEstimatedMinDays === 1 ? '' : 's'}`) : d.t(`${order.deliveryEstimatedMinDays}–${order.deliveryEstimatedMaxDays} أيام`, `${order.deliveryEstimatedMinDays}–${order.deliveryEstimatedMaxDays} days`)} /> : null}
               {order.pickupLocation ? (
                 <>

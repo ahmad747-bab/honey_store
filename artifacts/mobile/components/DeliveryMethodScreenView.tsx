@@ -39,6 +39,10 @@ const copy = {
     unavailable: 'غير متاح حاليًا',
     reasons: {
       ADDRESS_REQUIRED: 'أضف عنوان توصيل للمتابعة.',
+      NO_DELIVERY_PRICING: 'لم يضبط المسؤول تسعير التوصيل بعد.',
+      ADDRESS_COORDINATES_REQUIRED: 'أضف إحداثيات عنوان التوصيل لحساب الرسوم.',
+      DISTANCE_OUT_OF_RANGE: 'عنوان التوصيل خارج أقصى مسافة متاحة.',
+      ZONE_NOT_COVERED: 'عنوان التوصيل خارج مناطق التغطية المحددة.',
       SERVICE_NOT_VERIFIED: 'لم يتم التحقق من هذه الخدمة بعد.',
       COLD_CHAIN_NOT_VERIFIED: 'لم يتم التحقق من سلسلة التبريد بعد.',
       FEE_NOT_CONFIGURED: 'رسوم التوصيل لم تُحدد بعد.',
@@ -67,6 +71,10 @@ const copy = {
     unavailable: 'Currently unavailable',
     reasons: {
       ADDRESS_REQUIRED: 'Add a delivery address to continue.',
+      NO_DELIVERY_PRICING: 'An administrator has not configured delivery pricing yet.',
+      ADDRESS_COORDINATES_REQUIRED: 'Add delivery address coordinates to calculate the fee.',
+      DISTANCE_OUT_OF_RANGE: 'The delivery address is beyond the available range.',
+      ZONE_NOT_COVERED: 'The delivery address is outside the configured coverage zones.',
       SERVICE_NOT_VERIFIED: 'This service has not been verified yet.',
       COLD_CHAIN_NOT_VERIFIED: 'Cold-chain handling has not been verified yet.',
       FEE_NOT_CONFIGURED: 'The delivery fee has not been configured yet.',

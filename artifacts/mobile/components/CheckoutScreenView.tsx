@@ -72,6 +72,7 @@ const copy = {
     invoice: 'ملخص الفاتورة',
     subtotal: 'المجموع الفرعي',
     deliveryFee: 'رسوم التوصيل',
+    directDistance: 'المسافة المباشرة (خط مستقيم، لا مسافة الطريق)',
     discount: 'الخصم',
     total: 'الإجمالي النهائي',
     pending: 'يُحدد بعد الإعداد',
@@ -124,6 +125,7 @@ const copy = {
     invoice: 'Order totals',
     subtotal: 'Subtotal',
     deliveryFee: 'Delivery fee',
+    directDistance: 'Direct-line distance (not driving distance)',
     discount: 'Discount',
     total: 'Final total',
     pending: 'Pending setup',
@@ -817,6 +819,26 @@ export function CheckoutScreenView({
                   {amountOrPending(cart.subtotalSyp)}
                 </Text>
               </View>
+              {activeDelivery?.kind !== 'pickup' && summary?.deliveryDistanceKm != null ? (
+                <View style={[styles.invoiceRow, { flexDirection: direction }]}>
+                  <Text
+                    style={[
+                      styles.invoiceLabel,
+                      { color: colors.mutedForeground, writingDirection: textDirection },
+                    ]}
+                  >
+                    {text.directDistance}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.invoiceValue,
+                      { color: colors.foreground, writingDirection: 'ltr' },
+                    ]}
+                  >
+                    {summary.deliveryDistanceKm.toFixed(3)} km
+                  </Text>
+                </View>
+              ) : null}
               <View style={[styles.invoiceRow, { flexDirection: direction }]}>
                 <Text style={[styles.invoiceLabel, { color: colors.mutedForeground }]}>
                   {text.deliveryFee}

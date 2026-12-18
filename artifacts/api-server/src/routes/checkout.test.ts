@@ -6,9 +6,11 @@ import { after, before, test } from "node:test";
 import { and, eq, inArray } from "drizzle-orm";
 import {
   db,
+  deliveryPricingSettings,
   deliveryMethods,
   deliveryMethodRoutes,
   deliveryPickupLocations,
+  orders,
   paymentMethods,
   productCategories,
   products,
@@ -27,8 +29,10 @@ let productId = "";
 let sampleProductId = "";
 let customerId = "";
 let otherCustomerId = "";
+let adminId = "";
 let customerToken = "";
 let otherCustomerToken = "";
+let adminToken = "";
 let addressId = "";
 let deliveryMethodId = "";
 let pickupMethodId = "";
@@ -167,17 +171,27 @@ before(async () => {
   const other = await registerCustomer("other");
   otherCustomerId = other.userId;
   otherCustomerToken = other.token;
+  const admin = await registerCustomer("admin");
+  adminId = admin.userId;
+  adminToken = admin.token;
+  await db
+    .update(users)
+    .set({ accountType: "admin" })
+    .where(eq(users.id, adminId));
 });
 
 after(async () => {
   await new Promise<void>((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
   });
-  if (customerId || otherCustomerId) {
+  if (customerId || otherCustomerId || adminId) {
     await db
       .delete(users)
-      .where(inArray(users.id, [customerId, otherCustomerId].filter(Boolean)));
+      .where(inArray(users.id, [customerId, otherCustomerId, adminId].filter(Boolean)));
   }
+  await db
+    .delete(deliveryPricingSettings)
+    .where(eq(deliveryPricingSettings.id, 1));
   if (deliveryMethodId) {
     await db.delete(deliveryMethods).where(eq(deliveryMethods.id, deliveryMethodId));
   }
@@ -216,6 +230,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       cityCode: "damascus",
       area: "Test area",
       street: "Test street",
+      latitude: 33.5148,
+      longitude: 36.2765,
     },
   });
   assert.equal(invalidAddress.status, 400);
@@ -243,6 +259,19 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     },
   });
   assert.equal(unsupportedCity.status, 400);
+  const incompleteCoordinates = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      recipientName: "Test Recipient",
+      phone: "+963 944 123 456",
+      cityCode: "damascus",
+      area: "Test area",
+      street: "Test street",
+      latitude: 33.5148,
+    },
+  });
+  assert.equal(incompleteCoordinates.status, 400);
 
   const createdAddress = await request("/addresses", {
     method: "POST",
@@ -257,6 +286,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       buildingApartment: "Building 14, Apartment 3",
       instructions: "Call when outside",
       details: "Test detail",
+      latitude: 33.5148,
+      longitude: 36.2765,
     },
   });
   assert.equal(createdAddress.status, 201);
@@ -269,6 +300,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     buildingApartment: string | null;
     instructions: string | null;
     isDefault: boolean;
+    latitude: number | null;
+    longitude: number | null;
   }>(createdAddress);
   addressId = address.id;
   assert.equal(address.countryCode, "SY");
@@ -278,6 +311,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.equal(address.buildingApartment, "Building 14, Apartment 3");
   assert.equal(address.instructions, "Call when outside");
   assert.equal(address.isDefault, true);
+  assert.equal(address.latitude, 33.5148);
+  assert.equal(address.longitude, 36.2765);
 
   const secondAddressResponse = await request("/addresses", {
     method: "POST",
@@ -420,6 +455,161 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     .returning({ id: deliveryMethods.id, code: deliveryMethods.code });
   deliveryMethodId = delivery.id;
 
+  const customerPricingAccess = await request("/admin/delivery-pricing", {
+    token: customerToken,
+  });
+  assert.equal(customerPricingAccess.status, 403);
+  const unconfiguredPricing = await request("/admin/delivery-pricing", {
+    token: adminToken,
+  });
+  assert.equal(unconfiguredPricing.status, 200);
+  assert.equal(
+    (await readJson<{ settings: unknown }>(unconfiguredPricing)).settings,
+    null,
+  );
+
+  const pricingRequest = {
+    mode: "distance_tiers",
+    isActive: true,
+    originLatitude: 33.5138,
+    originLongitude: 36.2765,
+    maximumDistanceKm: 100,
+    baseFeeSyp: null,
+    pricePerKmSyp: null,
+    includedDistanceKm: null,
+    minimumFeeSyp: null,
+    maximumFeeSyp: null,
+    tiers: [
+      { fromKm: 0, toKm: 10, feeSyp: "2.75", sortOrder: 0 },
+      { fromKm: 10, toKm: 100, feeSyp: "5.00", sortOrder: 1 },
+    ],
+    zones: [],
+  } as const;
+  const savePricing = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: pricingRequest,
+  });
+  assert.equal(savePricing.status, 200);
+  const savedPricing = await readJson<{
+    settings: { isActive: boolean; mode: string; revision: number } | null;
+  }>(savePricing);
+  assert.equal(savedPricing.settings?.isActive, true);
+  assert.equal(savedPricing.settings?.mode, "distance_tiers");
+  assert.equal(savedPricing.settings?.revision, 1);
+
+  const invalidPricing = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: {
+      ...pricingRequest,
+      tiers: [
+        { fromKm: 0, toKm: 10, feeSyp: "2.75", sortOrder: 0 },
+        { fromKm: 11, toKm: 100, feeSyp: "5.00", sortOrder: 1 },
+      ],
+    },
+  });
+  assert.equal(invalidPricing.status, 400);
+  assert.equal(
+    (await readJson<{ code: string }>(invalidPricing)).code,
+    "INVALID_DELIVERY_PRICING",
+  );
+
+  const pricingPreview = await request("/admin/delivery-pricing/preview", {
+    method: "POST",
+    token: adminToken,
+    body: {
+      settings: pricingRequest,
+      cityCode: "damascus",
+      destinationLatitude: 33.5148,
+      destinationLongitude: 36.2765,
+    },
+  });
+  assert.equal(pricingPreview.status, 200);
+  const preview = await readJson<{
+    distanceMethod: string;
+    directDistanceKm: number;
+    feeSyp: string;
+  }>(pricingPreview);
+  assert.equal(preview.distanceMethod, "direct_line");
+  assert.equal(preview.directDistanceKm, 0.111);
+  assert.equal(preview.feeSyp, "2.75");
+
+  const noCoordinatesAddress = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      recipientName: "No Coordinates",
+      phone: "+963944123457",
+      cityCode: "damascus",
+      area: "Test area",
+      street: "Test street",
+      isDefault: false,
+    },
+  });
+  assert.equal(noCoordinatesAddress.status, 201);
+  const noCoordinatesAddressId = (
+    await readJson<{ id: string }>(noCoordinatesAddress)
+  ).id;
+  const missingCoordinatesCheckout = await request(
+    `/checkout?addressId=${noCoordinatesAddressId}`,
+    { token: customerToken },
+  );
+  const missingCoordinatesData = await readJson<{
+    deliveryMethods: Array<{ code: string; unavailableReason: string | null }>;
+  }>(missingCoordinatesCheckout);
+  assert.equal(
+    missingCoordinatesData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.unavailableReason,
+    "ADDRESS_COORDINATES_REQUIRED",
+  );
+  const noCoordinatesOrder = await request("/orders", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      addressId: noCoordinatesAddressId,
+      deliveryMethodCode: delivery.code,
+      paymentMethodCode: "cash_on_delivery",
+      idempotencyKey: `no-coordinates-${runId}`,
+    },
+  });
+  assert.equal(noCoordinatesOrder.status, 409);
+  assert.equal(
+    (await readJson<{ code: string }>(noCoordinatesOrder)).code,
+    "ADDRESS_COORDINATES_REQUIRED",
+  );
+
+  const outOfRangeAddress = await request("/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: {
+      recipientName: "Out of Range",
+      phone: "+963944123458",
+      cityCode: "damascus",
+      area: "Test area",
+      street: "Test street",
+      latitude: 34.5148,
+      longitude: 36.2765,
+      isDefault: false,
+    },
+  });
+  assert.equal(outOfRangeAddress.status, 201);
+  const outOfRangeAddressId = (
+    await readJson<{ id: string }>(outOfRangeAddress)
+  ).id;
+  const outOfRangeCheckout = await request(
+    `/checkout?addressId=${outOfRangeAddressId}`,
+    { token: customerToken },
+  );
+  const outOfRangeData = await readJson<{
+    deliveryMethods: Array<{ code: string; unavailableReason: string | null }>;
+  }>(outOfRangeCheckout);
+  assert.equal(
+    outOfRangeData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.unavailableReason,
+    "DISTANCE_OUT_OF_RANGE",
+  );
+
   const existingPayment = await db
     .select()
     .from(paymentMethods)
@@ -490,13 +680,17 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       estimatedMaxDays: number | null;
     }>;
     paymentMethods: Array<{ code: string }>;
+    deliveryDistanceKm: number | null;
+    deliveryDistanceMethod: string | null;
   }>(configured);
   assert.ok(configuredData.deliveryMethods.some((row) => row.code === delivery.code));
-  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.feeSyp, "2.50");
-  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.estimatedTotalSyp, "39.00");
+  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.feeSyp, "2.75");
+  assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.estimatedTotalSyp, "39.25");
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.kind, "standard_city");
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.isAvailable, true);
   assert.equal(configuredData.deliveryMethods.find((row) => row.code === delivery.code)?.estimatedMinDays, 1);
+  assert.equal(configuredData.deliveryDistanceKm, 0.111);
+  assert.equal(configuredData.deliveryDistanceMethod, "direct_line");
   const outsideCoverage = await request(
     `/checkout?addressId=${secondAddress.id}`,
     { token: customerToken },
@@ -538,10 +732,10 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   const unpricedOption = unpricedDeliveryData.deliveryMethods.find(
     (row) => row.code === delivery.code,
   );
-  assert.equal(unpricedOption?.feeSyp, null);
-  assert.equal(unpricedOption?.estimatedTotalSyp, null);
-  assert.equal(unpricedOption?.isAvailable, false);
-  assert.equal(unpricedOption?.unavailableReason, "FEE_NOT_CONFIGURED");
+  assert.equal(unpricedOption?.feeSyp, "2.75");
+  assert.equal(unpricedOption?.estimatedTotalSyp, "39.25");
+  assert.equal(unpricedOption?.isAvailable, true);
+  assert.equal(unpricedOption?.unavailableReason, null);
   await db
     .update(deliveryMethods)
     .set({ feeSyp: "2.50" })
@@ -607,7 +801,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     (row) => row.code === delivery.code,
   );
   assert.equal(intercityOption?.isAvailable, true);
-  assert.equal(intercityOption?.feeSyp, "3.25");
+  assert.equal(intercityOption?.feeSyp, "2.75");
   assert.equal(intercityOption?.estimatedMinDays, 2);
   assert.equal(intercityOption?.estimatedMaxDays, 3);
   assert.equal(intercityOption?.originCityCode, "aleppo");
@@ -691,6 +885,12 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     paymentMethodCode: paymentCode,
     idempotencyKey: `order-${runId}-primary`,
   };
+  const clientFeeTampering = await request("/orders", {
+    method: "POST",
+    token: customerToken,
+    body: { ...createBody, deliveryFeeSyp: "0.01" },
+  });
+  assert.equal(clientFeeTampering.status, 400);
   const createdOrder = await request("/orders", {
     method: "POST",
     token: customerToken,
@@ -706,6 +906,10 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     createdAt: string;
     subtotalSyp: string;
     deliveryFeeSyp: string;
+    deliveryDistanceKm: number | null;
+    deliveryDistanceMethod: string | null;
+    deliveryPricingMode: string | null;
+    deliveryPricingRevision: number | null;
     totalSyp: string;
     currencyCode: string;
     deliveryMethodKind: string | null;
@@ -728,8 +932,12 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.equal(order.paymentStatus, "unpaid");
   assert.equal(order.paymentMethodCode, "cash_on_delivery");
   assert.equal(order.subtotalSyp, "36.50");
-  assert.equal(order.deliveryFeeSyp, "3.25");
-  assert.equal(order.totalSyp, "39.75");
+  assert.equal(order.deliveryFeeSyp, "2.75");
+  assert.equal(order.totalSyp, "39.25");
+  assert.equal(order.deliveryDistanceKm, 0.111);
+  assert.equal(order.deliveryDistanceMethod, "direct_line");
+  assert.equal(order.deliveryPricingMode, "distance_tiers");
+  assert.equal(order.deliveryPricingRevision, 1);
   assert.equal(order.currencyCode, "SYP");
   assert.equal(order.deliveryMethodKind, "intercity_refrigerated");
   assert.equal(order.deliveryOriginCityCode, "aleppo");
@@ -744,6 +952,19 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.equal(order.address.street, "Updated test street");
   assert.equal(order.address.buildingApartment, "Building 14, Apartment 3");
   assert.equal(order.address.instructions, "Call when outside");
+  const persistedOrderRows = await db
+    .select({
+      deliveryPricingRevision: orders.deliveryPricingRevision,
+      deliveryPricingSnapshot: orders.deliveryPricingSnapshot,
+    })
+    .from(orders)
+    .where(eq(orders.id, order.id));
+  const pricingSnapshot = persistedOrderRows[0]?.deliveryPricingSnapshot as
+    | { feeSyp?: string; directDistanceKm?: number }
+    | null;
+  assert.equal(persistedOrderRows[0]?.deliveryPricingRevision, 1);
+  assert.equal(pricingSnapshot?.feeSyp, "2.75");
+  assert.equal(pricingSnapshot?.directDistanceKm, 0.111);
 
   const stockAfterCreate = await db
     .select({ stockQuantity: products.stockQuantity })
@@ -765,6 +986,35 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     .from(products)
     .where(eq(products.id, productId));
   assert.equal(stockAfterDuplicate[0]?.stockQuantity, 5);
+  const reprice = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: {
+      ...pricingRequest,
+      tiers: [
+        { fromKm: 0, toKm: 10, feeSyp: "9.00", sortOrder: 0 },
+        { fromKm: 10, toKm: 100, feeSyp: "12.00", sortOrder: 1 },
+      ],
+    },
+  });
+  assert.equal(reprice.status, 200);
+  const oldOrderDetails = await request(`/orders/${order.id}`, {
+    token: customerToken,
+  });
+  const oldOrderPricing = await readJson<{
+    deliveryFeeSyp: string;
+    deliveryPricingRevision: number | null;
+    deliveryDistanceKm: number | null;
+  }>(oldOrderDetails);
+  assert.equal(oldOrderPricing.deliveryFeeSyp, "2.75");
+  assert.equal(oldOrderPricing.deliveryPricingRevision, 1);
+  assert.equal(oldOrderPricing.deliveryDistanceKm, 0.111);
+  const restorePricing = await request("/admin/delivery-pricing", {
+    method: "PUT",
+    token: adminToken,
+    body: pricingRequest,
+  });
+  assert.equal(restorePricing.status, 200);
   const orderNotifications = await db.select().from(accountNotifications)
     .where(eq(accountNotifications.userId, customerId));
   assert.equal(orderNotifications.length, 1);
@@ -835,7 +1085,7 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.equal(retrievedOrder.reference, order.reference);
   assert.equal(retrievedOrder.status, "cancelled");
   assert.equal(retrievedOrder.paymentStatus, "unpaid");
-  assert.equal(retrievedOrder.totalSyp, "39.75");
+  assert.equal(retrievedOrder.totalSyp, "39.25");
   assert.equal(retrievedOrder.createdAt, order.createdAt);
 
   const sampleCartAdd = await request("/cart/items", {
@@ -853,6 +1103,8 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
       cityCode: "damascus",
       area: "Test area",
       street: "Test street",
+      latitude: 33.5148,
+      longitude: 36.2765,
     },
   });
   const sampleAddressId = (
