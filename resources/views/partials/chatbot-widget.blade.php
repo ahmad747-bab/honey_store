@@ -51,6 +51,7 @@
                 type="text"
                 placeholder="اكتب سؤالك هنا بكل راحة..."
                 autocomplete="off"
+                maxlength="1000"
                 required
             />
             <button id="honey-chatbot-send" type="submit">إرسال</button>
@@ -424,8 +425,20 @@
                     body: JSON.stringify({ message: trimmed })
                 });
 
-                const data = await response.json();
-                appendMessage(data.reply || 'لم يرد المساعد بأي نص.', 'bot');
+                let data = {};
+                try { data = await response.json(); } catch (parseError) { data = {}; }
+
+                if (data.reply) {
+                    appendMessage(data.reply, 'bot');
+                } else if (response.status === 419) {
+                    appendMessage('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', 'bot');
+                } else if (response.status === 429) {
+                    appendMessage('لقد أرسلت رسائل كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مجدداً.', 'bot');
+                } else if (response.status === 422) {
+                    appendMessage('الرسالة طويلة جداً أو غير صالحة. يرجى كتابة سؤال أقصر (حتى 1000 حرف).', 'bot');
+                } else {
+                    appendMessage('عذراً، حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى بعد قليل.', 'bot');
+                }
             } catch (error) {
                 appendMessage('عذراً، حدث خطأ في الاتصال بالخادم، يرجى المحاولة مرة أخرى.', 'bot');
             } finally {

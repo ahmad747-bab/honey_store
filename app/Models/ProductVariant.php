@@ -4,21 +4,74 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductVariant extends Model
 {
+    // جدول product_variants يحتوي created_at فقط
+    public const UPDATED_AT = null;
+
     protected $table = 'product_variants';
 
     protected $fillable = [
         'product_id',
-        'label',
-        'weight',
-        'price',
-        'stock',
+        'weight_label',
+        'sku',
+        'base_price',
+        'stock_quantity',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'base_price'     => 'decimal:2',
+            'stock_quantity' => 'integer',
+        ];
+    }
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class, 'product_variant_id');
+    }
+
+    public function tierPrices(): HasMany
+    {
+        return $this->hasMany(TierPrice::class, 'product_variant_id');
+    }
+
+    /**
+     * سعر الوحدة لمستخدم معيّن وكمية معيّنة.
+     *
+     * - الزبون العادي أو الحساب التجاري غير المعتمد: السعر الأساسي.
+     * - الحساب التجاري المعتمد: سعر شريحته من tier_prices (أعلى حد كمية ينطبق)،
+     *   وإن لم يوجد سعر مخصص فخصم النسبة المعرّف في config/store.php.
+     */
+    public function priceFor(?User $user, int $quantity): float
+    {
+        $basePrice = (float) $this->base_price;
+
+        $profile = $user?->businessProfile;
+        if (! $profile || ! $profile->isApproved()) {
+            return $basePrice;
+        }
+
+        $tierPrice = $this->tierPrices()
+            ->where('tier_id', $user->tier_id)
+            ->where('min_quantity', '<=', $quantity)
+            ->orderByDesc('min_quantity')
+            ->value('price');
+
+        if ($tierPrice !== null) {
+            return round((float) $tierPrice, 2);
+        }
+
+        $discount = (float) config('store.business_discounts.' . $profile->business_type, 0);
+
+        return round($basePrice * (1 - $discount), 2);
     }
 }

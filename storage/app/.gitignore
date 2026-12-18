@@ -2,3 +2,5 @@
 !private/
 !public/
 !.gitignore
+# قاعدة معرفة الشات بوت: معلومات عامة عن المتجر، تُتتبَّع في git كي تصل لكل نسخة من المشروع
+!chatbot_knowledge.json

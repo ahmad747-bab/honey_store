@@ -8,23 +8,38 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
+    // جدول orders يحتوي created_at فقط
     public const UPDATED_AT = null;
+
     protected $table = 'orders';
 
     protected $fillable = [
         'user_id',
-        'customer_name',
-        'customer_phone',
-        'address',
+        'address_id',
+        'quote_id',
+        'total_items',
+        'total_price',
         'payment_method',
-        'total_amount',
-        'status',
-        'notes',
+        'order_status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'total_items' => 'integer',
+            'total_price' => 'decimal:2',
+            'created_at'  => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function address(): BelongsTo
+    {
+        return $this->belongsTo(Address::class, 'address_id');
     }
 
     public function items(): HasMany

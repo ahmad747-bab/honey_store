@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,12 +13,20 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    // جدول users يحتوي created_at فقط بدون updated_at
+    public const UPDATED_AT = null;
+
     protected $table = 'users';
 
     protected $fillable = [
-        'name',
+        'tier_id',
+        'first_name',
+        'last_name',
         'email',
+        'phone',
         'password',
+        'role',
+        'is_active',
     ];
 
     protected $hidden = [
@@ -28,9 +37,20 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password'   => 'hashed',
+            'is_active'  => 'boolean',
+            'created_at' => 'datetime',
         ];
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return trim($this->first_name . ' ' . $this->last_name);
+    }
+
+    public function tier(): BelongsTo
+    {
+        return $this->belongsTo(CustomerTier::class, 'tier_id');
     }
 
     public function businessProfile(): HasOne
@@ -38,9 +58,24 @@ class User extends Authenticatable
         return $this->hasOne(BusinessProfile::class, 'user_id');
     }
 
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(Address::class, 'user_id');
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'user_id');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isCourier(): bool
+    {
+        return $this->role === 'courier';
     }
 
     public function isMerchant(): bool

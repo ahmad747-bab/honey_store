@@ -1,78 +1,53 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Session;
-use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\AuthTierController;
+use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\OrderController;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Support\Facades\Route;
+
+// ملاحظة: لغة الواجهة تُضبط تلقائياً لكل طلب عبر SetLocale (مسجّل في bootstrap/app.php)
 
 // مسار تغيير اللغة
-Route::get('/lang/{locale}', function ($locale) {
-    if (in_array($locale, ['ar', 'en'], true)) {
-        Session::put('locale', $locale);
-        App::setLocale($locale);
+Route::get('/lang/{locale}', function (string $locale) {
+    if (in_array($locale, SetLocale::SUPPORTED, true)) {
+        session(['locale' => $locale]);
     }
 
     return redirect()->back();
+})->name('lang.switch');
+
+// الصفحات التعريفية
+Route::view('/', 'welcome')->name('home');
+Route::view('/about', 'about')->name('about');
+Route::view('/vision', 'vision')->name('vision');
+Route::view('/mission', 'mission')->name('mission');
+Route::view('/goals', 'goals')->name('goals');
+Route::view('/why', 'why')->name('why');
+Route::view('/honey-types', 'honey-types')->name('honey-types');
+Route::view('/bee-products', 'bee-products')->name('bee-products');
+
+// الدخول وإنشاء الحساب (للزوار فقط)
+Route::middleware('guest')->group(function () {
+    Route::get('/access', [AuthTierController::class, 'showAccessForm'])->name('auth.access');
+    Route::post('/access/login', [AuthTierController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('auth.login.submit');
+    Route::post('/access/register', [AuthTierController::class, 'register'])
+        ->middleware('throttle:register')
+        ->name('auth.register.submit');
 });
 
-// صفحة الدخول وإنشاء الحساب وشرائح الزبائن
-Route::get('/access', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return app(AuthTierController::class)->showAccessForm();
-})->name('auth.access');
+Route::middleware('auth')->group(function () {
+    Route::post('/access/logout', [AuthTierController::class, 'logout'])->name('auth.logout');
 
-Route::post('/access/login', [AuthTierController::class, 'login'])->name('auth.login.submit');
-Route::post('/access/register', [AuthTierController::class, 'register'])->name('auth.register.submit');
-Route::post('/access/logout', [AuthTierController::class, 'logout'])->name('auth.logout');
-
-// الصفحة الرئيسية
-Route::get('/', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('welcome');
+    // إنشاء طلب مسجّل في قاعدة البيانات (المستخدم يُؤخذ من الجلسة)
+    Route::post('/orders', [OrderController::class, 'store'])
+        ->middleware('throttle:orders')
+        ->name('orders.store');
 });
-
-// صفحة من نحن
-Route::get('/about', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('about');
-});
-
-// صفحة الرؤية
-Route::get('/vision', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('vision');
-});
-
-// صفحة الرسالة
-Route::get('/mission', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('mission');
-});
-
-// صفحة الأهداف
-Route::get('/goals', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('goals');
-});
-
-// صفحة لماذا نحن
-Route::get('/why', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('why');
-});
-
-// صفحة أنواع العسل الملكي
-Route::get('/honey-types', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('honey-types');
-});
-
-// صفحة منتجات خلية النحل
-Route::get('/bee-products', function () {
-    App::setLocale(Session::get('locale', 'ar'));
-    return view('bee-products');
-})->name('bee-products');
 
 // مسار الشات بوت
-Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])
+    ->middleware('throttle:chatbot')
+    ->name('chatbot.message');

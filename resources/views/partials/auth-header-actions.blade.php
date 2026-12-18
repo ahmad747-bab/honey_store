@@ -67,7 +67,7 @@
             <div class="flex items-center">
                 <a href="{{ route('auth.access') }}"
                    @click="if (!window.matchMedia('(hover: hover)').matches && !menuOpen) { $event.preventDefault(); menuOpen = true; }"
-                   class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+                   class="bg-gradient-to-br from-honey-400 to-honey-600 hover:brightness-110 text-white px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition shadow-md whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
                     <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Login'"></span>
                     <svg class="w-3.5 h-3.5 transition-transform duration-200"
                          :class="menuOpen ? 'rotate-180' : ''"
@@ -112,7 +112,7 @@
 
             <button type="button"
                     @click="menuOpen = !menuOpen"
-                    class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-lg text-sm font-bold transition shadow-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+                    class="bg-white/70 hover:bg-honey-100 text-honey-900 border border-honey-300 px-3.5 py-2 rounded-full text-sm font-bold transition shadow-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
                 <span x-text="lang === 'ar' ? 'أهلاً، ' : 'Hi, '"></span>
                 <span>{{ Auth::user()->first_name }}</span>
                 <svg class="w-3.5 h-3.5 text-amber-700 transition-transform duration-200"
@@ -150,8 +150,11 @@
     @endauth
 
     <button type="button"
-            @click="lang = lang === 'ar' ? 'en' : 'ar'"
-            class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-4 py-2 rounded-lg text-sm font-bold transition border border-amber-300 shadow-sm whitespace-nowrap cursor-pointer">
+            {{-- الصفحات التي نصوصها من السيرفر (data-server-lang) تحتاج إعادة تحميل باللغة الجديدة --}}
+            @click="document.documentElement.hasAttribute('data-server-lang')
+                ? window.location.href = '{{ url('/lang') }}/' + (lang === 'ar' ? 'en' : 'ar')
+                : lang = lang === 'ar' ? 'en' : 'ar'"
+            class="bg-white/70 hover:bg-honey-100 text-honey-900 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition border border-honey-300 shadow-sm whitespace-nowrap cursor-pointer">
         <span x-text="lang === 'ar' ? 'English' : 'عربي'"></span>
     </button>
 </div>

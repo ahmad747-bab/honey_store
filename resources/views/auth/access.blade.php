@@ -7,52 +7,19 @@
         الدخول وإنشاء الحساب — عسل إسراء الملكي
     </title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <style>
-        [x-cloak] {
-            display: none !important;
-        }
-
-        body {
-            background: radial-gradient(circle at top right, #fef3c7 0%, #fffbeb 48%, #fef9ec 100%);
-        }
-
-        .honeycomb-bg {
-            background-image: radial-gradient(rgba(217, 119, 6, 0.14) 1.25px, transparent 1.25px);
-            background-size: 22px 22px;
-        }
-    </style>
+    @include('partials.head-assets')
 </head>
-<body class="min-h-screen flex flex-col text-amber-950 antialiased selection:bg-amber-200 selection:text-amber-950">
+<body class="min-h-screen flex flex-col text-amber-950">
 
-    <!-- شريط علوي موحّد متوافق مع باقي الصفحات -->
-    <header class="w-full bg-white/95 backdrop-blur border-b border-amber-200/80 shadow-sm sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-            <a href="{{ url('/') }}" class="flex items-center gap-3 group">
-                <img src="{{ asset('images/logo.jpg') }}"
-                     alt="عسل إسراء الملكي"
-                     class="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-amber-400 shadow-sm group-hover:scale-105 transition">
-                <div>
-                    <span class="block text-base sm:text-lg font-extrabold text-amber-950 leading-tight"
-                          x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'"></span>
-                    <span class="block text-[11px] sm:text-xs text-amber-700 font-medium"
-                          x-text="lang === 'ar' ? 'بوابة الدخول والعضويات' : 'Access & Membership Portal'"></span>
-                </div>
-            </a>
-
-            @include('partials.auth-header-actions')
-        </div>
-    </header>
+    @include('partials.site-header', ['subtitleAr' => 'بوابة الدخول والعضويات', 'subtitleEn' => 'Access & Membership Portal'])
 
     <!-- المحتوى الرئيسي بملء الصفحة -->
     <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex items-stretch">
-        <div class="w-full bg-white rounded-3xl border border-amber-200/90 shadow-xl shadow-amber-950/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div class="w-full bg-white/90 backdrop-blur rounded-[2rem] border border-honey-200 shadow-2xl shadow-honey-900/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12" data-no-reveal>
 
             <!-- العمود الجانبي: هوية العلامة التجارية ومزايا الحساب -->
-            <aside class="lg:col-span-5 bg-gradient-to-br from-amber-950 via-amber-900 to-amber-800 text-amber-50 p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
-                <div class="honeycomb-bg absolute inset-0 opacity-35 pointer-events-none"></div>
+            <aside class="lg:col-span-5 honey-banner text-amber-50 p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+                @include('partials.bees')
 
                 <div class="relative z-10 space-y-6">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-300/30 text-amber-200 text-xs font-bold">
@@ -65,7 +32,7 @@
                              alt="شعار عسل إسراء الملكي"
                              class="w-16 h-16 rounded-2xl object-cover ring-2 ring-amber-300/70 shadow-lg bg-white">
                         <div>
-                            <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-snug"
+                            <h1 class="font-display text-2xl sm:text-3xl font-bold honey-text leading-snug"
                                 x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'"></h1>
                             <p class="text-amber-200/90 text-xs sm:text-sm font-medium mt-0.5"
                                x-text="lang === 'ar' ? 'نقاء المناحل وثقة الشركاء' : 'Apiary Purity & Partner Trust'">text</p>
@@ -103,7 +70,7 @@
                 <div class="relative z-10 pt-8 mt-8 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200/80">
                     <span x-text="lang === 'ar' ? 'تفضل استكشاف المنتجات أولاً؟' : 'Want to browse products first?'"></span>
                     <a href="{{ url('/') }}"
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold transition shadow">
+                       class="btn-honey !py-2 !px-4 text-xs">
                         <span x-text="lang === 'ar' ? 'المتابعة كضيف' : 'Continue as Guest'"></span>
                         <span>←</span>
                     </a>
@@ -119,7 +86,7 @@
                         <button type="button"
                                 @click="switchTab('login')"
                                 :class="activeTab === 'login'
-                                    ? 'bg-amber-600 text-white shadow-sm'
+                                    ? 'bg-gradient-to-br from-honey-400 to-honey-600 text-white shadow-md'
                                     : 'text-amber-900 hover:bg-amber-100/70'"
                                 class="py-3 px-4 rounded-xl text-sm font-extrabold transition cursor-pointer">
                             <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Sign In'"></span>
@@ -128,7 +95,7 @@
                         <button type="button"
                                 @click="switchTab('register')"
                                 :class="activeTab === 'register'
-                                    ? 'bg-amber-600 text-white shadow-sm'
+                                    ? 'bg-gradient-to-br from-honey-400 to-honey-600 text-white shadow-md'
                                     : 'text-amber-900 hover:bg-amber-100/70'"
                                 class="py-3 px-4 rounded-xl text-sm font-extrabold transition cursor-pointer">
                             <span x-text="lang === 'ar' ? 'إنشاء حساب جديد' : 'Create Account'"></span>
@@ -224,7 +191,7 @@
                         </div>
 
                         <button type="submit"
-                                class="w-full py-3.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md shadow-amber-600/20 transition cursor-pointer">
+                                class="btn-honey w-full !rounded-xl !py-3.5 text-sm sm:text-base cursor-pointer">
                             <span x-text="lang === 'ar' ? 'دخول إلى الحساب' : 'Sign In'"></span>
                         </button>
                     </form>
@@ -531,7 +498,7 @@
                         </div>
 
                         <button type="submit"
-                                class="w-full py-3.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md shadow-amber-600/20 transition cursor-pointer">
+                                class="btn-honey w-full !rounded-xl !py-3.5 text-sm sm:text-base cursor-pointer">
                             <span x-text="lang === 'ar' ? 'إنشاء الحساب والمتابعة' : 'Create Account & Continue'"></span>
                         </button>
                     </form>
@@ -540,6 +507,7 @@
         </div>
     </main>
 
+    @include('partials.site-footer')
     @include('partials.chatbot-widget')
 
     <script>

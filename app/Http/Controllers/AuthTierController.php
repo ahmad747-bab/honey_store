@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BusinessProfile;
+use App\Models\CustomerTier;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -55,7 +57,8 @@ class AuthTierController extends Controller
             'first_name'       => ['required', 'string', 'max:100'],
             'last_name'        => ['required', 'string', 'max:100'],
             'email'            => ['required', 'email', 'max:150', 'unique:users,email'],
-            'phone'            => ['nullable', 'string', 'max:30'],
+            // عمود users.phone إلزامي (NOT NULL)، والواجهة تفرض صيغة 09xxxxxxxx
+            'phone'            => ['required', 'string', 'regex:/^09\d{8}$/'],
             'account_category' => ['required', Rule::in(['customer', 'business'])],
             'business_role'    => ['nullable', 'required_if:account_category,business', Rule::in(['merchant', 'pharmacist', 'other_business'])],
             'business_name'    => ['nullable', 'required_if:account_category,business', 'string', 'max:150'],
@@ -66,6 +69,8 @@ class AuthTierController extends Controller
             'email.required'            => 'البريد الإلكتروني مطلوب.',
             'email.email'               => 'يرجى إدخال بريد إلكتروني صحيح.',
             'email.unique'              => 'هذا البريد الإلكتروني مسجل مسبقاً.',
+            'phone.required'            => 'رقم الهاتف مطلوب.',
+            'phone.regex'               => 'رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.',
             'business_role.required_if' => 'يرجى اختيار نوع النشاط التجاري.',
             'business_name.required_if' => 'يرجى إدخال اسم النشاط أو الصيدلية.',
             'password.required'         => 'كلمة المرور مطلوبة.',
@@ -79,51 +84,44 @@ class AuthTierController extends Controller
         // القيمة المطابقة لقيد users_role_check في جدول users
         $dbRole = $isBusiness ? 'business_customer' : 'retail_customer';
 
-        // تحديد slug الشريحة المطلوبة في customer_tiers
+        // تحديد slug الشريحة في customer_tiers (القيم الفعلية: retail | pharmacist | merchant)
         $tierSlugCandidates = match ($businessRole) {
-            'pharmacist'     => ['pharmacist', 'merchant', 'customer'],
-            'merchant'       => ['merchant', 'customer'],
-            'other_business' => ['other_business', 'merchant', 'customer'],
-            default          => ['customer'],
+            'pharmacist'     => ['pharmacist', 'retail'],
+            'merchant'       => ['merchant', 'retail'],
+            'other_business' => ['merchant', 'retail'],
+            default          => ['retail'],
         };
 
         $tier = null;
         foreach ($tierSlugCandidates as $slug) {
-            $found = DB::table('customer_tiers')->where('slug', $slug)->first();
-            if ($found) {
-                $tier = $found;
+            $tier = CustomerTier::where('slug', $slug)->first();
+            if ($tier) {
                 break;
             }
         }
 
-        if (! $tier) {
-            $tier = DB::table('customer_tiers')->first();
-        }
+        // users.tier_id إلزامي، فنرجع لأول شريحة إن لم نجد المطلوبة
+        $tier ??= CustomerTier::orderBy('id')->firstOrFail();
 
         $user = DB::transaction(function () use ($validated, $isBusiness, $dbRole, $businessRole, $tier) {
-            $newUser = new User();
-            $newUser->timestamps = false; // لأن جدول users يعتمد created_at فقط بدون updated_at
-            $newUser->tier_id    = $tier ? $tier->id : null;
-            $newUser->first_name = $validated['first_name'];
-            $newUser->last_name  = $validated['last_name'];
-            $newUser->email      = $validated['email'];
-            $newUser->phone      = $validated['phone'] ?? null;
-            $newUser->password   = Hash::make($validated['password']);
-            $newUser->role       = $dbRole;
-            $newUser->is_active  = true;
-            $newUser->created_at = now();
-            $newUser->save();
+            $newUser = User::create([
+                'tier_id'    => $tier->id,
+                'first_name' => $validated['first_name'],
+                'last_name'  => $validated['last_name'],
+                'email'      => $validated['email'],
+                'phone'      => $validated['phone'],
+                'password'   => Hash::make($validated['password']),
+                'role'       => $dbRole,
+                'is_active'  => true,
+            ]);
 
             if ($isBusiness) {
-                DB::table('business_profiles')->insert([
+                BusinessProfile::create([
                     'user_id'              => $newUser->id,
                     'business_type'        => $businessRole,
                     'business_name'        => $validated['business_name'],
                     'license_document_url' => null,
                     'approval_status'      => 'pending',
-                    'approved_by'          => null,
-                    'approved_at'          => null,
-                    'created_at'           => now(),
                 ]);
             }
 

@@ -7,16 +7,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
+    // جدول categories يحتوي created_at فقط
+    public const UPDATED_AT = null;
+
     protected $table = 'categories';
 
     protected $fillable = [
-        'name',
-        'slug',
-        'is_active',
+        'name_ar',
+        'name_en',
     ];
 
     public function products(): HasMany
     {
         return $this->hasMany(Product::class, 'category_id');
+    }
+
+    public function getNameAttribute(): string
+    {
+        return app()->getLocale() === 'en' ? $this->name_en : $this->name_ar;
     }
 }

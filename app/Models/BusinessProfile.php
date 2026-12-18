@@ -7,20 +7,42 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BusinessProfile extends Model
 {
+    // جدول business_profiles يحتوي created_at فقط
+    public const UPDATED_AT = null;
+
     protected $table = 'business_profiles';
 
     protected $fillable = [
         'user_id',
         'business_type',
         'business_name',
-        'tax_number',
-        'phone',
-        'is_verified',
+        'license_document_url',
+        'approval_status',
+        'approved_by',
+        'approved_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'approved_at' => 'datetime',
+            'created_at'  => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approval_status === 'approved';
     }
 
     public function isMerchant(): bool
@@ -36,9 +58,9 @@ class BusinessProfile extends Model
     public function typeLabel(): string
     {
         return match ($this->business_type) {
-            'merchant' => 'تاجر',
+            'merchant'   => 'تاجر',
             'pharmacist' => 'صيدلي',
-            default => 'حساب تجاري',
+            default      => 'حساب تجاري',
         };
     }
 }

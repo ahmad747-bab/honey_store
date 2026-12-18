@@ -19,14 +19,16 @@ class ChatbotController extends Controller
         $decodedKnowledge = $this->loadKnowledge();
 
         if ($decodedKnowledge === null) {
+            Log::error('Chatbot knowledge file is missing or empty (storage/app/chatbot_knowledge.json).');
+
             return response()->json([
                 'reply' => 'عذراً، ملف معلومات المتجر غير متوفر حالياً.',
-            ], 404);
+            ], 503);
         }
 
-        if ($this->isGreeting($userMessage)) {
-            $storeName = data_get($decodedKnowledge, 'store_name', 'متجر العسل');
+        $storeName = (string) data_get($decodedKnowledge, 'store_name', 'متجر العسل');
 
+        if ($this->isGreeting($userMessage)) {
             return response()->json([
                 'reply' => "أهلاً بك في {$storeName}! يسعدني مساعدتك بكل رحابة صدر في الاستفسار عن أنواع العسل، منتجات خلية النحل، الأسعار، والتوصيل.",
             ], 200);
@@ -34,7 +36,7 @@ class ChatbotController extends Controller
 
         $compactKnowledge = $this->buildRelevantKnowledge($decodedKnowledge, $userMessage, 4200);
 
-        $systemPrompt = "أنت مساعد خدمة عملاء لبق وودود لمتجر عسل إسراء الملكي. التزم بالقواعد التالية بدقة:\n"
+        $systemPrompt = "أنت مساعد خدمة عملاء لبق وودود لمتجر {$storeName}. التزم بالقواعد التالية بدقة:\n"
             . "1. خاطب الزبون بأسلوب مهذب، ودود، ومباشر على قدر سؤاله تماماً من بيانات المتجر المرفقة فقط.\n"
             . "2. كن مختصراً وواضحاً؛ أجب عن المطلوب مباشرة دون مقدمات طويلة أو تفلسف أو شروحات جانبية غير مطلوبة.\n"
             . "3. إذا سأل الزبون عن الأنواع أو المنتجات المتوفرة، اعرض القائمة كاملة بوضوح وترتيب ولباقة من بيانات المتجر.\n"
@@ -43,8 +45,9 @@ class ChatbotController extends Controller
             . "6. اكتب باللغة العربية بأسلوب طبيعي ومحبب للزبائن بدون استخدام علامات النجمة **.\n\n"
             . "بيانات المتجر:\n" . $compactKnowledge;
 
-        $apiKey = config('services.groq.key') ?: env('GROQ_API_KEY');
-        $model = config('services.groq.model') ?: env('GROQ_MODEL', 'qwen/qwen3.8-27b');
+        // القراءة من config فقط (env() يرجع null بعد config:cache)
+        $apiKey = config('services.groq.key');
+        $model = config('services.groq.model');
 
         if (! $apiKey) {
             return response()->json([
@@ -56,8 +59,9 @@ class ChatbotController extends Controller
             $response = Http::withToken($apiKey)
                 ->connectTimeout(8)
                 ->timeout(15)
+                // 2 = محاولة أصلية + إعادة واحدة عند أخطاء مؤقتة
                 ->retry(
-                    1,
+                    2,
                     400,
                     function ($exception) {
                         if ($exception instanceof RequestException && $exception->response) {
@@ -120,12 +124,136 @@ class ChatbotController extends Controller
         }
     }
 
+    /**
+     * توحيد النص العربي للمطابقة: إزالة التشكيل والتطويل، وتوحيد الهمزات والتاء المربوطة والألف المقصورة.
+     */
+    private function normalizeArabic(string $text): string
+    {
+        $text = mb_strtolower(trim($text), 'UTF-8');
+        $text = preg_replace('/[\x{064B}-\x{0652}\x{0670}\x{0640}]/u', '', $text) ?? $text;
+
+        return strtr($text, [
+            'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا',
+            'ة' => 'ه',
+            'ى' => 'ي',
+            'ؤ' => 'و', 'ئ' => 'ي',
+        ]);
+    }
+
+    /**
+     * حذف أدوات التعريف والجر الملتصقة بأول الكلمة (ال، بال، وال، لل) للمطابقة.
+     */
+    private function stripArticle(string $word): string
+    {
+        foreach (['وال', 'بال', 'فال', 'كال', 'لل', 'ال'] as $prefix) {
+            if (str_starts_with($word, $prefix) && mb_strlen($word, 'UTF-8') - mb_strlen($prefix, 'UTF-8') >= 2) {
+                return mb_substr($word, mb_strlen($prefix, 'UTF-8'), null, 'UTF-8');
+            }
+        }
+
+        return $word;
+    }
+
+    /**
+     * المنتجات (عسل أو منتجات خلية) المذكورة بالاسم في سؤال الزبون.
+     * التفكيك المسطّح للمعرفة يفقد ربط السعر باسم المنتج، لذا نُرفق المنتج كاملاً.
+     */
+    private function findMentionedProducts(array $knowledge, string $query): array
+    {
+        $genericWords = ['عسل', 'كريم', 'خلطه', 'نحل', 'مع', 'بسم', 'سم', 'طبيعي', 'زيت'];
+
+        $queryWords = array_map(fn ($t) => $this->stripArticle($t), $this->searchTerms($query));
+        if (empty($queryWords)) {
+            return [];
+        }
+
+        $found = [];
+        foreach (['products', 'bee_hive_products'] as $section) {
+            foreach (($knowledge[$section] ?? []) as $item) {
+                if (! is_array($item) || empty($item['name'])) {
+                    continue;
+                }
+
+                $nameWords = preg_split('/[\s\p{P}]+/u', $this->normalizeArabic((string) $item['name']), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $tokens = array_filter(
+                    array_map(fn ($w) => $this->stripArticle($w), $nameWords),
+                    fn ($w) => mb_strlen($w, 'UTF-8') >= 2 && ! in_array($w, $genericWords, true)
+                );
+
+                if (array_intersect($tokens, $queryWords)) {
+                    $found[] = $item;
+                }
+            }
+        }
+
+        // إن طابقت أسماء كثيرة فالسؤال عام وليس عن منتج بعينه
+        return count($found) <= 3 ? $found : [];
+    }
+
+    private function formatProduct(array $item): string
+    {
+        $lines = [(string) $item['name'] . ':'];
+
+        $prices = [];
+        foreach (($item['prices'] ?? []) as $size => $price) {
+            $prices[] = "{$size}: {$price}";
+        }
+        foreach (($item['variants'] ?? []) as $variant) {
+            if (is_array($variant) && ! empty($variant['price'])) {
+                $prices[] = trim(($variant['size'] ?? '') . ': ' . $variant['price'], ': ');
+            }
+        }
+        if ($prices) {
+            $lines[] = '• الأسعار: ' . implode('، ', $prices);
+        }
+
+        foreach (array_slice((array) ($item['benefits'] ?? []), 0, 3) as $benefit) {
+            $lines[] = '• ' . $benefit;
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * كلمات البحث من سؤال الزبون بعد التوحيد وحذف الكلمات العامة التي تطابق كل شيء.
+     */
+    private function searchTerms(string $query): array
+    {
+        $stopWords = [
+            'عن', 'في', 'من', 'على', 'الى', 'هل', 'ما', 'ماذا', 'شو', 'ايش', 'كيف', 'كم', 'لو', 'او', 'و',
+            'هو', 'هي', 'انا', 'انت', 'عندكم', 'عندك', 'بدي', 'اريد', 'ممكن', 'لي', 'لكم', 'مع', 'هذا', 'هذه',
+            'يا', 'لا', 'نعم', 'the', 'is', 'a', 'of', 'and', 'to',
+        ];
+
+        $terms = preg_split('/[\s\p{P}\p{S}]+/u', $this->normalizeArabic($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_values(array_unique(array_filter(
+            $terms,
+            fn ($t) => mb_strlen($t, 'UTF-8') >= 2 && ! in_array($t, $stopWords, true)
+        )));
+    }
+
     private function isGreeting(string $message): bool
     {
-        $normalized = mb_strtolower(trim($message), 'UTF-8');
-        $greetings = ['مرحبا', 'مرحباً', 'اهلا', 'أهلاً', 'السلام عليكم', 'هاي', 'hi', 'hello'];
+        $normalized = trim(preg_replace('/[\p{P}\p{S}\s]+/u', ' ', $this->normalizeArabic($message)) ?? '');
 
-        return in_array($normalized, $greetings, true);
+        // رسالة قصيرة تبدأ بتحية فقط (مثل: "مرحبا"، "السلام عليكم ورحمة الله")
+        if ($normalized === '' || mb_strlen($normalized, 'UTF-8') > 30) {
+            return false;
+        }
+
+        $greetings = ['مرحبا', 'اهلا', 'السلام عليكم', 'سلام عليكم', 'هاي', 'هلا', 'صباح الخير', 'مساء الخير', 'hi', 'hello', 'hey'];
+
+        foreach ($greetings as $greeting) {
+            if ($normalized === $greeting || str_starts_with($normalized, $greeting . ' ')) {
+                // لا نعتبرها تحية إن كانت تحمل سؤالاً بعدها
+                $rest = trim(mb_substr($normalized, mb_strlen($greeting, 'UTF-8'), null, 'UTF-8'));
+
+                return $rest === '' || in_array($rest, ['ورحمه الله', 'ورحمه الله وبركاته', 'بك', 'وسهلا', 'فيك', 'فيكم'], true);
+            }
+        }
+
+        return false;
     }
 
     private function loadKnowledge(): ?array
@@ -156,7 +284,10 @@ class ChatbotController extends Controller
 
     private function containsAny(string $haystack, array $needles): bool
     {
+        $haystack = $this->normalizeArabic($haystack);
+
         foreach ($needles as $needle) {
+            $needle = $this->normalizeArabic($needle);
             if ($needle !== '' && mb_strpos($haystack, $needle, 0, 'UTF-8') !== false) {
                 return true;
             }
@@ -178,6 +309,10 @@ class ChatbotController extends Controller
         ]);
 
         $priorityLines = [];
+
+        foreach ($this->findMentionedProducts($knowledge, $query) as $product) {
+            $priorityLines[] = 'المنتج المسؤول عنه: ' . json_encode($product, JSON_UNESCAPED_UNICODE);
+        }
 
         if ($asksCatalog) {
             $honeyNames = [];
@@ -222,8 +357,7 @@ class ChatbotController extends Controller
             }
         }
 
-        $terms = preg_split('/[\s\p{P}]+/u', $lowerQuery, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $terms = array_values(array_filter($terms, fn ($t) => mb_strlen($t, 'UTF-8') >= 2));
+        $terms = $this->searchTerms($query);
 
         $scoredItems = [];
         $fallbackItems = [];
@@ -238,7 +372,7 @@ class ChatbotController extends Controller
                 $line = ($prefix !== '' ? $prefix . ': ' : '') . $val;
                 $fallbackItems[] = $line;
 
-                $haystack = mb_strtolower($line, 'UTF-8');
+                $haystack = $this->normalizeArabic($line);
                 $score = 0;
 
                 foreach ($terms as $term) {
@@ -304,6 +438,13 @@ class ChatbotController extends Controller
     {
         $lowerQuery = mb_strtolower($query, 'UTF-8');
 
+        $mentioned = $this->findMentionedProducts($knowledge, $query);
+        if (! empty($mentioned)) {
+            return "أهلاً بك، إليك تفاصيل ما سألت عنه:\n\n"
+                . implode("\n\n", array_map(fn ($p) => $this->formatProduct($p), $mentioned))
+                . "\n\nيسعدنا استقبال طلبك، وستقوم الشركة بمراجعة الطلب وتأكيد التوفر النهائي وتفاصيل التوصيل بعد وصوله.";
+        }
+
         $asksCatalog = $this->containsAny($lowerQuery, [
             'أنواع', 'انواع', 'نوع', 'منتجات', 'منتج', 'متوفرة', 'متوفره', 'شو عندكم', 'ايش عندكم', 'قائمة', 'خلية النحل',
         ]);
@@ -338,8 +479,7 @@ class ChatbotController extends Controller
             }
         }
 
-        $terms = preg_split('/[\s\p{P}]+/u', $lowerQuery, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $terms = array_values(array_filter($terms, fn ($t) => mb_strlen($t, 'UTF-8') >= 2));
+        $terms = $this->searchTerms($query);
 
         $matches = [];
         $walk = function ($node) use (&$walk, &$matches, $terms) {
@@ -348,7 +488,7 @@ class ChatbotController extends Controller
                 if ($text === '') {
                     return;
                 }
-                $lower = mb_strtolower($text, 'UTF-8');
+                $lower = $this->normalizeArabic($text);
                 foreach ($terms as $t) {
                     if (mb_strpos($lower, $t, 0, 'UTF-8') !== false) {
                         $matches[] = $text;
@@ -365,7 +505,8 @@ class ChatbotController extends Controller
             }
         };
 
-        $walk($knowledge);
+        // تعليمات policy موجهة للنموذج وليست معلومة للزبون
+        $walk(array_diff_key($knowledge, ['policy' => true]));
         $matches = array_values(array_unique($matches));
         $matches = array_slice($matches, 0, 6);
 

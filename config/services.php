@@ -36,8 +36,13 @@ return [
     ],
 
     'groq' => [
-    'key' => env('GROQ_API_KEY'),
-    'model' => env('GROQ_MODEL', 'qwen/qwen3.8-27b'),
-],
+        'key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'qwen/qwen3.8-27b'),
+    ],
+
+    // رقم واتساب المتجر لاستقبال الطلبات (بصيغة دولية بدون +)
+    'whatsapp' => [
+        'phone' => env('WHATSAPP_PHONE', '963947751463'),
+    ],
 
 ];

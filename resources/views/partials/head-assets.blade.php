@@ -1,0 +1,332 @@
+{{--
+    أصول الواجهة المشتركة لكل الصفحات: Tailwind و Alpine والخطوط وثيم العسل والحركات.
+    يُضمَّن داخل <head> في كل صفحة.
+--}}
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    sans: ['Cairo', 'sans-serif'],
+                    display: ['"El Messiri"', 'Cairo', 'sans-serif'],
+                },
+                colors: {
+                    honey: { 50: '#fff8ec', 100: '#ffefcc', 200: '#ffdc8f', 300: '#ffc94d', 400: '#f9b021', 500: '#ee960c', 600: '#cf7206', 700: '#a65109', 800: '#86400e', 900: '#6e350f', 950: '#2b1405' },
+                },
+            },
+        },
+    };
+</script>
+@include('partials.cart-store')
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=El+Messiri:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --honey: #f2a516;
+        --honey-light: #ffd361;
+        --honey-deep: #b45f06;
+        --brown: #3a1a06;
+        --brown-dark: #22100a;
+        --cream: #fff8ec;
+        --ease-out: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+        font-family: 'Cairo', sans-serif;
+        background-color: var(--cream);
+        /* نقش خلايا العسل الخفيف */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23d97706' stroke-opacity='.07' stroke-width='1.4'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23d97706' stroke-opacity='.05' stroke-width='1.4'/%3E%3C/svg%3E");
+        background-attachment: fixed;
+        -webkit-font-smoothing: antialiased;
+        animation: pageIn .6s var(--ease-out) both;
+    }
+
+    h1, h2, h3, .font-display { font-family: 'El Messiri', 'Cairo', sans-serif; }
+
+    [x-cloak] { display: none !important; }
+
+    ::selection { background: #ffdc8f; color: #3a1a06; }
+
+    @keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ---------- شريط تقدّم التمرير ---------- */
+    .scroll-progress {
+        position: fixed; inset-inline: 0; top: 0; height: 3px; z-index: 90;
+        transform-origin: 0 50%; transform: scaleX(0);
+        background: linear-gradient(90deg, #ffd361, #f2a516, #b45f06);
+        box-shadow: 0 0 10px rgba(242, 165, 22, .6);
+    }
+    [dir="rtl"] .scroll-progress { transform-origin: 100% 50%; }
+
+    /* ---------- الهيدر الزجاجي ---------- */
+    .site-header {
+        background: rgba(255, 250, 240, .78);
+        backdrop-filter: blur(14px) saturate(1.4);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        border-bottom: 1px solid rgba(217, 119, 6, .14);
+        transition: box-shadow .35s ease, background .35s ease;
+    }
+    .site-header.is-scrolled {
+        background: rgba(255, 250, 240, .92);
+        box-shadow: 0 10px 30px -12px rgba(120, 53, 15, .25);
+    }
+    .logo-ring {
+        position: relative; border-radius: 9999px; padding: 3px;
+        background: conic-gradient(from 0deg, #ffd361, #b45f06, #f2a516, #ffd361);
+        animation: spin 8s linear infinite;
+    }
+    .logo-ring > img { animation: spin 8s linear infinite reverse; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .nav-link {
+        position: relative; padding: .35rem .2rem; font-weight: 700; color: #6e350f;
+        transition: color .25s ease;
+    }
+    .nav-link::after {
+        content: ''; position: absolute; inset-inline: 0; bottom: -2px; height: 2px; border-radius: 2px;
+        background: linear-gradient(90deg, #ffd361, #f2a516);
+        transform: scaleX(0); transition: transform .35s var(--ease-out);
+    }
+    .nav-link:hover, .nav-link.is-active { color: #b45f06; }
+    .nav-link:hover::after, .nav-link.is-active::after { transform: scaleX(1); }
+
+    /* ---------- نص ذهبي لامع ---------- */
+    .honey-text {
+        background: linear-gradient(100deg, #ffe7a3 0%, #ffc531 30%, #fff3c4 50%, #f2a516 70%, #ffe7a3 100%);
+        background-size: 220% auto;
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        animation: shimmer 5s linear infinite;
+    }
+    .honey-text-dark {
+        background: linear-gradient(100deg, #86400e 0%, #cf7206 35%, #f2a516 50%, #cf7206 65%, #86400e 100%);
+        background-size: 220% auto;
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        animation: shimmer 6s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: -220% center; } }
+
+    /* ---------- الأزرار ---------- */
+    .btn-honey {
+        position: relative; overflow: hidden; isolation: isolate;
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        padding: .8rem 1.6rem; border-radius: 9999px; font-weight: 800; color: #3a1a06;
+        background: linear-gradient(135deg, #ffd361, #f2a516 55%, #e08a0b);
+        box-shadow: 0 10px 25px -10px rgba(226, 138, 11, .8), inset 0 1px 0 rgba(255, 255, 255, .55);
+        transition: transform .3s var(--ease-out), box-shadow .3s ease;
+    }
+    .btn-honey::before {
+        content: ''; position: absolute; inset: 0; z-index: -1;
+        background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%);
+        transform: translateX(-120%); transition: transform .8s var(--ease-out);
+    }
+    .btn-honey:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -12px rgba(226, 138, 11, .9), inset 0 1px 0 rgba(255, 255, 255, .55); }
+    .btn-honey:hover::before { transform: translateX(120%); }
+    .btn-honey:active { transform: translateY(0) scale(.98); }
+
+    .btn-glass {
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        padding: .8rem 1.6rem; border-radius: 9999px; font-weight: 700; color: #fff8ec;
+        background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 220, 143, .45);
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        transition: background .3s ease, transform .3s var(--ease-out);
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, .2); transform: translateY(-2px); }
+
+    /* ---------- البطاقات ---------- */
+    .card-honey {
+        background: rgba(255, 255, 255, .88);
+        border: 1px solid rgba(242, 165, 22, .18);
+        border-radius: 1.5rem;
+        box-shadow: 0 12px 30px -18px rgba(120, 53, 15, .35);
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        transition: transform .45s var(--ease-out), box-shadow .45s ease, border-color .45s ease;
+    }
+    .card-honey:hover,
+    main .grid > .bg-white:hover {
+        transform: translateY(-6px);
+        border-color: rgba(242, 165, 22, .5);
+        box-shadow: 0 24px 45px -20px rgba(180, 95, 6, .45), 0 0 0 4px rgba(255, 211, 97, .15);
+    }
+    main .grid > .bg-white { transition: transform .45s var(--ease-out), box-shadow .45s ease, border-color .45s ease; }
+    main .grid > .bg-white .w-40.h-40 img,
+    .product-card img,
+    .zoom-img img { transition: transform .8s var(--ease-out); }
+    main .grid > .bg-white:hover .w-40.h-40 img,
+    .product-card:hover img,
+    .zoom-img:hover img,
+    .card-honey:hover .zoom-img img { transform: scale(1.08); }
+
+    .hex-badge {
+        width: 3.25rem; height: 3.6rem; display: grid; place-items: center; font-size: 1.45rem;
+        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+        background: linear-gradient(145deg, #ffd361, #f2a516 60%, #cf7206);
+        box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .08);
+        transition: transform .5s var(--ease-out);
+    }
+    .card-honey:hover .hex-badge { transform: rotate(-8deg) scale(1.08); }
+
+    /* ---------- بانر الصفحات الداكن ---------- */
+    .honey-banner {
+        position: relative; isolation: isolate;
+        background:
+            radial-gradient(ellipse at 15% 0%, rgba(255, 196, 55, .28), transparent 55%),
+            radial-gradient(ellipse at 90% 100%, rgba(242, 165, 22, .22), transparent 50%),
+            linear-gradient(135deg, #5a2607, #2b1405 70%);
+    }
+    .honey-banner::before {
+        content: ''; position: absolute; inset: 0; z-index: -1; opacity: .5;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23ffc531' stroke-opacity='.12' stroke-width='1.2'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23ffc531' stroke-opacity='.08' stroke-width='1.2'/%3E%3C/svg%3E");
+    }
+
+    /* ---------- قطرات العسل ---------- */
+    .drip { position: relative; }
+    /* شكل القطرات: شريط علوي + أربع قطرات بأطوال مختلفة تتكرر أفقياً */
+    :root {
+        --drip-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40'%3E%3Crect width='240' height='8'/%3E%3Cpath d='M18 6C26 6 24 14 24 20A6 6 0 0 0 36 20C36 14 34 6 42 6Z'/%3E%3Cpath d='M85 6C91 6 91 8 91 12A4 4 0 0 0 99 12C99 8 99 6 105 6Z'/%3E%3Cpath d='M137 6C146 6 143 22 143 30A7 7 0 0 0 157 30C157 22 154 6 163 6Z'/%3E%3Cpath d='M194 6C201 6 200 12 200 16A5 5 0 0 0 210 16C210 12 209 6 216 6Z'/%3E%3C/svg%3E");
+    }
+    .drip::after {
+        content: ''; position: absolute; inset-inline: 0; bottom: -38px; height: 40px; pointer-events: none; z-index: 2;
+        background: linear-gradient(180deg, #c97a0a 0%, #f2a516 40%, #ffd361 100%);
+        -webkit-mask: var(--drip-mask) repeat-x top / 240px 40px;
+                mask: var(--drip-mask) repeat-x top / 240px 40px;
+        filter: drop-shadow(0 3px 3px rgba(120, 53, 15, .25));
+    }
+    /* البانرات ذات الحواف الدائرية: القطرات لا تتجاوز الزوايا */
+    .drip[class*="rounded"]::after { inset-inline: 1.75rem; }
+    .drip-top::before {
+        content: ''; position: absolute; inset-inline: 0; top: 0; height: 40px; pointer-events: none; z-index: 3;
+        background: var(--drip-top, #fff8ec);
+        -webkit-mask: var(--drip-mask) repeat-x top / 240px 40px;
+                mask: var(--drip-mask) repeat-x top / 240px 40px;
+    }
+    .falling-drop {
+        position: absolute; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+        background: radial-gradient(circle at 35% 35%, #ffe08a, #f2a516 60%, #b45f06);
+        animation: dropFall 3.6s cubic-bezier(.55, 0, 1, .45) infinite; opacity: 0; z-index: 3;
+    }
+    @keyframes dropFall {
+        0% { transform: translateY(0) scale(.4); opacity: 0; }
+        15% { opacity: 1; transform: translateY(0) scale(1); }
+        70% { opacity: 1; }
+        100% { transform: translateY(70px) scale(.9); opacity: 0; }
+    }
+
+    /* ---------- النحل الطائر ---------- */
+    .bees-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+    .bee { position: absolute; width: 38px; height: 30px; left: -60px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .25)); }
+    .bee svg { width: 100%; height: 100%; animation: beeBob .6s ease-in-out infinite alternate; }
+    .bee .wing { transform-origin: 50% 90%; transform-box: fill-box; animation: flap .09s linear infinite alternate; }
+    .bee-1 { top: 22%; animation: flyA 16s linear infinite; }
+    .bee-2 { top: 58%; width: 28px; height: 22px; animation: flyB 21s linear infinite 4s; }
+    .bee-3 { top: 38%; width: 32px; height: 26px; animation: flyA 25s linear infinite 10s; }
+    @keyframes flyA {
+        0% { transform: translate(0, 0); }
+        25% { transform: translate(28vw, -40px); }
+        50% { transform: translate(55vw, 25px); }
+        75% { transform: translate(82vw, -30px); }
+        100% { transform: translate(115vw, 10px); }
+    }
+    @keyframes flyB {
+        0% { transform: translate(0, 0); }
+        30% { transform: translate(35vw, 35px); }
+        60% { transform: translate(65vw, -25px); }
+        100% { transform: translate(115vw, 20px); }
+    }
+    @keyframes beeBob { from { transform: translateY(-3px) rotate(-4deg); } to { transform: translateY(3px) rotate(4deg); } }
+    @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.35); } }
+
+    /* ---------- الظهور عند التمرير ---------- */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease-out), transform .8s var(--ease-out); }
+    .reveal.is-visible { opacity: 1; transform: none; }
+
+    .float-slow { animation: floatY 6s ease-in-out infinite; }
+    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+    /* ---------- الشريط السفلي ---------- */
+    .bottom-nav {
+        background: rgba(255, 250, 240, .86);
+        backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5);
+        border: 1px solid rgba(242, 165, 22, .25);
+        box-shadow: 0 18px 40px -16px rgba(90, 38, 7, .45);
+    }
+    .bottom-nav a, .bottom-nav button { transition: background .3s ease, color .3s ease, transform .3s var(--ease-out); }
+    .bottom-nav .nav-icon { display: block; font-size: 1.25rem; line-height: 1.6rem; transition: transform .35s var(--ease-out); }
+    .bottom-nav a:hover .nav-icon, .bottom-nav button:hover .nav-icon { transform: translateY(-3px) scale(1.12); }
+    .bottom-nav .is-active {
+        background: linear-gradient(135deg, #ffd361, #f2a516);
+        color: #3a1a06; box-shadow: 0 8px 18px -8px rgba(226, 138, 11, .9);
+    }
+    .badge-pop { animation: badgePop .5s var(--ease-out); }
+    @keyframes badgePop { 0% { transform: scale(.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+    /* شريط القطع المختارة في صفحات المنتجات */
+    .selection-bar {
+        background: linear-gradient(135deg, rgba(58, 26, 6, .95), rgba(34, 16, 10, .95));
+        border: 1px solid rgba(255, 211, 97, .35);
+        box-shadow: 0 18px 40px -14px rgba(34, 16, 10, .6);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* احترام تفضيل تقليل الحركة */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        .reveal { opacity: 1; transform: none; }
+        .bees-layer, .falling-drop { display: none; }
+    }
+</style>
+
+<script>
+    (function () {
+        // إظهار العناصر بتدرّج عند الوصول إليها أثناء التمرير
+        function setupReveal() {
+            const selectors = '[data-reveal], main .grid > *, main > section:not(.fixed), main > div:not(.fixed)';
+            const items = Array.from(document.querySelectorAll(selectors))
+                .filter(el => !el.classList.contains('reveal') && getComputedStyle(el).position !== 'fixed' && !el.closest('[data-no-reveal]'));
+
+            if (!('IntersectionObserver' in window)) return;
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+            items.forEach((el) => {
+                const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+                const index = Math.max(0, siblings.indexOf(el));
+                el.classList.add('reveal');
+                el.style.transitionDelay = (Math.min(index % 4, 3) * 90) + 'ms';
+                observer.observe(el);
+            });
+        }
+
+        // ظل الهيدر وشريط تقدّم التمرير
+        function setupScroll() {
+            const header = document.querySelector('.site-header');
+            const bar = document.querySelector('.scroll-progress');
+            const onScroll = () => {
+                const y = window.scrollY;
+                if (header) header.classList.toggle('is-scrolled', y > 8);
+                if (bar) {
+                    const max = document.documentElement.scrollHeight - window.innerHeight;
+                    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+                }
+            };
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        }
+
+        document.addEventListener('DOMContentLoaded', setupScroll);
+        // بعد تهيئة Alpine حتى تشمل العناصر المولّدة بـ x-for
+        document.addEventListener('alpine:initialized', () => requestAnimationFrame(setupReveal));
+    })();
+</script>
