@@ -85,8 +85,8 @@ async function registerCustomer(suffix: string) {
   const verifiedResponse = await request("/auth/verification/verify", {
     method: "POST",
     body: {
-      contact: input.phone,
-      channel: "phone",
+      contact: input.email,
+      channel: "email",
       purpose: "registration",
       code,
     },
@@ -466,6 +466,18 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
   assert.equal(
     (await readJson<{ settings: unknown }>(unconfiguredPricing)).settings,
     null,
+  );
+  const checkoutWithoutPricing = await request(
+    `/checkout?addressId=${addressId}`,
+    { token: customerToken },
+  );
+  const checkoutWithoutPricingData = await readJson<{
+    deliveryMethods: Array<{ code: string; unavailableReason: string | null }>;
+  }>(checkoutWithoutPricing);
+  assert.equal(
+    checkoutWithoutPricingData.deliveryMethods.find((row) => row.code === delivery.code)
+      ?.unavailableReason,
+    "NO_DELIVERY_PRICING",
   );
 
   const pricingRequest = {

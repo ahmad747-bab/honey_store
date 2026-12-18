@@ -202,7 +202,7 @@ router.get("/checkout", authenticate, async (req, res) => {
 router.post(
   "/orders",
   authenticate,
-  validateBody(CreateOrderBody),
+  validateBody(CreateOrderBody.strict()),
   async (_req, res) => {
     try {
       const order = await createOrder(

@@ -119,13 +119,13 @@ function toRequest(draft: PricingDraft): AdminDeliveryPricingRequest {
     originLatitude: numberField(draft.originLatitude, 'origin latitude'),
     originLongitude: numberField(draft.originLongitude, 'origin longitude'),
     maximumDistanceKm: numberField(draft.maximumDistanceKm, 'maximum distance'),
-    baseFeeSyp: draft.baseFeeSyp.trim() || null,
-    pricePerKmSyp: draft.pricePerKmSyp.trim() || null,
-    includedDistanceKm: draft.includedDistanceKm.trim()
+    baseFeeSyp: draft.mode === 'per_kilometer' ? draft.baseFeeSyp.trim() || null : null,
+    pricePerKmSyp: draft.mode === 'per_kilometer' ? draft.pricePerKmSyp.trim() || null : null,
+    includedDistanceKm: draft.mode === 'per_kilometer' && draft.includedDistanceKm.trim()
       ? numberField(draft.includedDistanceKm, 'included distance')
       : null,
-    minimumFeeSyp: draft.minimumFeeSyp.trim() || null,
-    maximumFeeSyp: draft.maximumFeeSyp.trim() || null,
+    minimumFeeSyp: draft.mode === 'per_kilometer' ? draft.minimumFeeSyp.trim() || null : null,
+    maximumFeeSyp: draft.mode === 'per_kilometer' ? draft.maximumFeeSyp.trim() || null : null,
     tiers: draft.mode === 'distance_tiers' ? draft.tiers.map((tier, index) => ({
       fromKm: numberField(tier.fromKm, `tier ${index + 1} start`),
       toKm: numberField(tier.toKm, `tier ${index + 1} end`),
@@ -156,16 +156,16 @@ function errorMessage(error: unknown, isArabic: boolean): string {
   const safeCopy: Record<string, [string, string]> = {
     ADMIN_ONLY: ['هذه الشاشة مخصّصة للمسؤولين النشطين فقط.', 'This screen is limited to active administrators.'],
     INVALID_DELIVERY_PRICING: ['تحقق من إعدادات الرسوم ونطاقات المسافة.', 'Check the fee settings and distance ranges.'],
+    INVALID_COORDINATES: ['تحقق من صحة الإحداثيات المدخلة.', 'Check that the coordinates are valid.'],
+    NO_DELIVERY_PRICING: ['لم تُضبط رسوم التوصيل بعد.', 'Delivery pricing has not been configured yet.'],
+    ADDRESS_COORDINATES_REQUIRED: ['أدخل إحداثيات عنوان التوصيل.', 'Enter the delivery address coordinates.'],
     DISTANCE_OUT_OF_RANGE: ['الوجهة خارج أقصى مسافة توصيل.', 'The destination is beyond the maximum delivery distance.'],
     ZONE_NOT_COVERED: ['الوجهة خارج مناطق التوصيل المحددة.', 'The destination is outside the configured delivery zones.'],
   };
   if (safeCopy[code]) return isArabic ? safeCopy[code]![0] : safeCopy[code]![1];
-  const message = data?.message;
-  return typeof message === 'string' && message.trim()
-    ? message
-    : isArabic
-      ? 'تعذر إتمام العملية. تحقق من الاتصال وحاول مرة أخرى.'
-      : 'The request could not be completed. Check the connection and try again.';
+  return isArabic
+    ? 'تعذر إتمام العملية. تحقق من البيانات والاتصال وحاول مرة أخرى.'
+    : 'The request could not be completed. Check the information and connection, then try again.';
 }
 
 export default function AdminDeliveryPricingScreen() {
@@ -326,11 +326,7 @@ export default function AdminDeliveryPricingScreen() {
         matchedRule: response.matchedRule,
       });
     } catch (error) {
-      setActionError(
-        error instanceof Error && !('data' in error)
-          ? error.message
-          : errorMessage(error, isArabic),
-      );
+      setActionError(errorMessage(error, isArabic));
     } finally {
       setWorking(null);
     }
@@ -409,7 +405,7 @@ export default function AdminDeliveryPricingScreen() {
         <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.foreground, writingDirection: textDirection }]}>
           {t('تسعير التوصيل', 'Delivery pricing')}
         </Text>
-        <View style={styles.backButton} />
+        <View style={styles.headerSpacer} />
       </View>
       {accountQuery.isLoading || !isSessionReady ? (
         <View style={styles.center}>
@@ -793,6 +789,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { minHeight: 60, paddingHorizontal: 17, alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   backButton: { width: 38, height: 38, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  headerSpacer: { width: 38, height: 38 },
   headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 17 },
   content: { paddingHorizontal: 18, paddingTop: 18, gap: 14 },
   intro: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 21 },

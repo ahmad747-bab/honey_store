@@ -19,6 +19,7 @@ import {
 
 const SETTINGS_ID = 1;
 const EARTH_RADIUS_KM = 6371.0088;
+const MAX_FEE_MINOR_UNITS = 999_999_999_999n;
 
 type PricingQuery = Pick<typeof db, "select">;
 type DeliveryAddressLocation = {
@@ -111,7 +112,7 @@ export function directDistanceKm(
 function parseFee(value: string | null, field: string): bigint | null {
   if (value === null) return null;
   const amount = parseSypMinorUnits(value);
-  if (amount === null || amount < 0n) {
+  if (amount === null || amount < 0n || amount > MAX_FEE_MINOR_UNITS) {
     throw new DeliveryPricingError(
       "INVALID_DELIVERY_PRICING",
       400,
@@ -167,6 +168,7 @@ function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
           !Number.isFinite(tier.toKm) ||
           tier.fromKm < 0 ||
           tier.toKm <= tier.fromKm ||
+          tier.toKm > 5000 ||
           parseFee(tier.feeSyp, "Tier fee") === null,
       )
     ) {
@@ -229,6 +231,7 @@ function validatePricingRequest(input: AdminDeliveryPricingRequest): void {
           !isCoordinatePairValid(zone.centerLatitude, zone.centerLongitude) ||
           !Number.isFinite(zone.radiusKm) ||
           zone.radiusKm <= 0 ||
+          zone.radiusKm > 5000 ||
           parseFee(zone.feeSyp, "Zone fee") === null,
       ))
   ) {
