@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Chat\ChatAssistant;
+use App\Services\Store\Contracts\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,14 @@ class ChatbotController extends Controller
 {
     public function __construct(private readonly ChatAssistant $assistant)
     {
+    }
+
+    /** صفحة المساعد الكاملة: نفس المحادثة + سلتك + آخر طلب (للمسجّل) */
+    public function page(Request $request, OrderService $orders)
+    {
+        $latestOrder = $request->user() ? ($orders->forUser($request->user(), 1)->items()[0] ?? null) : null;
+
+        return view('assistant', ['latestOrder' => $latestOrder]);
     }
 
     public function sendMessage(Request $request): JsonResponse

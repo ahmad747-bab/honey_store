@@ -4,6 +4,49 @@
 --}}
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
+{{--
+    انتقال المساعد بين النافذة العائمة والصفحة الكاملة (حركة من صنعنا، لا تعتمد على سرعة تحميل الصفحة):
+    آخر إطار في الصفحة القديمة = أول إطار في الجديدة (ستارة كريمية + المحادثة بنفس المكان والحجم)،
+    ثم يكمل السكربت الحركة. hc-vt: expand (نافذة ← صفحة) أو shrink (صفحة ← نافذة).
+--}}
+{{-- أول رسم للصفحة ينتظر قراءة المساعد (العلامة #hc-ready بعد أنماطه) حتى لا تومض النافذة عند الوصول --}}
+<link rel="expect" href="#hc-ready" blocking="render">
+<style>
+    html.hc-no-pagein body { animation: none !important; }
+    html.hc-arrive-page body::after, html.hc-arrive-window body::after {
+        content: ''; position: fixed; inset: 0; z-index: 99990; pointer-events: none;
+        background: radial-gradient(ellipse at 15% 100%, rgba(255, 210, 110, .28), transparent 60%), #fff8ec;
+        animation: hcVeilSafety .5s ease 3s forwards;   /* أمان: لا تبقى الستارة إن لم يعمل السكربت */
+    }
+    @keyframes hcVeilSafety { to { opacity: 0; } }
+    html.hc-arrive-page #honey-chatbot-root.hc-page-mode { z-index: 99999; }
+    html.hc-arrive-window #hc-toggle { opacity: 0; }
+    html.hc-arrive-page #honey-chatbot-root.hc-page-mode #hc-window { position: fixed; top: 16px; left: 16px; right: 16px; bottom: 16px; width: auto; height: auto; }
+    @media (max-width: 767px) { html.hc-arrive-page #honey-chatbot-root.hc-page-mode #hc-window { top: 10px; left: 10px; right: 10px; bottom: 10px; } }
+</style>
+<script>
+    (function () {
+        var html = document.documentElement;
+        var get = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+        if (get('esraa_royal_honey_chat_open') === '1') html.classList.add('hc-boot-open');
+        var vt = get('hc-vt');
+        if (vt === 'expand' && /\/assistant\/?$/.test(location.pathname)) {
+            html.classList.add('hc-arrive-page', 'hc-no-pagein');
+            // أول إطار: المحادثة بنفس المكان الذي انتهت عنده حركة التوسيع (أرقام فقط)
+            try {
+                var r = JSON.parse(get('hc-rect') || 'null');
+                if (r && [r.top, r.left, r.width, r.height].every(function (n) { return typeof n === 'number' && isFinite(n); })) {
+                    var st = document.createElement('style');
+                    st.textContent = 'html.hc-arrive-page #honey-chatbot-root.hc-page-mode #hc-window{top:' + r.top + 'px;left:' + r.left + 'px;width:' + r.width + 'px;height:' + r.height + 'px;right:auto;bottom:auto}';
+                    document.head.appendChild(st);
+                }
+            } catch (e) {}
+        }
+        else if (vt === 'shrink') html.classList.add('hc-arrive-window', 'hc-no-pagein');
+        else if (vt) { try { sessionStorage.removeItem('hc-vt'); } catch (e) {} }
+    })();
+</script>
+
 {{-- الأيقونة ومعاينة الرابط عند مشاركته (واتساب / فيسبوك / تيليجرام) --}}
 @php
     $siteDescription = app()->getLocale() === 'en'
@@ -74,6 +117,15 @@
     h1, h2, h3, .font-display { font-family: 'El Messiri', 'Cairo', sans-serif; }
 
     [x-cloak] { display: none !important; }
+
+    /* ===== رابط "المساعد الذكي": توهج ذهبي خفيف يميزه عن باقي الروابط ===== */
+    .nav-ai { position: relative; font-weight: 800; background: linear-gradient(90deg, #b45309, #f2a516, #b45309); background-size: 200% 100%;
+        -webkit-background-clip: text; background-clip: text; color: transparent; animation: navAiShine 4s linear infinite; }
+    .nav-ai.is-active, .nav-ai:hover { filter: drop-shadow(0 0 6px rgba(242, 165, 22, .45)); }
+    @keyframes navAiShine { to { background-position: -200% 0; } }
+    .nav-ai-tab .nav-icon { display: inline-block; animation: navAiTwinkle 2.6s ease-in-out infinite; }
+    @keyframes navAiTwinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(12deg); } }
+    @media (prefers-reduced-motion: reduce) { .nav-ai, .nav-ai-tab .nav-icon { animation: none; } }
 
     /* ===== الحساب التجاري: شريط الحالة تحت الهيدر + الشارة بجانب الاسم ===== */
     .biz-bar { position: relative; z-index: 40; border-bottom: 1px solid transparent; }

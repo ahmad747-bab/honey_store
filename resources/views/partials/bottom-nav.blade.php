@@ -4,14 +4,15 @@
         ['url' => url('/'), 'active' => request()->is('/'), 'icon' => '🏡', 'ar' => 'الرئيسية', 'en' => 'Home'],
         ['url' => url('/honey-types'), 'active' => request()->is('honey-types'), 'icon' => '🍯', 'ar' => 'أنواع العسل', 'en' => 'Honey'],
         ['url' => url('/bee-products'), 'active' => request()->is('bee-products'), 'icon' => '🐝', 'ar' => 'منتجات الخلية', 'en' => 'Hive'],
+        ['url' => route('assistant'), 'active' => request()->is('assistant'), 'icon' => '✨', 'ar' => 'المساعد', 'en' => 'Assistant', 'ai' => true],
     ];
 @endphp
 
 <nav class="fixed bottom-3 inset-x-0 z-[70] px-3 md:hidden" data-no-reveal>
-    <div class="bottom-nav max-w-md mx-auto grid grid-cols-4 gap-1 p-1.5 rounded-2xl text-center">
+    <div class="bottom-nav max-w-md mx-auto grid grid-cols-5 gap-1 p-1.5 rounded-2xl text-center">
         @foreach ($items as $item)
             <a href="{{ $item['url'] }}"
-               class="rounded-xl px-1 py-1.5 text-honey-900 hover:bg-honey-100 text-[11px] sm:text-xs font-bold {{ $item['active'] ? 'is-active' : '' }}">
+               class="rounded-xl px-1 py-1.5 text-honey-900 hover:bg-honey-100 text-[11px] sm:text-xs font-bold {{ $item['active'] ? 'is-active' : '' }} {{ ! empty($item['ai']) ? 'nav-ai-tab' : '' }}">
                 <span class="nav-icon">{{ $item['icon'] }}</span>
                 <span x-text="lang === 'ar' ? @js($item['ar']) : @js($item['en'])">{{ app()->getLocale() === 'en' ? $item['en'] : $item['ar'] }}</span>
             </a>

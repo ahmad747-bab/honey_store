@@ -1,4 +1,13 @@
-<div id="honey-chatbot-root" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+{{--
+    مساعد إسراء: نافذة عائمة في كل الصفحات، أو "صفحة كاملة" في /assistant ($chatMode = 'page').
+    الوضعان نفس المحادثة (محفوظة في المتصفح)، والانتقال بينهما بزر توسيع/تصغير مع حركة View Transitions.
+--}}
+@php
+    $pageMode = ($chatMode ?? 'float') === 'page';
+@endphp
+<div id="honey-chatbot-root" class="{{ $pageMode ? 'hc-page-mode is-open' : '' }}"
+     data-assistant-url="{{ route('assistant') }}"
+     dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
     {{-- نافذة المحادثة: تظهر فوق زر الفتح مباشرة --}}
     <section id="hc-window" role="dialog" aria-modal="false" aria-labelledby="hc-title" aria-hidden="true">
         <header class="hc-header">
@@ -16,9 +25,18 @@
                 <button type="button" id="hc-reset" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'محادثة جديدة' : 'New chat'" :title="lang === 'ar' ? 'محادثة جديدة' : 'New chat'">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
                 </button>
-                <button type="button" id="hc-close" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'إغلاق المحادثة' : 'Close chat'" :title="lang === 'ar' ? 'إغلاق' : 'Close'">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
+                @if ($pageMode)
+                    <button type="button" id="hc-shrink" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'تصغير إلى نافذة' : 'Shrink to window'" :title="lang === 'ar' ? 'تصغير إلى نافذة' : 'Shrink to window'">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>
+                    </button>
+                @else
+                    <button type="button" id="hc-expand" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'فتح بشاشة كاملة' : 'Open full screen'" :title="lang === 'ar' ? 'فتح بشاشة كاملة' : 'Open full screen'">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                    </button>
+                    <button type="button" id="hc-close" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'إغلاق المحادثة' : 'Close chat'" :title="lang === 'ar' ? 'إغلاق' : 'Close'">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                @endif
             </div>
         </header>
 
@@ -42,17 +60,13 @@
             <div id="hc-list" class="hc-list" aria-live="polite"></div>
         </div>
 
-        {{-- اقتراحات سريعة مختصرة بعد بدء المحادثة --}}
-        <div id="hc-quick" class="hc-quick" hidden>
-            <button type="button" class="hc-chip" data-query="شو أنواع العسل المتوفرة؟" data-query-en="What honey types do you have?">🍯 <span x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey types'">أنواع العسل</span></button>
-            <button type="button" class="hc-chip" data-query="شو منتجات خلية النحل المتوفرة؟" data-query-en="What beehive products do you have?">🐝 <span x-text="lang === 'ar' ? 'منتجات الخلية' : 'Hive products'">منتجات الخلية</span></button>
-            <button type="button" class="hc-chip" data-query="شو أرخص عسل عندكم بكل حجم؟" data-query-en="What is your cheapest honey in each size?">💰 <span x-text="lang === 'ar' ? 'الأرخص' : 'Cheapest'">الأرخص</span></button>
-            <button type="button" class="hc-chip" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟" data-query-en="How do I order, and what are the payment and delivery options?">🚚 <span x-text="lang === 'ar' ? 'الطلب والتوصيل' : 'Ordering & delivery'">الطلب والتوصيل</span></button>
-        </div>
-
         <form id="hc-form" class="hc-form" autocomplete="off">
             <div class="hc-field">
                 <input id="hc-input" type="text" maxlength="1000" :placeholder="lang === 'ar' ? 'اكتب سؤالك هنا...' : 'Type your question...'" :aria-label="lang === 'ar' ? 'اكتب سؤالك' : 'Type your question'">
+                {{-- الإدخال الصوتي (Web Speech API): إن لم يدعمه المتصفح يشرح السبب عند الضغط --}}
+                <button id="hc-mic" type="button" :aria-label="lang === 'ar' ? 'تحدّث بدل الكتابة' : 'Speak instead of typing'" :title="lang === 'ar' ? 'تحدّث بدل الكتابة' : 'Speak instead of typing'">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+                </button>
                 <button id="hc-send" type="submit" :aria-label="lang === 'ar' ? 'إرسال' : 'Send'" disabled>
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" transform="matrix(-1 0 0 1 24 0)"/></svg>
                 </button>
@@ -61,7 +75,8 @@
         </form>
     </section>
 
-    {{-- زر الفتح العائم: يتحول إلى ✕ عند فتح النافذة --}}
+    {{-- زر الفتح العائم: يتحول إلى ✕ عند فتح النافذة (غير موجود في الصفحة الكاملة) --}}
+    @unless ($pageMode)
     <button id="hc-toggle" type="button" :aria-label="lang === 'ar' ? 'فتح مساعد المتجر' : 'Open store assistant'" aria-expanded="false" aria-controls="hc-window" :title="lang === 'ar' ? 'مساعد المتجر الذكي' : 'Smart store assistant'">
         <span class="hc-pulse" aria-hidden="true"></span>
         <svg class="hc-icon-chat" width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
@@ -73,6 +88,7 @@
         </svg>
         <svg class="hc-icon-close" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
+    @endunless
 </div>
 
 <style>
@@ -458,18 +474,6 @@
     }
 
     /* الاقتراحات السريعة */
-    .hc-quick {
-        display: flex;
-        gap: 7px;
-        padding: 8px 12px;
-        overflow-x: auto;
-        scrollbar-width: none;
-        background: #fffaf0;
-        border-top: 1px solid #f7e8c4;
-        flex-shrink: 0;
-    }
-    .hc-quick::-webkit-scrollbar { display: none; }
-    .hc-quick[hidden] { display: none; }
     .hc-chip {
         flex-shrink: 0;
         padding: 6px 12px;
@@ -527,11 +531,68 @@
     #hc-send:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; filter: grayscale(0.3); }
     .hc-note { margin: 6px 0 0; text-align: center; font-size: 10.5px; color: #b6a68a; }
 
+    /* ===== الإدخال الصوتي ===== */
+    #hc-mic {
+        width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; cursor: pointer;
+        color: var(--hc-brown); background: #fff; border: 1.5px solid #f1dfb4; transition: transform .2s ease, background .2s ease, color .2s ease;
+    }
+    #hc-mic[hidden] { display: none; }
+    #hc-mic:hover { transform: scale(1.06); background: #fff3cf; }
+    #hc-mic.is-unsupported { opacity: .55; }
+    #hc-mic.is-listening { color: #fff; background: #dc2626; border-color: #dc2626; animation: hcMic 1.2s ease-in-out infinite; }
+    @keyframes hcMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55); } 50% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); } }
+
+    /* ===== الانتقال بين النافذة والصفحة الكاملة =====
+       حركة من صنعنا: المحادثة "تكبر" لتملأ الشاشة (أو تصغر لمكان النافذة) فوق ستارة كريمية،
+       وأول إطار في الصفحة الجديدة مطابق لآخر إطار في القديمة (انظر head-assets). */
+    /* قبل أن يعمل السكربت: النافذة التي كانت مفتوحة تظهر من أول إطار (لا وميض) */
+    html.hc-boot-open #honey-chatbot-root:not(.hc-page-mode) #hc-window { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: none; }
+    .hc-veil { position: fixed; inset: 0; z-index: 99990; pointer-events: none; background: radial-gradient(ellipse at 15% 100%, rgba(255, 210, 110, .28), transparent 60%), #fff8ec; }
+    /* خط تحميل ذهبي رفيع أثناء انتظار الصفحة التالية (يظهر فقط إن طال الانتظار) */
+    .hc-veil.is-waiting::before {
+        content: ''; position: absolute; top: 0; left: 0; height: 3px; width: 38%; border-radius: 0 0 3px 3px;
+        background: linear-gradient(90deg, transparent, #f2a516, #ffd361, #f2a516, transparent);
+        animation: hcWait 1.1s cubic-bezier(.45, 0, .55, 1) infinite; opacity: 0; animation-delay: .15s;
+    }
+    @keyframes hcWait { 0% { transform: translateX(-110%); opacity: 1; } 100% { transform: translateX(290%); opacity: 1; } }
+    #honey-chatbot-root.is-morphing #hc-window { will-change: top, left, width, height; box-shadow: 0 40px 100px -30px rgba(69, 26, 3, .55); }
+    #honey-chatbot-root.is-morphing .hc-scroll, #honey-chatbot-root.is-morphing .hc-form { transition: opacity .2s ease; }
+    #honey-chatbot-root.is-morphing #hc-toggle { opacity: 0; transform: scale(.6); transition: opacity .18s ease, transform .18s ease; }
+
+    /* ===== وضع الصفحة الكاملة (/assistant) ===== */
+    #honey-chatbot-root.hc-page-mode { position: relative; inset: auto; bottom: auto; left: auto; z-index: 1; height: 100%; }
+    .hc-page-mode #hc-window {
+        position: relative; inset: auto; bottom: auto; left: auto; width: 100%; height: 100%; min-height: 0;
+        opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: none;
+        border-radius: 30px; border: 1px solid rgba(245, 158, 11, .35);
+        box-shadow: 0 40px 90px -30px rgba(69, 26, 3, .55), 0 0 0 1px rgba(255, 255, 255, .6) inset, 0 0 60px -20px rgba(245, 158, 11, .45);
+    }
+    .hc-page-mode .hc-header { padding: 18px 22px; }
+    .hc-page-mode .hc-avatar img { width: 52px; height: 52px; }
+    .hc-page-mode .hc-names h2 { font-size: 19px; }
+    .hc-page-mode .hc-scroll { padding: 26px clamp(14px, 3vw, 34px) 14px; }
+    .hc-page-mode .hc-row .hc-stack { max-width: min(620px, 70vw); }
+    .hc-page-mode .hc-row.has-blocks .hc-stack { max-width: calc(100% - 44px); }
+    .hc-page-mode .hc-bubble { font-size: 15px; }
+    .hc-page-mode .hc-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 10px; }
+    .hc-page-mode .hc-blocks > .hc-acts, .hc-page-mode .hc-blocks > .hc-order, .hc-page-mode .hc-blocks > .hc-cartsum { grid-column: 1 / -1; }
+    .hc-page-mode .hc-blocks > .hc-order, .hc-page-mode .hc-blocks > .hc-cartsum { max-width: 460px; }
+    .hc-page-mode .hc-welcome { padding: clamp(10px, 4vh, 44px) 10px 10px; }
+    .hc-page-mode .hc-welcome-badge, .hc-page-mode .hc-welcome-badge img { width: 92px; height: 92px; }
+    .hc-page-mode .hc-welcome h3 { font-size: 24px; }
+    .hc-page-mode .hc-welcome p { font-size: 15px; max-width: 520px; margin-inline: auto; }
+    .hc-page-mode .hc-cards { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); max-width: 780px; margin-inline: auto; }
+    .hc-page-mode .hc-form { padding: 14px clamp(14px, 3vw, 30px) 16px; }
+    .hc-page-mode .hc-field { padding: 6px; padding-inline-start: 20px; }
+    .hc-page-mode #hc-input { font-size: 15.5px; padding: 10px 0; }
+    .hc-page-mode #hc-send { width: 48px; height: 48px; }
+    .hc-page-mode #hc-mic { width: 44px; height: 44px; }
+
     /* ===== الموبايل: النافذة شبه ملء الشاشة ===== */
     @media (max-width: 767px) {
-        #honey-chatbot-root { bottom: 88px; left: 14px; }
+        #honey-chatbot-root:not(.hc-page-mode) { bottom: 88px; left: 14px; }
         #hc-toggle { width: 58px; height: 58px; }
-        #hc-window {
+        #honey-chatbot-root:not(.hc-page-mode) #hc-window {
             position: fixed;
             inset: 10px;
             width: auto;
@@ -542,12 +603,17 @@
         }
         #honey-chatbot-root.is-open #hc-toggle { opacity: 0; pointer-events: none; }
         .hc-stack { max-width: 82vw; }
+        .hc-page-mode #hc-window { border-radius: 22px; }
+        .hc-page-mode .hc-blocks { grid-template-columns: 1fr; }
+        .hc-page-mode .hc-scroll { padding: 16px 12px 10px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
         #honey-chatbot-root *, #honey-chatbot-root *::before { animation: none !important; transition: none !important; }
     }
 </style>
+{{-- علامة: انتهت أنماط المساعد (head-assets ينتظرها قبل أول رسم) --}}
+<span id="hc-ready" hidden></span>
 
 <script>
     (function () {
@@ -559,10 +625,16 @@
         const scrollEl = document.getElementById('hc-scroll');
         const welcomeEl = document.getElementById('hc-welcome');
         const listEl = document.getElementById('hc-list');
-        const quickEl = document.getElementById('hc-quick');
         const form = document.getElementById('hc-form');
         const input = document.getElementById('hc-input');
         const sendBtn = document.getElementById('hc-send');
+        const micBtn = document.getElementById('hc-mic');
+        const expandBtn = document.getElementById('hc-expand');
+        const shrinkBtn = document.getElementById('hc-shrink');
+        const pageMode = root.classList.contains('hc-page-mode');
+        const assistantUrl = root.dataset.assistantUrl;
+        const RETURN_KEY = 'hc-return';   // الصفحة التي جاء منها الزبون إلى الصفحة الكاملة
+        const VT_KEY = 'hc-vt';           // انتقال جارٍ بين النافذة والصفحة (expand | shrink)
 
         // لغة الواجهة الحالية (تتغير مع زر اللغة)
         const isEn = () => document.documentElement.lang === 'en';
@@ -699,7 +771,6 @@
         function updateMode() {
             const started = history.length > 0;
             welcomeEl.hidden = started;
-            quickEl.hidden = !started;
         }
 
         function renderAll() {
@@ -709,8 +780,20 @@
             scrollToBottom(false);
         }
 
+        /** اقتراح لطيف (زر، لا انتقال تلقائي): كمّل بشاشة كاملة عند محادثة طويلة أو بطاقات كثيرة */
+        function maybeNudge(msg) {
+            if (pageMode || msg.role !== 'bot') return;
+            const cards = (msg.blocks || []).filter((b) => b.type === 'products').reduce((n, b) => n + (b.items || []).length, 0);
+            let nudged = false;
+            try { nudged = sessionStorage.getItem('hc-nudged') === '1'; } catch (e) {}
+            if (nudged || (history.length < 10 && cards < 3)) return;
+            msg.blocks = [...(msg.blocks || []), { type: 'actions', nudge: true, items: [{ type: 'expand', labelAr: '⤢ كمّل بشاشة كاملة', labelEn: '⤢ Continue full screen' }] }];
+            try { sessionStorage.setItem('hc-nudged', '1'); } catch (e) {}
+        }
+
         function addMessage(role, text, extra = {}) {
             const msg = { role, text, t: Date.now(), ...extra };
+            maybeNudge(msg);
             history.push(msg);
             saveHistory();
             updateMode();
@@ -919,7 +1002,9 @@
         function actionsRow(items, blocksWrap) {
             const row = el('div', 'hc-acts');
             items.forEach((action) => {
+                if (action.type === 'expand' && pageMode) return;
                 const b = el('button', 'hc-act', pick(action, 'labelAr', 'labelEn'));
+                if (action.type === 'expand') b.classList.add('is-primary');
                 b.type = 'button';
                 if (action.type === 'checkout' || action.type === 'add_all') b.classList.add('is-primary');
                 if (action.type === 'remove_from_cart' || action.type === 'cancel_order') b.classList.add('is-danger');
@@ -951,6 +1036,9 @@
         function runAction(action, button, blocksWrap) {
             const store = cartStore();
             switch (action.type) {
+                case 'expand':
+                    expand();
+                    break;
                 case 'navigate':
                     // المحادثة تبقى مفتوحة في الصفحة الجديدة
                     try { sessionStorage.setItem(OPEN_KEY, '1'); } catch (e) {}
@@ -1013,11 +1101,25 @@
         }
 
         // ---------- فتح وإغلاق ----------
+        // تحميل الصفحة الكاملة مسبقاً عند فتح النافذة (التوسيع يصبح أسرع)
+        let prefetched = false;
+        function prefetchAssistant() {
+            if (prefetched || pageMode || !assistantUrl) return;
+            prefetched = true;
+            const link = document.createElement('link');
+            link.rel = 'prefetch';
+            link.href = assistantUrl;
+            document.head.appendChild(link);
+        }
+
         function setOpen(open) {
+            if (pageMode) { scrollToBottom(false); return; }
+            if (open) prefetchAssistant();
+            document.documentElement.classList.remove('hc-boot-open');
             root.classList.toggle('is-open', open);
             windowEl.setAttribute('aria-hidden', open ? 'false' : 'true');
-            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggleBtn.setAttribute('aria-label', open ? tr('إغلاق مساعد المتجر', 'Close store assistant') : tr('فتح مساعد المتجر', 'Open store assistant'));
+            toggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggleBtn?.setAttribute('aria-label', open ? tr('إغلاق مساعد المتجر', 'Close store assistant') : tr('فتح مساعد المتجر', 'Open store assistant'));
             try { sessionStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (e) {}
             if (open) {
                 scrollToBottom(false);
@@ -1026,6 +1128,7 @@
         }
 
         function resetChat() {
+            try { sessionStorage.removeItem('hc-nudged'); } catch (e) {}
             history = [];
             saveHistory();
             renderAll();
@@ -1091,9 +1194,212 @@
             }
         }
 
+        // ---------- التوسيع والتصغير بين النافذة والصفحة الكاملة ----------
+        // المحادثة تتحرك بين مكان النافذة وملء الشاشة ومكانها في الصفحة، فوق ستارة كريمية.
+        // ننتقل للصفحة الأخرى فقط بعد انتهاء الحركة، والصفحة الجديدة تبدأ من نفس الإطار بالضبط.
+        const EASE = 'cubic-bezier(.22, 1, .36, 1)';
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const store = (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} };
+        const rectOf = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; };
+        const isPhone = () => window.innerWidth < 768;
+        const SLOT_KEY = 'hc-slot';   // مكان المحادثة الفعلي في الصفحة الكاملة لكل مقاس شاشة (يُحفظ عند زيارتها)
+        const viewport = () => ({ W: document.documentElement.clientWidth, H: window.innerHeight });
+
+        /**
+         * مكان المحادثة في صفحة /assistant: هدف حركة التوسيع (العمود الأوسط، لا ملء الشاشة).
+         * المقاس المحفوظ من زيارة سابقة إن وُجد، وإلا الحساب من قواعد تصميم الصفحة نفسها
+         * (أعمدة 270 | المحادثة | 300 بفراغ 18، الصفحة تُمرَّر بحيث يبدأ القسم على بعد 84 من الأعلى).
+         */
+        function slotRect() {
+            const { W, H } = viewport();
+            try {
+                const saved = JSON.parse(localStorage.getItem(SLOT_KEY) || 'null');
+                if (saved && saved.W === W && saved.H === H && saved.r) return saved.r;
+            } catch (e) {}
+            const rtl = (document.documentElement.getAttribute('dir') || 'rtl') === 'rtl';
+            const pad = W >= 640 ? 20 : 12;
+            const outer = Math.min(1440, W);
+            const x0 = (W - outer) / 2 + pad;
+            const content = outer - 2 * pad;
+            if (W >= 1280) {
+                return { top: 84, left: x0 + (rtl ? 318 : 288), width: content - 606, height: Math.min(920, Math.max(540, H - 118)) };
+            }
+            const top = 84 + 45 + 8;   // شريط الاقتراحات فوق المحادثة
+            const height = W >= 768 ? Math.max(480, H - 168) : Math.max(430, H - 238);
+            if (W >= 1024) return { top, left: x0 + (rtl ? 318 : 0), width: content - 318, height };
+            return { top, left: x0, width: content, height };
+        }
+
+        function rememberSlot() {
+            if (!pageMode) return;
+            try { localStorage.setItem(SLOT_KEY, JSON.stringify({ ...viewport(), r: rectOf(root) })); } catch (e) {}
+        }
+        // مكان النافذة العائمة (نفس قيم CSS: يسار 24، فوق الزر بـ 14، عرض 392، ارتفاع min(610, 100vh-190) وأقل شيء 380)
+        const floatRect = () => {
+            if (isPhone()) return { top: 10, left: 10, width: window.innerWidth - 20, height: window.innerHeight - 20 };
+            const h = Math.max(380, Math.min(610, window.innerHeight - 190));
+            return { top: window.innerHeight - 162 - h, left: 24, width: 392, height: h };
+        };
+
+        function pinWindow(rect) {
+            Object.assign(windowEl.style, {
+                position: 'fixed', top: rect.top + 'px', left: rect.left + 'px', width: rect.width + 'px', height: rect.height + 'px',
+                right: 'auto', bottom: 'auto', margin: '0', transform: 'none', transition: 'none', opacity: '1', visibility: 'visible', pointerEvents: 'auto',
+            });
+        }
+
+        function unpinWindow() {
+            ['position', 'top', 'left', 'width', 'height', 'right', 'bottom', 'margin', 'transform', 'transition', 'opacity', 'visibility', 'pointerEvents', 'borderRadius']
+                .forEach((k) => { windowEl.style[k] = ''; });
+            root.style.zIndex = '';
+            root.classList.remove('is-morphing');
+        }
+
+        function morph(from, to, radiusFrom, radiusTo, duration) {
+            root.classList.add('is-morphing');
+            root.style.zIndex = '100000';
+            pinWindow(from);
+            const frame = (r, radius) => ({ top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: radius });
+            return windowEl.animate([frame(from, radiusFrom), frame(to, radiusTo)], { duration, easing: EASE, fill: 'forwards' });
+        }
+
+        function makeVeil(opacity) {
+            const veil = el('div', 'hc-veil');
+            veil.style.opacity = String(opacity);
+            document.body.appendChild(veil);
+            return veil;
+        }
+
+        function expand() {
+            if (pageMode || !assistantUrl || root.classList.contains('is-morphing')) return;
+            store(RETURN_KEY, location.pathname + location.search + location.hash);
+            store(OPEN_KEY, '1');
+            store(VT_KEY, 'expand');
+            if (reduceMotion) { location.href = assistantUrl; return; }
+            // النافذة تكبر مباشرة إلى مكان المحادثة في الصفحة الكاملة، والصفحة الحالية تذوب خلفها
+            const target = slotRect();
+            store('hc-rect', JSON.stringify(target));
+            const veil = makeVeil(0);
+            veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
+            const anim = morph(rectOf(windowEl), target, isPhone() ? '22px' : '26px', isPhone() ? '22px' : '30px', 520);
+            anim.finished.then(() => { veil.classList.add('is-waiting'); location.href = assistantUrl; }, () => { location.href = assistantUrl; });
+        }
+
+        function shrink() {
+            if (!pageMode || root.classList.contains('is-morphing')) return;
+            let back = '/';
+            try { back = sessionStorage.getItem(RETURN_KEY) || '/'; } catch (e) {}
+            if (!back.startsWith('/') || back.startsWith('//') || back.startsWith('/assistant')) back = '/';
+            store(OPEN_KEY, '1');                     // الصفحة السابقة تفتح على نفس المحادثة
+            store(VT_KEY, 'shrink');
+            if (reduceMotion) { location.href = back; return; }
+            const veil = makeVeil(0);
+            veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+            const anim = morph(rectOf(windowEl), floatRect(), isPhone() ? '22px' : '30px', isPhone() ? '22px' : '26px', 460);
+            anim.finished.then(() => { veil.classList.add('is-waiting'); location.href = back; }, () => { location.href = back; });
+        }
+
+        /** الوصول بعد توسيع/تصغير: نكمل الحركة من نفس الإطار الذي توقفت عنده الصفحة السابقة */
+        function arrive() {
+            const html = document.documentElement;
+            const toPage = html.classList.contains('hc-arrive-page');
+            const toWindow = html.classList.contains('hc-arrive-window');
+            if (!toPage && !toWindow) return;
+            store(VT_KEY, null);
+
+            const veil = makeVeil(1);
+            const fadeVeil = (delay) => veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, delay, easing: 'ease-out', fill: 'forwards' })
+                .finished.then(() => veil.remove(), () => veil.remove());
+
+            if (toPage && pageMode) {
+                const from = rectOf(windowEl);            // نفس مكان آخر إطار في الصفحة السابقة (من head-assets)
+                store('hc-rect', null);
+                pinWindow(from);
+                html.classList.remove('hc-arrive-page');
+                root.classList.add('is-morphing');
+                root.style.zIndex = '100000';
+                const to = rectOf(root);                 // مكانها الفعلي في الصفحة
+                const off = Math.abs(from.top - to.top) + Math.abs(from.left - to.left) + Math.abs(from.width - to.width) + Math.abs(from.height - to.height);
+                const anim = morph(from, to, '30px', isPhone() ? '22px' : '30px', off < 24 ? 220 : 420);
+                fadeVeil(40);
+                anim.finished.then(() => { anim.cancel(); unpinWindow(); scrollToBottom(false); rememberSlot(); }, unpinWindow);
+            } else {
+                // الزر العائم يظهر بهدوء بعد الوصول (لم يكن موجوداً في الصفحة الكاملة)
+                root.classList.add('is-morphing');
+                html.classList.remove('hc-arrive-page', 'hc-arrive-window');
+                fadeVeil(80);
+                setTimeout(() => root.classList.remove('is-morphing'), 260);
+            }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrive, { once: true }); else arrive();
+
+        // ---------- الإدخال الصوتي (Web Speech API: مجاني ومن المتصفح نفسه) ----------
+        (function setupVoice() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!micBtn) return;
+            if (!SR || !window.isSecureContext) {
+                micBtn.classList.add('is-unsupported');
+                micBtn.addEventListener('click', () => addMessage('bot', !window.isSecureContext
+                    ? tr('🎙️ الصوت بيشتغل بس على رابط آمن (https أو 127.0.0.1). افتح الموقع من رابط آمن وجرّب، أو اكتب سؤالك.', '🎙️ Voice only works on a secure link (https or 127.0.0.1). Open the site from a secure link, or type your question.')
+                    : tr('🎙️ متصفحك ما بيدعم الإدخال الصوتي. جرّب كروم أو إيدج، أو اكتب سؤالك.', "🎙️ Your browser doesn't support voice input. Try Chrome or Edge, or type your question."), { error: true }));
+                return;
+            }
+            let rec = null;
+            let listening = false;
+            let heard = false;
+            let langs = [];
+
+            const stopUi = () => { listening = false; micBtn.classList.remove('is-listening'); input.placeholder = tr('اكتب سؤالك هنا...', 'Type your question...'); };
+
+            function start(lang) {
+                rec = new SR();
+                rec.lang = lang;
+                rec.interimResults = true;
+                rec.continuous = false;
+                rec.maxAlternatives = 1;
+                rec.onresult = (e) => {
+                    let text = '';
+                    for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+                    input.value = text;
+                    heard = text.trim() !== '';
+                    syncSend();
+                };
+                rec.onerror = (e) => {
+                    if (e.error === 'language-not-supported' && langs.length) { start(langs.shift()); return; }
+                    stopUi();
+                    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+                        addMessage('bot', tr('ما في إذن للمايكروفون. اسمح للموقع باستخدامه من إعدادات المتصفح، أو اكتب سؤالك.', 'Microphone access is blocked. Allow it in your browser settings, or type your question.'), { error: true });
+                    } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+                        addMessage('bot', tr('ما قدرت اسمعك منيح. جرّب مرة تانية أو اكتب سؤالك.', "I couldn't hear you well. Try again or type your question."), { error: true });
+                    }
+                };
+                rec.onend = () => {
+                    if (!listening) return;
+                    stopUi();
+                    if (heard && input.value.trim()) submitQuestion(input.value);
+                };
+                try { rec.start(); listening = true; micBtn.classList.add('is-listening'); input.placeholder = tr('🎙️ عم اسمعك… احكي', '🎙️ Listening… speak now'); } catch (e) { stopUi(); }
+            }
+
+            micBtn.addEventListener('click', () => {
+                if (listening) { rec && rec.stop(); return; }
+                if (busy) return;
+                heard = false;
+                input.value = '';
+                // اللهجة الشامية أولاً، ثم الفصحى إن لم يدعمها المتصفح
+                langs = isEn() ? [] : ['ar-SA'];
+                start(isEn() ? 'en-US' : 'ar-JO');
+            });
+        })();
+
+        // واجهة صغيرة للصفحة الكاملة (اقتراحات الجانب ترسل لنفس المحادثة)
+        window.honeyChat = { ask: (text) => submitQuestion(text), reset: () => resetChat() };
+
         // ---------- الأحداث ----------
-        toggleBtn.addEventListener('click', () => setOpen(!root.classList.contains('is-open')));
-        closeBtn.addEventListener('click', () => { setOpen(false); toggleBtn.focus(); });
+        toggleBtn?.addEventListener('click', () => setOpen(!root.classList.contains('is-open')));
+        closeBtn?.addEventListener('click', () => { setOpen(false); toggleBtn?.focus(); });
+        expandBtn?.addEventListener('click', expand);
+        shrinkBtn?.addEventListener('click', shrink);
         resetBtn.addEventListener('click', resetChat);
         input.addEventListener('input', syncSend);
         form.addEventListener('submit', (e) => { e.preventDefault(); submitQuestion(input.value); });
@@ -1101,12 +1407,21 @@
             btn.addEventListener('click', () => submitQuestion(isEn() && btn.dataset.queryEn ? btn.dataset.queryEn : btn.getAttribute('data-query')));
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); toggleBtn.focus(); }
+            if (e.key === 'Escape' && !pageMode && root.classList.contains('is-open')) { setOpen(false); toggleBtn?.focus(); }
         });
 
         new MutationObserver(() => renderAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
         renderAll();
-        try { if (sessionStorage.getItem(OPEN_KEY) === '1') setOpen(true); } catch (e) {}
+        if (pageMode) {
+            setTimeout(() => input.focus({ preventScroll: true }), 300);
+            if (!document.documentElement.classList.contains('hc-arrive-page')) {
+                window.addEventListener('load', () => { if (window.scrollY > 0) rememberSlot(); }, { once: true });
+            }
+        } else {
+            let wasOpen = false;
+            try { wasOpen = sessionStorage.getItem(OPEN_KEY) === '1'; } catch (e) {}
+            if (wasOpen) setOpen(true); else document.documentElement.classList.remove('hc-boot-open');
+        }
     })();
 </script>

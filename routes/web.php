@@ -30,6 +30,9 @@ Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/honey-types', [StoreController::class, 'honeyTypes'])->name('honey-types');
 Route::get('/bee-products', [StoreController::class, 'beeProducts'])->name('bee-products');
 
+// المساعد الذكي بصفحة كاملة (نفس محادثة النافذة العائمة)
+Route::get('/assistant', [ChatbotController::class, 'page'])->name('assistant');
+
 // الصفحات التعريفية
 Route::view('/about', 'about')->name('about');
 Route::view('/vision', 'vision')->name('vision');
