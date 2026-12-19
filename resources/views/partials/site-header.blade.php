@@ -23,7 +23,7 @@
                      class="block w-9 h-9 sm:w-12 sm:h-12 object-cover rounded-full border-2 border-white">
             </span>
             <span class="min-w-0 md:max-lg:hidden">
-                <span class="royal-brand-title block font-display text-[15px] sm:text-lg lg:text-xl font-bold honey-text-dark leading-tight whitespace-nowrap"
+                <span class="royal-brand-title block font-display text-[15px] sm:text-lg lg:text-xl font-bold honey-text-dark leading-tight whitespace-nowrap truncate"
                       x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'">{{ app()->getLocale() === 'en' ? 'Esraa Royal Honey' : 'عسل إسراء الملكي' }}</span>
                 <span class="hidden lg:block text-[11px] text-honey-700 font-semibold truncate"
                       x-text="lang === 'ar' ? @js($subtitleAr) : @js($subtitleEn)">{{ app()->getLocale() === 'en' ? $subtitleEn : $subtitleAr }}</span>
@@ -56,3 +56,5 @@
         </div>
     </div>
 </header>
+
+@include('partials.business-bar')

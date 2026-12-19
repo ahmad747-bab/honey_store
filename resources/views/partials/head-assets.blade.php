@@ -75,6 +75,31 @@
 
     [x-cloak] { display: none !important; }
 
+    /* ===== الحساب التجاري: شريط الحالة تحت الهيدر + الشارة بجانب الاسم ===== */
+    .biz-bar { position: relative; z-index: 40; border-bottom: 1px solid transparent; }
+    .biz-bar--approved { background: linear-gradient(90deg, #3a1a06, #6b3410 55%, #8a4a12); color: #ffe7a8; border-color: #f2a516; }
+    .biz-bar--pending  { background: linear-gradient(90deg, #fff4d6, #ffe7b0); color: #6b3410; border-color: #f5cf7a; }
+    .biz-bar--rejected { background: #fff1f0; color: #8b1d1d; border-color: #f7c4c0; }
+    .biz-bar-action {
+        display: inline-flex; align-items: center; padding: .25rem .8rem; border-radius: 999px;
+        font-size: 12px; font-weight: 800; background: rgba(255, 255, 255, .85); color: #6b3410;
+        border: 1px solid rgba(242, 165, 22, .45); transition: background .15s;
+    }
+    .biz-bar-action:hover { background: #fff; }
+    .biz-bar--rejected .biz-bar-action { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .biz-bar-close {
+        width: 1.6rem; height: 1.6rem; border-radius: 999px; font-size: 11px; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center; opacity: .7; cursor: pointer; transition: opacity .15s, background .15s;
+    }
+    .biz-bar-close:hover { opacity: 1; background: rgba(255, 255, 255, .2); }
+    .biz-badge {
+        display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .45rem; border-radius: 999px;
+        font-size: 10.5px; font-weight: 800; line-height: 1.5; white-space: nowrap;
+    }
+    .biz-badge--approved { background: linear-gradient(135deg, #f2a516, #d97706); color: #fff; box-shadow: 0 2px 6px rgba(217, 119, 6, .35); }
+    .biz-badge--pending  { background: #fff4d6; color: #8a4a12; border: 1px dashed #e0a43a; }
+    .biz-badge--rejected { background: #fff1f0; color: #8b1d1d; border: 1px solid #f7c4c0; }
+
     ::selection { background: #ffdc8f; color: #3a1a06; }
 
     @keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }

@@ -20,6 +20,15 @@ interface AccountService
      */
     public function summary(User $user): array;
 
+    /**
+     * حالة الحساب التجاري لعرضها في كل الصفحات (شريط الحالة وشارة الهيدر).
+     * خفيفة عمداً: بلا عدّ للطلبات أو العناوين. null للزبون الفردي.
+     * discountPercent = نسبة الحسم الافتراضية لنوع النشاط (حتى لو لم يُعتمد بعد، لعرضها كوعد).
+     *
+     * @return array{type:string, name:?string, status:string, discountPercent:int}|null
+     */
+    public function businessStatus(User $user): ?array;
+
     /** @param array{first_name:string, last_name:string, phone:string} $data */
     public function updateProfile(User $user, array $data): void;
 

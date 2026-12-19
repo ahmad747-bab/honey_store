@@ -110,6 +110,15 @@
     @endguest
 
     @auth
+        @php
+            // نفس كائن المستخدم: العلاقة تُحمَّل مرة واحدة ويستعملها شريط الحالة أيضاً
+            $bizBadge = app(\App\Services\Store\Contracts\AccountService::class)->businessStatus(Auth::user());
+            $bizType = $bizBadge ? config('store.business_types.' . $bizBadge['type'], ['ar' => 'حساب تجاري', 'en' => 'Business']) : null;
+            $bizStatusText = $bizBadge ? ([
+                'approved' => ['معتمد', 'Approved'],
+                'rejected' => ['لم يُعتمد', 'Not approved'],
+            ][$bizBadge['status']] ?? ['قيد المراجعة', 'Under review']) : null;
+        @endphp
         <div x-data="{ menuOpen: false }"
              @mouseenter="if (window.matchMedia('(hover: hover)').matches) menuOpen = true"
              @mouseleave="if (window.matchMedia('(hover: hover)').matches) menuOpen = false"
@@ -119,8 +128,16 @@
             <button type="button"
                     @click="menuOpen = !menuOpen"
                     class="bg-white/70 hover:bg-honey-100 text-honey-900 border border-honey-300 px-3.5 py-2 rounded-full text-sm font-bold transition shadow-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-                <span x-text="lang === 'ar' ? 'أهلاً، ' : 'Hi, '"></span>
+                <span class="{{ $bizBadge ? 'hidden sm:inline' : '' }}" x-text="lang === 'ar' ? 'أهلاً، ' : 'Hi, '"></span>
                 <span>{{ Auth::user()->first_name }}</span>
+                @if ($bizBadge)
+                    <span class="biz-badge biz-badge--{{ in_array($bizBadge['status'], ['approved', 'rejected']) ? $bizBadge['status'] : 'pending' }}"
+                          data-business-badge="{{ $bizBadge['type'] }}"
+                          :title="lang === 'ar' ? @js($bizType['ar'] . ' — ' . $bizStatusText[0]) : @js($bizType['en'] . ' — ' . $bizStatusText[1])">
+                        <span aria-hidden="true">💼</span>
+                        <span class="hidden sm:inline" x-text="lang === 'ar' ? @js($bizType['ar']) : @js($bizType['en'])">{{ app()->getLocale() === 'en' ? $bizType['en'] : $bizType['ar'] }}</span>
+                    </span>
+                @endif
                 <svg class="w-3.5 h-3.5 text-amber-700 transition-transform duration-200"
                      :class="menuOpen ? 'rotate-180' : ''"
                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -141,6 +158,10 @@
 
                 <div class="px-4 py-2 text-xs text-amber-800 bg-amber-50/70 border-b border-amber-100 font-semibold truncate">
                     {{ Auth::user()->full_name }}
+                    @if ($bizBadge)
+                        <span class="block mt-0.5 font-bold text-[11px] text-amber-700"
+                              x-text="lang === 'ar' ? @js('💼 ' . $bizType['ar'] . ' · ' . $bizStatusText[0]) : @js('💼 ' . $bizType['en'] . ' · ' . $bizStatusText[1])">💼 {{ app()->getLocale() === 'en' ? $bizType['en'] . ' · ' . $bizStatusText[1] : $bizType['ar'] . ' · ' . $bizStatusText[0] }}</span>
+                    @endif
                 </div>
 
                 @foreach ([

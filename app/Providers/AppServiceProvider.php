@@ -51,6 +51,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureRateLimiting();
+
+        // خلف نفق (ngrok/cloudflared) أو بروكسي: نثق بترويسات X-Forwarded-* فقط إذا حُدّد TRUSTED_PROXIES في .env
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            \Illuminate\Http\Middleware\TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     }
 
     /**

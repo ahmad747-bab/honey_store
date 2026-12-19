@@ -35,6 +35,23 @@ class DatabaseAccountService implements AccountService
         ];
     }
 
+    public function businessStatus(User $user): ?array
+    {
+        $user->loadMissing('businessProfile');
+        $profile = $user->businessProfile;
+
+        if (! $profile) {
+            return null;
+        }
+
+        return [
+            'type'            => (string) $profile->business_type,
+            'name'            => $profile->business_name,
+            'status'          => (string) ($profile->approval_status ?: 'pending'),
+            'discountPercent' => (int) round(100 * (float) config('store.business_discounts.' . $profile->business_type, 0)),
+        ];
+    }
+
     public function updateProfile(User $user, array $data): void
     {
         $user->update([
