@@ -58,6 +58,9 @@
                                               x-text="formatPrice({{ $variant['price'] }}) + (lang === 'ar' ? ' ل.ج' : ' SYP')">{{ number_format($variant['price']) }} ل.ج</span>
                                     @endif
                                 </div>
+                                @if ($variant['status'] === 'available')
+                                    @include('partials.trade-price', ['variant' => $variant, 'center' => true])
+                                @endif
                                 <div class="flex items-center justify-center">
                                     @include('partials.qty-control', ['variant' => $variant, 'compact' => true])
                                 </div>

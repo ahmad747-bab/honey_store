@@ -76,7 +76,7 @@ class ProductVariant extends Model
      *
      * - الزبون العادي أو الحساب التجاري غير المعتمد: السعر الأساسي.
      * - الحساب التجاري المعتمد: سعر شريحته من tier_prices (أعلى حد كمية ينطبق)،
-     *   وإن لم يوجد سعر مخصص فخصم النسبة المعرّف في config/store.php.
+     *   وإن لم يوجد سعر مخصص فخصم النسبة المعرّف في config/store.php مقرَّباً لأقرب 5 ليرات.
      */
     public function priceFor(?User $user, int $quantity): float
     {
@@ -104,7 +104,14 @@ class ProductVariant extends Model
         }
 
         $discount = (float) config('store.business_discounts.' . $profile->business_type, 0);
+        if ($discount <= 0) {
+            return $basePrice;
+        }
 
-        return round($basePrice * (1 - $discount), 2);
+        // يُقرَّب السعر التجاري لأقرب 5 ليرات (لا كسور مثل 297.5)، دون أن يتجاوز السعر الأساسي
+        $step = 5;
+        $price = round($basePrice * (1 - $discount) / $step) * $step;
+
+        return (float) min($basePrice, max($step, $price));
     }
 }

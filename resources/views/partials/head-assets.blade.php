@@ -99,6 +99,17 @@
     .biz-badge--approved { background: linear-gradient(135deg, #f2a516, #d97706); color: #fff; box-shadow: 0 2px 6px rgba(217, 119, 6, .35); }
     .biz-badge--pending  { background: #fff4d6; color: #8a4a12; border: 1px dashed #e0a43a; }
     .biz-badge--rejected { background: #fff1f0; color: #8b1d1d; border: 1px solid #f7c4c0; }
+    /* السعر التجاري: القديم مشطوب + شارة "سعرك التجاري" + سطر التوفير في السلة */
+    .trade-old { color: #a8a29e; font-weight: 600; font-size: .85em; text-decoration-thickness: 1.5px; }
+    .trade-tag {
+        display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .45rem; border-radius: 999px;
+        font-size: 10px; font-weight: 800; line-height: 1.6; white-space: nowrap;
+        background: linear-gradient(135deg, #f2a516, #d97706); color: #fff;
+    }
+    .trade-savings {
+        display: flex; align-items: center; gap: .4rem; padding: .4rem .7rem; border-radius: .8rem;
+        background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12.5px; font-weight: 800;
+    }
 
     ::selection { background: #ffdc8f; color: #3a1a06; }
 

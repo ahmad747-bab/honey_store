@@ -62,6 +62,13 @@ document.addEventListener('alpine:init', () => {
 
         get count() { return this.items.reduce((sum, item) => sum + Number(item.qty || 0), 0); },
         get total() { return this.items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 0)), 0); },
+        /** توفير الحساب التجاري المعتمد: (السعر الأساسي − سعره) × الكمية. للعرض فقط؛ الخادم يحسب السعر الفعلي */
+        get savings() {
+            return this.items.reduce((sum, item) => {
+                const diff = Number(item.basePrice || 0) - Number(item.price || 0);
+                return sum + (diff > 0 ? diff * Number(item.qty || 0) : 0);
+            }, 0);
+        },
 
         save() { localStorage.setItem(storageKey, JSON.stringify(this.items)); },
 
@@ -76,7 +83,7 @@ document.addEventListener('alpine:init', () => {
             const existing = this.items.find(row => row.variantId === item.variantId);
             if (existing) {
                 existing.qty = Math.min(Number(existing.qty || 0) + amount, Number(item.maxQty || Infinity));
-                Object.assign(existing, { price: item.price, maxQty: item.maxQty });
+                Object.assign(existing, { price: item.price, basePrice: item.basePrice, maxQty: item.maxQty });
             } else {
                 this.items.push({ ...item, qty: Math.min(amount, Number(item.maxQty || Infinity)) });
             }
@@ -116,8 +123,9 @@ document.addEventListener('alpine:init', () => {
                 const v = variants.get(item.variantId);
                 if (!v) return true; // منتج من صفحة أخرى
                 if (v.status !== 'available') { changed = true; return false; }
-                if (item.price !== v.price || item.maxQty !== v.stock) changed = true;
+                if (item.price !== v.price || item.basePrice !== v.basePrice || item.maxQty !== v.stock) changed = true;
                 item.price = v.price;
+                item.basePrice = v.basePrice;
                 item.maxQty = v.stock;
                 item.qty = Math.min(Number(item.qty), v.stock);
                 return item.qty > 0;
@@ -256,6 +264,7 @@ window.catalogPage = (products) => ({
                 variantAr: variant.labelAr,
                 variantEn: variant.labelEn,
                 price: variant.price,
+                basePrice: variant.basePrice,
                 maxQty: variant.stock,
                 image: variant.image || product.image,
             }, qty);

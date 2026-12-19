@@ -134,8 +134,11 @@
                                 <p class="text-xs text-gray-500"
                                    x-text="lang === 'ar' ? (item.variantAr || '') : (item.variantEn || item.variantAr || '')">
                                 </p>
-                                <p class="text-sm font-extrabold text-honey-700"
-                                   x-text="formatPrice(item.price * item.qty) + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')">
+                                <p class="text-sm font-extrabold text-honey-700">
+                                    <span x-text="formatPrice(item.price * item.qty) + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')"></span>
+                                    <template x-if="Number(item.basePrice) > Number(item.price)">
+                                        <s class="trade-old ms-1" x-text="formatPrice(item.basePrice * item.qty)"></s>
+                                    </template>
                                 </p>
                             </div>
                         </div>
@@ -181,6 +184,10 @@
                     <strong class="font-display text-2xl honey-text-dark"
                             x-text="formatPrice($store.cart.total) + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')">
                     </strong>
+                </div>
+                <div x-show="$store.cart.savings > 0" x-cloak class="trade-savings mt-2">
+                    <span aria-hidden="true">💼</span>
+                    <span x-text="(lang === 'ar' ? 'وفّرت ' : 'You saved ') + formatPrice($store.cart.savings) + (lang === 'ar' ? ' ليرة جديدة بسعرك التجاري' : ' new SYP with your trade price')"></span>
                 </div>
                 <p class="text-[11px] text-gray-500 mt-1"
                    x-text="lang === 'ar' ? 'المبلغ النهائي يُحسب عند تأكيد الطلب حسب الأسعار والمخزون الحالي.' : 'The final amount is calculated at checkout using current prices and stock.'"></p>

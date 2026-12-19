@@ -105,6 +105,7 @@
                                                 @if ($variant['status'] === 'available')
                                                     <span class="text-xs font-bold text-honey-700"
                                                           x-text="formatPrice({{ $variant['price'] }}) + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')">{{ number_format($variant['price']) }} ليرة جديدة</span>
+                                                    @include('partials.trade-price', ['variant' => $variant])
                                                     @if ($variant['stock'] <= 5)
                                                         <span class="block text-[11px] font-bold text-red-600"
                                                               x-text="lang === 'ar' ? 'بقي {{ $variant['stock'] }} فقط' : 'Only {{ $variant['stock'] }} left'"></span>
