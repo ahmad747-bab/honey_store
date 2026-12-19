@@ -106,6 +106,17 @@ class AppServiceProvider extends ServiceProvider
             });
         });
 
+        // دخول التطبيق: نفس حد الموقع (5 بالدقيقة لكل بريد+IP) لكن برد JSON
+        RateLimiter::for('api-login', function (Request $request) {
+            $key = Str::lower((string) $request->input('email')) . '|' . $request->ip();
+
+            return Limit::perMinute(5)->by('api-login:' . $key)->response(function (Request $request, array $headers) {
+                return response()->json([
+                    'message' => __('محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.'),
+                ], 429, $headers);
+            });
+        });
+
         RateLimiter::for('orders', function (Request $request) {
             return Limit::perMinute(5)->by((string) ($request->user()?->id ?: $request->ip()));
         });

@@ -215,6 +215,51 @@ class DatabaseOrderService implements OrderService
         });
     }
 
+    public function setStatus(int $orderId, string $status, ?string $note = null): string
+    {
+        if (! array_key_exists($status, config('store.order_statuses')) || $status === 'pending') {
+            return self::STATUS_INVALID;
+        }
+
+        return DB::transaction(function () use ($orderId, $status, $note) {
+            $order = Order::whereKey($orderId)->lockForUpdate()->first();
+            if (! $order) {
+                return self::NOT_FOUND;
+            }
+            if (in_array($order->order_status, ['delivered', 'cancelled'], true)) {
+                return self::STATUS_LOCKED;
+            }
+            if ($order->order_status === $status) {
+                return self::STATUS_UPDATED;
+            }
+
+            $order->update(['order_status' => $status]);
+            OrderStatusEvent::create(['order_id' => $order->id, 'status' => $status, 'note' => $note ?: 'store']);
+
+            match ($status) {
+                'out_for_delivery' => $order->delivery()->update([
+                    'delivery_status' => 'on_the_way',
+                    'assigned_at'     => DB::raw('COALESCE(assigned_at, NOW())'),
+                ]),
+                'delivered' => (function () use ($order) {
+                    $order->delivery()->update(['delivery_status' => 'delivered', 'delivered_at' => now()]);
+                    // الدفع عند الاستلام: يُعتبر مدفوعاً عند التسليم
+                    $order->payment()->where('status', 'pending')->where('payment_method', 'cash_on_delivery')->update(['status' => 'paid']);
+                })(),
+                'cancelled' => (function () use ($order) {
+                    foreach ($order->items as $item) {
+                        ProductVariant::whereKey($item->product_variant_id)->lockForUpdate()->increment('stock_quantity', $item->quantity);
+                    }
+                    $order->payment()->where('status', 'pending')->update(['status' => 'failed']);
+                    $order->delivery()->whereNotIn('delivery_status', ['delivered', 'failed'])->update(['delivery_status' => 'failed']);
+                })(),
+                default => null,
+            };
+
+            return self::STATUS_UPDATED;
+        });
+    }
+
     /**
      * العنوان المحفوظ المختار، أو عنوان جديد (يُعاد استخدامه إن كان مطابقاً لعنوان سابق).
      * العنوان الجديد يُحفظ في حساب الزبون، وأول عنوان يصبح الافتراضي.

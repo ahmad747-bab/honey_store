@@ -14,6 +14,9 @@ interface OrderService
     public const CANCELLED = 'cancelled';
     public const NOT_FOUND = 'not_found';
     public const NOT_CANCELLABLE = 'not_cancellable';
+    public const STATUS_UPDATED = 'status_updated';
+    public const STATUS_LOCKED = 'status_locked';     // الطلب مُسلَّم أو ملغى: حالته نهائية
+    public const STATUS_INVALID = 'status_invalid';
 
     /**
      * ينشئ طلباً للمستخدم. يرمي ValidationException برسائل عربية عند أي مشكلة
@@ -32,4 +35,11 @@ interface OrderService
 
     /** إلغاء طلب قيد المراجعة وإرجاع كمياته للمخزون */
     public function cancel(User $user, int $orderId): string;
+
+    /**
+     * تغيير حالة طلب من جهة المتجر (أمر التيرمنال الآن، ولوحة الإدارة لاحقاً).
+     * يسجّل الوقت في التتبع ويحدّث التوصيل والدفع بما يناسب؛ الإلغاء يعيد الكميات للمخزون.
+     * الطلب المُسلَّم أو الملغى لا تتغير حالته.
+     */
+    public function setStatus(int $orderId, string $status, ?string $note = null): string;
 }

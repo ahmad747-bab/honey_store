@@ -51,5 +51,7 @@
     "الموقع المحدد على الخريطة خارج سوريا.": "The pinned location is outside Syria.",
     "المحافظة": "Governorate",
     "المنطقة / الحي": "Area",
-    "الشارع والعنوان": "Street & address"
+    "الشارع والعنوان": "Street & address",
+    "يرجى تسجيل الدخول أولاً.": "Please log in first.",
+    "تم تسجيل الخروج.": "Logged out."
 }
