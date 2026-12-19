@@ -20,6 +20,9 @@ return [
     ],
 
     // أسماء أنواع الحساب التجاري كما تظهر في شريط الحالة وشارة الهيدر
+    // توقيت المتجر لقراءة تواريخ العروض ("حتى 2027-01-31" = نهاية اليوم بتوقيت دمشق)
+    'timezone' => env('STORE_TIMEZONE', 'Asia/Damascus'),
+
     'business_types' => [
         'pharmacist'     => ['ar' => 'صيدلي', 'en' => 'Pharmacist'],
         'merchant'       => ['ar' => 'تاجر', 'en' => 'Merchant'],

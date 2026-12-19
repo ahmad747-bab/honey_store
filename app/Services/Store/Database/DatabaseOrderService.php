@@ -37,7 +37,7 @@ class DatabaseOrderService implements OrderService
         $paymentMethod = $data['payment_method'] ?? 'cash_on_delivery';
 
         [$order, $address, $lines] = DB::transaction(function () use ($user, $data, $quantities, $paymentMethod) {
-            $variants = ProductVariant::with(['product', 'tierPrices'])
+            $variants = ProductVariant::with(['product.runningOffers', 'tierPrices'])
                 ->whereIn('id', array_keys($quantities))
                 ->lockForUpdate()
                 ->get()

@@ -186,8 +186,8 @@
                     </strong>
                 </div>
                 <div x-show="$store.cart.savings > 0" x-cloak class="trade-savings mt-2">
-                    <span aria-hidden="true">💼</span>
-                    <span x-text="(lang === 'ar' ? 'وفّرت ' : 'You saved ') + formatPrice($store.cart.savings) + (lang === 'ar' ? ' ليرة جديدة بسعرك التجاري' : ' new SYP with your trade price')"></span>
+                    <span aria-hidden="true">🎉</span>
+                    <span x-text="(lang === 'ar' ? 'وفّرت ' : 'You saved ') + formatPrice($store.cart.savings) + (lang === 'ar' ? ' ليرة جديدة على هذا الطلب' : ' new SYP on this order')"></span>
                 </div>
                 <p class="text-[11px] text-gray-500 mt-1"
                    x-text="lang === 'ar' ? 'المبلغ النهائي يُحسب عند تأكيد الطلب حسب الأسعار والمخزون الحالي.' : 'The final amount is calculated at checkout using current prices and stock.'"></p>

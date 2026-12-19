@@ -316,7 +316,10 @@ class ChatbotController extends Controller
 
         $currency = config('store.currency.ar', 'ليرة');
         $priceText = fn (array $v) => match ($v['status']) {
-            'available'    => number_format($v['basePrice']) . ' ' . $currency,
+            'available'    => ! empty($v['offerPrice'])
+                ? number_format($v['offerPrice']) . ' ' . $currency . ' (عرض خاص بدلاً من ' . number_format($v['basePrice'])
+                    . ($v['offerEnds'] ? '، حتى ' . $v['offerEnds'] : '') . ')'
+                : number_format($v['basePrice']) . ' ' . $currency,
             'out_of_stock' => 'نفدت الكمية حالياً',
             default        => 'غير متوفر',
         };

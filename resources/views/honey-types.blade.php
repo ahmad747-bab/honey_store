@@ -35,9 +35,10 @@
         <div class="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-8">
             @foreach ($products as $product)
                 <div x-data="{ open: false, toggle() { toggleHoneyCard(this, $el); } }"
-                     class="honey-card card-honey overflow-hidden flex flex-col justify-between"
+                     class="honey-card card-honey overflow-hidden flex flex-col justify-between relative"
                      :class="open ? 'md:col-span-2 is-open' : ''"
                      style="view-transition-name: honey-card-{{ $loop->index }}">
+                    @include('partials.offer-badge', ['offer' => $product['offer'] ?? null, 'style' => 'ribbon'])
                     <div class="p-6 flex flex-col space-y-4">
                         <div class="flex flex-col sm:flex-row items-center gap-6">
                             <div class="zoom-img w-40 h-40 shrink-0 rounded-[1.75rem] overflow-hidden shadow-lg ring-4 ring-honey-200/70 bg-honey-50 flex items-center justify-center">
@@ -49,6 +50,7 @@
                             </div>
                             <div class="text-start space-y-2 flex-1 w-full">
                                 <x-t as="h3" class="font-display text-2xl font-bold honey-text-dark" :ar="$product['nameAr']" :en="$product['nameEn']" />
+                                @include('partials.offer-badge', ['offer' => $product['offer'] ?? null, 'style' => 'line'])
 
                                 @if (! empty($product['benefitsAr']))
                                     <div class="text-xs text-gray-700 space-y-1 bg-honey-50/80 p-3 rounded-xl border border-honey-200">

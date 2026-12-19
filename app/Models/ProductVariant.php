@@ -72,19 +72,68 @@ class ProductVariant extends Model
     }
 
     /**
-     * سعر الوحدة لمستخدم معيّن وكمية معيّنة.
-     *
-     * - الزبون العادي أو الحساب التجاري غير المعتمد: السعر الأساسي.
-     * - الحساب التجاري المعتمد: سعر شريحته من tier_prices (أعلى حد كمية ينطبق)،
-     *   وإن لم يوجد سعر مخصص فخصم النسبة المعرّف في config/store.php مقرَّباً لأقرب 5 ليرات.
+     * سعر الوحدة لمستخدم معيّن وكمية معيّنة = أفضل (أقل) سعر من:
+     * - السعر الأساسي.
+     * - السعر التجاري للحساب المعتمد: سعر شريحته من tier_prices (أعلى حد كمية ينطبق)،
+     *   وإلا نسبة الحسم المعرّفة في config/store.php.
+     * - العرض الساري على المنتج كله أو على هذه العبوة.
+     * لا تراكم: العرض والحسم التجاري لا يُجمعان، يُطبَّق الأفضل للزبون فقط.
      */
     public function priceFor(?User $user, int $quantity): float
     {
+        return $this->pricing($user, $quantity)['price'];
+    }
+
+    /**
+     * تفاصيل التسعير للعرض في الواجهة.
+     *
+     * @return array{price: float, basePrice: float, source: string, offer: ?Offer}
+     *         source = base | business | offer
+     */
+    public function pricing(?User $user, int $quantity = 1): array
+    {
+        $basePrice = (float) $this->base_price;
+        $result = ['price' => $basePrice, 'basePrice' => $basePrice, 'source' => 'base', 'offer' => null];
+
+        $business = $this->businessPrice($user, $quantity);
+        if ($business !== null && $business < $result['price']) {
+            $result['price'] = $business;
+            $result['source'] = 'business';
+        }
+
+        $offer = $this->bestOffer();
+        if ($offer) {
+            $offerPrice = $offer->priceFrom($basePrice);
+            // عند التساوي يُعرض العرض (أوضح للزبون)
+            if ($offerPrice <= $result['price'] && $offerPrice < $basePrice) {
+                $result = ['price' => $offerPrice, 'basePrice' => $basePrice, 'source' => 'offer', 'offer' => $offer];
+            }
+        }
+
+        return $result;
+    }
+
+    /** أفضل عرض ساري على هذه العبوة (على المنتج كله أو عليها تحديداً) */
+    public function bestOffer(): ?Offer
+    {
+        $offers = $this->relationLoaded('product') && $this->product->relationLoaded('runningOffers')
+            ? $this->product->runningOffers
+            : Offer::running()->where('product_id', $this->product_id)->get();
+
         $basePrice = (float) $this->base_price;
 
+        return $offers
+            ->filter(fn (Offer $offer) => $offer->appliesTo($this) && $offer->isRunning())
+            ->sortBy(fn (Offer $offer) => $offer->priceFrom($basePrice))
+            ->first();
+    }
+
+    /** السعر التجاري للحساب المعتمد (null لغيره) */
+    private function businessPrice(?User $user, int $quantity): ?float
+    {
         $profile = $user?->businessProfile;
         if (! $profile || ! $profile->isApproved()) {
-            return $basePrice;
+            return null;
         }
 
         $tierPrice = $this->relationLoaded('tierPrices')
@@ -104,14 +153,18 @@ class ProductVariant extends Model
         }
 
         $discount = (float) config('store.business_discounts.' . $profile->business_type, 0);
-        if ($discount <= 0) {
-            return $basePrice;
-        }
 
-        // يُقرَّب السعر التجاري لأقرب 5 ليرات (لا كسور مثل 297.5)، دون أن يتجاوز السعر الأساسي
+        return $discount > 0 ? self::roundPrice((float) $this->base_price, (float) $this->base_price * (1 - $discount)) : null;
+    }
+
+    /**
+     * تقريب السعر المخفَّض لأقرب 5 ليرات (لا كسور مثل 297.5)، دون أن يتجاوز السعر الأساسي
+     * ودون أن ينزل تحت 5.
+     */
+    public static function roundPrice(float $basePrice, float $raw): float
+    {
         $step = 5;
-        $price = round($basePrice * (1 - $discount) / $step) * $step;
 
-        return (float) min($basePrice, max($step, $price));
+        return (float) min($basePrice, max($step, round($raw / $step) * $step));
     }
 }

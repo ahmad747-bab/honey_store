@@ -106,6 +106,25 @@
         font-size: 10px; font-weight: 800; line-height: 1.6; white-space: nowrap;
         background: linear-gradient(135deg, #f2a516, #d97706); color: #fff;
     }
+    /* العروض: شريط على زاوية البطاقة + سطر تحت الاسم + شارة بجانب السعر */
+    .offer-ribbon {
+        position: absolute; z-index: 3; top: .75rem; inset-inline-start: .75rem; padding: .25rem .7rem; border-radius: 999px;
+        font-size: 12px; font-weight: 900; color: #fff; white-space: nowrap; pointer-events: none;
+        background: linear-gradient(135deg, #ef4444, #dc2626 55%, #b91c1c); box-shadow: 0 6px 16px -6px rgba(220, 38, 38, .7);
+        animation: offerPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes offerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { .offer-ribbon { animation: none; } }
+    .offer-line {
+        display: inline-block; font-size: 12px; font-weight: 800; color: #b91c1c; background: #fef2f2;
+        border: 1px solid #fecaca; padding: .2rem .65rem; border-radius: 999px;
+    }
+    .offer-tag {
+        display: inline-flex; align-items: center; padding: .05rem .45rem; border-radius: 999px;
+        font-size: 10px; font-weight: 800; line-height: 1.6; white-space: nowrap;
+        background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff;
+    }
+    .offer-ends { font-size: 10.5px; font-weight: 800; color: #b91c1c; white-space: nowrap; }
     .trade-savings {
         display: flex; align-items: center; gap: .4rem; padding: .4rem .7rem; border-radius: .8rem;
         background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12.5px; font-weight: 800;

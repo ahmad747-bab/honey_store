@@ -41,6 +41,7 @@
                             <div class="w-full aspect-[4/3] grid place-items-center text-5xl">🐝</div>
                         @endif
                         <div class="absolute inset-0 bg-gradient-to-t from-honey-950/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500"></div>
+                        @include('partials.offer-badge', ['offer' => $product['offer'] ?? null, 'style' => 'ribbon'])
                     </div>
 
                     <x-t as="h3" class="text-center text-sm sm:text-base font-bold text-honey-900 px-1 pt-3 pb-1 min-h-[52px] flex items-center justify-center"

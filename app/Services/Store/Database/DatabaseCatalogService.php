@@ -3,6 +3,7 @@
 namespace App\Services\Store\Database;
 
 use App\Models\Category;
+use App\Models\Offer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -19,7 +20,7 @@ class DatabaseCatalogService implements CatalogService
 
         return Product::active()
             ->inCategory($categorySlug)
-            ->with(['variants.tierPrices'])
+            ->with(['variants.tierPrices', 'runningOffers'])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
@@ -34,19 +35,97 @@ class DatabaseCatalogService implements CatalogService
                 'benefitsEn'  => $product->benefits_en ?? [],
                 'specsAr'     => $product->specs_ar ?? [],
                 'specsEn'     => $product->specs_en ?? [],
-                'variants'    => $product->variants->map(fn (ProductVariant $variant) => [
-                    'id'        => $variant->id,
-                    'labelAr'   => $variant->weight_label,
-                    'labelEn'   => $variant->weight_label_en ?: $variant->weight_label,
-                    'price'     => $variant->priceFor($user, 1),
-                    'basePrice' => (float) $variant->base_price,
-                    'stock'     => max(0, (int) $variant->stock_quantity),
-                    'status'    => $variant->availabilityStatus(),
-                    'image'     => $variant->image_url ? asset($variant->image_url) : null,
-                ])->values()->all(),
+                'variants'    => $variants = $product->variants->map(function (ProductVariant $variant) use ($product, $user) {
+                    $variant->setRelation('product', $product); // عروض المنتج محمّلة مسبقاً
+                    $pricing = $variant->pricing($user, 1);
+
+                    return [
+                        'id'          => $variant->id,
+                        'labelAr'     => $variant->weight_label,
+                        'labelEn'     => $variant->weight_label_en ?: $variant->weight_label,
+                        'price'       => $pricing['price'],
+                        'basePrice'   => $pricing['basePrice'],
+                        'priceSource' => $pricing['source'],
+                        'offer'       => $pricing['offer'] ? $this->offerView($pricing['offer'], $pricing['basePrice']) : null,
+                        'stock'       => max(0, (int) $variant->stock_quantity),
+                        'status'      => $variant->availabilityStatus(),
+                        'image'       => $variant->image_url ? asset($variant->image_url) : null,
+                    ];
+                })->values()->all(),
+                'offer'       => $this->productOfferSummary($variants),
             ])
             ->values()
             ->all();
+    }
+
+    /** بيانات العرض للواجهة: النسبة، العنوان، وكم بقي على انتهائه */
+    private function offerView(Offer $offer, float $basePrice): array
+    {
+        // أيام تقويمية بتوقيت المتجر: 0 = ينتهي اليوم، 1 = غداً...
+        $tz = config('store.timezone', 'Asia/Damascus');
+        $daysLeft = $offer->ends_at
+            ? max(0, (int) now($tz)->startOfDay()->diffInDays($offer->ends_at->copy()->timezone($tz)->startOfDay()))
+            : null;
+
+        return [
+            'percent'  => $offer->percentOff($basePrice),
+            'titleAr'  => $offer->title_ar,
+            'titleEn'  => $offer->title_en ?: $offer->title_ar,
+            'endsAt'   => $offer->ends_at?->toIso8601String(),
+            'daysLeft' => $daysLeft,
+            'endsAr'   => self::endsText($daysLeft, 'ar'),
+            'endsEn'   => self::endsText($daysLeft, 'en'),
+        ];
+    }
+
+    /** $days أيام تقويمية متبقية: "ينتهي اليوم / غداً / خلال يومين / خلال 5 أيام / خلال 12 يوماً" */
+    public static function endsText(?int $days, string $lang): ?string
+    {
+        if ($days === null) {
+            return null;
+        }
+        if ($lang === 'en') {
+            return match (true) {
+                $days <= 0 => 'Ends today',
+                $days === 1 => 'Ends tomorrow',
+                default => "Ends in {$days} days",
+            };
+        }
+
+        return match (true) {
+            $days <= 0 => 'ينتهي اليوم',
+            $days === 1 => 'ينتهي غداً',
+            $days === 2 => 'ينتهي خلال يومين',
+            $days <= 10 => "ينتهي خلال {$days} أيام",
+            default => "ينتهي خلال {$days} يوماً",
+        };
+    }
+
+    /**
+     * شارة العرض على بطاقة المنتج من الخارج: تظهر إذا كان عرضٌ مطبَّقاً فعلاً على حجم واحد على الأقل
+     * (للحساب التجاري الذي سعره أفضل من العرض لا تظهر، لأن العرض لا يفيده).
+     */
+    private function productOfferSummary(array $variants): ?array
+    {
+        $withOffer = array_values(array_filter($variants, fn ($v) => $v['offer'] !== null && $v['status'] === 'available'));
+        if (! $withOffer) {
+            return null;
+        }
+
+        $first = $withOffer[0]['offer'];
+        $days = array_filter(array_map(fn ($v) => $v['offer']['daysLeft'], $withOffer), fn ($d) => $d !== null);
+
+        return [
+            'maxPercent'  => max(array_map(fn ($v) => $v['offer']['percent'], $withOffer)),
+            'allSizes'    => count($withOffer) === count(array_filter($variants, fn ($v) => $v['status'] === 'available')),
+            'sizesAr'     => array_map(fn ($v) => $v['labelAr'], $withOffer),
+            'sizesEn'     => array_map(fn ($v) => $v['labelEn'], $withOffer),
+            'titleAr'     => $first['titleAr'],
+            'titleEn'     => $first['titleEn'],
+            'daysLeft'    => $days ? min($days) : null,
+            'endsAr'      => self::endsText($days ? min($days) : null, 'ar'),
+            'endsEn'      => self::endsText($days ? min($days) : null, 'en'),
+        ];
     }
 
     public function categoryCounts(): array
@@ -66,7 +145,7 @@ class DatabaseCatalogService implements CatalogService
     public function publicCatalog(): array
     {
         return Product::active()
-            ->with(['category', 'variants'])
+            ->with(['category', 'variants', 'runningOffers'])
             ->orderBy('sort_order')
             ->get()
             ->map(fn (Product $product) => [
@@ -76,12 +155,19 @@ class DatabaseCatalogService implements CatalogService
                 'nameEn'         => $product->name_en,
                 'benefitsAr'     => $product->benefits_ar ?? [],
                 'specsAr'        => $product->specs_ar ?? [],
-                'variants'       => $product->variants->map(fn (ProductVariant $v) => [
-                    'labelAr'   => $v->weight_label,
-                    'grams'     => $v->weight_grams !== null ? (int) $v->weight_grams : null,
-                    'basePrice' => (float) $v->base_price,
-                    'status'    => $v->availabilityStatus(),
-                ])->values()->all(),
+                'variants'       => $product->variants->map(function (ProductVariant $v) use ($product) {
+                    $v->setRelation('product', $product);
+                    $pricing = $v->pricing(null, 1); // سعر الزبون العادي (مع العرض إن وُجد)
+
+                    return [
+                        'labelAr'    => $v->weight_label,
+                        'grams'      => $v->weight_grams !== null ? (int) $v->weight_grams : null,
+                        'basePrice'  => (float) $v->base_price,
+                        'offerPrice' => $pricing['source'] === 'offer' ? $pricing['price'] : null,
+                        'offerEnds'  => $pricing['offer']?->ends_at?->timezone(config('store.timezone', 'Asia/Damascus'))->format('Y-m-d'),
+                        'status'     => $v->availabilityStatus(),
+                    ];
+                })->values()->all(),
             ])
             ->values()
             ->all();

@@ -53,6 +53,17 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class, 'product_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class, 'product_id');
+    }
+
+    /** العروض السارية الآن (للتحميل المسبق مع الكتالوج والطلب) */
+    public function runningOffers(): HasMany
+    {
+        return $this->offers()->running();
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
