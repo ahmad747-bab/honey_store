@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Hash;
  */
 class DatabaseAccountService implements AccountService
 {
+    use NormalizesAddresses;
+
     public function summary(User $user): array
     {
         $user->loadMissing('businessProfile');
@@ -60,14 +62,7 @@ class DatabaseAccountService implements AccountService
             ->orderByDesc('is_default')
             ->orderBy('id')
             ->get()
-            ->map(fn (Address $a) => [
-                'id'          => $a->id,
-                'label'       => $a->label,
-                'city'        => $a->city,
-                'street'      => $a->street_address,
-                'isDefault'   => (bool) $a->is_default,
-                'ordersCount' => (int) $a->orders_count,
-            ])
+            ->map(fn (Address $a) => $this->addressView($a) + ['ordersCount' => (int) $a->orders_count])
             ->all();
     }
 
@@ -78,11 +73,9 @@ class DatabaseAccountService implements AccountService
             if ($makeDefault) {
                 $user->addresses()->update(['is_default' => false]);
             }
-            $user->addresses()->create([
-                'label'          => $data['label'],
-                'city'           => $data['city'],
-                'street_address' => $data['street_address'],
-                'is_default'     => $makeDefault,
+            $user->addresses()->create($this->addressAttributes($data) + [
+                'label'      => $data['label'],
+                'is_default' => $makeDefault,
             ]);
         });
     }
@@ -98,11 +91,9 @@ class DatabaseAccountService implements AccountService
             if ($data['is_default'] && ! $address->is_default) {
                 $user->addresses()->update(['is_default' => false]);
             }
-            $address->update([
-                'label'          => $data['label'],
-                'city'           => $data['city'],
-                'street_address' => $data['street_address'],
-                'is_default'     => $data['is_default'] || $address->is_default,
+            $address->update($this->addressAttributes($data) + [
+                'label'      => $data['label'],
+                'is_default' => $data['is_default'] || $address->is_default,
             ]);
         });
 

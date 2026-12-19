@@ -25,11 +25,6 @@
             </button>
         </div>
 
-        <datalist id="city-options">
-            @foreach ($cities as $city)
-                <option value="{{ $city['ar'] }}">{{ $city['en'] }}</option>
-            @endforeach
-        </datalist>
 
         {{-- نموذج إضافة عنوان --}}
         <section x-show="editing === 'new'" x-cloak x-transition class="card-honey p-6 sm:p-8" data-no-reveal>
@@ -59,8 +54,19 @@
                                 </span>
                             @endif
                         </div>
-                        <p class="font-bold text-gray-700">{{ $address['city'] }}</p>
+                        <p class="font-bold text-gray-700">
+                            <x-t :ar="$address['cityAr']" :en="$address['cityEn']" />@if ($address['area']) — {{ $address['area'] }}@endif
+                        </p>
                         <p class="text-sm text-gray-600 leading-relaxed break-words">{{ $address['street'] }}</p>
+                        @if ($address['details'])
+                            <p class="text-xs text-gray-500">{{ $address['details'] }}</p>
+                        @endif
+                        @if ($address['lat'] !== null)
+                            <a href="https://www.openstreetmap.org/?mlat={{ $address['lat'] }}&mlon={{ $address['lng'] }}#map=18/{{ $address['lat'] }}/{{ $address['lng'] }}" target="_blank" rel="noopener"
+                               class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline">📍 <x-t ar="محدد على الخريطة" en="Pinned on the map" /></a>
+                        @elseif (! $address['cityCode'])
+                            <p class="text-xs font-bold text-amber-700">⚠️ <x-t ar="يرجى تعديل العنوان واختيار المحافظة من القائمة" en="Please edit and choose the governorate from the list" /></p>
+                        @endif
                     </div>
 
                     <div class="flex flex-wrap sm:flex-col gap-2 sm:items-stretch shrink-0">

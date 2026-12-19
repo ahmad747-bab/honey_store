@@ -67,7 +67,7 @@
                         </div>
                         <div class="pt-2 flex justify-center">
                             <button type="button" @click="toggle()" :aria-expanded="open" class="btn-honey !py-2.5 !px-6 text-sm cursor-pointer">
-                                <span x-text="lang === 'ar' ? (open ? 'إخفاء التفاصيل والأسعار' : 'اقرأ المزيد & الأسعار') : (open ? 'Hide details & prices' : 'Read more & prices')">اقرأ المزيد & الأسعار</span>
+                                <span x-text="lang === 'ar' ? (open ? 'إخفاء التفاصيل والأسعار' : 'اقرأ المزيد & الأسعار') : (open ? 'Hide details & prices' : 'Read more & prices')">{{ app()->getLocale() === 'en' ? 'Read more & prices' : 'اقرأ المزيد & الأسعار' }}</span>
                                 <svg class="w-4 h-4 transition-transform duration-300" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
                         </div>

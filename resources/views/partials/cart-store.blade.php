@@ -8,7 +8,8 @@
 --}}
 @php
     $authUser = auth()->user();
-    $defaultAddress = $authUser?->addresses()->orderByDesc('is_default')->orderByDesc('id')->first();
+    // عناوين الزبون المحفوظة (الافتراضي أولاً) لاختيارها مباشرة في السلة بدل إعادة كتابتها
+    $savedAddresses = $authUser ? app(\App\Services\Store\Contracts\AccountService::class)->addresses($authUser) : [];
     $cartConfig = [
         'csrf'      => csrf_token(),
         'ordersUrl' => route('orders.store'),
@@ -16,8 +17,8 @@
         'user'      => $authUser ? [
             'name'  => $authUser->full_name,
             'phone' => $authUser->phone,
-            'city'  => $defaultAddress?->city ?? '',
-            'street'=> $defaultAddress?->street_address ?? '',
+            // العناوين القديمة بدون محافظة من القائمة لا تُعرض للاختيار المباشر (يُطلب تعديلها)
+            'addresses' => array_values(array_filter($savedAddresses, fn ($a) => ! empty($a['cityCode']))),
         ] : null,
     ];
 @endphp
@@ -47,10 +48,17 @@ document.addEventListener('alpine:init', () => {
         user: config.user,
         loginUrl: config.loginUrl,
         customer: {
-            city: config.user?.city || '',
-            street: config.user?.street || '',
+            // id عنوان محفوظ، أو 'new' لعنوان جديد
+            addressId: config.user?.addresses?.[0]?.id ?? 'new',
             payment: 'cash_on_delivery',
+            notes: '',
         },
+        newAddress: { city_code: '', area: '', street_address: '', details: '', latitude: null, longitude: null },
+
+        // نص بلغة الواجهة الحالية
+        t(ar, en) { return document.documentElement.lang === 'en' ? en : ar; },
+
+        get savedAddresses() { return this.user?.addresses || []; },
 
         get count() { return this.items.reduce((sum, item) => sum + Number(item.qty || 0), 0); },
         get total() { return this.items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 0)), 0); },
@@ -126,8 +134,10 @@ document.addEventListener('alpine:init', () => {
             if (this.submitting || !this.items.length) return;
 
             this.errors = [];
-            if (!this.customer.city.trim() || !this.customer.street.trim()) {
-                this.errors = ['يرجى إدخال المدينة وعنوان التوصيل بالتفصيل.'];
+            const useNew = this.customer.addressId === 'new';
+            const a = this.newAddress;
+            if (useNew && (!a.city_code || !String(a.area).trim() || !String(a.street_address).trim())) {
+                this.errors = [this.t('يرجى اختيار المحافظة وكتابة المنطقة والشارع.', 'Please choose the governorate and enter the area and street.')];
                 return;
             }
 
@@ -141,8 +151,10 @@ document.addEventListener('alpine:init', () => {
                         'X-CSRF-TOKEN': config.csrf,
                     },
                     body: JSON.stringify({
-                        city: this.customer.city.trim(),
-                        street_address: this.customer.street.trim(),
+                        ...(useNew
+                            ? { city_code: a.city_code, area: a.area.trim(), street_address: a.street_address.trim(), details: (a.details || '').trim() || null, latitude: a.latitude, longitude: a.longitude }
+                            : { address_id: this.customer.addressId }),
+                        delivery_notes: this.customer.notes.trim() || null,
                         payment_method: this.customer.payment,
                         items: this.items.map(item => ({ product_variant_id: item.variantId, quantity: Number(item.qty) })),
                     }),
@@ -153,6 +165,13 @@ document.addEventListener('alpine:init', () => {
 
                 if (response.ok) {
                     this.lastOrder = data.order;
+                    // العنوان الجديد صار محفوظاً في الحساب: نضيفه للقائمة ليظهر في الطلب القادم
+                    if (useNew && data.order.address && this.user) {
+                        this.user.addresses = [...this.savedAddresses.filter(x => x.id !== data.order.address.id), data.order.address];
+                        this.customer.addressId = data.order.address.id;
+                        this.newAddress = { city_code: '', area: '', street_address: '', details: '', latitude: null, longitude: null };
+                    }
+                    this.customer.notes = '';
                     this.clear();
                     this.checkout = false;
                     return;
@@ -160,18 +179,18 @@ document.addEventListener('alpine:init', () => {
 
                 if (response.status === 401) {
                     this.user = null;
-                    this.errors = ['يرجى تسجيل الدخول لإتمام الطلب.'];
+                    this.errors = [this.t('يرجى تسجيل الدخول لإتمام الطلب.', 'Please sign in to complete your order.')];
                 } else if (response.status === 419) {
-                    this.errors = ['انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم المحاولة مجدداً.'];
+                    this.errors = [this.t('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم المحاولة مجدداً.', 'Your session expired. Please refresh the page and try again.')];
                 } else if (response.status === 429) {
-                    this.errors = ['طلبات كثيرة خلال وقت قصير. يرجى الانتظار دقيقة ثم المحاولة.'];
+                    this.errors = [this.t('طلبات كثيرة خلال وقت قصير. يرجى الانتظار دقيقة ثم المحاولة.', 'Too many requests. Please wait a minute and try again.')];
                 } else if (data.errors) {
                     this.errors = [...new Set(Object.values(data.errors).flat())];
                 } else {
-                    this.errors = [data.message || 'تعذّر إرسال الطلب. يرجى المحاولة مرة أخرى.'];
+                    this.errors = [data.message || this.t('تعذّر إرسال الطلب. يرجى المحاولة مرة أخرى.', 'Could not place the order. Please try again.')];
                 }
             } catch (error) {
-                this.errors = ['تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.'];
+                this.errors = [this.t('تعذّر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.', 'Could not reach the server. Check your connection and try again.')];
             } finally {
                 this.submitting = false;
             }
@@ -225,7 +244,7 @@ window.catalogPage = (products) => ({
     addSelectedToCart() {
         const rows = this.selectedRows;
         if (!rows.length) {
-            alert(this.lang === 'ar' ? 'اختر كمية عبوة واحدة على الأقل أولاً.' : 'Please select at least one item first.');
+            alert(document.documentElement.lang === 'en' ? 'Please select at least one item first.' : 'اختر كمية عبوة واحدة على الأقل أولاً.');
             return;
         }
 

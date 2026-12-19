@@ -16,6 +16,12 @@
     }
     .cart-input:focus { border-color: #f2a516; background: #fff; box-shadow: 0 0 0 4px rgba(255, 211, 97, .35); }
     .cart-input[readonly] { background: #f7f1e6; color: #78716c; }
+    /* بطاقات اختيار العنوان */
+    .cart-address { display: flex; align-items: center; gap: .65rem; padding: .7rem .85rem; border-radius: 1rem; border: 1.5px solid #f3e3bd; background: #fff; cursor: pointer; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+    .cart-address:hover { border-color: #fcd34d; }
+    .cart-address.is-selected { border-color: #f2a516; background: #fff8ec; box-shadow: 0 0 0 3px rgba(255, 211, 97, .35); }
+    .cart-radio { width: 1.1rem; height: 1.1rem; border-radius: 999px; border: 2px solid #e7d3a6; flex-shrink: 0; transition: all .2s ease; }
+    .cart-address.is-selected .cart-radio { border-color: #f2a516; background: radial-gradient(circle, #f2a516 0 45%, #fff 50%); }
     /* إخفاء زر الشات بوت ومنع تمرير الصفحة خلف السلة أثناء فتحها */
     body.cart-is-open #honey-chatbot-root { display: none; }
     body.cart-is-open { overflow: hidden; }
@@ -235,25 +241,48 @@
                             </label>
                         </div>
 
+                        <!-- عنوان التوصيل: عناوين الزبون المحفوظة جاهزة للاختيار، أو عنوان جديد -->
+                        <div class="space-y-2">
+                            <p class="text-sm font-bold text-gray-700" x-text="lang === 'ar' ? 'عنوان التوصيل' : 'Delivery address'"></p>
+
+                            <template x-for="address in $store.cart.savedAddresses" :key="address.id">
+                                <label class="cart-address" :class="$store.cart.customer.addressId === address.id ? 'is-selected' : ''">
+                                    <input type="radio" class="sr-only" :value="address.id" x-model.number="$store.cart.customer.addressId">
+                                    <span class="text-lg leading-none" x-text="address.isDefault ? '🏡' : '📍'"></span>
+                                    <span class="flex-1 min-w-0">
+                                        <span class="block font-bold text-honey-950 text-sm">
+                                            <span x-text="address.label"></span>
+                                            <span x-show="address.isDefault" class="ms-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-honey-100 text-honey-800" x-text="lang === 'ar' ? 'الافتراضي' : 'Default'"></span>
+                                        </span>
+                                        <span class="block text-xs text-gray-600 truncate"
+                                              x-text="[lang === 'ar' ? address.cityAr : address.cityEn, address.area, address.street].filter(Boolean).join(' — ')"></span>
+                                        <span x-show="address.lat !== null" class="block text-[11px] font-bold text-emerald-700" x-text="lang === 'ar' ? '📍 محدد على الخريطة' : '📍 Pinned on the map'"></span>
+                                    </span>
+                                    <span class="cart-radio"></span>
+                                </label>
+                            </template>
+
+                            <label class="cart-address" :class="$store.cart.customer.addressId === 'new' ? 'is-selected' : ''">
+                                <input type="radio" class="sr-only" value="new" x-model="$store.cart.customer.addressId">
+                                <span class="text-lg leading-none">➕</span>
+                                <span class="flex-1 font-bold text-sm text-honey-900"
+                                      x-text="$store.cart.savedAddresses.length ? (lang === 'ar' ? 'التوصيل إلى عنوان جديد' : 'Deliver to a new address') : (lang === 'ar' ? 'أدخل عنوان التوصيل' : 'Enter your delivery address')"></span>
+                                <span class="cart-radio"></span>
+                            </label>
+
+                            <div x-show="$store.cart.customer.addressId === 'new'" x-cloak x-transition class="rounded-2xl border border-honey-200 bg-white p-3">
+                                @include('partials.address-fields', ['prefix' => null, 'sync' => '$store.cart.newAddress', 'idp' => 'cart-addr', 'values' => []])
+                                <p class="mt-2 text-[11px] text-gray-500" x-text="lang === 'ar' ? 'يُحفظ هذا العنوان في حسابك ليظهر جاهزاً في طلباتك القادمة.' : 'This address is saved to your account for your next orders.'"></p>
+                            </div>
+                        </div>
+
                         <label class="block text-sm font-bold text-gray-700">
-                            <span x-text="lang === 'ar' ? 'المدينة' : 'City'"></span>
-                            <input type="text"
-                                   x-model="$store.cart.customer.city"
-                                   maxlength="100"
-                                   required
-                                   :placeholder="lang === 'ar' ? 'مثال: دمشق' : 'e.g. Damascus'"
+                            <span x-text="lang === 'ar' ? 'ملاحظة للمندوب (اختياري)' : 'Note for the courier (optional)'"></span>
+                            <input type="text" x-model="$store.cart.customer.notes" maxlength="300"
+                                   :placeholder="lang === 'ar' ? 'مثال: اتصل قبل الوصول، الجرس لا يعمل' : 'e.g. Call before arriving, the bell is broken'"
                                    class="cart-input">
                         </label>
 
-                        <label class="block text-sm font-bold text-gray-700">
-                            <span x-text="lang === 'ar' ? 'عنوان التوصيل بالتفصيل' : 'Delivery Address'"></span>
-                            <textarea x-model="$store.cart.customer.street"
-                                      maxlength="500"
-                                      required
-                                      rows="2"
-                                      :placeholder="lang === 'ar' ? 'الحي، الشارع، البناء، أقرب معلم' : 'Area, street, building, nearest landmark'"
-                                      class="cart-input"></textarea>
-                        </label>
 
                         <label class="block text-sm font-bold text-gray-700">
                             <span x-text="lang === 'ar' ? 'طريقة الدفع' : 'Payment Method'"></span>

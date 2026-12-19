@@ -32,6 +32,13 @@
         'delivered'          => ['تم التسليم', 'Delivered'],
         'failed'             => ['لم يتم التوصيل', 'Not delivered'],
     ];
+    $trackingText = [
+        'pending'          => ['📝', 'استلمنا طلبك وهو قيد المراجعة', 'We received your order and are reviewing it', 'سنتواصل معك لتأكيد التوفر وموعد التوصيل.', 'We will contact you to confirm availability and delivery time.'],
+        'confirmed'        => ['✅', 'تم تأكيد طلبك', 'Your order is confirmed', 'نجهّز العبوات الآن.', 'We are preparing your jars now.'],
+        'preparing'        => ['🍯', 'طلبك قيد التجهيز', 'Your order is being prepared', 'سيخرج مع المندوب قريباً.', 'It will leave with the courier soon.'],
+        'out_for_delivery' => ['🚚', 'المندوب في الطريق إليك', 'The courier is on the way', 'جهّز نفسك للاستلام. (تتبّع موقع المندوب المباشر يتفعّل مع تطبيق التوصيل)', 'Get ready to receive it. (Live courier tracking comes with the delivery app)'],
+        'delivered'        => ['🏡', 'تم توصيل طلبك', 'Your order was delivered', 'صحتين وعافية! نسعد برأيك عبر واتساب.', 'Enjoy! We would love your feedback on WhatsApp.'],
+    ];
     $money = fn ($v) => number_format((float) $v);
     $waPhone = config('services.whatsapp.phone');
 @endphp
@@ -96,9 +103,23 @@
                                 <li class="order-step {{ $n <= $currentStep ? 'is-done' : '' }} {{ $n === $currentStep ? 'is-current' : '' }}">
                                     <span class="dot">{{ $icon }}</span>
                                     <x-t :ar="$statuses[$key]['ar']" :en="$statuses[$key]['en']" />
+                                    @if (! empty($order['events'][$key]))
+                                        <span class="block text-[10px] font-semibold text-gray-400 mt-0.5" dir="ltr">{{ $order['events'][$key]->format('m/d H:i') }}</span>
+                                    @endif
                                 </li>
                             @endforeach
                         </ol>
+
+                        @php $now = $trackingText[$order['status']] ?? null; @endphp
+                        @if ($now)
+                            <div class="tracking-now">
+                                <span class="text-2xl leading-none">{{ $now[0] }}</span>
+                                <div class="flex-1">
+                                    <x-t as="p" class="font-extrabold text-honey-950" :ar="$now[1]" :en="$now[2]" />
+                                    <x-t as="p" class="text-xs text-honey-800/80 mt-0.5" :ar="$now[3]" :en="$now[4]" />
+                                </div>
+                            </div>
+                        @endif
                     @endif
 
                     {{-- المنتجات --}}
@@ -136,14 +157,25 @@
                         <div class="rounded-2xl bg-honey-50/60 border border-honey-100 p-4 space-y-1">
                             <p class="text-xs font-bold text-honey-700">📍 <x-t ar="عنوان التوصيل" en="Delivery address" /></p>
                             @if ($order['address'])
-                                <p class="font-bold text-gray-800">{{ $order['address']['label'] }} — {{ $order['address']['city'] }}</p>
+                                <p class="font-bold text-gray-800">
+                                    {{ $order['address']['label'] }} — <x-t :ar="$order['address']['cityAr']" :en="$order['address']['cityEn']" />@if ($order['address']['area']) — {{ $order['address']['area'] }}@endif
+                                </p>
                                 <p class="text-gray-600 break-words">{{ $order['address']['street'] }}</p>
+                                @if ($order['address']['details'])
+                                    <p class="text-xs text-gray-500">{{ $order['address']['details'] }}</p>
+                                @endif
+                                @if ($order['address']['lat'] !== null)
+                                    <div class="order-map mt-2" x-data="orderMap({{ $order['address']['lat'] }}, {{ $order['address']['lng'] }})"></div>
+                                @endif
                             @else
                                 <p class="text-gray-500">—</p>
                             @endif
                             @if ($order['deliveryStatus'])
                                 @php $ds = $deliveryStatus[$order['deliveryStatus']] ?? [$order['deliveryStatus'], $order['deliveryStatus']]; @endphp
                                 <p class="pt-1 text-xs text-gray-500">🚚 <x-t :ar="$ds[0]" :en="$ds[1]" /></p>
+                            @endif
+                            @if ($order['deliveryNotes'])
+                                <p class="pt-1 text-xs text-gray-600">📝 <x-t ar="ملاحظتك للمندوب:" en="Your note for the courier:" /> {{ $order['deliveryNotes'] }}</p>
                             @endif
                         </div>
                         <div class="rounded-2xl bg-honey-50/60 border border-honey-100 p-4 space-y-1">
@@ -199,3 +231,29 @@
         </nav>
     @endif
 @endsection
+
+@push('scripts')
+<style>
+    .order-map { height: 150px; border-radius: .85rem; overflow: hidden; border: 1px solid #f3e3bd; background: #f5efe3; z-index: 0; }
+    .tracking-now { display: flex; align-items: center; gap: .8rem; padding: .85rem 1rem; border-radius: 1rem; background: linear-gradient(135deg, #fff8ec, #ffefcc); border: 1px solid rgba(242, 165, 22, .35); }
+</style>
+<script>
+    function orderMap(lat, lng) {
+        return {
+            init() {
+                const start = () => window.loadLeaflet().then((L) => {
+                    const map = L.map(this.$el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, attributionControl: false }).setView([lat, lng], 16);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+                    L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="honey-pin"></div>', iconSize: [0, 0] }) }).addTo(map);
+                    setTimeout(() => map.invalidateSize(), 200);
+                }).catch(() => { this.$el.style.display = 'none'; });
+                // لا نحمّل الخريطة إلا عندما تصبح ظاهرة على الشاشة
+                const io = new IntersectionObserver((entries) => {
+                    if (entries.some(e => e.isIntersecting)) { io.disconnect(); start(); }
+                });
+                io.observe(this.$el);
+            },
+        };
+    }
+</script>
+@endpush

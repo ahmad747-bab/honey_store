@@ -3,7 +3,7 @@
     القيمة تُرسل في حقل مخفي باسم code.
     متغيرات: $devCode (اختياري — يُعبّأ بزر "استخدام الرمز" في وضع التجربة)
 --}}
-<div x-data="otpInput()" x-init="init()" class="space-y-3">
+<div x-data="otpInput()" class="space-y-3">
     <input type="hidden" name="code" :value="digits.join('')">
 
     <div class="flex justify-center gap-2 sm:gap-3" dir="ltr" @paste.prevent="onPaste($event)">

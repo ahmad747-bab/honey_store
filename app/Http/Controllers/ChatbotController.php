@@ -31,7 +31,9 @@ class ChatbotController extends Controller
 
         if ($this->isGreeting($userMessage)) {
             return response()->json([
-                'reply' => "أهلاً بك في {$storeName}! يسعدني مساعدتك بكل رحابة صدر في الاستفسار عن أنواع العسل، منتجات خلية النحل، الأسعار، والتوصيل.",
+                'reply' => $this->isEnglish($userMessage) || app()->getLocale() === 'en'
+                    ? 'Welcome to Esraa Royal Honey! I am happy to help with honey types, beehive products, prices and delivery.'
+                    : "أهلاً بك في {$storeName}! يسعدني مساعدتك بكل رحابة صدر في الاستفسار عن أنواع العسل، منتجات خلية النحل، الأسعار، والتوصيل.",
             ], 200);
         }
 

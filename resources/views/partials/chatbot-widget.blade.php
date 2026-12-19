@@ -1,4 +1,4 @@
-<div id="honey-chatbot-root" dir="rtl">
+<div id="honey-chatbot-root" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
     {{-- نافذة المحادثة: تظهر فوق زر الفتح مباشرة --}}
     <section id="hc-window" role="dialog" aria-modal="false" aria-labelledby="hc-title" aria-hidden="true">
         <header class="hc-header">
@@ -8,15 +8,15 @@
                     <span class="hc-online" aria-hidden="true"></span>
                 </span>
                 <div class="hc-names">
-                    <h2 id="hc-title">مساعد إسراء</h2>
-                    <p><span class="hc-online-dot" aria-hidden="true"></span>متصل الآن • عسل إسراء الملكي</p>
+                    <h2 id="hc-title" x-text="lang === 'ar' ? 'مساعد إسراء' : 'Esraa Assistant'">مساعد إسراء</h2>
+                    <p><span class="hc-online-dot" aria-hidden="true"></span><span x-text="lang === 'ar' ? 'متصل الآن • عسل إسراء الملكي' : 'Online • Esraa Royal Honey'">متصل الآن • عسل إسراء الملكي</span></p>
                 </div>
             </div>
             <div class="hc-actions">
-                <button type="button" id="hc-reset" class="hc-icon-btn" aria-label="محادثة جديدة" title="محادثة جديدة">
+                <button type="button" id="hc-reset" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'محادثة جديدة' : 'New chat'" :title="lang === 'ar' ? 'محادثة جديدة' : 'New chat'">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
                 </button>
-                <button type="button" id="hc-close" class="hc-icon-btn" aria-label="إغلاق المحادثة" title="إغلاق">
+                <button type="button" id="hc-close" class="hc-icon-btn" :aria-label="lang === 'ar' ? 'إغلاق المحادثة' : 'Close chat'" :title="lang === 'ar' ? 'إغلاق' : 'Close'">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
             </div>
@@ -29,13 +29,13 @@
                     <img src="{{ asset('images/logo.jpg') }}" alt="">
                     <span class="hc-bee" aria-hidden="true">🐝</span>
                 </div>
-                <h3>أهلاً بك في عسل إسراء الملكي</h3>
-                <p>أنا مساعدك الذكي، اسألني عن أنواع العسل والأسعار والأحجام، أو عن طريقة الطلب والتوصيل.</p>
+                <h3 x-text="lang === 'ar' ? 'أهلاً بك في عسل إسراء الملكي' : 'Welcome to Esraa Royal Honey'">أهلاً بك في عسل إسراء الملكي</h3>
+                <p x-text="lang === 'ar' ? 'أنا مساعدك الذكي، اسألني عن أنواع العسل والأسعار والأحجام، أو عن طريقة الطلب والتوصيل.' : 'I am your smart assistant. Ask me about honey types, prices and sizes, or how ordering and delivery work.'">أنا مساعدك الذكي، اسألني عن أنواع العسل والأسعار والأحجام، أو عن طريقة الطلب والتوصيل.</p>
                 <div class="hc-cards">
-                    <button type="button" class="hc-card" data-query="شو أنواع العسل المتوفرة؟"><span>🍯</span>أنواع العسل</button>
-                    <button type="button" class="hc-card" data-query="شو منتجات خلية النحل المتوفرة؟"><span>🐝</span>منتجات الخلية</button>
-                    <button type="button" class="hc-card" data-query="شو أرخص عسل عندكم بكل حجم؟"><span>💰</span>أرخص الأسعار</button>
-                    <button type="button" class="hc-card" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟"><span>🚚</span>الطلب والتوصيل</button>
+                    <button type="button" class="hc-card" data-query="شو أنواع العسل المتوفرة؟" data-query-en="What honey types do you have?"><span>🍯</span><span x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey types'">أنواع العسل</span></button>
+                    <button type="button" class="hc-card" data-query="شو منتجات خلية النحل المتوفرة؟" data-query-en="What beehive products do you have?"><span>🐝</span><span x-text="lang === 'ar' ? 'منتجات الخلية' : 'Hive products'">منتجات الخلية</span></button>
+                    <button type="button" class="hc-card" data-query="شو أرخص عسل عندكم بكل حجم؟" data-query-en="What is your cheapest honey in each size?"><span>💰</span><span x-text="lang === 'ar' ? 'أرخص الأسعار' : 'Best prices'">أرخص الأسعار</span></button>
+                    <button type="button" class="hc-card" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟" data-query-en="How do I order, and what are the payment and delivery options?"><span>🚚</span><span x-text="lang === 'ar' ? 'الطلب والتوصيل' : 'Ordering & delivery'">الطلب والتوصيل</span></button>
                 </div>
             </div>
 
@@ -44,25 +44,25 @@
 
         {{-- اقتراحات سريعة مختصرة بعد بدء المحادثة --}}
         <div id="hc-quick" class="hc-quick" hidden>
-            <button type="button" class="hc-chip" data-query="شو أنواع العسل المتوفرة؟">🍯 أنواع العسل</button>
-            <button type="button" class="hc-chip" data-query="شو منتجات خلية النحل المتوفرة؟">🐝 منتجات الخلية</button>
-            <button type="button" class="hc-chip" data-query="شو أرخص عسل عندكم بكل حجم؟">💰 الأرخص</button>
-            <button type="button" class="hc-chip" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟">🚚 الطلب والتوصيل</button>
+            <button type="button" class="hc-chip" data-query="شو أنواع العسل المتوفرة؟" data-query-en="What honey types do you have?">🍯 <span x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey types'">أنواع العسل</span></button>
+            <button type="button" class="hc-chip" data-query="شو منتجات خلية النحل المتوفرة؟" data-query-en="What beehive products do you have?">🐝 <span x-text="lang === 'ar' ? 'منتجات الخلية' : 'Hive products'">منتجات الخلية</span></button>
+            <button type="button" class="hc-chip" data-query="شو أرخص عسل عندكم بكل حجم؟" data-query-en="What is your cheapest honey in each size?">💰 <span x-text="lang === 'ar' ? 'الأرخص' : 'Cheapest'">الأرخص</span></button>
+            <button type="button" class="hc-chip" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟" data-query-en="How do I order, and what are the payment and delivery options?">🚚 <span x-text="lang === 'ar' ? 'الطلب والتوصيل' : 'Ordering & delivery'">الطلب والتوصيل</span></button>
         </div>
 
         <form id="hc-form" class="hc-form" autocomplete="off">
             <div class="hc-field">
-                <input id="hc-input" type="text" maxlength="1000" placeholder="اكتب سؤالك هنا..." aria-label="اكتب سؤالك">
-                <button id="hc-send" type="submit" aria-label="إرسال" disabled>
+                <input id="hc-input" type="text" maxlength="1000" :placeholder="lang === 'ar' ? 'اكتب سؤالك هنا...' : 'Type your question...'" :aria-label="lang === 'ar' ? 'اكتب سؤالك' : 'Type your question'">
+                <button id="hc-send" type="submit" :aria-label="lang === 'ar' ? 'إرسال' : 'Send'" disabled>
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" transform="matrix(-1 0 0 1 24 0)"/></svg>
                 </button>
             </div>
-            <p class="hc-note">الإجابات من بيانات المتجر الحالية</p>
+            <p class="hc-note" x-text="lang === 'ar' ? 'الإجابات من بيانات المتجر الحالية' : 'Answers come from the current store data'">الإجابات من بيانات المتجر الحالية</p>
         </form>
     </section>
 
     {{-- زر الفتح العائم: يتحول إلى ✕ عند فتح النافذة --}}
-    <button id="hc-toggle" type="button" aria-label="فتح مساعد المتجر" aria-expanded="false" aria-controls="hc-window" title="مساعد المتجر الذكي">
+    <button id="hc-toggle" type="button" :aria-label="lang === 'ar' ? 'فتح مساعد المتجر' : 'Open store assistant'" aria-expanded="false" aria-controls="hc-window" :title="lang === 'ar' ? 'مساعد المتجر الذكي' : 'Smart store assistant'">
         <span class="hc-pulse" aria-hidden="true"></span>
         <svg class="hc-icon-chat" width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
             <path d="M14 2.2L24.2 8.1V19.9L14 25.8L3.8 19.9V8.1L14 2.2Z" fill="rgba(255,255,255,0.16)" stroke="#FEF3C7" stroke-width="1.6" stroke-linejoin="round"/>
@@ -309,7 +309,7 @@
         box-shadow: 0 2px 8px rgba(120, 53, 15, 0.05);
         transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
     }
-    .hc-card span {
+    .hc-card > span:first-child {
         width: 36px;
         height: 36px;
         flex-shrink: 0;
@@ -364,6 +364,13 @@
         border-radius: 20px 20px 20px 6px;
         box-shadow: 0 4px 14px rgba(120, 53, 15, 0.07);
     }
+    /* بالإنجليزي: رسالة الزبون يميناً والمساعد يساراً مع صورته على يسار الفقاعة */
+    #honey-chatbot-root[dir="ltr"] .hc-row-user { align-self: flex-end; }
+    #honey-chatbot-root[dir="ltr"] .hc-row-bot { align-self: flex-start; flex-direction: row-reverse; }
+    #honey-chatbot-root[dir="ltr"] .hc-row-user .hc-stack { align-items: flex-end; }
+    #honey-chatbot-root[dir="ltr"] .hc-row-bot .hc-stack { align-items: flex-start; }
+    #honey-chatbot-root[dir="ltr"] .hc-card { text-align: left; }
+    #honey-chatbot-root[dir="ltr"] #hc-send svg { transform: scaleX(-1); }
     .hc-row-bot.is-error .hc-bubble { border-color: #fecaca; background: #fff7f7; color: #7f1d1d; }
     .hc-bubble p { margin: 0; }
     .hc-bubble p + p, .hc-bubble p + ul, .hc-bubble p + ol, .hc-bubble ul + p, .hc-bubble ol + p { margin-top: 6px; }
@@ -498,6 +505,10 @@
         const input = document.getElementById('hc-input');
         const sendBtn = document.getElementById('hc-send');
 
+        // لغة الواجهة الحالية (تتغير مع زر اللغة)
+        const isEn = () => document.documentElement.lang === 'en';
+        const tr = (ar, en) => (isEn() ? en : ar);
+
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
         const endpointUrl = '{{ route('chatbot.message') }}';
         const avatarUrl = '{{ asset('images/logo.jpg') }}';
@@ -571,7 +582,7 @@
 
         function formatTime(ts) {
             try {
-                return new Date(ts).toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' });
+                return new Date(ts).toLocaleTimeString(isEn() ? 'en' : 'ar', { hour: 'numeric', minute: '2-digit' });
             } catch (e) {
                 return '';
             }
@@ -649,7 +660,7 @@
             stack.className = 'hc-stack';
             const bubble = document.createElement('div');
             bubble.className = 'hc-bubble hc-typing';
-            bubble.setAttribute('aria-label', 'المساعد يكتب');
+            bubble.setAttribute('aria-label', tr('المساعد يكتب', 'Assistant is typing'));
             bubble.innerHTML = '<i></i><i></i><i></i>';
             stack.appendChild(bubble);
             row.appendChild(stack);
@@ -667,7 +678,7 @@
             root.classList.toggle('is-open', open);
             windowEl.setAttribute('aria-hidden', open ? 'false' : 'true');
             toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggleBtn.setAttribute('aria-label', open ? 'إغلاق مساعد المتجر' : 'فتح مساعد المتجر');
+            toggleBtn.setAttribute('aria-label', open ? tr('إغلاق مساعد المتجر', 'Close store assistant') : tr('فتح مساعد المتجر', 'Open store assistant'));
             try { sessionStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (e) {}
             if (open) {
                 scrollToBottom(false);
@@ -717,17 +728,17 @@
                 if (data.reply) {
                     addMessage('bot', data.reply);
                 } else if (response.status === 419) {
-                    addMessage('bot', 'انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', { error: true });
+                    addMessage('bot', tr('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', 'Your session expired. Please refresh the page and ask again.'), { error: true });
                 } else if (response.status === 429) {
-                    addMessage('bot', 'أرسلت رسائل كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.', { error: true });
+                    addMessage('bot', tr('أرسلت رسائل كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.', 'You sent many messages in a short time. Please wait a moment and try again.'), { error: true });
                 } else if (response.status === 422) {
-                    addMessage('bot', 'الرسالة طويلة جداً أو غير صالحة. يرجى كتابة سؤال أقصر (حتى 1000 حرف).', { error: true });
+                    addMessage('bot', tr('الرسالة طويلة جداً أو غير صالحة. يرجى كتابة سؤال أقصر (حتى 1000 حرف).', 'The message is too long or invalid. Please write a shorter question (up to 1000 characters).'), { error: true });
                 } else {
-                    addMessage('bot', 'عذراً، حدث خطأ غير متوقع. يرجى المحاولة بعد قليل.', { error: true });
+                    addMessage('bot', tr('عذراً، حدث خطأ غير متوقع. يرجى المحاولة بعد قليل.', 'Sorry, something went wrong. Please try again shortly.'), { error: true });
                 }
             } catch (e) {
                 hideTyping();
-                addMessage('bot', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.', { error: true });
+                addMessage('bot', tr('تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.', 'Could not reach the server. Check your connection and try again.'), { error: true });
             } finally {
                 busy = false;
                 syncSend();
@@ -742,7 +753,7 @@
         input.addEventListener('input', syncSend);
         form.addEventListener('submit', (e) => { e.preventDefault(); submitQuestion(input.value); });
         root.querySelectorAll('[data-query]').forEach((btn) => {
-            btn.addEventListener('click', () => submitQuestion(btn.getAttribute('data-query')));
+            btn.addEventListener('click', () => submitQuestion(isEn() && btn.dataset.queryEn ? btn.dataset.queryEn : btn.getAttribute('data-query')));
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); toggleBtn.focus(); }

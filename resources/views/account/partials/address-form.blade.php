@@ -1,15 +1,29 @@
 {{--
-    نموذج عنوان (إضافة / تعديل).
-    متغيرات: $action, $method, $formId, $address (أو null), $isFirst
+    نموذج عنوان (إضافة / تعديل) — المحافظة من قائمة، المنطقة، الشارع، التفاصيل، والموقع على الخريطة.
+    متغيرات: $action, $method, $formId, $address (من AccountService أو null), $isFirst
 --}}
 @php
     $isOld = old('form_id') === $formId;
-    // حقول النموذج ← مفاتيح العنوان القادم من AccountService
-    $keys = ['label' => 'label', 'city' => 'city', 'street_address' => 'street'];
-    $val = fn ($field, $default = '') => $isOld ? old($field, $default) : ($address[$keys[$field]] ?? $default);
+    $values = $isOld
+        ? [
+            'city_code'      => old('city_code'),
+            'area'           => old('area'),
+            'street_address' => old('street_address'),
+            'details'        => old('details'),
+            'latitude'       => old('latitude'),
+            'longitude'      => old('longitude'),
+        ]
+        : [
+            'city_code'      => $address['cityCode'] ?? '',
+            'area'           => $address['area'] ?? '',
+            'street_address' => $address['street'] ?? '',
+            'details'        => $address['details'] ?? '',
+            'latitude'       => $address['lat'] ?? null,
+            'longitude'      => $address['lng'] ?? null,
+        ];
+    $label = $isOld ? old('label') : ($address['label'] ?? 'المنزل');
 @endphp
-<form method="POST" action="{{ $action }}" class="space-y-4" novalidate
-      x-data="{ label: @js($val('label', $address ? '' : 'المنزل')) }">
+<form method="POST" action="{{ $action }}" class="space-y-4" novalidate x-data="{ label: @js($label) }">
     @csrf
     @if ($method !== 'POST')
         @method($method)
@@ -30,18 +44,7 @@
         <input id="label-{{ $formId }}" name="label" type="text" maxlength="50" required x-model="label" class="field-input">
     </div>
 
-    <div>
-        <label class="field-label" for="city-{{ $formId }}"><x-t ar="المدينة / المحافظة" en="City / Governorate" /> <span class="text-red-600">*</span></label>
-        <input id="city-{{ $formId }}" name="city" type="text" maxlength="100" required list="city-options"
-               value="{{ $val('city') }}" :placeholder="lang === 'ar' ? 'مثال: دمشق' : 'e.g. Damascus'" class="field-input">
-    </div>
-
-    <div>
-        <label class="field-label" for="street-{{ $formId }}"><x-t ar="العنوان بالتفصيل" en="Full address" /> <span class="text-red-600">*</span></label>
-        <textarea id="street-{{ $formId }}" name="street_address" rows="3" maxlength="500" required
-                  :placeholder="lang === 'ar' ? 'المنطقة، الشارع، البناء، الطابق، علامة مميزة…' : 'Area, street, building, floor, landmark…'"
-                  class="field-input resize-y">{{ $val('street_address') }}</textarea>
-    </div>
+    @include('partials.address-fields', ['prefix' => '', 'values' => $values, 'idp' => 'addr-' . $formId])
 
     @if ($isFirst)
         <input type="hidden" name="is_default" value="1">

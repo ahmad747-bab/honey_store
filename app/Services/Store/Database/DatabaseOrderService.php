@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderStatusEvent;
 use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class DatabaseOrderService implements OrderService
 {
+    use NormalizesAddresses;
+
     public function place(User $user, array $data): array
     {
         $user->loadMissing('businessProfile');
@@ -42,21 +45,24 @@ class DatabaseOrderService implements OrderService
 
             if ($variants->count() !== count($quantities)) {
                 throw ValidationException::withMessages([
-                    'items' => ['أحد المنتجات في السلة لم يعد متوفراً. يرجى تحديث الصفحة.'],
+                    'items' => [__('أحد المنتجات في السلة لم يعد متوفراً. يرجى تحديث الصفحة.')],
                 ]);
             }
 
             $errors = [];
             foreach ($quantities as $variantId => $qty) {
                 $variant = $variants[$variantId];
-                $name = trim($variant->product->name_ar . ' ' . $variant->weight_label);
+                // اسم المنتج بلغة الزبون في رسائل الخطأ
+                $name = app()->getLocale() === 'en'
+                    ? trim($variant->product->name_en . ' ' . ($variant->weight_label_en ?: $variant->weight_label))
+                    : trim($variant->product->name_ar . ' ' . $variant->weight_label);
 
                 if (! $variant->product->is_active || ! $variant->is_active || (float) $variant->base_price <= 0) {
-                    $errors[] = "«{$name}» غير متوفر حالياً. يرجى حذفه من السلة.";
+                    $errors[] = __('«:name» غير متوفر حالياً. يرجى حذفه من السلة.', ['name' => $name]);
                 } elseif ($variant->stock_quantity < $qty) {
                     $errors[] = $variant->stock_quantity > 0
-                        ? "الكمية المطلوبة من «{$name}» غير متوفرة (المتوفر: {$variant->stock_quantity})."
-                        : "«{$name}» نفدت كميته حالياً.";
+                        ? __('الكمية المطلوبة من «:name» غير متوفرة (المتوفر: :qty).', ['name' => $name, 'qty' => $variant->stock_quantity])
+                        : __('«:name» نفدت كميته حالياً.', ['name' => $name]);
                 }
             }
             if ($errors) {
@@ -65,7 +71,7 @@ class DatabaseOrderService implements OrderService
 
             $quoteId = $data['quote_id'] ?? null;
             if ($quoteId && ! DB::table('wholesale_quotes')->where('id', $quoteId)->where('user_id', $user->id)->where('status', 'accepted')->exists()) {
-                throw ValidationException::withMessages(['quote_id' => ['عرض السعر غير صالح أو غير مقبول.']]);
+                throw ValidationException::withMessages(['quote_id' => [__('عرض السعر غير صالح أو غير مقبول.')]]);
             }
 
             $address = $this->resolveAddress($user, $data);
@@ -114,7 +120,10 @@ class DatabaseOrderService implements OrderService
             Delivery::create([
                 'order_id'        => $order->id,
                 'delivery_status' => 'pending_assignment',
+                'delivery_notes'  => isset($data['delivery_notes']) && trim((string) $data['delivery_notes']) !== '' ? trim((string) $data['delivery_notes']) : null,
             ]);
+
+            OrderStatusEvent::create(['order_id' => $order->id, 'status' => 'pending']);
 
             return [$order, $address, $lines];
         });
@@ -124,7 +133,8 @@ class DatabaseOrderService implements OrderService
             'total_items'    => (int) $order->total_items,
             'total_price'    => (float) $order->total_price,
             'payment_method' => $order->payment_method,
-            'whatsapp_url'   => $this->whatsappUrl($user, $order, $address, $lines),
+            'address'        => $this->addressView($address),
+            'whatsapp_url'   => $this->whatsappUrl($user, $order, $address, $lines, $data['delivery_notes'] ?? null),
             'items'          => array_map(fn ($line) => [
                 'product_variant_id' => $line['variant']->id,
                 'name_ar'            => $line['variant']->product->name_ar,
@@ -139,7 +149,7 @@ class DatabaseOrderService implements OrderService
     public function forUser(User $user, int $perPage = 10): LengthAwarePaginator
     {
         return $user->orders()
-            ->with(['items.variant.product', 'address', 'payment', 'delivery'])
+            ->with(['items.variant.product', 'address', 'payment', 'delivery', 'events'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -153,11 +163,12 @@ class DatabaseOrderService implements OrderService
                 'paymentStatus'  => $order->payment?->status,
                 'deliveryStatus' => $order->delivery?->delivery_status,
                 'canCancel'      => $order->order_status === 'pending',
-                'address'        => $order->address ? [
-                    'label'  => $order->address->label,
-                    'city'   => $order->address->city,
-                    'street' => $order->address->street_address,
-                ] : null,
+                'address'        => $order->address ? $this->addressView($order->address) : null,
+                'deliveryNotes'  => $order->delivery?->delivery_notes,
+                'assignedAt'     => $order->delivery?->assigned_at,
+                'deliveredAt'    => $order->delivery?->delivered_at,
+                // آخر وقت لكل حالة (للخط الزمني)
+                'events'         => $order->events->mapWithKeys(fn (OrderStatusEvent $e) => [$e->status => $e->created_at])->all(),
                 'items'          => $order->items->map(function (OrderItem $item) {
                     $variant = $item->variant;
                     $product = $variant?->product;
@@ -193,6 +204,7 @@ class DatabaseOrderService implements OrderService
             }
 
             $order->update(['order_status' => 'cancelled']);
+            OrderStatusEvent::create(['order_id' => $order->id, 'status' => 'cancelled', 'note' => 'customer']);
             $order->payment()->where('status', 'pending')->update(['status' => 'failed']);
             $order->delivery()->where('delivery_status', 'pending_assignment')->update([
                 'delivery_status' => 'failed',
@@ -205,42 +217,48 @@ class DatabaseOrderService implements OrderService
 
     /**
      * العنوان المحفوظ المختار، أو عنوان جديد (يُعاد استخدامه إن كان مطابقاً لعنوان سابق).
+     * العنوان الجديد يُحفظ في حساب الزبون، وأول عنوان يصبح الافتراضي.
      */
     private function resolveAddress(User $user, array $data): Address
     {
         if (! empty($data['address_id'])) {
             $address = Address::where('user_id', $user->id)->find($data['address_id']);
             if (! $address) {
-                throw ValidationException::withMessages(['address_id' => ['عنوان التوصيل غير صالح.']]);
+                throw ValidationException::withMessages(['address_id' => [__('عنوان التوصيل غير صالح.')]]);
             }
 
             return $address;
         }
 
-        $city = trim((string) ($data['city'] ?? ''));
-        $street = trim((string) ($data['street_address'] ?? ''));
+        $attributes = $this->addressAttributes($data);
 
         $existing = Address::where('user_id', $user->id)
-            ->where('city', $city)
-            ->where('street_address', $street)
+            ->where('city_code', $attributes['city_code'])
+            ->where('area', $attributes['area'])
+            ->where('street_address', $attributes['street_address'])
             ->first();
 
         if ($existing) {
+            // تحديث الموقع على الخريطة أو التفاصيل إن أضافها الزبون الآن
+            $existing->update(array_filter([
+                'latitude'  => $attributes['latitude'],
+                'longitude' => $attributes['longitude'],
+                'details'   => $attributes['details'],
+            ], fn ($v) => $v !== null));
+
             return $existing;
         }
 
         $isFirst = ! Address::where('user_id', $user->id)->exists();
 
-        return Address::create([
-            'user_id'        => $user->id,
-            'label'          => $isFirst ? 'العنوان الأساسي' : 'عنوان توصيل',
-            'city'           => $city,
-            'street_address' => $street,
-            'is_default'     => $isFirst,
+        return Address::create($attributes + [
+            'user_id'    => $user->id,
+            'label'      => $isFirst ? __('العنوان الأساسي') : __('عنوان توصيل'),
+            'is_default' => $isFirst,
         ]);
     }
 
-    private function whatsappUrl(User $user, Order $order, Address $address, array $lines): string
+    private function whatsappUrl(User $user, Order $order, Address $address, array $lines, ?string $notes = null): string
     {
         $currency = config('store.currency.ar');
         $profile = $user->businessProfile;
@@ -248,16 +266,26 @@ class DatabaseOrderService implements OrderService
             ? $profile->typeLabel() . ($profile->isApproved() ? '' : ' (بانتظار الاعتماد)')
             : 'زبون عادي';
         $payment = config("store.payment_methods.{$order->payment_method}.ar", $order->payment_method);
+        $place = implode(' - ', array_filter([$address->city, $address->area, $address->street_address]));
 
         $text = [
             "طلب جديد رقم: #{$order->id}",
             "الاسم: {$user->full_name}",
             "الهاتف: {$user->phone}",
             "نوع الزبون: {$customerType}",
-            "العنوان: {$address->city} - {$address->street_address}",
-            "طريقة الدفع: {$payment}",
-            '--------------------',
+            "العنوان: {$place}",
         ];
+        if ($address->details) {
+            $text[] = "تفاصيل: {$address->details}";
+        }
+        if ($address->latitude !== null && $address->longitude !== null) {
+            $text[] = "الموقع على الخريطة: https://www.openstreetmap.org/?mlat={$address->latitude}&mlon={$address->longitude}#map=18/{$address->latitude}/{$address->longitude}";
+        }
+        if ($notes && trim($notes) !== '') {
+            $text[] = 'ملاحظة للمندوب: ' . trim($notes);
+        }
+        $text[] = "طريقة الدفع: {$payment}";
+        $text[] = '--------------------';
 
         foreach ($lines as $line) {
             $variant = $line['variant'];

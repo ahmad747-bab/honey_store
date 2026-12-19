@@ -47,8 +47,8 @@ class AuthCodeController extends Controller
     public function verify(Request $request)
     {
         $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']], [
-            'code.required' => 'يرجى إدخال رمز التحقق.',
-            'code.regex'    => 'رمز التحقق يتكون من 6 أرقام.',
+            'code.required' => __('يرجى إدخال رمز التحقق.'),
+            'code.regex'    => __('رمز التحقق يتكون من 6 أرقام.'),
         ]);
 
         $user = $request->user();
@@ -75,7 +75,7 @@ class AuthCodeController extends Controller
 
         $wait = $this->codes->secondsUntilResend($user->email, AuthCodeService::PURPOSE_VERIFY);
         if ($wait > 0) {
-            return back()->withErrors(['code' => "يرجى الانتظار {$wait} ثانية قبل طلب رمز جديد."]);
+            return back()->withErrors(['code' => __('يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.', ['seconds' => $wait])]);
         }
 
         $issued = $this->codes->issue($user->email, AuthCodeService::PURPOSE_VERIFY);
@@ -96,8 +96,8 @@ class AuthCodeController extends Controller
     public function sendResetCode(Request $request)
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:150']], [
-            'email.required' => 'يرجى إدخال البريد الإلكتروني.',
-            'email.email'    => 'صيغة البريد الإلكتروني غير صحيحة.',
+            'email.required' => __('يرجى إدخال البريد الإلكتروني.'),
+            'email.email'    => __('صيغة البريد الإلكتروني غير صحيحة.'),
         ]);
 
         $email = Str::lower(trim($data['email']));
@@ -107,7 +107,7 @@ class AuthCodeController extends Controller
         if ($this->auth->canResetPassword($email)) {
             $wait = $this->codes->secondsUntilResend($email, AuthCodeService::PURPOSE_RESET);
             if ($wait > 0) {
-                return back()->withInput()->withErrors(['email' => "يرجى الانتظار {$wait} ثانية قبل طلب رمز جديد."]);
+                return back()->withInput()->withErrors(['email' => __('يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.', ['seconds' => $wait])]);
             }
             $devCode = $this->codes->issue($email, AuthCodeService::PURPOSE_RESET)['dev_code'];
         }
@@ -141,12 +141,12 @@ class AuthCodeController extends Controller
             'code'     => ['required', 'string', 'regex:/^\d{6}$/'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ], [
-            'email.required'     => 'يرجى إدخال البريد الإلكتروني.',
-            'code.required'      => 'يرجى إدخال رمز التحقق.',
-            'code.regex'         => 'رمز التحقق يتكون من 6 أرقام.',
-            'password.required'  => 'يرجى إدخال كلمة المرور الجديدة.',
-            'password.min'       => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
-            'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
+            'email.required'     => __('يرجى إدخال البريد الإلكتروني.'),
+            'code.required'      => __('يرجى إدخال رمز التحقق.'),
+            'code.regex'         => __('رمز التحقق يتكون من 6 أرقام.'),
+            'password.required'  => __('يرجى إدخال كلمة المرور الجديدة.'),
+            'password.min'       => __('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'),
+            'password.confirmed' => __('تأكيد كلمة المرور غير متطابق.'),
         ]);
 
         $email = Str::lower(trim($data['email']));
@@ -161,15 +161,15 @@ class AuthCodeController extends Controller
 
         $request->session()->forget('reset_email');
 
-        return redirect()->route('auth.access')->with('status', 'تم تغيير كلمة المرور بنجاح. سجّل دخولك بكلمة المرور الجديدة.');
+        return redirect()->route('auth.access')->with('status', __('تم تغيير كلمة المرور بنجاح. سجّل دخولك بكلمة المرور الجديدة.'));
     }
 
     private function codeError(string $result): string
     {
         return match ($result) {
-            AuthCodeService::EXPIRED  => 'انتهت صلاحية الرمز أو لم يُطلب بعد. اطلب رمزاً جديداً.',
-            AuthCodeService::TOO_MANY => 'تجاوزت عدد المحاولات المسموح. اطلب رمزاً جديداً.',
-            default                   => 'رمز التحقق غير صحيح.',
+            AuthCodeService::EXPIRED  => __('انتهت صلاحية الرمز أو لم يُطلب بعد. اطلب رمزاً جديداً.'),
+            AuthCodeService::TOO_MANY => __('تجاوزت عدد المحاولات المسموح. اطلب رمزاً جديداً.'),
+            default                   => __('رمز التحقق غير صحيح.'),
         };
     }
 }

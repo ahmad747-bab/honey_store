@@ -26,7 +26,7 @@ class DatabaseAuthService implements AuthService
     public function register(array $data): User
     {
         if ($this->findByEmail($data['email'])) {
-            throw ValidationException::withMessages(['email' => 'هذا البريد الإلكتروني مسجل مسبقاً.']);
+            throw ValidationException::withMessages(['email' => __('هذا البريد الإلكتروني مسجل مسبقاً.')]);
         }
 
         $isBusiness = ($data['account_category'] ?? 'customer') === 'business';

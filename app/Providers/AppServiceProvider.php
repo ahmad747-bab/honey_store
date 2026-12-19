@@ -65,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
                 $seconds = (int) ($headers['Retry-After'] ?? 60);
 
                 return back()
-                    ->withErrors(['email' => "محاولات دخول كثيرة. يرجى المحاولة بعد {$seconds} ثانية."])
+                    ->withErrors(['email' => __('محاولات دخول كثيرة. يرجى المحاولة بعد :seconds ثانية.', ['seconds' => $seconds])])
                     ->onlyInput('email');
             });
         });
@@ -73,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', function (Request $request) {
             return Limit::perHour(10)->by($request->ip())->response(function () {
                 return back()
-                    ->withErrors(['email' => 'تم تجاوز عدد محاولات إنشاء الحساب. يرجى المحاولة لاحقاً.'])
+                    ->withErrors(['email' => __('تم تجاوز عدد محاولات إنشاء الحساب. يرجى المحاولة لاحقاً.')])
                     ->withInput(request()->except('password', 'password_confirmation'));
             });
         });
@@ -82,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
             $key = $request->user()?->id ?: $request->ip();
 
             $tooMany = fn () => response()->json([
-                'reply' => 'لقد أرسلت رسائل كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مجدداً.',
+                'reply' => __('لقد أرسلت رسائل كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مجدداً.'),
             ], 429);
 
             return [
@@ -97,7 +97,7 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(6)->by('auth-codes:' . $key)->response(function () {
                 return back()->withInput(request()->only('email'))
-                    ->withErrors(['code' => 'محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.']);
+                    ->withErrors(['code' => __('محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.')]);
             });
         });
 

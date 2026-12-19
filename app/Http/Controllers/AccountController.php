@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Store\Contracts\AccountService;
 use App\Services\Store\Contracts\OrderService;
+use App\Support\AddressRules;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,10 +34,10 @@ class AccountController extends Controller
             'last_name'  => ['required', 'string', 'max:100'],
             'phone'      => ['required', 'string', 'regex:/^09\d{8}$/'],
         ], [
-            'first_name.required' => 'الاسم الأول مطلوب.',
-            'last_name.required'  => 'الكنية / الاسم الأخير مطلوب.',
-            'phone.required'      => 'رقم الهاتف مطلوب.',
-            'phone.regex'         => 'رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.',
+            'first_name.required' => __('الاسم الأول مطلوب.'),
+            'last_name.required'  => __('الكنية / الاسم الأخير مطلوب.'),
+            'phone.required'      => __('رقم الهاتف مطلوب.'),
+            'phone.regex'         => __('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.'),
         ]);
 
         $this->account->updateProfile($request->user(), $data);
@@ -50,15 +51,15 @@ class AccountController extends Controller
             'current_password' => ['required', 'string'],
             'password'         => ['required', 'confirmed', Password::min(8), 'different:current_password'],
         ], [
-            'current_password.required' => 'يرجى إدخال كلمة المرور الحالية.',
-            'password.required'         => 'يرجى إدخال كلمة المرور الجديدة.',
-            'password.min'              => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
-            'password.confirmed'        => 'تأكيد كلمة المرور غير متطابق.',
-            'password.different'        => 'كلمة المرور الجديدة يجب أن تختلف عن الحالية.',
+            'current_password.required' => __('يرجى إدخال كلمة المرور الحالية.'),
+            'password.required'         => __('يرجى إدخال كلمة المرور الجديدة.'),
+            'password.min'              => __('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'),
+            'password.confirmed'        => __('تأكيد كلمة المرور غير متطابق.'),
+            'password.different'        => __('كلمة المرور الجديدة يجب أن تختلف عن الحالية.'),
         ]);
 
         if (! $this->account->changePassword($request->user(), $data['current_password'], $data['password'])) {
-            return back()->withErrors(['current_password' => 'كلمة المرور الحالية غير صحيحة.'], 'password');
+            return back()->withErrors(['current_password' => __('كلمة المرور الحالية غير صحيحة.')], 'password');
         }
 
         // إبقاء هذه الجلسة فعّالة بعد تغيير كلمة المرور
@@ -138,16 +139,12 @@ class AccountController extends Controller
 
     private function validateAddress(Request $request): array
     {
-        $data = $request->validate([
-            'label'          => ['required', 'string', 'max:50'],
-            'city'           => ['required', 'string', 'max:100'],
-            'street_address' => ['required', 'string', 'max:500'],
-            'is_default'     => ['nullable', 'boolean'],
-        ], [
-            'label.required'          => 'يرجى إدخال اسم للعنوان (مثل: المنزل).',
-            'city.required'           => 'يرجى إدخال المدينة.',
-            'street_address.required' => 'يرجى إدخال العنوان بالتفصيل.',
-        ]);
+        $data = $request->validate(array_merge([
+            'label'      => ['required', 'string', 'max:50'],
+            'is_default' => ['nullable', 'boolean'],
+        ], AddressRules::rules()), array_merge([
+            'label.required' => __('يرجى إدخال اسم للعنوان (مثل: المنزل).'),
+        ], AddressRules::messages()));
 
         $data['is_default'] = $request->boolean('is_default');
 

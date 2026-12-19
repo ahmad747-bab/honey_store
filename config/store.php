@@ -71,22 +71,22 @@ return [
         'cancelled'        => ['ar' => 'ملغى', 'en' => 'Cancelled', 'step' => 0],
     ],
 
-    // المحافظات السورية (اقتراحات لحقل المدينة؛ نفس قائمة تطبيق HoneyFlow)
+    // المحافظات السورية (قائمة المدينة + مركز الخريطة؛ نفس رموز تطبيق HoneyFlow)
     'cities' => [
-        'damascus'    => ['ar' => 'دمشق', 'en' => 'Damascus'],
-        'rif_dimashq' => ['ar' => 'ريف دمشق', 'en' => 'Rif Dimashq'],
-        'aleppo'      => ['ar' => 'حلب', 'en' => 'Aleppo'],
-        'homs'        => ['ar' => 'حمص', 'en' => 'Homs'],
-        'hama'        => ['ar' => 'حماة', 'en' => 'Hama'],
-        'latakia'     => ['ar' => 'اللاذقية', 'en' => 'Latakia'],
-        'tartus'      => ['ar' => 'طرطوس', 'en' => 'Tartus'],
-        'idlib'       => ['ar' => 'إدلب', 'en' => 'Idlib'],
-        'daraa'       => ['ar' => 'درعا', 'en' => 'Daraa'],
-        'as_suwayda'  => ['ar' => 'السويداء', 'en' => 'As-Suwayda'],
-        'quneitra'    => ['ar' => 'القنيطرة', 'en' => 'Quneitra'],
-        'deir_ez_zor' => ['ar' => 'دير الزور', 'en' => 'Deir ez-Zor'],
-        'raqqa'       => ['ar' => 'الرقة', 'en' => 'Raqqa'],
-        'hasakah'     => ['ar' => 'الحسكة', 'en' => 'Al-Hasakah'],
+        'damascus'    => ['ar' => 'دمشق', 'en' => 'Damascus', 'lat' => 33.5138, 'lng' => 36.2765],
+        'rif_dimashq' => ['ar' => 'ريف دمشق', 'en' => 'Rif Dimashq', 'lat' => 33.5707, 'lng' => 36.4039],
+        'aleppo'      => ['ar' => 'حلب', 'en' => 'Aleppo', 'lat' => 36.2021, 'lng' => 37.1343],
+        'homs'        => ['ar' => 'حمص', 'en' => 'Homs', 'lat' => 34.7324, 'lng' => 36.7137],
+        'hama'        => ['ar' => 'حماة', 'en' => 'Hama', 'lat' => 35.1318, 'lng' => 36.7578],
+        'latakia'     => ['ar' => 'اللاذقية', 'en' => 'Latakia', 'lat' => 35.5317, 'lng' => 35.79],
+        'tartus'      => ['ar' => 'طرطوس', 'en' => 'Tartus', 'lat' => 34.889, 'lng' => 35.8866],
+        'idlib'       => ['ar' => 'إدلب', 'en' => 'Idlib', 'lat' => 35.9306, 'lng' => 36.6339],
+        'daraa'       => ['ar' => 'درعا', 'en' => 'Daraa', 'lat' => 32.6189, 'lng' => 36.1021],
+        'as_suwayda'  => ['ar' => 'السويداء', 'en' => 'As-Suwayda', 'lat' => 32.709, 'lng' => 36.5695],
+        'quneitra'    => ['ar' => 'القنيطرة', 'en' => 'Quneitra', 'lat' => 33.126, 'lng' => 35.8245],
+        'deir_ez_zor' => ['ar' => 'دير الزور', 'en' => 'Deir ez-Zor', 'lat' => 35.3359, 'lng' => 40.1408],
+        'raqqa'       => ['ar' => 'الرقة', 'en' => 'Raqqa', 'lat' => 35.9594, 'lng' => 39.0079],
+        'hasakah'     => ['ar' => 'الحسكة', 'en' => 'Al-Hasakah', 'lat' => 36.5024, 'lng' => 40.7477],
     ],
 
 ];

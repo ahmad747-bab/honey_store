@@ -16,7 +16,7 @@ class OrderPlacementTest extends TestCase
 
     public function test_guest_cannot_order(): void
     {
-        $this->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => [
+        $this->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => [
             ['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 1],
         ]])->assertUnauthorized();
 
@@ -28,7 +28,8 @@ class OrderPlacementTest extends TestCase
         $user = $this->makeCustomer();
 
         $response = $this->actingAs($user)->postJson('/orders', [
-            'city'           => 'دمشق',
+            'city_code'      => 'damascus',
+            'area'           => 'المزة',
             'street_address' => 'المزة - شارع الجلاء',
             'payment_method' => 'sham_cash',
             'items'          => [
@@ -63,7 +64,7 @@ class OrderPlacementTest extends TestCase
         $user = $order->user;
 
         $response = $this->actingAs($user)->postJson('/orders', [
-            'city' => 'دمشق', 'street_address' => 'x',
+            'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'x',
             'items' => [
                 ['product_variant_id' => $this->variant('HONEY-01-250')->id, 'quantity' => 1],
                 ['product_variant_id' => $this->variant('HONEY-01-250')->id, 'quantity' => 2],
@@ -100,7 +101,7 @@ class OrderPlacementTest extends TestCase
     public function test_quantity_above_stock_is_rejected_with_available_amount(): void
     {
         $this->actingAs($this->makeCustomer())->postJson('/orders', [
-            'city' => 'دمشق', 'street_address' => 'x',
+            'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'x',
             'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 101]],
         ])->assertStatus(422)->assertJsonPath('errors.items.0', fn ($m) => str_contains($m, 'المتوفر: 100'));
 
@@ -113,11 +114,11 @@ class OrderPlacementTest extends TestCase
         $user = $this->makeCustomer();
         $this->variant('HONEY-05-250')->update(['stock_quantity' => 0]);
 
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => [
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => [
             ['product_variant_id' => $this->variant('HONEY-05-250')->id, 'quantity' => 1],
         ]])->assertStatus(422)->assertJsonPath('errors.items.0', fn ($m) => str_contains($m, 'نفدت كميته'));
 
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => [
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => [
             ['product_variant_id' => $this->variant('HONEY-05-30')->id, 'quantity' => 1],
         ]])->assertStatus(422)->assertJsonPath('errors.items.0', fn ($m) => str_contains($m, 'غير متوفر حالياً'));
     }
@@ -127,13 +128,13 @@ class OrderPlacementTest extends TestCase
         $user = $this->makeCustomer();
         $valid = [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 1]];
 
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => []])->assertStatus(422);
-        $this->actingAs($user)->postJson('/orders', ['items' => $valid])->assertStatus(422)->assertJsonValidationErrors(['city', 'street_address']);
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'payment_method' => 'bitcoin', 'items' => $valid])
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => []])->assertStatus(422);
+        $this->actingAs($user)->postJson('/orders', ['items' => $valid])->assertStatus(422)->assertJsonValidationErrors(['city_code', 'area', 'street_address']);
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'payment_method' => 'bitcoin', 'items' => $valid])
             ->assertStatus(422)->assertJsonValidationErrors('payment_method');
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => [['product_variant_id' => 999999, 'quantity' => 1]]])
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => [['product_variant_id' => 999999, 'quantity' => 1]]])
             ->assertStatus(422)->assertJsonPath('errors.items.0', fn ($m) => str_contains($m, 'لم يعد متوفراً'));
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => [['product_variant_id' => $valid[0]['product_variant_id'], 'quantity' => 0]]])
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => [['product_variant_id' => $valid[0]['product_variant_id'], 'quantity' => 0]]])
             ->assertStatus(422);
 
         $this->assertSame(0, Order::count());
@@ -153,7 +154,7 @@ class OrderPlacementTest extends TestCase
     public function test_non_json_order_redirects_to_whatsapp(): void
     {
         $this->actingAs($this->makeCustomer())->post('/orders', [
-            'city' => 'دمشق', 'street_address' => 'x',
+            'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'x',
             'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 1]],
         ])->assertRedirectContains('https://wa.me/');
     }

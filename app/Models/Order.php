@@ -53,6 +53,12 @@ class Order extends Model
         return $this->hasOne(Payment::class, 'order_id');
     }
 
+    /** سجل تغيّر حالة الطلب (للخط الزمني في طلباتي) */
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderStatusEvent::class, 'order_id')->orderBy('created_at')->orderBy('id');
+    }
+
     public function delivery(): HasOne
     {
         return $this->hasOne(Delivery::class, 'order_id');

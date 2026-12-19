@@ -129,7 +129,7 @@ class VerificationCodesTest extends TestCase
         $item = [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 1]];
 
         // لا طلبات قبل التأكيد
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => $item])
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => $item])
             ->assertForbidden()->assertJsonPath('verify_url', route('verification.notice'));
 
         // زيارة الصفحة تُصدر رمزاً وتعرض البريد مخفياً
@@ -143,7 +143,7 @@ class VerificationCodesTest extends TestCase
         $this->actingAs($user)->post('/verify-email', ['code' => $code])->assertSessionHas('flash');
         $this->assertNotNull($user->fresh()->email_verified_at);
 
-        $this->actingAs($user->fresh())->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => $item])->assertCreated();
+        $this->actingAs($user->fresh())->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => $item])->assertCreated();
         $this->actingAs($user->fresh())->get('/verify-email')->assertRedirect('/');
     }
 
@@ -168,7 +168,7 @@ class VerificationCodesTest extends TestCase
         $this->get('/access')->assertDontSee('نسيت كلمة المرور؟');
 
         $user = $this->makeCustomer(['email_verified_at' => null]);
-        $this->actingAs($user)->postJson('/orders', ['city' => 'x', 'street_address' => 'y', 'items' => [
+        $this->actingAs($user)->postJson('/orders', ['city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'y', 'items' => [
             ['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 1],
         ]])->assertCreated();
     }

@@ -505,3 +505,4 @@
 </script>
 
 @include('partials.honey-drips')
+@include('partials.address-picker-assets')

@@ -235,7 +235,7 @@
                                        value="{{ old('first_name') }}"
                                        x-model="reg.firstName"
                                        required
-                                       placeholder="مثال: أحمد"
+                                       :placeholder="lang === 'ar' ? 'مثال: أحمد' : 'e.g. Ahmad'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
 
@@ -250,7 +250,7 @@
                                        value="{{ old('last_name') }}"
                                        x-model="reg.lastName"
                                        required
-                                       placeholder="مثال: المحمد"
+                                       :placeholder="lang === 'ar' ? 'مثال: المحمد' : 'e.g. Al-Mohammad'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
                         </div>
@@ -391,7 +391,7 @@
                                            name="commercial_register"
                                            value="{{ old('commercial_register') }}"
                                            x-model="reg.commercialRegister"
-                                           placeholder="مثال: 123456 أو CR-98765"
+                                           :placeholder="lang === 'ar' ? 'مثال: 123456 أو CR-98765' : 'e.g. 123456 or CR-98765'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                     <p class="mt-1 text-xs text-amber-800/80"
                                        x-text="lang === 'ar' ? 'سيتم حفظ رقم السجل التجاري ليقوم مسؤول النظام بالتحقق منه واعتماد الحساب.' : 'The commercial register number will be stored for admin verification and approval.'"></p>
@@ -410,7 +410,7 @@
                                            name="syndicate_id"
                                            value="{{ old('syndicate_id') }}"
                                            x-model="reg.syndicateId"
-                                           placeholder="مثال: PH-2026-4410"
+                                           :placeholder="lang === 'ar' ? 'مثال: PH-2026-4410' : 'e.g. PH-2026-4410'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                     <p class="mt-1 text-xs text-amber-800/80"
                                        x-text="lang === 'ar' ? 'يُحفظ رقم نقابة الصيادلة في قاعدة البيانات لمطابقته واعتماد صفة الصيدلي من قِبل الإدارة.' : 'Saved in the database for admin verification of pharmacist status.'"></p>
@@ -429,7 +429,7 @@
                                            name="other_activity"
                                            value="{{ old('other_activity') }}"
                                            x-model="reg.otherActivity"
-                                           placeholder="مثال: عطار، مركز تغذية، متجر منتجات طبيعية"
+                                           :placeholder="lang === 'ar' ? 'مثال: عطار، مركز تغذية، متجر منتجات طبيعية' : 'e.g. herbalist, nutrition center, natural products shop'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                 </div>
 
@@ -442,7 +442,7 @@
                                            name="other_reference_code"
                                            value="{{ old('other_reference_code') }}"
                                            x-model="reg.otherReferenceCode"
-                                           placeholder="إن وجد"
+                                           :placeholder="lang === 'ar' ? 'إن وجد' : 'If any'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                 </div>
                             </div>
@@ -457,8 +457,38 @@
                                        name="business_name"
                                        value="{{ old('business_name') }}"
                                        x-model="reg.businessName"
-                                       placeholder="مثال: صيدلية الشفاء أو مؤسسة العسل الملكي"
+                                       :placeholder="lang === 'ar' ? 'مثال: صيدلية الشفاء أو مؤسسة العسل الملكي' : 'e.g. Al-Shifa Pharmacy or Royal Honey Co.'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
+                            </div>
+                        </div>
+
+                        <!-- عنوان التوصيل (اختياري): إن أُدخل يظهر جاهزاً في أول طلب -->
+                        <div x-data="{ withAddress: @js((bool) old('address_city_code')) }" class="rounded-2xl border border-amber-200 bg-amber-50/40">
+                            <button type="button" @click="withAddress = !withAddress"
+                                    class="w-full flex items-center justify-between gap-3 px-4 py-3 text-start cursor-pointer">
+                                <span>
+                                    <span class="block text-sm font-extrabold text-amber-950">
+                                        📍 <span x-text="lang === 'ar' ? 'عنوان التوصيل' : 'Delivery address'"></span>
+                                        <span class="text-xs font-semibold text-amber-700" x-text="lang === 'ar' ? '(اختياري)' : '(optional)'"></span>
+                                    </span>
+                                    <span class="block text-xs text-amber-800/80 mt-0.5"
+                                          x-text="lang === 'ar' ? 'أضفه الآن ليظهر جاهزاً عند أول طلب، ويمكنك تغييره وقت الطلب.' : 'Add it now so it is ready for your first order. You can change it at checkout.'"></span>
+                                </span>
+                                <svg class="w-4 h-4 text-amber-700 transition-transform shrink-0" :class="withAddress ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+                            <div x-show="withAddress" x-cloak x-transition class="px-4 pb-4">
+                                        @include('partials.address-fields', [
+                                            'prefix' => 'address_',
+                                            'idp' => 'reg-addr',
+                                            'values' => [
+                                                'city_code' => old('address_city_code'),
+                                                'area' => old('address_area'),
+                                                'street_address' => old('address_street_address'),
+                                                'details' => old('address_details'),
+                                                'latitude' => old('address_latitude'),
+                                                'longitude' => old('address_longitude'),
+                                            ],
+                                        ])
                             </div>
                         </div>
 
@@ -474,7 +504,7 @@
                                        name="password"
                                        x-model="reg.password"
                                        required
-                                       placeholder="8 أحرف على الأقل"
+                                       :placeholder="lang === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
 
@@ -488,7 +518,7 @@
                                        name="password_confirmation"
                                        x-model="reg.passwordConfirmation"
                                        required
-                                       placeholder="أعد إدخال كلمة المرور"
+                                       :placeholder="lang === 'ar' ? 'أعد إدخال كلمة المرور' : 'Re-enter the password'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
                         </div>

@@ -62,7 +62,8 @@ trait StoreFixtures
     protected function placeOrder(User $user, array $items, array $extra = []): Order
     {
         $response = $this->actingAs($user)->postJson('/orders', array_merge([
-            'city'           => 'دمشق',
+            'city_code'      => 'damascus',
+            'area'           => 'المزة',
             'street_address' => 'المزة - شارع الجلاء - بناء 7',
             'items'          => array_map(fn ($qty, $sku) => [
                 'product_variant_id' => $this->variant($sku)->id,

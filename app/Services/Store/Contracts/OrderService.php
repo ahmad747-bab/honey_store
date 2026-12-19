@@ -19,9 +19,10 @@ interface OrderService
      * ينشئ طلباً للمستخدم. يرمي ValidationException برسائل عربية عند أي مشكلة
      * (منتج غير متوفر، كمية أكبر من المخزون...).
      *
-     * @param array{items:list<array{product_variant_id:int, quantity:int}>, address_id?:?int, city?:?string,
-     *              street_address?:?string, payment_method?:?string, quote_id?:?int} $data بيانات تم التحقق من شكلها
-     * @return array{id:int, total_items:int, total_price:float, payment_method:string, whatsapp_url:string,
+     * @param array{items:list<array{product_variant_id:int, quantity:int}>, address_id?:?int, city_code?:?string,
+     *              area?:?string, street_address?:?string, details?:?string, latitude?:?float, longitude?:?float,
+     *              delivery_notes?:?string, payment_method?:?string, quote_id?:?int} $data بيانات تم التحقق من شكلها
+     * @return array{id:int, total_items:int, total_price:float, payment_method:string, address:array, whatsapp_url:string,
      *               items:list<array{product_variant_id:int, name_ar:string, name_en:string, quantity:int, unit_price:float, subtotal:float}>}
      */
     public function place(User $user, array $data): array;

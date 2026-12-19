@@ -75,12 +75,12 @@ class AccountTest extends TestCase
     {
         $user = $this->makeCustomer();
 
-        $this->actingAs($user)->post('/account/addresses', ['label' => 'المنزل', 'city' => 'دمشق', 'street_address' => 'المزة'])
+        $this->actingAs($user)->post('/account/addresses', ['label' => 'المنزل', 'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'شارع الجلاء'])
             ->assertRedirect('/account/addresses');
         $home = Address::where('user_id', $user->id)->sole();
         $this->assertTrue($home->is_default);
 
-        $this->actingAs($user)->post('/account/addresses', ['label' => 'العمل', 'city' => 'دمشق', 'street_address' => 'البرامكة', 'is_default' => '1']);
+        $this->actingAs($user)->post('/account/addresses', ['label' => 'العمل', 'city_code' => 'damascus', 'area' => 'البرامكة', 'street_address' => 'شارع بغداد', 'is_default' => '1']);
         $work = Address::where('user_id', $user->id)->where('label', 'العمل')->sole();
 
         $this->assertTrue($work->is_default);
@@ -92,8 +92,8 @@ class AccountTest extends TestCase
     {
         $user = $this->makeCustomer();
 
-        $this->actingAs($user)->post('/account/addresses', ['label' => '', 'city' => '', 'street_address' => ''])
-            ->assertSessionHasErrors(['label', 'city', 'street_address']);
+        $this->actingAs($user)->post('/account/addresses', ['label' => '', 'city_code' => '', 'area' => '', 'street_address' => ''])
+            ->assertSessionHasErrors(['label', 'city_code', 'area', 'street_address']);
         $this->assertSame(0, Address::where('user_id', $user->id)->count());
     }
 
@@ -103,7 +103,7 @@ class AccountTest extends TestCase
         $a = $user->addresses()->create(['label' => 'أ', 'city' => 'دمشق', 'street_address' => '1', 'is_default' => true]);
         $b = $user->addresses()->create(['label' => 'ب', 'city' => 'دمشق', 'street_address' => '2', 'is_default' => false]);
 
-        $this->actingAs($user)->put("/account/addresses/{$b->id}", ['label' => 'المكتب', 'city' => 'حلب', 'street_address' => '3']);
+        $this->actingAs($user)->put("/account/addresses/{$b->id}", ['label' => 'المكتب', 'city_code' => 'aleppo', 'area' => 'الفرقان', 'street_address' => '3']);
         $this->assertSame('المكتب', $b->fresh()->label);
         $this->assertSame('حلب', $b->fresh()->city);
 
@@ -137,7 +137,7 @@ class AccountTest extends TestCase
         $other = $this->makeCustomer()->addresses()->create(['label' => 'بيت', 'city' => 'حمص', 'street_address' => 'x', 'is_default' => true]);
         $me = $this->makeCustomer();
 
-        $this->actingAs($me)->put("/account/addresses/{$other->id}", ['label' => 'hack', 'city' => 'x', 'street_address' => 'y'])->assertNotFound();
+        $this->actingAs($me)->put("/account/addresses/{$other->id}", ['label' => 'hack', 'city_code' => 'damascus', 'area' => 'x', 'street_address' => 'y'])->assertNotFound();
         $this->actingAs($me)->post("/account/addresses/{$other->id}/default")->assertNotFound();
         $this->actingAs($me)->delete("/account/addresses/{$other->id}")->assertNotFound();
 

@@ -17,7 +17,10 @@ class Address extends Model
         'user_id',
         'label',
         'city',
+        'city_code',
+        'area',
         'street_address',
+        'details',
         'latitude',
         'longitude',
         'is_default',
@@ -27,6 +30,8 @@ class Address extends Model
     {
         return [
             'is_default' => 'boolean',
+            'latitude'   => 'float',
+            'longitude'  => 'float',
         ];
     }
 

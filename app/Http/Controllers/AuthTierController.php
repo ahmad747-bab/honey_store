@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Store\Contracts\AccountService;
 use App\Services\Store\Contracts\AuthService;
+use App\Support\AddressRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -12,8 +14,10 @@ use Illuminate\Validation\Rule;
  */
 class AuthTierController extends Controller
 {
-    public function __construct(private readonly AuthService $auth)
-    {
+    public function __construct(
+        private readonly AuthService $auth,
+        private readonly AccountService $account,
+    ) {
     }
 
     public function showAccessForm(Request $request)
@@ -33,22 +37,22 @@ class AuthTierController extends Controller
             'email'    => ['required', 'email'],
             'password' => ['required', 'string'],
         ], [
-            'email.required'    => 'يرجى إدخال البريد الإلكتروني.',
-            'email.email'       => 'صيغة البريد الإلكتروني غير صحيحة.',
-            'password.required' => 'يرجى إدخال كلمة المرور.',
+            'email.required'    => __('يرجى إدخال البريد الإلكتروني.'),
+            'email.email'       => __('صيغة البريد الإلكتروني غير صحيحة.'),
+            'password.required' => __('يرجى إدخال كلمة المرور.'),
         ]);
 
         $user = $this->auth->verifyCredentials($credentials['email'], $credentials['password']);
 
         if (! $user) {
             return back()->withErrors([
-                'email' => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+                'email' => __('البريد الإلكتروني أو كلمة المرور غير صحيحة.'),
             ])->onlyInput('email');
         }
 
         if (! $user->is_active) {
             return back()->withErrors([
-                'email' => 'هذا الحساب غير مفعّل حالياً. يرجى التواصل مع الإدارة.',
+                'email' => __('هذا الحساب غير مفعّل حالياً. يرجى التواصل مع الإدارة.'),
             ])->onlyInput('email');
         }
 
@@ -60,12 +64,17 @@ class AuthTierController extends Controller
             return redirect()->route('verification.notice');
         }
 
-        return redirect()->intended('/')->with('status', 'تم تسجيل الدخول بنجاح.');
+        return redirect()->intended('/')->with('status', __('تم تسجيل الدخول بنجاح.'));
     }
 
     public function register(Request $request)
     {
-        $validated = $request->validate([
+        // العنوان في التسجيل اختياري: إن اختيرت المحافظة تصبح المنطقة والشارع مطلوبين
+        $addressRules = AddressRules::rules('address_', 'nullable');
+        $addressRules['address_area'][0] = 'required_with:address_city_code';
+        $addressRules['address_street_address'][0] = 'required_with:address_city_code';
+
+        $validated = $request->validate(array_merge([
             'first_name'       => ['required', 'string', 'max:100'],
             'last_name'        => ['required', 'string', 'max:100'],
             'email'            => ['required', 'email', 'max:150'],
@@ -75,22 +84,30 @@ class AuthTierController extends Controller
             'business_role'    => ['nullable', 'required_if:account_category,business', Rule::in(['merchant', 'pharmacist', 'other_business'])],
             'business_name'    => ['nullable', 'required_if:account_category,business', 'string', 'max:150'],
             'password'         => ['required', 'string', 'min:8', 'confirmed'],
-        ], [
-            'first_name.required'       => 'الاسم الأول مطلوب.',
-            'last_name.required'        => 'الكنية / الاسم الأخير مطلوب.',
-            'email.required'            => 'البريد الإلكتروني مطلوب.',
-            'email.email'               => 'يرجى إدخال بريد إلكتروني صحيح.',
-            'phone.required'            => 'رقم الهاتف مطلوب.',
-            'phone.regex'               => 'رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.',
-            'business_role.required_if' => 'يرجى اختيار نوع النشاط التجاري.',
-            'business_name.required_if' => 'يرجى إدخال اسم النشاط أو الصيدلية.',
-            'password.required'         => 'كلمة المرور مطلوبة.',
-            'password.min'              => 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
-            'password.confirmed'        => 'تأكيد كلمة المرور غير متطابق.',
-        ]);
+        ], $addressRules), array_merge([
+            'first_name.required'       => __('الاسم الأول مطلوب.'),
+            'last_name.required'        => __('الكنية / الاسم الأخير مطلوب.'),
+            'email.required'            => __('البريد الإلكتروني مطلوب.'),
+            'email.email'               => __('يرجى إدخال بريد إلكتروني صحيح.'),
+            'phone.required'            => __('رقم الهاتف مطلوب.'),
+            'phone.regex'               => __('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.'),
+            'business_role.required_if' => __('يرجى اختيار نوع النشاط التجاري.'),
+            'business_name.required_if' => __('يرجى إدخال اسم النشاط أو الصيدلية.'),
+            'password.required'         => __('كلمة المرور مطلوبة.'),
+            'password.min'              => __('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'),
+            'password.confirmed'        => __('تأكيد كلمة المرور غير متطابق.'),
+        ], AddressRules::messages('address_')));
 
         // البريد المسجّل مسبقاً يُرفض داخل الخدمة (ValidationException على حقل email)
         $user = $this->auth->register($validated);
+
+        // العنوان الاختياري يصبح العنوان الافتراضي، فيظهر جاهزاً في أول طلب
+        if (! empty($validated['address_city_code'])) {
+            $this->account->addAddress($user, AddressRules::extract($validated, 'address_') + [
+                'label'      => __('المنزل'),
+                'is_default' => true,
+            ]);
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -99,7 +116,7 @@ class AuthTierController extends Controller
             return redirect()->route('verification.notice');
         }
 
-        return redirect()->intended('/')->with('status', 'تم إنشاء الحساب وتسجيل الدخول بنجاح.');
+        return redirect()->intended('/')->with('status', __('تم إنشاء الحساب وتسجيل الدخول بنجاح.'));
     }
 
     public function logout(Request $request)
