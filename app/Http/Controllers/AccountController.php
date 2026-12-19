@@ -125,6 +125,13 @@ class AccountController extends Controller
         $result = $this->orders->cancel($request->user(), $order);
         abort_if($result === OrderService::NOT_FOUND, 404);
 
+        // من المساعد (fetch): نفس القواعد، برد JSON
+        if ($request->expectsJson()) {
+            return $result === OrderService::NOT_CANCELLABLE
+                ? response()->json(['status' => 'not_cancellable', 'message' => __('لا يمكن إلغاء هذا الطلب لأنه لم يعد قيد المراجعة. تواصل معنا عبر واتساب.')], 409)
+                : response()->json(['status' => 'cancelled', 'message' => __('تم إلغاء الطلب #:id.', ['id' => $order])]);
+        }
+
         if ($result === OrderService::NOT_CANCELLABLE) {
             return back()->with('flash_error', [
                 'ar' => 'لا يمكن إلغاء هذا الطلب لأنه لم يعد قيد المراجعة. تواصل معنا عبر واتساب.',

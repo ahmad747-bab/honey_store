@@ -53,5 +53,7 @@
     "المنطقة / الحي": "Area",
     "الشارع والعنوان": "Street & address",
     "يرجى تسجيل الدخول أولاً.": "Please log in first.",
-    "تم تسجيل الخروج.": "Logged out."
+    "تم تسجيل الخروج.": "Logged out.",
+    "لا يمكن إلغاء هذا الطلب لأنه لم يعد قيد المراجعة. تواصل معنا عبر واتساب.": "This order can no longer be cancelled. Please contact us on WhatsApp.",
+    "تم إلغاء الطلب #:id.": "Order #:id was cancelled."
 }

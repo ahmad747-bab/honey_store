@@ -4,7 +4,9 @@ namespace App\Services\Chat;
 
 use App\Models\User;
 use App\Services\Store\Contracts\CatalogService;
+use App\Services\Store\Contracts\OrderService;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -17,8 +19,8 @@ use Illuminate\Support\Facades\Log;
  *
  * شكل الرد:
  *   ['reply' => string, 'blocks' => list<array>]
- *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: actions, items: [action...]}
- *   action: {type: ask|open_cart|checkout|remove_from_cart|add_all, labelAr, labelEn, ...}
+ *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: order, ...} | {type: actions, items: [action...]}
+ *   action: {type: ask|open_cart|checkout|remove_from_cart|add_all|navigate|cancel_order|link, labelAr, labelEn, ...}
  */
 class ChatAssistant
 {
@@ -27,9 +29,14 @@ class ChatAssistant
     /** @var array<string, array>|null slug → بطاقة المنتج (بأسعار هذا المستخدم) — لمدة الرسالة الواحدة فقط */
     private ?array $catalog = null;
 
+    private ?User $currentUser = null;
+
+    private ?string $currentPage = null;
+
     public function __construct(
         private readonly StoreKnowledge $knowledge,
         private readonly CatalogService $catalogService,
+        private readonly OrderService $orders,
     ) {
     }
 
@@ -46,6 +53,8 @@ class ChatAssistant
 
         $en = $this->knowledge->isEnglish($message) || app()->getLocale() === 'en';
         $this->catalog = null; // كل رسالة بأسعار ومخزون وعروض اللحظة
+        $this->currentUser = $user;
+        $this->currentPage = $page;
         $catalog = $this->catalogFor($user);
         $cartView = $this->cartView($cart, $catalog);
 
@@ -57,11 +66,275 @@ class ChatAssistant
                 : "أهلاً بك في {$storeName}! يسعدني مساعدتك باختيار العسل المناسب، ومقارنة المنتجات، ومعرفة الأسعار، وإضافتها لسلتك مباشرة.");
         }
 
+        // الترتيب مهم: الإلغاء ثم تتبع الطلب ثم السلة ثم التنقل، وغير ذلك للذكاء الاصطناعي
+        if ($answer = $this->cancelIntent($user, $message, $page, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->orderStatusIntent($user, $message, $page, $en)) {
+            return $answer;
+        }
         if ($answer = $this->cartIntent($message, $cartView, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->navigationIntent($user, $message, $page, $en)) {
             return $answer;
         }
 
         return $this->aiReply($user, $message, $history, $cartView, $page, $knowledge, $catalog, $en);
+    }
+
+    // ───────────────────────── التنقل ─────────────────────────
+
+    /**
+     * الصفحات التي يستطيع المساعد أخذ الزبون إليها (بزر دائماً). قائمة مغلقة: لا روابط من النموذج.
+     *
+     * @return array<string, array{url:string, ar:string, en:string, login:bool, words:list<string>}>
+     */
+    private function navTargets(?string $page): array
+    {
+        $return = $page && str_starts_with($page, '/') && ! str_starts_with($page, '//') ? $page : '/';
+
+        return [
+            'orders'    => ['url' => route('account.orders'), 'ar' => '📦 طلباتي', 'en' => '📦 My orders', 'login' => true, 'words' => ['طلباتي', 'طلبياتي', 'صفحه الطلبات', 'my orders', 'orders page']],
+            'addresses' => ['url' => route('account.addresses'), 'ar' => '📍 عناويني', 'en' => '📍 My addresses', 'login' => true, 'words' => ['عناويني', 'عنواني', 'العناوين', 'my addresses', 'addresses']],
+            'profile'   => ['url' => route('account.profile'), 'ar' => '👤 حسابي', 'en' => '👤 My account', 'login' => true, 'words' => ['حسابي', 'معلوماتي', 'بروفايلي', 'my account', 'my profile', 'profile']],
+            'honey'     => ['url' => url('/honey-types'), 'ar' => '🍯 أنواع العسل', 'en' => '🍯 Honey types', 'login' => false, 'words' => ['انواع العسل', 'صفحه العسل', 'قسم العسل', 'honey types', 'honey page']],
+            'hive'      => ['url' => url('/bee-products'), 'ar' => '🐝 منتجات الخلية', 'en' => '🐝 Hive products', 'login' => false, 'words' => ['منتجات الخليه', 'منتجات النحل', 'bee products', 'hive products']],
+            'home'      => ['url' => url('/'), 'ar' => '🏠 الرئيسية', 'en' => '🏠 Home', 'login' => false, 'words' => ['الرئيسيه', 'الصفحه الرئيسيه', 'home page', 'homepage', 'home']],
+            'about'     => ['url' => url('/about'), 'ar' => 'ℹ️ من نحن', 'en' => 'ℹ️ About us', 'login' => false, 'words' => ['من نحن', 'عنكم', 'about us', 'about']],
+            'login'     => ['url' => route('auth.access', ['return' => $return]), 'ar' => '🔑 تسجيل الدخول', 'en' => '🔑 Log in', 'login' => false, 'words' => ['تسجيل الدخول', 'تسجيل دخول', 'سجل دخول', 'سجلني دخول', 'login', 'log in', 'sign in']],
+            'register'  => ['url' => route('auth.access', ['mode' => 'register', 'return' => $return]), 'ar' => '✍️ إنشاء حساب', 'en' => '✍️ Create account', 'login' => false, 'words' => ['انشاء حساب', 'حساب جديد', 'افتح حساب', 'سجلني', 'register', 'sign up', 'create account']],
+            'cart'      => ['url' => '', 'ar' => '🛒 السلة', 'en' => '🛒 Cart', 'login' => false, 'words' => ['السله', 'cart', 'basket']],
+            'checkout'  => ['url' => '', 'ar' => '✅ إتمام الطلب', 'en' => '✅ Checkout', 'login' => false, 'words' => ['اتمام الطلب', 'اكمل الطلب', 'كمل الطلب', 'checkout', 'check out']],
+        ];
+    }
+
+    /** زر الانتقال لصفحة (أو زر الدخول إن كانت تحتاج حساباً والزبون زائر) */
+    private function navAction(string $key, ?User $user, ?string $page): ?array
+    {
+        $target = $this->navTargets($page)[$key] ?? null;
+        if (! $target) {
+            return null;
+        }
+        if ($key === 'cart') {
+            return ['type' => 'open_cart', 'labelAr' => '🛒 افتح السلة', 'labelEn' => '🛒 Open cart'];
+        }
+        if ($key === 'checkout') {
+            return ['type' => 'checkout', 'labelAr' => '✅ أكمل الطلب', 'labelEn' => '✅ Checkout'];
+        }
+        if ($target['login'] && ! $user) {
+            return $this->loginAction(parse_url($target['url'], PHP_URL_PATH) ?: '/');
+        }
+
+        return ['type' => 'navigate', 'url' => $target['url'], 'labelAr' => $target['ar'], 'labelEn' => $target['en']];
+    }
+
+    private function loginAction(string $returnTo): array
+    {
+        return ['type' => 'navigate', 'url' => route('auth.access', ['return' => $returnTo]), 'labelAr' => '🔑 سجّل دخول', 'labelEn' => '🔑 Log in'];
+    }
+
+    /** "خدني على طلباتي" / "افتح السلة" / "take me to honey types" → زر */
+    private function navigationIntent(?User $user, string $message, ?string $page, bool $en): ?array
+    {
+        $k = $this->knowledge;
+        $plain = trim(preg_replace('/[\p{P}\p{S}\s]+/u', ' ', $k->normalizeArabic($message)) ?? '');
+        $hasVerb = $k->containsAny($message, ['خدني', 'خذني', 'وديني', 'روحني', 'روح على', 'روح ع', 'افتح', 'افتحلي', 'فتحلي', 'اعرضلي', 'وريني', 'فرجيني', 'انقلني', 'بدي روح', 'take me', 'go to', 'open', 'navigate', 'bring me']);
+        $short = count(preg_split('/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: []) <= 3;
+
+        if (! $hasVerb && ! $short) {
+            return null;
+        }
+
+        foreach ($this->navTargets($page) as $key => $target) {
+            $hit = array_filter($target['words'], fn ($w) => $plain === $k->normalizeArabic($w) || ($hasVerb && $k->containsAny($message, [$w])));
+            if (! $hit) {
+                continue;
+            }
+            // "سلتي" بدون فعل = ملخص السلة (يُعالج قبل هذا)، و"السلة" وحدها هنا تعني فتحها
+            $action = $this->navAction($key, $user, $page);
+            $needsLogin = $action['type'] === 'navigate' && str_contains($action['url'], '/access') && ! in_array($key, ['login', 'register'], true);
+
+            return $this->result(
+                $needsLogin
+                    ? ($en ? 'This page needs you to log in first:' : 'هالصفحة بدها تسجيل دخول أول:')
+                    : ($en ? 'Sure, tap to go 👇' : 'تكرم، اكبس هون 👇'),
+                [$this->actions([$action])]
+            );
+        }
+
+        return null;
+    }
+
+    // ───────────────────────── الطلبات ─────────────────────────
+
+    private function wantsOrderStatus(string $message): bool
+    {
+        return $this->knowledge->containsAny($message, [
+            'وين طلبي', 'وين صار طلبي', 'شو صار بطلبي', 'شو صار مع طلبي', 'حاله طلبي', 'حاله الطلب', 'تتبع طلبي', 'تتبع الطلب',
+            'وصل طلبي', 'متى بيوصل', 'امتى بيوصل', 'متى يوصل', 'طلبي وين', 'اخر طلب', 'آخر طلب',
+            'where is my order', 'order status', 'track my order', 'track order', 'my last order', 'when will my order',
+        ]);
+    }
+
+    /** "وين طلبي؟" / "شو صار بطلب 49؟" → بطاقة تتبع من طلبات الزبون فقط */
+    private function orderStatusIntent(?User $user, string $message, ?string $page, bool $en): ?array
+    {
+        $number = $this->orderNumberIn($message);
+        if (! $this->wantsOrderStatus($message) && ! ($number && $this->knowledge->containsAny($message, ['طلب', 'order']))) {
+            return null;
+        }
+
+        if (! $user) {
+            return $this->result(
+                $en ? 'To see your orders, please log in first 👇' : 'لتشوف طلباتك سجّل دخول أول 👇',
+                [$this->actions([$this->loginAction(route('account.orders', [], false))])]
+            );
+        }
+
+        $orders = $this->orders->forUser($user, 20)->items();
+        if (! $orders) {
+            return $this->result(
+                $en ? "You don't have any orders yet. Shall I suggest something? 🍯" : 'ما عندك طلبات لسا. بتحب اقترحلك شي؟ 🍯',
+                [$this->actions([
+                    $this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?'),
+                    $this->navAction('honey', $user, $page),
+                ])]
+            );
+        }
+
+        $order = $number ? collect($orders)->firstWhere('id', $number) : $orders[0];
+        if (! $order) {
+            return $this->result(
+                $en ? "I couldn't find order #{$number} in your account." : "ما لقيت الطلب #{$number} بحسابك.",
+                [$this->actions([$this->navAction('orders', $user, $page)])]
+            );
+        }
+
+        $status = config('store.order_statuses.' . $order['status']);
+        $others = count($orders) - 1;
+
+        return $this->result(
+            ($en
+                ? "Order #{$order['id']} is: {$status['en']}."
+                : "طلبك #{$order['id']} حالته: {$status['ar']}.")
+            . ($others > 0 && ! $number ? ($en ? " You have {$others} more orders on the orders page." : " وعندك {$others} طلبات تانية بصفحة طلباتي.") : ''),
+            [
+                $this->orderBlock($order),
+                $this->actions(array_filter([
+                    ['type' => 'navigate', 'url' => route('account.orders') . '#order-' . $order['id'], 'labelAr' => '📦 تفاصيل الطلب', 'labelEn' => '📦 Order details'],
+                    $others > 0 ? $this->navAction('orders', $user, $page) : null,
+                ])),
+            ]
+        );
+    }
+
+    /** "ألغِ طلبي" → بطاقة الطلب + زر إلغاء يحتاج تأكيداً (للطلب قيد المراجعة فقط) */
+    private function cancelIntent(?User $user, string $message, ?string $page, bool $en): ?array
+    {
+        $k = $this->knowledge;
+        if ($k->containsAny($message, ['السله', 'cart', 'basket'])
+            || ! $k->containsAny($message, ['الغي طلبي', 'الغاء طلبي', 'الغاء الطلب', 'الغي الطلب', 'لغي الطلب', 'لغي طلبي', 'بدي الغي', 'الغ الطلب', 'الغيلي', 'cancel my order', 'cancel order', 'cancel the order'])) {
+            return null;
+        }
+
+        if (! $user) {
+            return $this->result(
+                $en ? 'Please log in first to manage your orders 👇' : 'سجّل دخول أول لتقدر تدير طلباتك 👇',
+                [$this->actions([$this->loginAction(route('account.orders', [], false))])]
+            );
+        }
+
+        $orders = collect($this->orders->forUser($user, 20)->items());
+        $number = $this->orderNumberIn($message);
+        $order = $number ? $orders->firstWhere('id', $number) : ($orders->firstWhere('canCancel', true) ?? $orders->first());
+
+        if (! $order) {
+            return $this->result(
+                $number ? ($en ? "I couldn't find order #{$number} in your account." : "ما لقيت الطلب #{$number} بحسابك.") : ($en ? "You don't have any orders." : 'ما عندك طلبات.'),
+                [$this->actions(array_filter([$this->navAction('orders', $user, $page)]))]
+            );
+        }
+
+        if (! $order['canCancel']) {
+            $status = config('store.order_statuses.' . $order['status']);
+            $phone = config('services.whatsapp.phone');
+
+            return $this->result(
+                $en
+                    ? "Order #{$order['id']} is already «{$status['en']}», so it can't be cancelled from the website. Contact us on WhatsApp and we'll help."
+                    : "طلبك #{$order['id']} صار «{$status['ar']}»، فما عاد ينلغى من الموقع. تواصل معنا واتساب ومنساعدك.",
+                [
+                    $this->orderBlock($order),
+                    $this->actions(array_filter([
+                        $phone ? ['type' => 'link', 'url' => 'https://wa.me/' . $phone, 'labelAr' => '💬 واتساب', 'labelEn' => '💬 WhatsApp'] : null,
+                    ])),
+                ]
+            );
+        }
+
+        return $this->result(
+            $en
+                ? "This is order #{$order['id']}. Tap cancel, then tap again to confirm:"
+                : "هاد طلبك #{$order['id']}. اكبس «إلغاء» وبعدين اكبس مرة تانية للتأكيد:",
+            [
+                $this->orderBlock($order),
+                $this->actions([
+                    ['type' => 'cancel_order', 'orderId' => $order['id'], 'url' => route('account.orders.cancel', $order['id']), 'labelAr' => '✖️ إلغاء الطلب #' . $order['id'], 'labelEn' => '✖️ Cancel order #' . $order['id']],
+                    ['type' => 'navigate', 'url' => route('account.orders') . '#order-' . $order['id'], 'labelAr' => '📦 تفاصيل الطلب', 'labelEn' => '📦 Order details'],
+                ]),
+            ]
+        );
+    }
+
+    /** بطاقة تتبع الطلب: المراحل وأوقاتها والمجموع */
+    private function orderBlock(array $order): array
+    {
+        $statuses = config('store.order_statuses');
+        $currentStep = (int) ($statuses[$order['status']]['step'] ?? 0);
+        $events = $order['events'] ?? [];
+
+        $steps = [];
+        foreach ($statuses as $key => $info) {
+            if ($info['step'] < 1) {
+                continue;
+            }
+            $at = $events[$key] ?? null;
+            $steps[] = [
+                'key'     => $key,
+                'ar'      => $info['ar'],
+                'en'      => $info['en'],
+                'at'      => $at ? Carbon::parse($at)->toIso8601String() : null,
+                'done'    => $currentStep > 0 && $info['step'] <= $currentStep,
+                'current' => $info['step'] === $currentStep,
+            ];
+        }
+
+        $items = $order['items'] ?? [];
+
+        return [
+            'type'       => 'order',
+            'id'         => $order['id'],
+            'status'     => $order['status'],
+            'statusAr'   => $statuses[$order['status']]['ar'] ?? $order['status'],
+            'statusEn'   => $statuses[$order['status']]['en'] ?? $order['status'],
+            'cancelled'  => $order['status'] === 'cancelled',
+            'steps'      => $steps,
+            'createdAt'  => $order['createdAt'] ? Carbon::parse($order['createdAt'])->toIso8601String() : null,
+            'totalPrice' => $order['totalPrice'],
+            'totalItems' => $order['totalItems'],
+            'itemsAr'    => implode('، ', array_map(fn ($i) => $i['quantity'] . ' × ' . $i['nameAr'] . ' (' . $i['sizeAr'] . ')', array_slice($items, 0, 4))) . (count($items) > 4 ? '…' : ''),
+            'itemsEn'    => implode(', ', array_map(fn ($i) => $i['quantity'] . ' × ' . ($i['nameEn'] ?: $i['nameAr']) . ' (' . ($i['sizeEn'] ?: $i['sizeAr']) . ')', array_slice($items, 0, 4))) . (count($items) > 4 ? '…' : ''),
+            'url'        => route('account.orders') . '#order-' . $order['id'],
+        ];
+    }
+
+    /** "طلب 49" / "#49" / "order 49" */
+    private function orderNumberIn(string $message): ?int
+    {
+        $t = strtr($message, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+
+        return preg_match('/(?:#|رقم|طلب(?:ي|يه)?|order)\s*#?\s*(\d{1,9})(?!\d)/u', $t, $m) ? (int) $m[1] : null;
     }
 
     // ───────────────────────── السلة ─────────────────────────
@@ -262,8 +535,9 @@ class ChatAssistant
             . "6. لا تقترح حجماً نفدت كميته. كن موجزاً ودوداً، بلا مقدمات طويلة وبلا علامات **.\n"
             . "7. اكتب بلغة الزبون: العربية افتراضياً، والإنكليزية إن كتب بالإنكليزية" . ($en ? ' (الزبون يكتب بالإنكليزية الآن: reply و quick_replies بالإنكليزية).' : '.') . "\n\n"
             . "أعد ردك بصيغة JSON فقط، بدون أي نص خارجه، بهذا الشكل:\n"
-            . '{"reply": "نص الرد", "products": [{"slug": "sidr-honey", "grams": 500, "qty": 2}], "quick_replies": ["خيار قصير"]}' . "\n"
-            . "products فارغة [] إن لم تذكر منتجاً محدداً (حد أقصى 4). grams و qty قيمتها null إن لم تُذكر. quick_replies حتى 3 خيارات قصيرة يضغطها الزبون كرسالة، أو [].\n\n"
+            . '{"reply": "نص الرد", "products": [{"slug": "sidr-honey", "grams": 500, "qty": 2}], "quick_replies": ["خيار قصير"], "navigate": null}' . "\n"
+            . "products فارغة [] إن لم تذكر منتجاً محدداً (حد أقصى 4). grams و qty قيمتها null إن لم تُذكر. quick_replies حتى 3 خيارات قصيرة يضغطها الزبون كرسالة، أو [].\n"
+            . "navigate: إذا كان مفيداً أن تقترح صفحة، ضع واحداً فقط من: orders, addresses, profile, honey, hive, home, about, login, register, cart, checkout (وإلا null). يظهر للزبون زر، ولا تنقله بنفسك.\n\n"
             . "عن الزبون: {$who}\n"
             . "سلته الحالية: {$cartText}\n"
             . ($page ? "الصفحة التي يتصفحها: {$page}\n" : '')
@@ -310,6 +584,11 @@ class ChatAssistant
         )));
         if ($quick) {
             $blocks[] = $this->actions(array_map(fn ($q) => ['type' => 'ask', 'labelAr' => $q, 'labelEn' => $q, 'text' => $q], $quick));
+        }
+
+        $nav = is_string($data['navigate'] ?? null) ? $this->navAction($data['navigate'], $this->currentUser, $this->currentPage) : null;
+        if ($nav) {
+            $blocks[] = $this->actions([$nav]);
         }
 
         $reply = $this->clean((string) $data['reply']);

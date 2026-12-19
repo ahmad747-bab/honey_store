@@ -354,8 +354,27 @@
     .hc-act:hover { background: var(--hc-gold-2); border-color: var(--hc-gold-2); color: #fff; }
     .hc-act.is-primary { background: linear-gradient(135deg, var(--hc-gold-1), var(--hc-gold-2)); border-color: transparent; }
     .hc-act.is-danger { color: #b91c1c; border-color: #fecaca; }
+    .hc-act.is-nav { border-color: #fcd34d; background: #fffbeb; }
     .hc-act.is-armed { background: #dc2626; border-color: #dc2626; color: #fff; }
     .hc-act:disabled { opacity: .5; cursor: default; }
+    .hc-order { background: #fff; border: 1px solid var(--hc-line); border-radius: 16px; padding: 11px 12px; box-shadow: 0 4px 14px rgba(120, 53, 15, 0.07); }
+    .hc-order-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hc-order-head b { font-size: 14px; color: var(--hc-dark); }
+    .hc-order-pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #fff4d6; color: #8a4a12; }
+    .hc-order-pill.is-done { background: #dcfce7; color: #166534; }
+    .hc-order-pill.is-cancelled { background: #fee2e2; color: #991b1b; }
+    .hc-order-items { margin: 6px 0 8px; font-size: 12px; color: #57534e; line-height: 1.5; }
+    .hc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+    .hc-step { position: relative; display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; color: #a8a29e; }
+    .hc-step i { width: 18px; height: 18px; flex-shrink: 0; border-radius: 999px; border: 2px solid #e7d9b8; background: #fff; display: grid; place-items: center; font-style: normal; font-size: 10px; color: #fff; z-index: 1; }
+    .hc-step:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 8px; top: 21px; height: calc(100% - 12px); width: 2px; background: #efe3c4; }
+    .hc-step.is-done { color: #44403c; font-weight: 700; }
+    .hc-step.is-done i { background: #16a34a; border-color: #16a34a; }
+    .hc-step.is-done:not(:last-child)::after { background: #86efac; }
+    .hc-step.is-current { color: var(--hc-dark); font-weight: 900; }
+    .hc-step.is-current i { background: var(--hc-gold-2); border-color: var(--hc-gold-2); box-shadow: 0 0 0 4px rgba(245, 158, 11, .2); }
+    .hc-step time { margin-inline-start: auto; font-size: 10.5px; font-weight: 600; color: #a8a29e; }
+    .hc-order-total { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 1px dashed #f3e3bd; font-size: 12.5px; font-weight: 900; color: var(--hc-dark); }
     .hc-cartsum { background: #fff; border: 1px solid var(--hc-line); border-radius: 16px; padding: 10px 12px; font-size: 12.5px; }
     .hc-cartsum li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #f3e3bd; }
     .hc-cartsum li:last-child { border-bottom: 0; }
@@ -739,6 +758,7 @@
             blocks.forEach((block) => {
                 if (block.type === 'products') (block.items || []).forEach((card) => wrap.appendChild(productCard(card)));
                 else if (block.type === 'cart') wrap.appendChild(cartSummary(block));
+                else if (block.type === 'order') wrap.appendChild(orderCard(block));
                 else if (block.type === 'actions') wrap.appendChild(actionsRow(block.items || [], wrap));
             });
             return wrap;
@@ -863,22 +883,100 @@
             return box;
         }
 
+        function orderCard(o) {
+            const box = el('div', 'hc-order');
+            const head = el('div', 'hc-order-head');
+            const title = el('b', '', tr('طلب #', 'Order #') + o.id);
+            const pill = el('span', 'hc-order-pill', pick(o, 'statusAr', 'statusEn'));
+            if (o.status === 'delivered') pill.classList.add('is-done');
+            if (o.cancelled) pill.classList.add('is-cancelled');
+            head.append(title, pill);
+            box.appendChild(head);
+            const items = pick(o, 'itemsAr', 'itemsEn');
+            if (items) box.appendChild(el('div', 'hc-order-items', items));
+
+            if (!o.cancelled) {
+                const steps = el('ol', 'hc-steps');
+                (o.steps || []).forEach((st) => {
+                    const li = el('li', 'hc-step' + (st.done ? ' is-done' : '') + (st.current ? ' is-current' : ''));
+                    li.append(el('i', '', st.done && !st.current ? '✓' : ''), el('span', '', pick(st, 'ar', 'en')));
+                    if (st.at) {
+                        const t = el('time');
+                        try { t.textContent = new Date(st.at).toLocaleString(isEn() ? 'en' : 'ar', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) {}
+                        li.appendChild(t);
+                    }
+                    steps.appendChild(li);
+                });
+                box.appendChild(steps);
+            }
+
+            const total = el('div', 'hc-order-total');
+            total.append(el('span', '', tr('المجموع · ', 'Total · ') + o.totalItems + tr(' قطعة', ' items')), el('span', '', money(o.totalPrice) + ' ' + cur()));
+            box.appendChild(total);
+            return box;
+        }
+
         function actionsRow(items, blocksWrap) {
             const row = el('div', 'hc-acts');
             items.forEach((action) => {
                 const b = el('button', 'hc-act', pick(action, 'labelAr', 'labelEn'));
                 b.type = 'button';
                 if (action.type === 'checkout' || action.type === 'add_all') b.classList.add('is-primary');
-                if (action.type === 'remove_from_cart') b.classList.add('is-danger');
+                if (action.type === 'remove_from_cart' || action.type === 'cancel_order') b.classList.add('is-danger');
+                if (action.type === 'navigate' || action.type === 'link') b.classList.add('is-nav');
+                // زر نُفّذ سابقاً (إلغاء/حذف) يبقى معطّلاً حتى بعد التنقل بين الصفحات
+                if (action.done) { b.disabled = true; b.textContent = pick(action, 'doneAr', 'doneEn') || b.textContent; }
                 b.addEventListener('click', () => runAction(action, b, blocksWrap));
                 row.appendChild(b);
             });
             return row;
         }
 
+        /** حفظ أن الزر استُخدم (الكائن نفسه داخل المحادثة المحفوظة) */
+        function markDone(action, doneAr, doneEn) {
+            Object.assign(action, { done: true, doneAr, doneEn });
+            saveHistory();
+        }
+
+        /** زر بتأكيد: الضغطة الأولى تجهّز ("اضغط مرة ثانية")، والثانية تنفّذ */
+        function armed(button) {
+            if (button.classList.contains('is-armed')) return true;
+            button.classList.add('is-armed');
+            button.dataset.label = button.textContent;
+            button.textContent = tr('اضغط مرة ثانية للتأكيد', 'Tap again to confirm');
+            setTimeout(() => { if (button.isConnected && button.classList.contains('is-armed')) { button.classList.remove('is-armed'); button.textContent = button.dataset.label; } }, 4000);
+            return false;
+        }
+
         function runAction(action, button, blocksWrap) {
             const store = cartStore();
             switch (action.type) {
+                case 'navigate':
+                    // المحادثة تبقى مفتوحة في الصفحة الجديدة
+                    try { sessionStorage.setItem(OPEN_KEY, '1'); } catch (e) {}
+                    if (action.url) window.location.href = action.url;
+                    break;
+                case 'link':
+                    if (action.url) window.open(action.url, '_blank', 'noopener');
+                    break;
+                case 'cancel_order': {
+                    if (!armed(button)) return;
+                    button.disabled = true;
+                    button.classList.remove('is-armed');
+                    button.textContent = tr('جارٍ الإلغاء…', 'Cancelling…');
+                    fetch(action.url, { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken } })
+                        .then((r) => r.json().catch(() => ({})).then((data) => ({ ok: r.ok, data })))
+                        .then(({ ok, data }) => {
+                            button.textContent = ok ? tr('✓ أُلغي الطلب', '✓ Order cancelled') : tr('تعذّر الإلغاء', 'Could not cancel');
+                            markDone(action, '✓ أُلغي الطلب', '✓ Order cancelled');
+                            addMessage('bot', data.message || (ok ? tr('تم إلغاء الطلب.', 'The order was cancelled.') : tr('تعذّر إلغاء الطلب. حاول من صفحة طلباتي.', 'Could not cancel the order. Try from My orders.')), {
+                                error: !ok,
+                                blocks: [{ type: 'actions', items: [{ type: 'navigate', url: action.url.replace(/\/\d+\/cancel$/, '') + '#order-' + action.orderId, labelAr: '📦 طلباتي', labelEn: '📦 My orders' }] }],
+                            });
+                        })
+                        .catch(() => { button.textContent = tr('تعذّر الإلغاء', 'Could not cancel'); });
+                    break;
+                }
                 case 'ask':
                     submitQuestion(isEn() && action.textEn ? action.textEn : (action.text || action.labelAr));
                     break;
@@ -898,19 +996,13 @@
                     break;
                 }
                 case 'remove_from_cart': {
-                    // زر تأكيد: الضغطة الأولى تجهّز، والثانية تحذف
-                    if (!button.classList.contains('is-armed')) {
-                        button.classList.add('is-armed');
-                        button.dataset.label = button.textContent;
-                        button.textContent = tr('اضغط مرة ثانية للتأكيد', 'Tap again to confirm');
-                        setTimeout(() => { if (button.isConnected && button.classList.contains('is-armed')) { button.classList.remove('is-armed'); button.textContent = button.dataset.label; } }, 4000);
-                        return;
-                    }
+                    if (!armed(button)) return;
                     const item = store?.items.find((i) => i.variantId === action.variantId);
                     store?.remove(action.variantId);
                     button.disabled = true;
                     button.classList.remove('is-armed');
                     button.textContent = tr('✓ تم الحذف', '✓ Removed');
+                    markDone(action, '✓ تم الحذف', '✓ Removed');
                     addMessage('bot', item
                         ? tr('🗑️ حذفت ' + item.nameAr + ' (' + item.variantAr + ') من السلة.', '🗑️ Removed ' + (item.nameEn || item.nameAr) + ' (' + (item.variantEn || item.variantAr) + ') from your cart.')
                         : tr('هالمنتج مو موجود بالسلة.', 'That item is not in your cart.'),

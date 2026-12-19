@@ -60,7 +60,9 @@
             $waText = rawurlencode("مرحباً، استفسار عن الطلب رقم #{$order['id']}");
         @endphp
 
-        <article class="card-honey overflow-hidden" x-data="{ open: {{ $loop->first ? 'true' : 'false' }} }" data-no-reveal>
+        {{-- #order-49: رابط مباشر من المساعد يفتح هذا الطلب --}}
+        <article id="order-{{ $order['id'] }}" class="card-honey overflow-hidden scroll-mt-28"
+                 x-data="{ open: {{ $loop->first ? 'true' : 'false' }} || location.hash === '#order-{{ $order['id'] }}' }" data-no-reveal>
             {{-- رأس الطلب --}}
             <button type="button" @click="open = !open" :aria-expanded="open"
                     class="w-full text-start p-5 sm:p-6 flex flex-wrap items-center gap-x-5 gap-y-3 hover:bg-honey-50/40 transition">
