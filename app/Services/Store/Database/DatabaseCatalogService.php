@@ -43,6 +43,7 @@ class DatabaseCatalogService implements CatalogService
                         'id'          => $variant->id,
                         'labelAr'     => $variant->weight_label,
                         'labelEn'     => $variant->weight_label_en ?: $variant->weight_label,
+                        'grams'       => $variant->weight_grams !== null ? (int) $variant->weight_grams : null,
                         'price'       => $pricing['price'],
                         'basePrice'   => $pricing['basePrice'],
                         'priceSource' => $pricing['source'],
@@ -149,6 +150,7 @@ class DatabaseCatalogService implements CatalogService
             ->orderBy('sort_order')
             ->get()
             ->map(fn (Product $product) => [
+                'slug'           => $product->slug,
                 'isHoney'        => $product->category?->slug === Category::HONEY,
                 'categoryNameAr' => (string) $product->category?->name_ar,
                 'nameAr'         => $product->name_ar,

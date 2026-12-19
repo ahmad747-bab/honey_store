@@ -322,6 +322,46 @@
     .hc-card:hover { transform: translateY(-3px); border-color: var(--hc-gold-2); background: #fff; box-shadow: 0 10px 22px rgba(217, 119, 6, 0.16); }
     .hc-card:focus-visible, .hc-chip:focus-visible { outline: 2px solid var(--hc-amber); outline-offset: 2px; }
 
+    /* ===== البائع: بطاقات المنتجات والأزرار داخل الرد ===== */
+    .hc-row.has-blocks { width: 100%; }
+    .hc-row.has-blocks .hc-stack { max-width: calc(100% - 40px); width: 100%; }
+    .hc-blocks { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; width: 100%; }
+    .hc-pcard { background: #fff; border: 1px solid var(--hc-line); border-radius: 16px; padding: 10px; box-shadow: 0 4px 14px rgba(120, 53, 15, 0.07); animation: hcRise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .hc-pcard-head { display: flex; align-items: center; gap: 10px; }
+    .hc-pcard-head img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--hc-line); }
+    .hc-pcard-name { display: block; font-weight: 800; font-size: 14px; color: var(--hc-dark); text-decoration: none; line-height: 1.35; }
+    .hc-pcard-name:hover { text-decoration: underline; }
+    .hc-badge-offer { display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ef4444, #b91c1c); }
+    .hc-badge-trade { display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #f2a516, #d97706); }
+    .hc-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
+    .hc-size { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; padding: 5px 8px; border-radius: 11px; border: 1.5px solid var(--hc-line); background: #fffaf0; color: var(--hc-dark); font-size: 12px; font-weight: 800; line-height: 1.25; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+    .hc-size small { font-weight: 700; color: #92400e; font-size: 11px; }
+    .hc-size s { color: #a8a29e; font-size: 10px; font-weight: 600; }
+    .hc-size:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--hc-gold-2); }
+    .hc-size.is-selected { border-color: var(--hc-gold-2); background: linear-gradient(145deg, #fff3cf, #fde7a8); box-shadow: 0 3px 10px rgba(217, 119, 6, .22); }
+    .hc-size:disabled { opacity: .45; cursor: not-allowed; }
+    .hc-pcard-foot { display: flex; align-items: center; gap: 8px; }
+    .hc-qty { display: inline-flex; align-items: center; border: 1px solid var(--hc-line); border-radius: 999px; background: #fffaf0; flex-shrink: 0; }
+    .hc-qty button { width: 28px; height: 28px; border-radius: 999px; font-weight: 900; font-size: 15px; color: var(--hc-dark); cursor: pointer; }
+    .hc-qty button:disabled { opacity: .35; cursor: not-allowed; }
+    .hc-qty span { min-width: 22px; text-align: center; font-weight: 800; font-size: 13px; }
+    .hc-add { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: var(--hc-dark); background: linear-gradient(135deg, var(--hc-gold-1), var(--hc-gold-2)); box-shadow: 0 5px 12px rgba(245, 158, 11, .3); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter .15s, transform .15s; }
+    .hc-add:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
+    .hc-add:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+    .hc-add.is-done { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+    .hc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hc-act { padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--hc-dark); background: #fff; border: 1px solid var(--hc-line); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+    .hc-act:hover { background: var(--hc-gold-2); border-color: var(--hc-gold-2); color: #fff; }
+    .hc-act.is-primary { background: linear-gradient(135deg, var(--hc-gold-1), var(--hc-gold-2)); border-color: transparent; }
+    .hc-act.is-danger { color: #b91c1c; border-color: #fecaca; }
+    .hc-act.is-armed { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .hc-act:disabled { opacity: .5; cursor: default; }
+    .hc-cartsum { background: #fff; border: 1px solid var(--hc-line); border-radius: 16px; padding: 10px 12px; font-size: 12.5px; }
+    .hc-cartsum li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #f3e3bd; }
+    .hc-cartsum li:last-child { border-bottom: 0; }
+    .hc-cartsum .hc-cart-total { display: flex; justify-content: space-between; margin-top: 6px; font-weight: 900; color: var(--hc-dark); }
+    .hc-cartsum .hc-cart-save { margin-top: 4px; color: #065f46; font-weight: 800; }
+
     /* الرسائل */
     .hc-list { display: flex; flex-direction: column; gap: 14px; }
     .hc-row { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; animation: hcRise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -526,7 +566,8 @@
             try {
                 const data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
                 if (!data || !Array.isArray(data.messages) || Date.now() - data.saved > TTL_MS) return [];
-                return data.messages.filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'bot'));
+                return data.messages.filter((m) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'bot'))
+                    .map((m) => ({ ...m, blocks: Array.isArray(m.blocks) ? m.blocks : undefined }));
             } catch (e) {
                 return [];
             }
@@ -605,6 +646,12 @@
             }
             stack.appendChild(bubble);
 
+            if (msg.role === 'bot' && Array.isArray(msg.blocks) && msg.blocks.length) {
+                row.classList.add('has-blocks');
+                stack.classList.add('has-blocks');
+                stack.appendChild(renderBlocks(msg.blocks));
+            }
+
             const time = document.createElement('span');
             time.className = 'hc-time';
             time.textContent = formatTime(msg.t);
@@ -648,8 +695,14 @@
             history.push(msg);
             saveHistory();
             updateMode();
-            listEl.appendChild(buildRow(msg, true));
-            scrollToBottom(true);
+            const row = buildRow(msg, true);
+            listEl.appendChild(row);
+            if (msg.role === 'bot' && msg.blocks && msg.blocks.some((b) => b.type !== 'actions')) {
+                // رد فيه بطاقات: نُظهر بدايته (النص ثم البطاقات) بدل القفز لآخره
+                requestAnimationFrame(() => scrollEl.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top + scrollEl.scrollTop - 12), behavior: 'smooth' }));
+            } else {
+                scrollToBottom(true);
+            }
         }
 
         function showTyping() {
@@ -671,6 +724,200 @@
 
         function hideTyping() {
             document.getElementById('hc-typing-row')?.remove();
+        }
+
+        // ---------- البائع: بطاقات المنتجات والأزرار ----------
+        // الذكاء الاصطناعي يقترح فقط: الإضافة والحذف والانتقال تتم بزر يضغطه الزبون
+        const cartStore = () => (window.Alpine && Alpine.store('cart')) || null;
+        const money = (v) => (window.formatPrice ? window.formatPrice(v) : String(v));
+        const cur = () => tr('ل.ج', 'SYP');
+        const pick = (obj, ar, en) => (isEn() ? (obj[en] || obj[ar]) : (obj[ar] || obj[en])) || '';
+        const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+        function renderBlocks(blocks) {
+            const wrap = el('div', 'hc-blocks');
+            blocks.forEach((block) => {
+                if (block.type === 'products') (block.items || []).forEach((card) => wrap.appendChild(productCard(card)));
+                else if (block.type === 'cart') wrap.appendChild(cartSummary(block));
+                else if (block.type === 'actions') wrap.appendChild(actionsRow(block.items || [], wrap));
+            });
+            return wrap;
+        }
+
+        function productCard(card) {
+            const box = el('div', 'hc-pcard');
+            const variants = card.variants || [];
+            const available = variants.filter((v) => v.status === 'available');
+            let selected = (card.preselect && available.find((v) => v.id === card.preselect.variantId)) || available[0] || null;
+            let qty = Math.max(1, Number(card.preselect?.qty || 1));
+
+            const head = el('div', 'hc-pcard-head');
+            if (card.image) { const img = el('img'); img.src = card.image; img.alt = ''; img.loading = 'lazy'; head.appendChild(img); }
+            const titles = el('div');
+            const name = el('a', 'hc-pcard-name', pick(card, 'nameAr', 'nameEn'));
+            name.href = card.url || '#';
+            titles.appendChild(name);
+            if (card.offer) titles.appendChild(el('span', 'hc-badge-offer', tr('🔥 عرض ' + card.offer.maxPercent + '%', '🔥 ' + card.offer.maxPercent + '% off')));
+            else if (variants.some((v) => v.priceSource === 'business')) titles.appendChild(el('span', 'hc-badge-trade', tr('💼 سعرك التجاري', '💼 Your trade price')));
+            head.appendChild(titles);
+            box.appendChild(head);
+
+            const sizes = el('div', 'hc-sizes');
+            const sizeButtons = variants.map((v) => {
+                const b = el('button', 'hc-size');
+                b.type = 'button';
+                b.appendChild(el('span', '', pick(v, 'labelAr', 'labelEn')));
+                if (v.status === 'available') {
+                    b.appendChild(el('small', '', money(v.price) + ' ' + cur()));
+                    if (Number(v.basePrice) > Number(v.price)) b.appendChild(el('s', '', money(v.basePrice)));
+                } else {
+                    b.disabled = true;
+                    b.appendChild(el('small', '', v.status === 'out_of_stock' ? tr('نفد', 'Sold out') : tr('غير متوفر', 'Unavailable')));
+                }
+                b.addEventListener('click', () => { selected = v; qty = Math.min(qty, Number(v.stock) || 1); refresh(); });
+                sizes.appendChild(b);
+                return [v, b];
+            });
+            box.appendChild(sizes);
+
+            const foot = el('div', 'hc-pcard-foot');
+            const qtyBox = el('div', 'hc-qty');
+            const minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', tr('إنقاص', 'Decrease'));
+            const qtyText = el('span');
+            const plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', tr('زيادة', 'Increase'));
+            qtyBox.append(minus, qtyText, plus);
+            const add = el('button', 'hc-add'); add.type = 'button';
+            foot.append(qtyBox, add);
+            box.appendChild(foot);
+
+            minus.addEventListener('click', () => { qty = Math.max(1, qty - 1); refresh(); });
+            plus.addEventListener('click', () => { qty = Math.min(Number(selected?.stock || 1), qty + 1); refresh(); });
+            add.addEventListener('click', () => {
+                const line = currentLine();
+                if (!line) return;
+                addLines([line]);
+                add.classList.add('is-done');
+                add.textContent = tr('✓ أُضيف للسلة', '✓ Added to cart');
+                setTimeout(() => { add.classList.remove('is-done'); refresh(); }, 2200);
+            });
+
+            function currentLine() { return selected ? { card, variant: selected, qty } : null; }
+            function refresh() {
+                sizeButtons.forEach(([v, b]) => b.classList.toggle('is-selected', selected && v.id === selected.id));
+                qtyText.textContent = String(qty);
+                minus.disabled = qty <= 1;
+                plus.disabled = !selected || qty >= Number(selected.stock || 1);
+                add.disabled = !selected;
+                if (!add.classList.contains('is-done')) {
+                    add.textContent = selected
+                        ? tr('🛒 أضف · ', '🛒 Add · ') + money(selected.price * qty) + ' ' + cur()
+                        : tr('غير متوفر حالياً', 'Currently unavailable');
+                }
+            }
+            box._line = currentLine;
+            refresh();
+            return box;
+        }
+
+        /** إضافة للسلة (بزر من الزبون) + رسالة تأكيد صغيرة مع الخطوات التالية */
+        function addLines(lines) {
+            const store = cartStore();
+            if (!store || !lines.length) return;
+            lines.forEach(({ card, variant, qty }) => store.add({
+                variantId: variant.id,
+                nameAr: card.nameAr, nameEn: card.nameEn,
+                variantAr: variant.labelAr, variantEn: variant.labelEn,
+                price: variant.price, basePrice: variant.basePrice,
+                maxQty: variant.stock,
+                image: variant.image || card.image,
+            }, qty));
+
+            const listAr = lines.map((l) => l.qty + ' × ' + l.card.nameAr + ' (' + l.variant.labelAr + ')').join('، ');
+            const listEn = lines.map((l) => l.qty + ' × ' + (l.card.nameEn || l.card.nameAr) + ' (' + (l.variant.labelEn || l.variant.labelAr) + ')').join(', ');
+            addMessage('bot', tr('✅ أضفت للسلة: ' + listAr, '✅ Added to your cart: ' + listEn), {
+                blocks: [{ type: 'actions', items: nextSteps() }],
+            });
+        }
+
+        function nextSteps() {
+            return [
+                { type: 'ask', labelAr: '➕ بدي شي تاني', labelEn: '➕ Something else', text: 'شو بتنصحني كمان؟', textEn: 'What else do you recommend?' },
+                { type: 'open_cart', labelAr: '🛒 شوف السلة', labelEn: '🛒 View cart' },
+                { type: 'checkout', labelAr: '✅ أكمل الطلب', labelEn: '✅ Checkout' },
+            ];
+        }
+
+        function cartSummary(block) {
+            const box = el('div', 'hc-cartsum');
+            const ul = el('ul');
+            (block.lines || []).forEach((l) => {
+                const li = el('li');
+                li.append(el('span', '', l.qty + ' × ' + pick(l, 'nameAr', 'nameEn') + ' (' + pick(l, 'sizeAr', 'sizeEn') + ')'), el('b', '', money(l.lineTotal)));
+                ul.appendChild(li);
+            });
+            box.appendChild(ul);
+            const total = el('div', 'hc-cart-total');
+            total.append(el('span', '', tr('المجموع', 'Total')), el('span', '', money(block.total) + ' ' + cur()));
+            box.appendChild(total);
+            if (Number(block.savings) > 0) box.appendChild(el('div', 'hc-cart-save', tr('🎉 وفّرت ', '🎉 You save ') + money(block.savings) + ' ' + cur()));
+            return box;
+        }
+
+        function actionsRow(items, blocksWrap) {
+            const row = el('div', 'hc-acts');
+            items.forEach((action) => {
+                const b = el('button', 'hc-act', pick(action, 'labelAr', 'labelEn'));
+                b.type = 'button';
+                if (action.type === 'checkout' || action.type === 'add_all') b.classList.add('is-primary');
+                if (action.type === 'remove_from_cart') b.classList.add('is-danger');
+                b.addEventListener('click', () => runAction(action, b, blocksWrap));
+                row.appendChild(b);
+            });
+            return row;
+        }
+
+        function runAction(action, button, blocksWrap) {
+            const store = cartStore();
+            switch (action.type) {
+                case 'ask':
+                    submitQuestion(isEn() && action.textEn ? action.textEn : (action.text || action.labelAr));
+                    break;
+                case 'open_cart':
+                    if (store) { setOpen(false); store.open(); }
+                    break;
+                case 'checkout':
+                    if (store) {
+                        setOpen(false);
+                        store.open();
+                        if (store.items.length) store.startCheckout();
+                    }
+                    break;
+                case 'add_all': {
+                    const lines = [...blocksWrap.querySelectorAll('.hc-pcard')].map((c) => c._line && c._line()).filter(Boolean);
+                    addLines(lines);
+                    break;
+                }
+                case 'remove_from_cart': {
+                    // زر تأكيد: الضغطة الأولى تجهّز، والثانية تحذف
+                    if (!button.classList.contains('is-armed')) {
+                        button.classList.add('is-armed');
+                        button.dataset.label = button.textContent;
+                        button.textContent = tr('اضغط مرة ثانية للتأكيد', 'Tap again to confirm');
+                        setTimeout(() => { if (button.isConnected && button.classList.contains('is-armed')) { button.classList.remove('is-armed'); button.textContent = button.dataset.label; } }, 4000);
+                        return;
+                    }
+                    const item = store?.items.find((i) => i.variantId === action.variantId);
+                    store?.remove(action.variantId);
+                    button.disabled = true;
+                    button.classList.remove('is-armed');
+                    button.textContent = tr('✓ تم الحذف', '✓ Removed');
+                    addMessage('bot', item
+                        ? tr('🗑️ حذفت ' + item.nameAr + ' (' + item.variantAr + ') من السلة.', '🗑️ Removed ' + (item.nameEn || item.nameAr) + ' (' + (item.variantEn || item.variantAr) + ') from your cart.')
+                        : tr('هالمنتج مو موجود بالسلة.', 'That item is not in your cart.'),
+                        { blocks: [{ type: 'actions', items: [{ type: 'open_cart', labelAr: '🛒 شوف السلة', labelEn: '🛒 View cart' }] }] });
+                    break;
+                }
+            }
         }
 
         // ---------- فتح وإغلاق ----------
@@ -718,7 +965,13 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
                     },
-                    body: JSON.stringify({ message: text }),
+                    body: JSON.stringify({
+                        message: text,
+                        // سياق المحادثة (بدون الرسالة الحالية) والسلة: الخادم يعيد تسعيرها من القاعدة
+                        history: history.slice(0, -1).filter((m) => !m.error).slice(-8).map((m) => ({ role: m.role, text: m.text.slice(0, 1500) })),
+                        cart: (cartStore()?.items || []).map((i) => ({ variantId: Number(i.variantId), qty: Number(i.qty) })).filter((i) => i.variantId && i.qty > 0).slice(0, 50),
+                        page: location.pathname,
+                    }),
                 });
 
                 let data = {};
@@ -726,7 +979,7 @@
                 hideTyping();
 
                 if (data.reply) {
-                    addMessage('bot', data.reply);
+                    addMessage('bot', data.reply, Array.isArray(data.blocks) && data.blocks.length ? { blocks: data.blocks } : {});
                 } else if (response.status === 419) {
                     addMessage('bot', tr('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', 'Your session expired. Please refresh the page and ask again.'), { error: true });
                 } else if (response.status === 429) {
@@ -758,6 +1011,8 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); toggleBtn.focus(); }
         });
+
+        new MutationObserver(() => renderAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
         renderAll();
         try { if (sessionStorage.getItem(OPEN_KEY) === '1') setOpen(true); } catch (e) {}
