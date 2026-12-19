@@ -163,4 +163,17 @@ class DeliveryAndTrackingTest extends TestCase
 
         $this->actingAs($user)->get('/account/orders')->assertSee('orderMap(33.5, 36.25)', false);
     }
+
+    public function test_use_my_location_button_is_offered_wherever_an_address_is_entered(): void
+    {
+        // التسجيل (عنوان اختياري)، عناويني، والسلة (تُضمَّن في كل الصفحات)
+        $this->get('/access?mode=register')->assertOk()->assertSee('data-gps-button', false)->assertSeeText('استخدم موقعي الحالي');
+
+        $user = $this->makeCustomer();
+        $this->actingAs($user)->get('/account/addresses')->assertOk()->assertSee('data-gps-button', false);
+        $this->actingAs($user)->get('/honey-types')->assertOk()
+            ->assertSee('function addressPicker', false)
+            ->assertSee('useMyLocation()', false)
+            ->assertSee('window.HONEY_CITY_ALIASES', false);
+    }
 }

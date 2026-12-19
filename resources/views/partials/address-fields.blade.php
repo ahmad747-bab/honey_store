@@ -1,5 +1,5 @@
 {{--
-    حقول العنوان الموحّدة + تحديد الموقع على الخريطة (OpenStreetMap عبر Leaflet، بدون مفتاح).
+    حقول العنوان الموحّدة + زر "استخدم موقعي الحالي" (GPS) + تحديد الموقع على الخريطة (OpenStreetMap عبر Leaflet، بدون مفتاح).
 
     متغيرات:
       $prefix  بادئة أسماء الحقول في النماذج العادية ('' أو 'address_'). null = بدون name (وضع السلة)
@@ -27,6 +27,21 @@
 <div x-data="addressPicker(@js($init))"
      @if (! empty($sync)) x-effect="Object.assign({{ $sync }}, { city_code, area, street_address: street, details, latitude: lat, longitude: lng })" @endif
      class="space-y-3">
+
+    {{-- بكبسة واحدة: GPS الجهاز يعبّي المحافظة والمنطقة والشارع ويثبّت الدبوس --}}
+    <div class="space-y-2">
+        <button type="button" @click="useMyLocation()" :disabled="gps === 'locating'"
+                class="gps-btn" :class="gps === 'locating' ? 'is-locating' : ''" data-gps-button>
+            <span class="gps-btn-icon" aria-hidden="true">📍</span>
+            <span class="min-w-0">
+                <span class="block font-extrabold text-sm"
+                      x-text="gps === 'locating' ? (lang === 'ar' ? 'جارٍ تحديد موقعك…' : 'Finding your location…') : (lang === 'ar' ? 'استخدم موقعي الحالي' : 'Use my current location')">{{ app()->getLocale() === 'en' ? 'Use my current location' : 'استخدم موقعي الحالي' }}</span>
+                <span class="block text-[11.5px] font-semibold text-honey-800/80"
+                      x-text="lang === 'ar' ? 'نعبّي العنوان تلقائياً من GPS جهازك — أو اختر واكتب بيدك بالأسفل' : 'We fill the address from your device GPS — or choose and type it below'">{{ app()->getLocale() === 'en' ? 'We fill the address from your device GPS — or choose and type it below' : 'نعبّي العنوان تلقائياً من GPS جهازك — أو اختر واكتب بيدك بالأسفل' }}</span>
+            </span>
+        </button>
+        <p x-show="gpsMessage" x-cloak class="gps-note" :class="gps === 'ok' ? 'gps-note--ok' : 'gps-note--warn'" x-text="gpsMessage" data-gps-note></p>
+    </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
