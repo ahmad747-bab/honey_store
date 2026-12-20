@@ -126,3 +126,45 @@ mtime_ms = 1797782548682
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/0be00619-8d31-42d1-a572-d914567093cc/ff15a17c-a35f-482a-b011-0dea4947f459"
 storage_version_token = "1797782716384427"
 content_type = "text/csv"
+
+[[outputs]]
+id = "J20SVdt4YJCxr4TxQGkiG"
+uri = "file://attached_assets/damascus-valhalla-phase3-review.html"
+type = "html"
+title = "تقرير مراجعة Valhalla ومناطق دمشق"
+description = "تقرير HTML مستقل بخريطة تفاعلية، تحليل 16 اختلافاً سابقاً، وملخص عينة 359 نقطة افتراضية."
+logical_id = "255b15f3-fea9-4125-8e9e-2d69576db992"
+content_hash = "sha256:b8931b09567d47555bc339de6214a966e3779779ef5c47be736038a10d5b3eb9"
+size = 580437
+mtime_ms = 1797785466811
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/255b15f3-fea9-4125-8e9e-2d69576db992/a7fd6428-d58f-4285-92be-391b9fe2ae60"
+storage_version_token = "1797785662771242"
+content_type = "text/html"
+
+[[outputs]]
+id = "GyfMJYM0p1GWgZw2tn1Md"
+uri = "file://attached_assets/damascus-valhalla-phase3-points.csv"
+type = "table"
+title = "بيانات نقاط Valhalla الـ494"
+description = "135 نقطة سابقة و359 نقطة داخلية افتراضية، مع الزمن والمسافة والتصنيف وعضوية الحدود ومقارنة Isochrone."
+logical_id = "a2d90c18-3bff-4bc5-88cf-465cb15a7e3e"
+content_hash = "sha256:0c33f087bc1ea779bf922f7c928fbf0c7ee26630b33eda9e391eeb2bf679327f"
+size = 129094
+mtime_ms = 1797784601815
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/a2d90c18-3bff-4bc5-88cf-465cb15a7e3e/988663fa-9abe-4608-99e2-d5c7726b0895"
+storage_version_token = "1797785664037386"
+content_type = "text/csv"
+
+[[outputs]]
+id = "kbKvBv4Aeu8oreMrYApJv"
+uri = "file://attached_assets/damascus-valhalla-phase3-mismatch-details.csv"
+type = "table"
+title = "تفاصيل اختلافات Valhalla الـ16"
+description = "الإحداثيات، حد الزمن، زمن /route، حالة المضلع، إسقاط أقرب طريق، وتفسير كل حالة."
+logical_id = "86e2d49f-0c8a-4369-98b9-449d5ef985ce"
+content_hash = "sha256:473c230e0204c7534c19de33edd506d0dd42a5f136a3a7aad74591bb105a8050"
+size = 6143
+mtime_ms = 1797784601820
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/86e2d49f-0c8a-4369-98b9-449d5ef985ce/7a5fd063-828d-4740-91b4-1124e9ad4eb5"
+storage_version_token = "1797785665308236"
+content_type = "text/csv"
