@@ -84,3 +84,45 @@ mtime_ms = 1797781058586
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/8ccf7e79-2295-494d-b9fb-cf68dd0f9d39/04666528-f768-4138-aee4-66dcd0ecc964"
 storage_version_token = "1797781370194029"
 content_type = "text/csv"
+
+[[outputs]]
+id = "1bFDVcyNweODh8ADnSiHy"
+uri = "file://attached_assets/damascus-valhalla-expanded-study.html"
+type = "html"
+title = "خريطة وتقرير Valhalla في دمشق"
+description = "خريطة تفاعلية تضم 135 نقطة ومساراً افتراضياً، ومقارنة مضلعات 10–30 دقيقة، وملخص اختبار الحمل والقيود."
+logical_id = "c23c0260-b475-4d10-8385-2ffe5b229f74"
+content_hash = "sha256:f22cc942865e62a4f8c740ca2219f1e4fbc52305e9a2ffd324711c782881404c"
+size = 1066913
+mtime_ms = 1797782548820
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/c23c0260-b475-4d10-8385-2ffe5b229f74/9055ddc5-ac84-45a1-a919-f14174702e37"
+storage_version_token = "1797782713791628"
+content_type = "text/html"
+
+[[outputs]]
+id = "6xzqIJlo-iaQVVMlxvwHY"
+uri = "file://attached_assets/damascus-valhalla-expanded-results.csv"
+type = "table"
+title = "نتائج 135 مساراً افتراضياً"
+description = "بيانات كل نقطة: الإحداثيات والمسافة والزمن وفحص المضلعات ومقارنة دوائر التقرير السابق."
+logical_id = "11d26781-d6e5-4098-af2a-7af9f6ceecb8"
+content_hash = "sha256:92a922f70f3151158b19acd79c278e9dced1fa6238f12082dd9cf3065653f5e8"
+size = 33526
+mtime_ms = 1797782548676
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/11d26781-d6e5-4098-af2a-7af9f6ceecb8/4ade7e0c-e5a9-4952-9213-d8901cec3cb6"
+storage_version_token = "1797782715061161"
+content_type = "text/csv"
+
+[[outputs]]
+id = "4fCAzHlGOsExn1CV6R18V"
+uri = "file://attached_assets/damascus-valhalla-load-test.csv"
+type = "table"
+title = "نتائج اختبار حمل Valhalla"
+description = "مقاييس الأداء عند التزامن 1 و4 و8، بما يشمل الاستجابة وCPU والذاكرة."
+logical_id = "0be00619-8d31-42d1-a572-d914567093cc"
+content_hash = "sha256:9f0828bdb295d962d50d34ad60dab36a611af4fc36f8ec5a536bd6c5381062ba"
+size = 537
+mtime_ms = 1797782548682
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/0be00619-8d31-42d1-a572-d914567093cc/ff15a17c-a35f-482a-b011-0dea4947f459"
+storage_version_token = "1797782716384427"
+content_type = "text/csv"
