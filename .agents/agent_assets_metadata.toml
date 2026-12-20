@@ -28,3 +28,17 @@ mtime_ms = 1797629847315
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/2d7bfc4a-307d-48e9-b5af-dbb40ba6a33d/1f14ade4-e610-4497-a9df-c18b4cb7d01b"
 storage_version_token = "1797629849419533"
 content_type = "text/html"
+
+[[outputs]]
+id = "REIZUuxz3Hk6QUIgeyLLw"
+uri = "file://attached_assets/damascus-delivery-satellite-final-review.html"
+type = "html"
+title = "الخريطة النهائية لمراجعة دوائر دمشق الفرعية"
+description = "خريطة محدثة للنواة الثابتة والدوائر الفرعية، مع تصحيح أثر ترتيب نصف قطر Q1 مقابل نواة القدم."
+logical_id = "c1b00035-9f07-4ec7-bdf5-d9329260bddf"
+content_hash = "sha256:5e0c831127395b590faabe463317098bdb4350d1b259db300191e1cf9bc6c177"
+size = 43047
+mtime_ms = 1797776521033
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/c1b00035-9f07-4ec7-bdf5-d9329260bddf/45007d08-69c3-4c3b-86e5-b0bc578ef589"
+storage_version_token = "1797776521883448"
+content_type = "text/html"
