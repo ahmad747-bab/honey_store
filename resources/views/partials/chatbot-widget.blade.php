@@ -391,6 +391,15 @@
     .hc-step.is-current i { background: var(--hc-gold-2); border-color: var(--hc-gold-2); box-shadow: 0 0 0 4px rgba(245, 158, 11, .2); }
     .hc-step time { margin-inline-start: auto; font-size: 10.5px; font-weight: 600; color: #a8a29e; }
     .hc-order-total { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 1px dashed #f3e3bd; font-size: 12.5px; font-weight: 900; color: var(--hc-dark); }
+    .hc-compare { background: #fff; border: 1px solid var(--hc-line); border-radius: 16px; overflow-x: auto; box-shadow: 0 4px 14px rgba(120, 53, 15, 0.07); }
+    .hc-compare table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 300px; }
+    .hc-compare th, .hc-compare td { padding: 7px 8px; text-align: start; vertical-align: top; border-bottom: 1px dashed #f3e3bd; }
+    .hc-compare tr:last-child td { border-bottom: 0; }
+    .hc-compare thead th { background: linear-gradient(180deg, #fff8e6, #fff1cf); font-size: 12.5px; font-weight: 900; color: var(--hc-dark); }
+    .hc-compare thead th img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; display: block; margin-bottom: 4px; }
+    .hc-compare tbody th { color: #92400e; font-weight: 800; white-space: nowrap; width: 1%; }
+    .hc-compare td { color: #44403c; line-height: 1.5; }
+    .hc-page-mode .hc-blocks > .hc-compare { grid-column: 1 / -1; }
     .hc-cartsum { background: #fff; border: 1px solid var(--hc-line); border-radius: 16px; padding: 10px 12px; font-size: 12.5px; }
     .hc-cartsum li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #f3e3bd; }
     .hc-cartsum li:last-child { border-bottom: 0; }
@@ -842,6 +851,7 @@
                 if (block.type === 'products') (block.items || []).forEach((card) => wrap.appendChild(productCard(card)));
                 else if (block.type === 'cart') wrap.appendChild(cartSummary(block));
                 else if (block.type === 'order') wrap.appendChild(orderCard(block));
+                else if (block.type === 'compare') wrap.appendChild(compareTable(block));
                 else if (block.type === 'actions') wrap.appendChild(actionsRow(block.items || [], wrap));
             });
             return wrap;
@@ -937,8 +947,17 @@
 
             const listAr = lines.map((l) => l.qty + ' × ' + l.card.nameAr + ' (' + l.variant.labelAr + ')').join('، ');
             const listEn = lines.map((l) => l.qty + ' × ' + (l.card.nameEn || l.card.nameAr) + ' (' + (l.variant.labelEn || l.variant.labelAr) + ')').join(', ');
+            // مرة وحدة بالمحادثة: زر "شو بيمشي معه؟" (اقتراح بزر، مو تلقائي)
+            const steps = nextSteps();
+            let paired = false;
+            try { paired = sessionStorage.getItem('hc-paired') === '1'; } catch (e) {}
+            if (!paired && lines.length === 1) {
+                const c = lines[0].card;
+                steps.unshift({ type: 'ask', labelAr: '💡 شو بيمشي معه؟', labelEn: '💡 What goes well with it?', text: 'شو بيمشي مع ' + c.nameAr + '؟', textEn: 'What goes well with ' + (c.nameEn || c.nameAr) + '?' });
+                try { sessionStorage.setItem('hc-paired', '1'); } catch (e) {}
+            }
             addMessage('bot', tr('✅ أضفت للسلة: ' + listAr, '✅ Added to your cart: ' + listEn), {
-                blocks: [{ type: 'actions', items: nextSteps() }],
+                blocks: [{ type: 'actions', items: steps }],
             });
         }
 
@@ -963,6 +982,40 @@
             total.append(el('span', '', tr('المجموع', 'Total')), el('span', '', money(block.total) + ' ' + cur()));
             box.appendChild(total);
             if (Number(block.savings) > 0) box.appendChild(el('div', 'hc-cart-save', tr('🎉 وفّرت ', '🎉 You save ') + money(block.savings) + ' ' + cur()));
+            return box;
+        }
+
+        /** جدول المقارنة: عمود لكل منتج، وصف لكل صفة (الطعم، اللون، المنشأ، الفوائد، السعر) */
+        function compareTable(block) {
+            const items = block.items || [];
+            const box = el('div', 'hc-compare');
+            const table = el('table');
+            const head = el('thead');
+            const hr = el('tr');
+            hr.appendChild(el('th'));
+            items.forEach((it) => {
+                const th = el('th');
+                if (it.image) { const img = el('img'); img.src = it.image; img.alt = ''; img.loading = 'lazy'; th.appendChild(img); }
+                th.appendChild(el('span', '', pick(it, 'nameAr', 'nameEn')));
+                hr.appendChild(th);
+            });
+            head.appendChild(hr);
+            table.appendChild(head);
+
+            const keys = [];
+            items.forEach((it) => (it.rows || []).forEach((r) => { if (!keys.find((k) => k.key === r.key)) keys.push(r); }));
+            const body = el('tbody');
+            keys.forEach((k) => {
+                const tr = el('tr');
+                tr.appendChild(el('th', '', pick(k, 'labelAr', 'labelEn')));
+                items.forEach((it) => {
+                    const row = (it.rows || []).find((r) => r.key === k.key);
+                    tr.appendChild(el('td', '', row ? pick(row, 'valueAr', 'valueEn') : '—'));
+                });
+                body.appendChild(tr);
+            });
+            table.appendChild(body);
+            box.appendChild(table);
             return box;
         }
 
@@ -1128,7 +1181,7 @@
         }
 
         function resetChat() {
-            try { sessionStorage.removeItem('hc-nudged'); } catch (e) {}
+            try { sessionStorage.removeItem('hc-nudged'); sessionStorage.removeItem('hc-paired'); } catch (e) {}
             history = [];
             saveHistory();
             renderAll();

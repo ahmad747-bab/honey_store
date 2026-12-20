@@ -2,6 +2,7 @@
 
 namespace App\Services\Chat;
 
+use App\Models\Offer;
 use App\Models\User;
 use App\Services\Store\Contracts\CatalogService;
 use App\Services\Store\Contracts\OrderService;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Log;
  *
  * شكل الرد:
  *   ['reply' => string, 'blocks' => list<array>]
- *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: order, ...} | {type: actions, items: [action...]}
+ *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: order, ...} | {type: compare, items: [...]} | {type: actions, items: [action...]}
  *   action: {type: ask|open_cart|checkout|remove_from_cart|add_all|navigate|cancel_order|link, labelAr, labelEn, ...}
  */
 class ChatAssistant
@@ -32,6 +33,26 @@ class ChatAssistant
     private ?User $currentUser = null;
 
     private ?string $currentPage = null;
+
+    /** فوائد ومواصفات كل منتج (للمقارنة والتوصية حسب الحاجة) — لا تُرسل مع البطاقات */
+    private array $details = [];
+
+    /** ميزانية الزبون إن ذكرها ("بحدود 10,000") — السيرفر يلتزم بها في البطاقات */
+    private ?int $budget = null;
+
+    /** مكمّلات مقترحة: مع العسل منتجات الخلية، ومع منتجات الخلية العسل (بالترتيب المفضّل) */
+    private const PAIR_WITH_HONEY = ['bee-royal-jelly', 'bee-bread', 'bee-propolis', 'bee-palm-pollen', 'bee-propolis-oil-honey', 'bee-strengthening-mix'];
+    private const PAIR_WITH_HIVE = ['sidr-honey', 'mountain-honey', 'thorn-honey', 'black-seed-honey', 'thyme-honey'];
+
+    /** حاجات شائعة وكلماتها (للبحث في فوائد المنتجات المكتوبة) */
+    private const NEEDS = [
+        'respiratory' => ['سعال', 'كحه', 'رشح', 'زكام', 'تنفس', 'صدر', 'ربو', 'بلغم', 'حلق', 'cough', 'cold', 'respiratory', 'throat'],
+        'energy'      => ['طاقه', 'رياضه', 'رياضيين', 'تعب', 'نشاط', 'حيويه', 'مقوي', 'energy', 'sport', 'fatigue', 'stamina'],
+        'immunity'    => ['مناعه', 'immunity', 'immune'],
+        'digestion'   => ['هضم', 'معده', 'قولون', 'امعاء', 'digest', 'stomach', 'colon'],
+        'skin'        => ['بشره', 'جلد', 'نضاره', 'skin', 'beauty'],
+        'joints'      => ['مفاصل', 'روماتيزم', 'عظام', 'joints', 'rheumat'],
+    ];
 
     public function __construct(
         private readonly StoreKnowledge $knowledge,
@@ -55,6 +76,8 @@ class ChatAssistant
         $this->catalog = null; // كل رسالة بأسعار ومخزون وعروض اللحظة
         $this->currentUser = $user;
         $this->currentPage = $page;
+        $this->details = [];
+        $this->budget = $this->budgetIn($message);
         $catalog = $this->catalogFor($user);
         $cartView = $this->cartView($cart, $catalog);
 
@@ -73,7 +96,19 @@ class ChatAssistant
         if ($answer = $this->orderStatusIntent($user, $message, $page, $en)) {
             return $answer;
         }
+        if ($answer = $this->handoffIntent($user, $message, $history, $cartView, $en)) {
+            return $answer;
+        }
         if ($answer = $this->cartIntent($message, $cartView, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->pairIntent($message, $catalog, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->compareIntent($message, $catalog, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->offersIntent($user, $message, $catalog, $en)) {
             return $answer;
         }
         if ($answer = $this->navigationIntent($user, $message, $page, $en)) {
@@ -337,6 +372,248 @@ class ChatAssistant
         return preg_match('/(?:#|رقم|طلب(?:ي|يه)?|order)\s*#?\s*(\d{1,9})(?!\d)/u', $t, $m) ? (int) $m[1] : null;
     }
 
+    // ───────────────────────── المرحلة 3: العروض، المقارنة، المكمّل، واتساب، الميزانية ─────────────────────────
+
+    /** كلمات الرسالة بعد التوحيد (لمطابقة كلمة كاملة: "عرض" ≠ "اعرضلي") */
+    private function words(string $message): array
+    {
+        $k = $this->knowledge;
+
+        return preg_split('/[\s\p{P}\p{S}]+/u', $k->normalizeArabic($message), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    /** "شو العروض؟" / "عسل السدر عليه عرض؟" → بطاقات المنتجات التي عليها عرض فعلاً لهذا الزبون */
+    private function offersIntent(?User $user, string $message, array $catalog, bool $en): ?array
+    {
+        $keys = ['عروض', 'العروض', 'عرض', 'العرض', 'عروضات', 'العروضات', 'خصم', 'الخصم', 'خصومات', 'تخفيض', 'تخفيضات', 'تنزيلات',
+            'offers', 'offer', 'deals', 'deal', 'discount', 'discounts', 'sale', 'sales', 'promo', 'promotions'];
+        if (! array_intersect($keys, $this->words($message))) {
+            return null;
+        }
+
+        $withOffer = array_values(array_filter($catalog, fn ($p) => $p['offer'] !== null));
+        $line = fn ($p) => '• ' . ($en ? $p['nameEn'] : $p['nameAr']) . ': ' . ($en ? "{$p['offer']['maxPercent']}% off" : "حسم {$p['offer']['maxPercent']}%")
+            . (! $p['offer']['allSizes'] ? ($en ? ' on ' . implode(', ', $p['offer']['sizesEn']) : ' على ' . implode('، ', $p['offer']['sizesAr'])) : '')
+            . (($ends = $en ? $p['offer']['endsEn'] : $p['offer']['endsAr']) ? ' (' . $ends . ')' : '');
+
+        // عن منتج بعينه: هل عليه عرض؟
+        $asked = $this->mentionedCards($message, $catalog);
+        if ($asked) {
+            $on = array_values(array_filter($asked, fn ($p) => $p['offer'] !== null));
+            $reply = $on
+                ? ($en ? "Yes 🔥\n" : "أيوه، عليه عرض 🔥\n") . implode("\n", array_map($line, $on))
+                : ($en ? 'No offer on it right now — here it is with its current prices:' : 'هلأ ما عليه عرض، هاد هو بأسعاره الحالية:');
+
+            return $this->result($reply, $this->cardsBlock($asked, $message));
+        }
+
+        if (! $withOffer) {
+            $tradeBetter = $user?->businessProfile?->isApproved() && Offer::running()->exists();
+
+            return $this->result(
+                $tradeBetter
+                    ? ($en ? 'Your trade price is already better than the current offers, so you always get the best price automatically 💼' : 'سعرك التجاري أفضل من العروض الحالية، فإنت دايماً بتاخد الأفضل تلقائياً 💼')
+                    : ($en ? 'No offers right now, but here are the best prices:' : 'ما في عروض هلأ، بس فيك تشوف أرخص الأسعار:'),
+                [$this->actions([
+                    $this->ask('💰 الأرخص بكل حجم', '💰 Cheapest per size', 'شو أرخص عسل بكل حجم؟', 'What is your cheapest honey in each size?'),
+                    $this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?'),
+                ])]
+            );
+        }
+
+        usort($withOffer, fn ($a, $b) => $b['offer']['maxPercent'] <=> $a['offer']['maxPercent']);
+        $shown = array_slice($withOffer, 0, 6);
+        $count = count($withOffer);
+
+        return $this->result(
+            ($en ? "We have {$count} offer" . ($count > 1 ? 's' : '') . " now 🔥\n" : 'عنا ' . match (true) {
+                $count === 1 => 'عرض واحد',
+                $count === 2 => 'عرضين',
+                $count <= 10 => "{$count} عروض",
+                default      => "{$count} عرضاً",
+            } . " هلأ 🔥\n")
+                . implode("\n", array_map($line, $shown)),
+            [['type' => 'products', 'items' => $shown]] + ($count > 1 ? [1 => $this->actions([['type' => 'add_all', 'labelAr' => '🛒 أضف الكل للسلة', 'labelEn' => '🛒 Add all to cart']])] : [])
+        );
+    }
+
+    /** "شو الفرق بين السدر والجبلي؟" → جدول مقارنة + بطاقات (منتجان أو ثلاثة) */
+    private function compareIntent(string $message, array $catalog, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['فرق', 'قارن', 'مقارن', 'احسن', 'افضل', 'ولا ', 'compare', 'difference', 'better', ' vs', 'versus'])) {
+            return null;
+        }
+        $products = $this->preferFullNames($message, array_values(array_filter($catalog, fn ($p) => $this->mentionsName($message, $p['nameAr'], $p['nameEn']))));
+        if (count($products) < 2 || count($products) > 3) {
+            return null;
+        }
+
+        $pick = function (array $specs, array $needles): ?array {
+            foreach ($specs as $i => $spec) {
+                if ($this->knowledge->containsAny((string) ($spec['label'] ?? ''), $needles)) {
+                    return [$i, (string) $spec['text']];
+                }
+            }
+
+            return null;
+        };
+
+        $items = [];
+        foreach ($products as $p) {
+            $d = $this->details[$p['slug']] ?? ['benefitsAr' => [], 'benefitsEn' => [], 'specsAr' => [], 'specsEn' => []];
+            $rows = [];
+            foreach ([['taste', 'الطعم', 'Taste', ['طعم', 'مذاق']], ['color', 'اللون', 'Color', ['لون']], ['origin', 'المنشأ', 'Origin', ['مكان', 'منشا', 'مصدر']]] as [$key, $ar, $en_, $needles]) {
+                if ($hit = $pick($d['specsAr'], $needles)) {
+                    $rows[] = ['key' => $key, 'labelAr' => $ar, 'labelEn' => $en_, 'valueAr' => $hit[1], 'valueEn' => (string) ($d['specsEn'][$hit[0]]['text'] ?? $hit[1])];
+                }
+            }
+            $benefits = array_slice($d['benefitsAr'], 0, 2);
+            if ($benefits) {
+                $rows[] = ['key' => 'benefits', 'labelAr' => 'أبرز الفوائد', 'labelEn' => 'Top benefits',
+                    'valueAr' => implode('، ', array_map(fn ($b) => trim((string) ($b['label'] ?: $b['text'])), $benefits)),
+                    'valueEn' => implode(', ', array_map(fn ($i) => trim((string) (($d['benefitsEn'][$i]['label'] ?? '') ?: ($d['benefitsEn'][$i]['text'] ?? ''))), array_keys($benefits)))];
+            }
+            $available = array_filter($p['variants'], fn ($v) => $v['status'] === 'available');
+            $from = $available ? min(array_column($available, 'price')) : null;
+            $rows[] = ['key' => 'price', 'labelAr' => 'السعر', 'labelEn' => 'Price',
+                'valueAr' => $from !== null ? 'من ' . number_format($from) . ' ل.ج · ' . count($available) . ' أحجام' : 'غير متوفر حالياً',
+                'valueEn' => $from !== null ? 'from ' . number_format($from) . ' SYP · ' . count($available) . ' sizes' : 'Currently unavailable'];
+            $items[] = ['slug' => $p['slug'], 'nameAr' => $p['nameAr'], 'nameEn' => $p['nameEn'], 'image' => $p['image'], 'url' => $p['url'], 'rows' => $rows];
+        }
+
+        $names = implode($en ? ' vs ' : ' و', array_map(fn ($p) => $en ? $p['nameEn'] : $p['nameAr'], $products));
+
+        return $this->result(
+            $en ? "Quick comparison: {$names} 👇" : "مقارنة سريعة بين {$names} 👇",
+            [
+                ['type' => 'compare', 'items' => $items],
+                ['type' => 'products', 'items' => $products],
+                $this->actions([
+                    $this->ask('💡 أيهم بتنصحني؟', '💡 Which do you recommend?', 'أي واحد بتنصحني فيه بين ' . implode(' و', array_column($products, 'nameAr')) . '؟', 'Which one do you recommend between ' . implode(' and ', array_column($products, 'nameEn')) . '?'),
+                ]),
+            ]
+        );
+    }
+
+    /** "شو بيمشي مع عسل السدر؟" → مكمّلات من الفئة الأخرى (بعد الإضافة للسلة، بزر) */
+    private function pairIntent(string $message, array $catalog, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['بيمشي مع', 'يمشي مع', 'بيناسب مع', 'يناسب مع', 'بتنصحني معه', 'معه شو', 'goes with', 'goes well with', 'pair with', 'pairs with'])) {
+            return null;
+        }
+        $base = $this->mentionedCards($message, $catalog)[0] ?? null;
+        if (! $base) {
+            return null;
+        }
+
+        $order = $base['category'] === CatalogService::HONEY ? self::PAIR_WITH_HONEY : self::PAIR_WITH_HIVE;
+        $picks = [];
+        foreach ($order as $slug) {
+            $p = $catalog[$slug] ?? null;
+            if ($p && $p['slug'] !== $base['slug'] && array_filter($p['variants'], fn ($v) => $v['status'] === 'available')) {
+                $picks[] = $p;
+            }
+            if (count($picks) === 2) {
+                break;
+            }
+        }
+        if (! $picks) {
+            return null;
+        }
+
+        $baseName = $en ? $base['nameEn'] : $base['nameAr'];
+        $names = implode($en ? ' or ' : ' أو ', array_map(fn ($p) => $en ? $p['nameEn'] : $p['nameAr'], $picks));
+
+        return $this->result(
+            $en ? "{$names} go beautifully with {$baseName} 🍯🐝" : "مع {$baseName} بيمشي كتير حلو {$names} 🍯🐝",
+            $this->cardsBlock($picks, '')
+        );
+    }
+
+    /** "بدي احكي مع حدا" → زر واتساب برسالة جاهزة فيها ملخص المحادثة والسلة (الزبون يرسلها بنفسه) */
+    private function handoffIntent(?User $user, string $message, array $history, array $cartView, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['احكي مع حدا', 'احكي مع شخص', 'احكي مع موظف', 'موظف', 'خدمه العملاء', 'خدمة العملاء', 'انسان حقيقي', 'تواصل معكم',
+            'رقمكم', 'واتساب', 'whatsapp', 'human', 'real person', 'agent', 'customer service', 'talk to someone', 'contact you'])) {
+            return null;
+        }
+        $phone = config('services.whatsapp.phone');
+        if (! $phone) {
+            return null;
+        }
+
+        $lines = [$user ? 'مرحباً 🌼 أنا ' . $user->full_name . ($user->phone ? ' (' . $user->phone . ')' : '') . '.' : 'مرحباً 🌼'];
+        $asked = array_slice(array_values(array_filter($history, fn ($t) => ($t['role'] ?? '') === 'user')), -3);
+        if ($asked) {
+            $lines[] = 'كنت عم اسأل مساعد الموقع عن:';
+            foreach ($asked as $t) {
+                $lines[] = '• ' . mb_substr(trim((string) $t['text']), 0, 140, 'UTF-8');
+            }
+        }
+        if ($cartView['lines']) {
+            $lines[] = 'سلتي: ' . implode('، ', array_map(fn ($l) => "{$l['qty']} × {$l['nameAr']} ({$l['sizeAr']})", $cartView['lines']))
+                . ' — المجموع ' . number_format($cartView['total']) . ' ل.ج';
+        }
+        $lines[] = 'بحب احكي مع حدا من فريقكم.';
+
+        return $this->result(
+            $en ? 'Sure! Tap to message our team on WhatsApp — I prepared a summary of our chat and your cart for you:' : 'أكيد! اكبس لتحكي مع فريقنا على واتساب — جهزتلك ملخص محادثتنا وسلتك بالرسالة:',
+            [$this->actions([['type' => 'link', 'url' => 'https://wa.me/' . $phone . '?text=' . rawurlencode(implode("\n", $lines)), 'labelAr' => '💬 كمّل على واتساب', 'labelEn' => '💬 Continue on WhatsApp']])]
+        );
+    }
+
+    /** "بحدود 10,000" / "ميزانيتي 5 آلاف" / "under 3000" → رقم الميزانية (≥ 100) */
+    public function budgetIn(string $message): ?int
+    {
+        $t = $this->knowledge->normalizeArabic(strtr($message, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٬' => ',']));
+        if (! preg_match('/(?:بحدود|حدود|ميزانيتي|ميزانيه|ميزانية|تحت|اقل من|ما يتجاوز|ما بدي ادفع اكتر من|لحد|بسعر|budget|under|up to|around|max|below)\s*(?:ال)?\s*([\d,\.]+)\s*(الف|آلاف|الاف|k|thousand)?/u', $t, $m)) {
+            return null;
+        }
+        $n = (float) str_replace(',', '', $m[1]);
+        if (! empty($m[2])) {
+            $n *= 1000;
+        }
+
+        return $n >= 100 ? (int) round($n) : null;
+    }
+
+    /** أكبر حجم متوفر ضمن الميزانية (أو null إن لم يوجد) */
+    private function withinBudget(array $card, int $budget): ?array
+    {
+        $affordable = array_values(array_filter($card['variants'], fn ($v) => $v['status'] === 'available' && $v['price'] <= $budget));
+        if (! $affordable) {
+            return null;
+        }
+        $current = $card['preselect'] ? collect($affordable)->firstWhere('id', $card['preselect']['variantId']) : null;
+        $variant = $current ?? collect($affordable)->sortByDesc('price')->first();
+        $qty = $card['preselect']['qty'] ?? 1;
+        $card['preselect'] = ['variantId' => $variant['id'], 'qty' => max(1, min($qty, (int) floor($budget / max(1, $variant['price'])), (int) $variant['stock']))];
+
+        return $card;
+    }
+
+    /** منتجات تذكر فوائدها حاجة الزبون (سعال، طاقة، مناعة...) — تلميح للنموذج يبدأ بها */
+    private function needsHint(string $message): ?string
+    {
+        $k = $this->knowledge;
+        $needs = array_keys(array_filter(self::NEEDS, fn ($words) => $k->containsAny($message, $words)));
+        if (! $needs || ! $this->details) {
+            return null;
+        }
+
+        $hits = [];
+        foreach ($this->details as $slug => $d) {
+            $text = implode(' ', array_map(fn ($b) => ($b['label'] ?? '') . ' ' . ($b['text'] ?? ''), array_merge($d['benefitsAr'], $d['benefitsEn'])));
+            foreach ($needs as $need) {
+                if ($k->containsAny($text, self::NEEDS[$need])) {
+                    $hits[$slug] = true;
+                }
+            }
+        }
+
+        return $hits ? implode(', ', array_slice(array_keys($hits), 0, 6)) : null;
+    }
+
     // ───────────────────────── السلة ─────────────────────────
 
     /** أسئلة السلة تُجاب من القاعدة مباشرة (أسرع، ولا تحتاج الذكاء الاصطناعي) */
@@ -540,6 +817,8 @@ class ChatAssistant
             . "navigate: إذا كان مفيداً أن تقترح صفحة، ضع واحداً فقط من: orders, addresses, profile, honey, hive, home, about, login, register, cart, checkout (وإلا null). يظهر للزبون زر، ولا تنقله بنفسك.\n\n"
             . "عن الزبون: {$who}\n"
             . "سلته الحالية: {$cartText}\n"
+            . ($this->budget ? "ميزانية الزبون: {$this->budget} ليرة. اقترح عبوات سعر كل منها لا يتجاوز الميزانية، واذكر أنك التزمت بها.\n" : '')
+            . (($needs = $this->needsHint($message)) ? "منتجات تذكر فوائدها المكتوبة حاجة الزبون (ابدأ بها): {$needs}\n" : '')
             . ($page ? "الصفحة التي يتصفحها: {$page}\n" : '')
             . "\nبيانات المتجر:\n" . $context;
     }
@@ -574,6 +853,10 @@ class ChatAssistant
             foreach ($this->mentionedCards($message, $catalog) as $card) {
                 $cards[$card['slug']] = $card;
             }
+        }
+
+        if ($this->budget) {
+            $cards = array_filter(array_map(fn ($card) => $this->withinBudget($card, $this->budget), $cards));
         }
 
         $blocks = $this->cardsBlock(array_values($cards), $message);
@@ -614,6 +897,7 @@ class ChatAssistant
         }
 
         $this->catalog = [];
+        $this->details = [];
         try {
             foreach ([CatalogService::HONEY => '/honey-types', CatalogService::HIVE_PRODUCTS => '/bee-products'] as $category => $url) {
                 foreach ($this->catalogService->productsFor($category, $user) as $product) {
@@ -624,7 +908,14 @@ class ChatAssistant
                         'nameAr'   => $product['nameAr'],
                         'nameEn'   => $product['nameEn'],
                         'image'    => $product['image'],
-                        'offer'    => $product['offer'] ? ['maxPercent' => $product['offer']['maxPercent'], 'endsAr' => $product['offer']['endsAr'], 'endsEn' => $product['offer']['endsEn']] : null,
+                        'offer'    => $product['offer'] ? [
+                            'maxPercent' => $product['offer']['maxPercent'],
+                            'allSizes'   => $product['offer']['allSizes'],
+                            'sizesAr'    => $product['offer']['sizesAr'],
+                            'sizesEn'    => $product['offer']['sizesEn'],
+                            'endsAr'     => $product['offer']['endsAr'],
+                            'endsEn'     => $product['offer']['endsEn'],
+                        ] : null,
                         'variants' => array_map(fn ($v) => [
                             'id'           => $v['id'],
                             'labelAr'      => $v['labelAr'],
@@ -640,6 +931,12 @@ class ChatAssistant
                         ], $product['variants']),
                         'preselect' => null,
                     ];
+                    $this->details[$product['slug']] = [
+                        'benefitsAr' => $product['benefitsAr'] ?? [],
+                        'benefitsEn' => $product['benefitsEn'] ?? [],
+                        'specsAr'    => $product['specsAr'] ?? [],
+                        'specsEn'    => $product['specsEn'] ?? [],
+                    ];
                 }
             }
         } catch (\Throwable $e) {
@@ -652,7 +949,7 @@ class ChatAssistant
     /** المنتجات المذكورة بالاسم في رسالة الزبون (بطاقات حتى بدون الذكاء الاصطناعي) */
     private function mentionedCards(string $message, array $catalog): array
     {
-        $found = array_values(array_filter($catalog, fn ($p) => $this->mentionsName($message, $p['nameAr'], $p['nameEn'])));
+        $found = $this->preferFullNames($message, array_values(array_filter($catalog, fn ($p) => $this->mentionsName($message, $p['nameAr'], $p['nameEn']))));
 
         // اسم عام يطابق منتجات كثيرة (مثل "عسل") ليس طلباً لمنتج بعينه
         return count($found) <= 3 ? $found : [];
@@ -722,6 +1019,35 @@ class ChatAssistant
     }
 
     // ───────────────────────── فهم النص ─────────────────────────
+
+    /**
+     * "الجبلي" تطابق "العسل الجبلي" كاملاً و"عسل الجبلي الجردي" جزئياً: نُبقي المذكورة أسماؤها كاملة
+     * (إن وُجدت)، حتى لا يدخل منتج لم يقصده الزبون.
+     */
+    private function preferFullNames(string $text, array $products): array
+    {
+        $full = array_values(array_filter($products, fn ($p) => $this->nameCoverage($text, $p['nameAr'], $p['nameEn']) >= 1.0));
+
+        return $full ?: $products;
+    }
+
+    /** نسبة الكلمات المميزة من اسم المنتج الموجودة في النص (عربي أو إنكليزي، الأعلى) */
+    private function nameCoverage(string $text, string $nameAr, ?string $nameEn): float
+    {
+        $k = $this->knowledge;
+        $generic = ['عسل', 'كريم', 'خلطه', 'نحل', 'مع', 'بسم', 'سم', 'طبيعي', 'زيت', 'honey', 'with', 'and', 'bee', 'oil'];
+        $split = fn ($s) => array_map(fn ($w) => $k->stripArticle($w), preg_split('/[\s\p{P}\p{S}]+/u', $k->normalizeArabic($s), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $words = $split($text);
+        $best = 0.0;
+        foreach ([$nameAr, (string) $nameEn] as $name) {
+            $tokens = array_values(array_unique(array_filter($split($name), fn ($w) => mb_strlen($w, 'UTF-8') >= 3 && ! in_array($w, $generic, true))));
+            if ($tokens) {
+                $best = max($best, count(array_intersect($tokens, $words)) / count($tokens));
+            }
+        }
+
+        return $best;
+    }
 
     /** هل يذكر النص اسم المنتج؟ (الكلمات المميزة فقط، بعد توحيد الهمزات وحذف "ال") */
     private function mentionsName(string $text, string $nameAr, ?string $nameEn): bool
