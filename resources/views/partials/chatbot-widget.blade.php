@@ -1543,16 +1543,10 @@
             }
             function unwatch(card) { if (current === card) { current = null; clearTimeout(productTimer); } }
 
-            // أنواع العسل: البطاقة المفتوحة ("اقرأ المزيد")
-            document.querySelectorAll('.honey-card').forEach((card) => new MutationObserver(() => {
+            // البطاقة المفتوحة: "اقرأ المزيد" بأنواع العسل، و"الفوائد والاستخدام" بمنتجات الخلية
+            document.querySelectorAll('.honey-card, .hive-card').forEach((card) => new MutationObserver(() => {
                 card.classList.contains('is-open') ? watch(card) : unwatch(card);
             }).observe(card, { attributes: true, attributeFilter: ['class'] }));
-            // منتجات الخلية: البقاء على بطاقة أو الضغط عليها
-            document.querySelectorAll('.product-card').forEach((card) => {
-                card.addEventListener('pointerenter', () => watch(card));
-                card.addEventListener('pointerleave', () => unwatch(card));
-                card.addEventListener('click', () => watch(card));
-            });
             // التلميح العام (إذا ما في منتج مفتوح بهاللحظة)
             setTimeout(() => { if (!current && blocked(null) === null) show(null); }, 20000);
 
@@ -1567,7 +1561,18 @@
                 const others = [...document.querySelectorAll(card ? '.' + card.classList[0] : '.honey-card')].map(nameOf).filter((n) => n && n !== name);
                 const other = others[0];
                 let title, chips;
-                if (name) {
+                const isHive = !!card && card.classList.contains('hive-card');
+                if (name && isHive) {
+                    // منتجات الخلية: فوائده، طريقة استعماله، وشو بيمشي معه (عسل)
+                    title = pickOne(isEn()
+                        ? [`Curious about ${name}? 🐝`, `Want to know how to use ${name}? 🥄`, `${name} is a lovely pick! Ask me about it`]
+                        : [`فضولي تعرف عن ${name}؟ 🐝`, `بتحب تعرف كيف تستعمل ${name}؟ 🥄`, `${name} اختيار حلو! اسألني عنه`]);
+                    chips = [
+                        [tr('✨ فوائده', '✨ Benefits'), tr(`شو فوائد ${name}؟`, `What are the benefits of ${name}?`)],
+                        [tr('🥄 كيف بستعمله؟', '🥄 How to use it?'), tr(`كيف بستعمل ${name}؟`, `How do I use ${name}?`)],
+                        [tr('🍯 شو بيمشي معه؟', '🍯 What goes with it?'), tr(`شو بيمشي مع ${name}؟`, `What goes well with ${name}?`)],
+                    ];
+                } else if (name) {
                     title = pickOne(isEn()
                         ? [`Do you know what makes ${name} special? 🐝`, `Eyeing ${name}? 👀 Ask me about it`, `${name} is a lovely pick! Want to know more?`]
                         : [`بتعرف شو اللي بيميّز ${name}؟ 🐝`, `عيّنك على ${name}؟ 👀 اسألني عنه`, `${name} اختيار حلو! بتحب تعرف عنه أكتر؟`]);
@@ -1640,7 +1645,7 @@
         })();
 
         // واجهة صغيرة للصفحة الكاملة (اقتراحات الجانب ترسل لنفس المحادثة)
-        window.honeyChat = { ask: (text) => submitQuestion(text), reset: () => resetChat() };
+        window.honeyChat = { ask: (text) => submitQuestion(text), reset: () => resetChat(), open: () => setOpen(true) };
 
         // ---------- الأحداث ----------
         toggleBtn?.addEventListener('click', () => setOpen(!root.classList.contains('is-open')));

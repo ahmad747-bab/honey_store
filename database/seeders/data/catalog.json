@@ -2102,10 +2102,62 @@
                     "name_en": "Chinese Royal Jelly",
                     "image_url": "images/bee_products_01_royal_jelly_chinese.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "طاقة ونشاط",
+                            "text": "يُعرف كمصدر طبيعي للطاقة والحيوية."
+                        },
+                        {
+                            "label": "المناعة",
+                            "text": "قد يساعد على دعم مناعة الجسم."
+                        },
+                        {
+                            "label": "صحة المرأة",
+                            "text": "يُستخدم لدعم صحة المرأة في سن انقطاع الطمث."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Energy & vitality",
+                            "text": "Known as a natural source of energy and vitality."
+                        },
+                        {
+                            "label": "Immunity",
+                            "text": "May help support the body's immunity."
+                        },
+                        {
+                            "label": "Women's health",
+                            "text": "Used to support women's health during menopause."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "غذاء ملكة النحل — كنز طبيعي غني بالبروتينات وفيتامينات B، وهو سرّ حيوية الملكة."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "كمية صغيرة بحجم رأس ملعقة صغيرة تحت اللسان أو مع ملعقة عسل، صباحاً."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "غير مناسب للحامل والمرضع والأطفال ومن لديه حساسية من منتجات النحل."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "The queen bee's own food — a natural treasure rich in protein and B vitamins, and the secret of the queen's vitality."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "A small amount the size of a teaspoon tip under the tongue or with a spoon of honey, in the morning."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not suitable during pregnancy or breastfeeding, for children, or for anyone allergic to bee products."
+                        }
+                    ],
                     "sort_order": 1,
                     "variants": [
                         {
@@ -2126,10 +2178,46 @@
                     "name_en": "Date Palm Pollen",
                     "image_url": "images/bee_products_02_palm_pollen.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "تغذية غنية",
+                            "text": "غني بالبروتينات والمعادن والفيتامينات."
+                        },
+                        {
+                            "label": "الخصوبة والحيوية",
+                            "text": "يُعرف بدعمه للخصوبة والحيوية عند الرجال."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Rich nutrition",
+                            "text": "Rich in protein, minerals and vitamins."
+                        },
+                        {
+                            "label": "Fertility & vitality",
+                            "text": "Known for supporting fertility and vitality in men."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "حبوب لقاح ذهبية من أزهار النخيل، غنية بالبروتينات والمعادن."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ربع ملعقة صغيرة يومياً مع ملعقة عسل أو كوب حليب."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "Golden pollen from date palm blossoms, rich in protein and minerals."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "A quarter teaspoon daily with a spoon of honey or a glass of milk."
+                        }
+                    ],
                     "sort_order": 2,
                     "variants": [
                         {
@@ -2150,10 +2238,62 @@
                     "name_en": "Lenticular Propolis",
                     "image_url": "images/bee_products_03_lenticular_propolis.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "مضاد للبكتيريا",
+                            "text": "يُعرف بخصائصه المضادة للبكتيريا."
+                        },
+                        {
+                            "label": "الحلق والفم",
+                            "text": "قد يساعد على تهدئة التهابات الحلق والفم."
+                        },
+                        {
+                            "label": "الجروح البسيطة",
+                            "text": "يساعد على التئام الجروح البسيطة."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Antibacterial",
+                            "text": "Known for its antibacterial properties."
+                        },
+                        {
+                            "label": "Throat & mouth",
+                            "text": "May help soothe throat and mouth irritation."
+                        },
+                        {
+                            "label": "Minor wounds",
+                            "text": "Helps minor wounds heal."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "درع الخلية الطبيعي: مادة يجمعها النحل من براعم الأشجار ليحمي بيته من الجراثيم."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "حبة صغيرة تُمضغ ببطء، أو تُذاب في ماء دافئ مع العسل."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "لا يُستعمل مع أدوية تمييع الدم أو مع حساسية منتجات النحل."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "The hive's natural shield: a resin bees collect from tree buds to protect their home from germs."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "Chew a small piece slowly, or dissolve it in warm water with honey."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Do not use with blood thinners or if allergic to bee products."
+                        }
+                    ],
                     "sort_order": 3,
                     "variants": [
                         {
@@ -2174,10 +2314,54 @@
                     "name_en": "Propolis Oil with Honey",
                     "image_url": "images/bee_products_04_propolis_oil_honey.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "الحلق والسعال",
+                            "text": "قد يساعد على تهدئة الحلق والسعال."
+                        },
+                        {
+                            "label": "المناعة",
+                            "text": "يدعم المناعة في فصل الشتاء."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Throat & cough",
+                            "text": "May help soothe the throat and cough."
+                        },
+                        {
+                            "label": "Immunity",
+                            "text": "Supports immunity in winter."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "خلاصة العكبر ممزوجة بالعسل الطبيعي، بطعم ألطف وفائدة مضاعفة."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ملعقة صغيرة مرة أو مرتين يومياً، أو يُدهن على الحلق والفم."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "غير مناسب لمن لديه حساسية من منتجات النحل."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "Propolis extract blended with natural honey — gentler taste, double the goodness."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "One teaspoon once or twice a day, or apply to the throat and mouth."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not suitable for anyone allergic to bee products."
+                        }
+                    ],
                     "sort_order": 4,
                     "variants": [
                         {
@@ -2198,10 +2382,62 @@
                     "name_en": "Honey Vinegar",
                     "image_url": "images/bee_products_05_honey_vinegar.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "الهضم",
+                            "text": "قد يساعد على تحسين الهضم."
+                        },
+                        {
+                            "label": "مشروب منعش",
+                            "text": "يُحضّر منه مشروب منعش مع الماء والعسل."
+                        },
+                        {
+                            "label": "في المطبخ",
+                            "text": "مثالي للسلطات والتتبيلات."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Digestion",
+                            "text": "May help improve digestion."
+                        },
+                        {
+                            "label": "Refreshing drink",
+                            "text": "Makes a refreshing drink with water and honey."
+                        },
+                        {
+                            "label": "In the kitchen",
+                            "text": "Perfect for salads and marinades."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "خل طبيعي ناتج عن تخمير العسل، بطعم لطيف ومنعش."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ملعقة كبيرة في كوب ماء صباحاً، أو مع السلطة."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "يُفضّل شربه مخففاً حفاظاً على مينا الأسنان."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "A natural vinegar made by fermenting honey, with a gentle, refreshing taste."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "One tablespoon in a glass of water in the morning, or with salad."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Best drunk diluted to protect tooth enamel."
+                        }
+                    ],
                     "sort_order": 5,
                     "variants": [
                         {
@@ -2222,10 +2458,54 @@
                     "name_en": "Bee Bread",
                     "image_url": "images/bee_products_06_bee_bread.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "تغذية متكاملة",
+                            "text": "غني بالبروتين وفيتامينات B والمعادن."
+                        },
+                        {
+                            "label": "طاقة ونشاط",
+                            "text": "يُعرف بدعمه للطاقة والنشاط."
+                        },
+                        {
+                            "label": "سهل الهضم",
+                            "text": "أسهل هضماً من حبوب اللقاح العادية."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Complete nutrition",
+                            "text": "Rich in protein, B vitamins and minerals."
+                        },
+                        {
+                            "label": "Energy & vitality",
+                            "text": "Known for supporting energy and vitality."
+                        },
+                        {
+                            "label": "Easy to digest",
+                            "text": "Easier to digest than regular pollen."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "غذاء النحل الأساسي: حبوب لقاح مخمّرة يخزّنها النحل في الشمع، بطعم حامض خفيف."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ملعقة صغيرة يومياً، لوحده أو مع الزبادي أو العسل، مع البدء بكمية قليلة."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "The bees' staple food: fermented pollen stored in the wax, with a light tangy taste."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "One teaspoon daily, on its own or with yogurt or honey — start with a small amount."
+                        }
+                    ],
                     "sort_order": 6,
                     "variants": [
                         {
@@ -2256,10 +2536,46 @@
                     "name_en": "Strengthening Mix",
                     "image_url": "images/bee_products_07_strengthening_mix.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "طاقة ونشاط",
+                            "text": "تُعرف بدعمها للطاقة والنشاط."
+                        },
+                        {
+                            "label": "أوقات التعب",
+                            "text": "مناسبة في أوقات التعب والإرهاق."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Energy & vitality",
+                            "text": "Known for supporting energy and vitality."
+                        },
+                        {
+                            "label": "Tired days",
+                            "text": "Great for times of fatigue and exhaustion."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "خلطة مقوية من العسل الطبيعي مع مكونات طبيعية مختارة."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ملعقة صغيرة صباحاً على الريق."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "A strengthening blend of natural honey with selected natural ingredients."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "One teaspoon in the morning on an empty stomach."
+                        }
+                    ],
                     "sort_order": 7,
                     "variants": [
                         {
@@ -2280,10 +2596,62 @@
                     "name_en": "Respiratory Mix",
                     "image_url": "images/bee_products_08_respiratory_mix.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "السعال والحلق",
+                            "text": "تساعد على تهدئة السعال والحلق."
+                        },
+                        {
+                            "label": "راحة الصدر",
+                            "text": "تريح الصدر وتسهّل التنفس."
+                        },
+                        {
+                            "label": "فصل الشتاء",
+                            "text": "رفيقك في الشتاء ونزلات البرد."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Cough & throat",
+                            "text": "Helps soothe coughs and the throat."
+                        },
+                        {
+                            "label": "Chest comfort",
+                            "text": "Comforts the chest and eases breathing."
+                        },
+                        {
+                            "label": "Winter",
+                            "text": "Your companion through winter and colds."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "خلطة عسل بمكونات طبيعية تُعرف بتهدئتها للصدر والحلق."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ملعقة صغيرة 2–3 مرات يومياً، لوحدها أو في مشروب دافئ."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "غير مناسبة للأطفال تحت عمر السنة."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "A honey blend with natural ingredients known for soothing the chest and throat."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "One teaspoon 2–3 times a day, on its own or in a warm drink."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not suitable for children under one year old."
+                        }
+                    ],
                     "sort_order": 8,
                     "variants": [
                         {
@@ -2304,10 +2672,54 @@
                     "name_en": "Honey with Nuts",
                     "image_url": "images/bee_products_13_honey_with_nuts.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "طاقة مركّزة",
+                            "text": "وجبة غنية بالطاقة والبروتين والدهون الصحية."
+                        },
+                        {
+                            "label": "للرياضيين",
+                            "text": "مناسب للرياضيين ولفطور مغذّي."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Concentrated energy",
+                            "text": "A snack rich in energy, protein and healthy fats."
+                        },
+                        {
+                            "label": "For athletes",
+                            "text": "Ideal for athletes and a nourishing breakfast."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "عسل طبيعي مع مكسرات مشكّلة مقرمشة."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "ملعقة كبيرة مع الفطور أو الزبادي أو الخبز."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "غير مناسب لمن لديه حساسية من المكسرات."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "Natural honey with crunchy mixed nuts."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "One tablespoon with breakfast, yogurt or bread."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not suitable for anyone allergic to nuts."
+                        }
+                    ],
                     "sort_order": 9,
                     "variants": [
                         {
@@ -2338,10 +2750,54 @@
                     "name_en": "Bee Venom Joint Cream",
                     "image_url": "images/bee_products_09_bee_venom_joint_cream.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "إحساس دافئ",
+                            "text": "يُعرف بإحساسه الدافئ على المفاصل والعضلات."
+                        },
+                        {
+                            "label": "راحة بعد التعب",
+                            "text": "قد يساعد على الشعور بالراحة بعد المجهود."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Warming feel",
+                            "text": "Known for its warming feel on joints and muscles."
+                        },
+                        {
+                            "label": "Comfort after effort",
+                            "text": "May help you feel comfortable after exertion."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "كريم موضعي بسم النحل للمفاصل والعضلات."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "تُدهن كمية قليلة على المكان وتُدلّك مرة أو مرتين يومياً."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "يُجرّب أول مرة على مساحة صغيرة، ولا يُستعمل مع حساسية النحل أو على الجروح."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "A topical bee venom cream for joints and muscles."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "Apply a small amount to the area and massage once or twice a day."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Patch-test first on a small area; do not use if allergic to bees or on wounds."
+                        }
+                    ],
                     "sort_order": 10,
                     "variants": [
                         {
@@ -2362,10 +2818,54 @@
                     "name_en": "Beauty and Glow Cream",
                     "image_url": "images/bee_products_10_beauty_glow_cream.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "ترطيب",
+                            "text": "يرطّب البشرة."
+                        },
+                        {
+                            "label": "نضارة ونعومة",
+                            "text": "يمنح البشرة نضارة ونعومة."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Hydration",
+                            "text": "Moisturises the skin."
+                        },
+                        {
+                            "label": "Glow & softness",
+                            "text": "Gives the skin a fresh glow and softness."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "كريم للبشرة بخيرات الخلية، لإطلالة نضرة."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "يُدهن على بشرة نظيفة مساءً بحركات دائرية."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "يُجرّب أول مرة على مساحة صغيرة."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "A skin cream made with the goodness of the hive, for a fresh glow."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "Apply to clean skin in the evening with circular motions."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Patch-test first on a small area."
+                        }
+                    ],
                     "sort_order": 11,
                     "variants": [
                         {
@@ -2386,10 +2886,54 @@
                     "name_en": "Bee Venom Skin Care Cream",
                     "image_url": "images/bee_products_11_bee_venom_skin_care_cream.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "تهدئة البشرة",
+                            "text": "قد يساعد على تهدئة البشرة."
+                        },
+                        {
+                            "label": "مضاد للبكتيريا",
+                            "text": "يحتوي مكونات تُعرف بخصائصها المضادة للبكتيريا."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Soothing",
+                            "text": "May help soothe the skin."
+                        },
+                        {
+                            "label": "Antibacterial",
+                            "text": "Contains ingredients known for their antibacterial properties."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "كريم لرعاية البشرة بسم النحل."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "طبقة رقيقة على البشرة النظيفة مرة يومياً."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "يُجرّب أول مرة على مساحة صغيرة، ولا يُستعمل مع حساسية النحل."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "A bee venom skin care cream."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "A thin layer on clean skin once a day."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Patch-test first on a small area; do not use if allergic to bees."
+                        }
+                    ],
                     "sort_order": 12,
                     "variants": [
                         {
@@ -2410,10 +2954,54 @@
                     "name_en": "Honeycomb",
                     "image_url": "images/bee_products_12_honeycomb.jpg",
                     "detail_image_url": null,
-                    "benefits_ar": [],
-                    "benefits_en": [],
-                    "specs_ar": [],
-                    "specs_en": [],
+                    "benefits_ar": [
+                        {
+                            "label": "أنقى شكل للعسل",
+                            "text": "فيه كل خيرات العسل الخام."
+                        },
+                        {
+                            "label": "تجربة مميزة",
+                            "text": "طعم ومضغ لا يُنسى."
+                        }
+                    ],
+                    "benefits_en": [
+                        {
+                            "label": "Purest form of honey",
+                            "text": "All the goodness of raw honey."
+                        },
+                        {
+                            "label": "A special experience",
+                            "text": "An unforgettable taste and chew."
+                        }
+                    ],
+                    "specs_ar": [
+                        {
+                            "label": "ما هو",
+                            "text": "العسل كما يخرج من الخلية: قرص شمع طبيعي مليء بالعسل الخام."
+                        },
+                        {
+                            "label": "طريقة الاستعمال",
+                            "text": "قطعة صغيرة تُمضغ، ويُبلع الشمع بكمية قليلة أو يُرمى. رائع مع الجبنة والخبز."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "غير مناسب للأطفال تحت عمر السنة ولمرضى السكري."
+                        }
+                    ],
+                    "specs_en": [
+                        {
+                            "label": "What it is",
+                            "text": "Honey straight from the hive: a natural wax comb full of raw honey."
+                        },
+                        {
+                            "label": "How to use",
+                            "text": "Chew a small piece; swallow a little wax or discard it. Lovely with cheese and bread."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not suitable for children under one or for people with diabetes."
+                        }
+                    ],
                     "sort_order": 13,
                     "variants": [
                         {

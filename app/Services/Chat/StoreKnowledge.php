@@ -220,10 +220,13 @@ class StoreKnowledge
                     'specifications' => collect($product['specsAr'])->mapWithKeys(fn ($s, $i) => [($s['label'] ?: 'وصف ' . ($i + 1)) => $s['text']])->all(),
                 ];
             } else {
+                // منتجات الخلية: نفس الفوائد والمواصفات (ما هو، طريقة الاستعمال، تنبيه) مثل العسل
                 $hive[] = [
-                    'slug'     => $product['slug'] ?? null,
-                    'name'     => $product['nameAr'],
-                    'variants' => array_map(fn ($v) => ['size' => $v['labelAr'], 'price' => $priceText($v)], $product['variants']),
+                    'slug'           => $product['slug'] ?? null,
+                    'name'           => $product['nameAr'],
+                    'benefits'       => array_map(fn ($b) => trim(($b['label'] ? $b['label'] . ': ' : '') . $b['text']), $product['benefitsAr']),
+                    'variants'       => array_map(fn ($v) => ['size' => $v['labelAr'], 'price' => $priceText($v)], $product['variants']),
+                    'specifications' => collect($product['specsAr'])->mapWithKeys(fn ($s, $i) => [($s['label'] ?: 'وصف ' . ($i + 1)) => $s['text']])->all(),
                 ];
             }
         }
