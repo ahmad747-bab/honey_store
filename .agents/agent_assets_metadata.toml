@@ -56,3 +56,31 @@ mtime_ms = 1797777270201
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/c5ff6fdf-cb40-41ed-8edd-05cbb60d975d/dccc5cf5-fd06-4a0a-8c5d-70891d52c892"
 storage_version_token = "1797777272418077"
 content_type = "text/html"
+
+[[outputs]]
+id = "23PV2OrrATD20qW5BwF_d"
+uri = "file://attached_assets/damascus-valhalla-operational-study.html"
+type = "html"
+title = "تقرير تجربة Valhalla في دمشق"
+description = "خريطة تفاعلية لحدود 10 و15 و20 و30 دقيقة، ومسارات Valhalla المحلية إلى مراكز المناطق الخمس عشرة. خلفية الخريطة تتطلب الإنترنت."
+logical_id = "15e1447e-f1a0-4337-999a-4e45410ed408"
+content_hash = "sha256:743345ecafc4f6716d7115a7101758ff4e03de3143b131748f84a716c145189e"
+size = 517760
+mtime_ms = 1797781263701
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/15e1447e-f1a0-4337-999a-4e45410ed408/88b7f8e8-dc47-405c-b6a3-3c29682fa212"
+storage_version_token = "1797781368905462"
+content_type = "text/html"
+
+[[outputs]]
+id = "DLvlL7cXUj-Y7OmtJV0RL"
+uri = "file://attached_assets/damascus-valhalla-route-results.csv"
+type = "table"
+title = "نتائج مسارات Valhalla"
+description = "جدول UTF-8 لزمن ومسافة الطريق والمسافة المباشرة للنقاط الخمس عشرة."
+logical_id = "8ccf7e79-2295-494d-b9fb-cf68dd0f9d39"
+content_hash = "sha256:770a6296f02f8436cf88e09571aa684edfe2a42ed68cb1211d55405606d345ab"
+size = 2242
+mtime_ms = 1797781058586
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/8ccf7e79-2295-494d-b9fb-cf68dd0f9d39/04666528-f768-4138-aee4-66dcd0ecc964"
+storage_version_token = "1797781370194029"
+content_type = "text/csv"
