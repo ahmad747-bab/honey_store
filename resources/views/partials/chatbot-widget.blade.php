@@ -552,21 +552,69 @@
     @keyframes hcMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55); } 50% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); } }
 
     /* ===== الانتقال بين النافذة والصفحة الكاملة =====
-       حركة من صنعنا: المحادثة "تكبر" لتملأ الشاشة (أو تصغر لمكان النافذة) فوق ستارة كريمية،
+       حركة من صنعنا: المحادثة "تكبر" لتملأ الشاشة (أو تصغر لمكان النافذة) ،
        وأول إطار في الصفحة الجديدة مطابق لآخر إطار في القديمة (انظر head-assets). */
     /* قبل أن يعمل السكربت: النافذة التي كانت مفتوحة تظهر من أول إطار (لا وميض) */
     html.hc-boot-open #honey-chatbot-root:not(.hc-page-mode) #hc-window { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: none; }
-    .hc-veil { position: fixed; inset: 0; z-index: 99990; pointer-events: none; background: radial-gradient(ellipse at 15% 100%, rgba(255, 210, 110, .28), transparent 60%), #fff8ec; }
-    /* خط تحميل ذهبي رفيع أثناء انتظار الصفحة التالية (يظهر فقط إن طال الانتظار) */
-    .hc-veil.is-waiting::before {
-        content: ''; position: absolute; top: 0; left: 0; height: 3px; width: 38%; border-radius: 0 0 3px 3px;
-        background: linear-gradient(90deg, transparent, #f2a516, #ffd361, #f2a516, transparent);
-        animation: hcWait 1.1s cubic-bezier(.45, 0, .55, 1) infinite; opacity: 0; animation-delay: .15s;
+    /* طبقة بلور زجاجي فوق الصفحة أثناء الانتقال (المحادثة فوقها وواضحة) */
+    .hc-blur {
+        position: fixed; inset: 0; z-index: 99990; pointer-events: none;
+        background: rgba(255, 246, 228, .26);
+        -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
     }
-    @keyframes hcWait { 0% { transform: translateX(-110%); opacity: 1; } 100% { transform: translateX(290%); opacity: 1; } }
     #honey-chatbot-root.is-morphing #hc-window { will-change: top, left, width, height; box-shadow: 0 40px 100px -30px rgba(69, 26, 3, .55); }
     #honey-chatbot-root.is-morphing .hc-scroll, #honey-chatbot-root.is-morphing .hc-form { transition: opacity .2s ease; }
     #honey-chatbot-root.is-morphing #hc-toggle { opacity: 0; transform: scale(.6); transition: opacity .18s ease, transform .18s ease; }
+
+    /* ===== التلميح الذكي بصفحات المنتجات: بطاقة زجاجية تنط من زر المساعد ===== */
+    .hc-hint {
+        position: absolute; left: 0; bottom: calc(100% + 18px); width: min(310px, calc(100vw - 32px)); z-index: 2;
+        padding: 14px 14px 12px; border-radius: 22px; color: var(--hc-dark);
+        background: linear-gradient(160deg, rgba(255, 255, 255, .97), rgba(255, 246, 226, .97));
+        border: 1px solid rgba(245, 158, 11, .38);
+        box-shadow: 0 24px 54px -20px rgba(69, 26, 3, .5), 0 0 0 5px rgba(245, 158, 11, .07);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        transform-origin: 24px calc(100% + 18px);
+        animation: hcHintIn .62s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+    .hc-hint.is-leaving { animation: hcHintOut .32s cubic-bezier(.55, 0, .7, .2) both; }
+    @keyframes hcHintIn { from { opacity: 0; transform: translateY(18px) scale(.6) rotate(-4deg); } to { opacity: 1; transform: none; } }
+    @keyframes hcHintOut { to { opacity: 0; transform: translateY(12px) scale(.85); } }
+    .hc-hint::after {   /* ذيل البطاقة يشير إلى زر المساعد */
+        content: ''; position: absolute; left: 24px; bottom: -8px; width: 16px; height: 16px; transform: rotate(45deg);
+        background: rgba(255, 247, 229, .98); border-right: 1px solid rgba(245, 158, 11, .38); border-bottom: 1px solid rgba(245, 158, 11, .38); border-radius: 0 0 4px 0;
+    }
+    .hc-hint-head { display: flex; align-items: flex-start; gap: 10px; padding-inline-end: 22px; }
+    .hc-hint-avatar { position: relative; flex-shrink: 0; width: 38px; height: 38px; }
+    .hc-hint-avatar img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 0 0 3px rgba(245, 158, 11, .3); }
+    .hc-hint-bee { position: absolute; top: -16px; right: -12px; font-size: 18px; animation: hcHintBee 1.4s cubic-bezier(.22, 1, .36, 1) .15s both, hcHintBob 2.4s ease-in-out 1.6s infinite; }
+    @keyframes hcHintBee { from { opacity: 0; transform: translate(-90px, 60px) rotate(-30deg) scale(.6); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+    @keyframes hcHintBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(8deg); } }
+    .hc-hint-title { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.5; }
+    .hc-hint-sub { margin: 2px 0 0; font-size: 11.5px; font-weight: 700; color: #a16207; }
+    .hc-hint-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .hc-hint-chips button {
+        padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--hc-dark); cursor: pointer;
+        background: #fff; border: 1px solid #f5d58f; transition: background .18s, color .18s, transform .18s, border-color .18s;
+        animation: hcRise .4s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .hc-hint-chips button:nth-child(2) { animation-delay: .08s; }
+    .hc-hint-chips button:nth-child(3) { animation-delay: .16s; }
+    .hc-hint-chips button:hover { background: linear-gradient(135deg, var(--hc-gold-1), var(--hc-gold-2)); border-color: transparent; transform: translateY(-1px); }
+    .hc-hint-close {
+        position: absolute; top: 9px; inset-inline-end: 9px; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center;
+        font-size: 11px; color: #92400e; background: rgba(245, 158, 11, .1); cursor: pointer; transition: background .18s;
+    }
+    .hc-hint-close:hover { background: rgba(245, 158, 11, .25); }
+    .hc-hint-timer { position: absolute; inset-inline: 16px; bottom: 6px; height: 2px; border-radius: 2px; overflow: hidden; background: rgba(245, 158, 11, .15); }
+    .hc-hint-timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--hc-gold-1), var(--hc-amber)); transform-origin: left; animation: hcHintTimer 10s linear forwards; }
+    [dir="rtl"] .hc-hint-timer i { transform-origin: right; }
+    .hc-hint:hover .hc-hint-timer i { animation-play-state: paused; }
+    @keyframes hcHintTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    #hc-toggle.is-nudging { animation: hcWiggle .7s ease-in-out 2; }
+    @keyframes hcWiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg) scale(1.06); } 40% { transform: rotate(10deg) scale(1.06); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+    #honey-chatbot-root.is-open .hc-hint { display: none; }
+    @media (max-width: 767px) { .hc-hint { width: min(300px, calc(100vw - 28px)); } }
 
     /* ===== وضع الصفحة الكاملة (/assistant) ===== */
     #honey-chatbot-root.hc-page-mode { position: relative; inset: auto; bottom: auto; left: auto; z-index: 1; height: 100%; }
@@ -1181,7 +1229,7 @@
         }
 
         function resetChat() {
-            try { sessionStorage.removeItem('hc-nudged'); sessionStorage.removeItem('hc-paired'); } catch (e) {}
+            try { sessionStorage.removeItem('hc-nudged'); sessionStorage.removeItem('hc-paired'); sessionStorage.removeItem('hc-hint-state'); } catch (e) {}
             history = [];
             saveHistory();
             renderAll();
@@ -1198,6 +1246,7 @@
         async function submitQuestion(message) {
             const text = (message || '').trim();
             if (!text || busy) return;
+            markHintDone();
 
             busy = true;
             addMessage('user', text);
@@ -1248,7 +1297,7 @@
         }
 
         // ---------- التوسيع والتصغير بين النافذة والصفحة الكاملة ----------
-        // المحادثة تتحرك بين مكان النافذة وملء الشاشة ومكانها في الصفحة، فوق ستارة كريمية.
+        // المحادثة تتحرك بين مكان النافذة وملء الشاشة ومكانها في الصفحة، .
         // ننتقل للصفحة الأخرى فقط بعد انتهاء الحركة، والصفحة الجديدة تبدأ من نفس الإطار بالضبط.
         const EASE = 'cubic-bezier(.22, 1, .36, 1)';
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1316,11 +1365,12 @@
             return windowEl.animate([frame(from, radiusFrom), frame(to, radiusTo)], { duration, easing: EASE, fill: 'forwards' });
         }
 
-        function makeVeil(opacity) {
-            const veil = el('div', 'hc-veil');
-            veil.style.opacity = String(opacity);
-            document.body.appendChild(veil);
-            return veil;
+
+        function makeBlur(opacity) {
+            const layer = el('div', 'hc-blur');
+            layer.style.opacity = String(opacity);
+            document.body.appendChild(layer);
+            return layer;
         }
 
         function expand() {
@@ -1332,10 +1382,9 @@
             // النافذة تكبر مباشرة إلى مكان المحادثة في الصفحة الكاملة، والصفحة الحالية تذوب خلفها
             const target = slotRect();
             store('hc-rect', JSON.stringify(target));
-            const veil = makeVeil(0);
-            veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
+            makeBlur(0).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
             const anim = morph(rectOf(windowEl), target, isPhone() ? '22px' : '26px', isPhone() ? '22px' : '30px', 520);
-            anim.finished.then(() => { veil.classList.add('is-waiting'); location.href = assistantUrl; }, () => { location.href = assistantUrl; });
+            anim.finished.then(() => { location.href = assistantUrl; }, () => { location.href = assistantUrl; });
         }
 
         function shrink() {
@@ -1346,10 +1395,9 @@
             store(OPEN_KEY, '1');                     // الصفحة السابقة تفتح على نفس المحادثة
             store(VT_KEY, 'shrink');
             if (reduceMotion) { location.href = back; return; }
-            const veil = makeVeil(0);
-            veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+            makeBlur(0).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out', fill: 'forwards' });
             const anim = morph(rectOf(windowEl), floatRect(), isPhone() ? '22px' : '30px', isPhone() ? '22px' : '26px', 460);
-            anim.finished.then(() => { veil.classList.add('is-waiting'); location.href = back; }, () => { location.href = back; });
+            anim.finished.then(() => { location.href = back; }, () => { location.href = back; });
         }
 
         /** الوصول بعد توسيع/تصغير: نكمل الحركة من نفس الإطار الذي توقفت عنده الصفحة السابقة */
@@ -1360,9 +1408,11 @@
             if (!toPage && !toWindow) return;
             store(VT_KEY, null);
 
-            const veil = makeVeil(1);
-            const fadeVeil = (delay) => veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, delay, easing: 'ease-out', fill: 'forwards' })
-                .finished.then(() => veil.remove(), () => veil.remove());
+            // نبدأ مضبّبين (مثل آخر إطار في الصفحة السابقة) ثم تصفى الصفحة حول المحادثة
+            const blur = makeBlur(1);
+            const clearBlur = (delay) => blur.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay, easing: 'ease-out', fill: 'forwards' })
+                .finished.then(() => blur.remove(), () => blur.remove());
+
 
             if (toPage && pageMode) {
                 const from = rectOf(windowEl);            // نفس مكان آخر إطار في الصفحة السابقة (من head-assets)
@@ -1374,13 +1424,13 @@
                 const to = rectOf(root);                 // مكانها الفعلي في الصفحة
                 const off = Math.abs(from.top - to.top) + Math.abs(from.left - to.left) + Math.abs(from.width - to.width) + Math.abs(from.height - to.height);
                 const anim = morph(from, to, '30px', isPhone() ? '22px' : '30px', off < 24 ? 220 : 420);
-                fadeVeil(40);
+                clearBlur(60);
                 anim.finished.then(() => { anim.cancel(); unpinWindow(); scrollToBottom(false); rememberSlot(); }, unpinWindow);
             } else {
                 // الزر العائم يظهر بهدوء بعد الوصول (لم يكن موجوداً في الصفحة الكاملة)
                 root.classList.add('is-morphing');
                 html.classList.remove('hc-arrive-page', 'hc-arrive-window');
-                fadeVeil(80);
+                clearBlur(80);
                 setTimeout(() => root.classList.remove('is-morphing'), 260);
             }
         }
@@ -1443,6 +1493,150 @@
                 langs = isEn() ? [] : ['ar-SA'];
                 start(isEn() ? 'en-US' : 'ar-JO');
             });
+        })();
+
+        // ---------- التلميح الذكي بصفحات المنتجات ----------
+        // منتج مفتوح 8 ثواني → سؤال ذكي عنه (فوائده، قارنه بغيره، لمين بيناسب)؛ وإلا بعد 20 ثانية تلميح عام.
+        // القواعد: كل منتج مرة وحدة، والتلميح العام مرة وحدة، ودقيقة على الأقل بين تلميحين، و3 بالجلسة كحد أقصى.
+        // يتوقف بالجلسة بعد إغلاقه بـ ✕ مرتين، أو عند استخدامه، أو عند الحديث مع المساعد. لا يظهر والمحادثة مفتوحة.
+        const HINT_KEY = 'hc-hint-state';
+        function hintState() {
+            try { return Object.assign({ count: 0, lastAt: 0, dismiss: 0, products: [], general: false, done: false }, JSON.parse(sessionStorage.getItem(HINT_KEY) || '{}')); }
+            catch (e) { return { done: true }; }
+        }
+        function saveHintState(st) { try { sessionStorage.setItem(HINT_KEY, JSON.stringify(st)); } catch (e) {} }
+        function markHintDone() {
+            const st = hintState();
+            if (!st.done) { st.done = true; saveHintState(st); }
+            document.querySelector('.hc-hint')?.remove();
+        }
+
+        (function setupHint() {
+            if (pageMode || !toggleBtn || !/\/(honey-types|bee-products)\/?$/.test(location.pathname)) return;
+            if (hintState().done) return;
+            const GAP = 60000, MAX = 3, MAX_DISMISS = 2;
+
+            let current = null, productTimer = null, hideTimer = null;
+            const nameOf = (card) => (card?.querySelector('h3')?.innerText || '').trim();
+            const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+
+            /** null = مسموح الآن؛ رقم = بعد كم ميلي ثانية؛ 'later' = لاحقاً (المحادثة مفتوحة...)؛ 'stop' = لا */
+            function blocked(name) {
+                const st = hintState();
+                if (st.done || st.count >= MAX || st.dismiss >= MAX_DISMISS) return 'stop';
+                if (name ? st.products.includes(name) : st.general) return 'stop';
+                if (root.classList.contains('is-open') || busy || document.visibilityState !== 'visible' || document.querySelector('.hc-hint')) return 'later';
+                const wait = st.lastAt + GAP - Date.now();
+                return wait > 0 ? wait : null;
+            }
+
+            function watch(card) {
+                current = card;
+                clearTimeout(productTimer);
+                productTimer = setTimeout(function attempt() {
+                    if (current !== card) return;
+                    const b = blocked(nameOf(card));
+                    if (b === null) show(card);
+                    else if (typeof b === 'number') productTimer = setTimeout(attempt, b + 200);   // بعد انتهاء الدقيقة إن بقي مفتوحاً
+                    else if (b === 'later') productTimer = setTimeout(attempt, 3000);
+                }, 8000);
+            }
+            function unwatch(card) { if (current === card) { current = null; clearTimeout(productTimer); } }
+
+            // أنواع العسل: البطاقة المفتوحة ("اقرأ المزيد")
+            document.querySelectorAll('.honey-card').forEach((card) => new MutationObserver(() => {
+                card.classList.contains('is-open') ? watch(card) : unwatch(card);
+            }).observe(card, { attributes: true, attributeFilter: ['class'] }));
+            // منتجات الخلية: البقاء على بطاقة أو الضغط عليها
+            document.querySelectorAll('.product-card').forEach((card) => {
+                card.addEventListener('pointerenter', () => watch(card));
+                card.addEventListener('pointerleave', () => unwatch(card));
+                card.addEventListener('click', () => watch(card));
+            });
+            // التلميح العام (إذا ما في منتج مفتوح بهاللحظة)
+            setTimeout(() => { if (!current && blocked(null) === null) show(null); }, 20000);
+
+            function show(card) {
+                const st = hintState();
+                st.count += 1;
+                st.lastAt = Date.now();
+                if (nameOf(card)) st.products.push(nameOf(card)); else st.general = true;
+                saveHintState(st);
+
+                const name = nameOf(card);
+                const others = [...document.querySelectorAll(card ? '.' + card.classList[0] : '.honey-card')].map(nameOf).filter((n) => n && n !== name);
+                const other = others[0];
+                let title, chips;
+                if (name) {
+                    title = pickOne(isEn()
+                        ? [`Do you know what makes ${name} special? 🐝`, `Eyeing ${name}? 👀 Ask me about it`, `${name} is a lovely pick! Want to know more?`]
+                        : [`بتعرف شو اللي بيميّز ${name}؟ 🐝`, `عيّنك على ${name}؟ 👀 اسألني عنه`, `${name} اختيار حلو! بتحب تعرف عنه أكتر؟`]);
+                    chips = [
+                        [tr('✨ فوائده', '✨ Benefits'), tr(`شو فوائد ${name}؟`, `What are the benefits of ${name}?`)],
+                        other ? [tr(`⚖️ قارنه مع ${other}`, `⚖️ Compare with ${other}`), tr(`شو الفرق بين ${name} و${other}؟`, `What is the difference between ${name} and ${other}?`)] : null,
+                        [tr('💡 لمين بيناسب؟', '💡 Who is it for?'), tr(`${name} لمين بيناسب أكتر؟`, `Who is ${name} best for?`)],
+                    ].filter(Boolean);
+                } else {
+                    title = tr('أنا مساعد إسراء 🐝 بختارلك العسل المناسب بثواني', "I'm Esraa's assistant 🐝 I'll find the right honey for you in seconds");
+                    chips = [
+                        [tr('🛡️ للمناعة', '🛡️ Immunity'), tr('بدي عسل يقوّي المناعة', 'I want honey that boosts immunity')],
+                        [tr('⚡ للطاقة', '⚡ Energy'), tr('بدي عسل للطاقة والرياضة', 'I want honey for energy and sport')],
+                        [tr('🎁 هدية', '🎁 A gift'), tr('اقترحلي هدية عسل حلوة', 'Suggest a nice honey gift')],
+                    ];
+                }
+
+                const hint = el('div', 'hc-hint');
+                hint.setAttribute('role', 'dialog');
+                const head = el('div', 'hc-hint-head');
+                const avatar = el('span', 'hc-hint-avatar');
+                const img = el('img'); img.src = avatarUrl; img.alt = '';
+                avatar.append(img, el('span', 'hc-hint-bee', '🐝'));
+                const texts = el('div');
+                texts.append(el('p', 'hc-hint-title', title), el('p', 'hc-hint-sub', tr('مساعد إسراء الذكي · بيرد بثواني', 'Esraa AI assistant · replies in seconds')));
+                head.append(avatar, texts);
+                const close = el('button', 'hc-hint-close', '✕');
+                close.type = 'button';
+                close.setAttribute('aria-label', tr('إغلاق', 'Close'));
+                const row = el('div', 'hc-hint-chips');
+                chips.forEach(([label, question]) => {
+                    const b = el('button', '', label);
+                    b.type = 'button';
+                    b.addEventListener('click', (e) => { e.stopPropagation(); hide(true); markHintDone(); setOpen(true); submitQuestion(question); });
+                    row.appendChild(b);
+                });
+                const timer = el('div', 'hc-hint-timer');
+                timer.appendChild(el('i'));
+                hint.append(close, head, row, timer);
+                root.insertBefore(hint, windowEl);
+
+                hint.addEventListener('click', () => { hide(true); markHintDone(); setOpen(true); });
+                close.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const st = hintState();
+                    st.dismiss += 1;     // بعد إغلاقتين: ما بيرجع يطلع بهالجلسة
+                    saveHintState(st);
+                    hide(false);
+                });
+                // العد التنازلي يتوقف عند المرور عليه
+                let left = 10000, started = Date.now();
+                const arm = () => { started = Date.now(); hideTimer = setTimeout(() => hide(false), left); };
+                hint.addEventListener('pointerenter', () => { clearTimeout(hideTimer); left -= Date.now() - started; });
+                hint.addEventListener('pointerleave', arm);
+                arm();
+
+                toggleBtn.classList.remove('is-nudging');
+                void toggleBtn.offsetWidth;
+                toggleBtn.classList.add('is-nudging');
+                setTimeout(() => toggleBtn.classList.remove('is-nudging'), 1500);
+
+                function hide(instant) {
+                    clearTimeout(hideTimer);
+                    if (!hint.isConnected) return;
+                    if (instant) { hint.remove(); return; }
+                    hint.classList.add('is-leaving');
+                    setTimeout(() => hint.remove(), 320);
+                }
+            }
         })();
 
         // واجهة صغيرة للصفحة الكاملة (اقتراحات الجانب ترسل لنفس المحادثة)

@@ -6,19 +6,21 @@
 
 {{--
     انتقال المساعد بين النافذة العائمة والصفحة الكاملة (حركة من صنعنا، لا تعتمد على سرعة تحميل الصفحة):
-    آخر إطار في الصفحة القديمة = أول إطار في الجديدة (ستارة كريمية + المحادثة بنفس المكان والحجم)،
+    آخر إطار في الصفحة القديمة = أول إطار في الجديدة (المحادثة بنفس المكان والحجم)،
     ثم يكمل السكربت الحركة. hc-vt: expand (نافذة ← صفحة) أو shrink (صفحة ← نافذة).
 --}}
 {{-- أول رسم للصفحة ينتظر قراءة المساعد (العلامة #hc-ready بعد أنماطه) حتى لا تومض النافذة عند الوصول --}}
 <link rel="expect" href="#hc-ready" blocking="render">
 <style>
     html.hc-no-pagein body { animation: none !important; }
+    /* أول إطار بعد الوصول: الصفحة مضبّبة (مثل آخر إطار قبل الانتقال)، ثم تصفى بالسكربت */
     html.hc-arrive-page body::after, html.hc-arrive-window body::after {
         content: ''; position: fixed; inset: 0; z-index: 99990; pointer-events: none;
-        background: radial-gradient(ellipse at 15% 100%, rgba(255, 210, 110, .28), transparent 60%), #fff8ec;
-        animation: hcVeilSafety .5s ease 3s forwards;   /* أمان: لا تبقى الستارة إن لم يعمل السكربت */
+        background: rgba(255, 246, 228, .26);
+        -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
+        animation: hcBlurSafety .5s ease 3s forwards;   /* أمان: لا يبقى الضباب إن لم يعمل السكربت */
     }
-    @keyframes hcVeilSafety { to { opacity: 0; } }
+    @keyframes hcBlurSafety { to { opacity: 0; } }
     html.hc-arrive-page #honey-chatbot-root.hc-page-mode { z-index: 99999; }
     html.hc-arrive-window #hc-toggle { opacity: 0; }
     html.hc-arrive-page #honey-chatbot-root.hc-page-mode #hc-window { position: fixed; top: 16px; left: 16px; right: 16px; bottom: 16px; width: auto; height: auto; }
