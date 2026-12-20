@@ -42,3 +42,17 @@ mtime_ms = 1797776521033
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/c1b00035-9f07-4ec7-bdf5-d9329260bddf/45007d08-69c3-4c3b-86e5-b0bc578ef589"
 storage_version_token = "1797776521883448"
 content_type = "text/html"
+
+[[outputs]]
+id = "YATnZSX9ObOcJUoOYX1fa"
+uri = "file://attached_assets/damascus-road-time-study.html"
+type = "html"
+title = "دراسة زمن الوصول عبر شبكة الطرق في دمشق"
+description = "تقرير تقني مع خريطة تجريبية فعلية لحدود 10 و15 و20 و30 دقيقة، ومقارنة محركات التوجيه وخطة ربط HoneyFlow."
+logical_id = "c5ff6fdf-cb40-41ed-8edd-05cbb60d975d"
+content_hash = "sha256:2a8b15494c35b973f0cf0dc2ce8330f0ff59e78913a1a2c0d556acc656e0d981"
+size = 47217
+mtime_ms = 1797777270201
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/c5ff6fdf-cb40-41ed-8edd-05cbb60d975d/dccc5cf5-fd06-4a0a-8c5d-70891d52c892"
+storage_version_token = "1797777272418077"
+content_type = "text/html"
