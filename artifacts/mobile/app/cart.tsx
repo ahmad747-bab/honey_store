@@ -32,12 +32,12 @@ export default function CartScreen() {
       ? {
           GUEST_CART_RESTORE_FAILED: 'تعذر استعادة سلة الضيف المحفوظة على هذا الجهاز.',
           GUEST_CART_REFRESH_FAILED: 'تعذر تحديث السعر والتوفر؛ بقيت عناصر السلة محفوظة على الجهاز.',
-          GUEST_CART_MERGE_FAILED: 'تعذر دمج السلة مع الحساب؛ بقيت العناصر محفوظة على الجهاز. سجّل الدخول وحاول مجددًا.',
+          GUEST_CART_MERGE_FAILED: 'تعذر دمج السلة مع الحساب؛ بقيت العناصر محفوظة على الجهاز. اضغط إعادة المحاولة.',
         }[cart.notice] ?? 'تعذر تحديث سلة الضيف. بقيت العناصر المحفوظة على الجهاز دون تغيير.'
       : {
           GUEST_CART_RESTORE_FAILED: 'The saved guest cart could not be restored on this device.',
           GUEST_CART_REFRESH_FAILED: 'Prices and availability could not be refreshed; cart items remain saved on this device.',
-          GUEST_CART_MERGE_FAILED: 'The guest cart could not be merged into your account. Items remain saved on this device; sign in and retry.',
+          GUEST_CART_MERGE_FAILED: 'The guest cart could not be merged into your account. Items remain saved on this device; tap Try again.',
         }[cart.notice] ?? 'The guest cart could not be updated. Saved items remain unchanged on this device.'
     : null;
 
@@ -126,6 +126,7 @@ export default function CartScreen() {
       isLoading={cart.isLoading}
       locale={locale}
       notice={cartNotice}
+      showNoticeRetry={cart.notice === 'GUEST_CART_MERGE_FAILED'}
       pendingProductIds={cart.pendingProductIds}
       onDecrease={(productId) => {
         const item = cart.items.find((entry) => entry.productId === productId);

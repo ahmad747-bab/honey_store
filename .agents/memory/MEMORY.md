@@ -7,3 +7,4 @@
 - [HoneyFlow cart quantity rules](honeyflow-cart-quantity-rules.md) — keep quantity increases separate from decreases and removals so stock or price changes never trap items in the cart.
 - [HoneyFlow email validation](honeyflow-email-validation.md) — use the generated registration email schema across mobile and server, trimming and normalizing before API validation.
 - [Valhalla contour checks](honeyflow-valhalla-contours.md) — verify isochrone polygons against point-to-point routes before classifying delivery addresses.
+- [React Native SVG selector security](react-native-svg-selector-security.md) — keep the css-select override scoped to react-native-svg and retest Expo bundling before changing it.

@@ -61,15 +61,15 @@ async function registerCustomer(suffix: string) {
   assert.equal(registeredResponse.status, 201);
   const registered = await readJson<{
     user: { id: string };
-    verification: { developmentCode?: string };
+    verification: { channel: "email" | "phone"; developmentCode?: string };
   }>(registeredResponse);
   assert.match(registered.verification.developmentCode ?? "", /^\d{4}$/);
 
   const verifiedResponse = await request("/auth/verification/verify", {
     method: "POST",
     body: {
-      contact: input.phone,
-      channel: "phone",
+      contact: input.email,
+      channel: registered.verification.channel,
       purpose: "registration",
       code: registered.verification.developmentCode,
     },

@@ -278,6 +278,17 @@ test("checkout addresses, blockers, idempotency, ownership, and stock restoratio
     },
   });
   assert.equal(guestOrder.status, 401);
+  const guestAddress = await request("/addresses", {
+    method: "POST",
+    body: {
+      recipientName: "Guest Test Recipient",
+      phone: "+963944123456",
+      cityCode: "damascus",
+      area: "Test area",
+      street: "Test street",
+    },
+  });
+  assert.equal(guestAddress.status, 401);
 
   const invalidAddress = await request("/addresses", {
     method: "POST",

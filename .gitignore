@@ -5,6 +5,7 @@ dist
 tmp
 out-tsc
 *.tsbuildinfo
+artifacts/mobile/static-build/
 .expo
 .expo-shared
 .next

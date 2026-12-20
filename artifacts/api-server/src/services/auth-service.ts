@@ -536,7 +536,7 @@ export async function verifyDevelopmentTestAccount(
     );
   }
   const [user] = await db
-    .select({ phone: users.phone })
+    .select({ id: users.id, email: users.email, phone: users.phone })
     .from(users)
     .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
     .where(
@@ -549,10 +549,22 @@ export async function verifyDevelopmentTestAccount(
   if (!user) {
     throw new AuthError(404, "TEST_ACCOUNT_NOT_FOUND", "Development test account not found.");
   }
+  const [latestCode] = await db
+    .select({ channel: verificationTokens.channel })
+    .from(verificationTokens)
+    .where(and(
+      eq(verificationTokens.userId, user.id),
+      eq(verificationTokens.purpose, "registration"),
+      eq(verificationTokens.tokenKind, "code"),
+      isNull(verificationTokens.usedAt),
+    ))
+    .orderBy(desc(verificationTokens.createdAt))
+    .limit(1);
+  const channel = latestCode?.channel ?? "phone";
   const result = await verifyCode(
     {
-      contact: user.phone,
-      channel: "phone",
+      contact: channel === "email" ? user.email : user.phone,
+      channel,
       purpose: "registration",
       code,
     },

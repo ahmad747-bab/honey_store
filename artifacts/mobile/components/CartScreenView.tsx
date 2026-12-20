@@ -26,6 +26,7 @@ export type CartScreenViewProps = {
   isLoading?: boolean;
   error?: string | null;
   notice?: string | null;
+  showNoticeRetry?: boolean;
   pendingProductIds?: string[];
   onRetry?: () => void;
   onIncrease: (productId: string) => void;
@@ -102,6 +103,7 @@ export function CartScreenView({
   isLoading = false,
   error = null,
   notice = null,
+  showNoticeRetry = false,
   pendingProductIds = [],
   onRetry,
   onIncrease,
@@ -267,6 +269,25 @@ export function CartScreenView({
                 {notice}
               </Text>
             </View>
+          ) : null}
+          {showNoticeRetry && onRetry ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRetry}
+              style={[
+                styles.noticeRetryButton,
+                {
+                  alignSelf: isArabic ? 'flex-end' : 'flex-start',
+                  borderColor: colors.border,
+                  backgroundColor: colors.card,
+                },
+              ]}
+              testID="cart-merge-retry"
+            >
+              <Text style={[styles.noticeRetryText, { color: colors.foreground }]}>
+                {text.retry}
+              </Text>
+            </Pressable>
           ) : null}
           <View style={styles.itemsHeader}>
             <Text
@@ -626,6 +647,14 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   warningText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  noticeRetryButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 13,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 11,
+  },
+  noticeRetryText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   summary: { borderRadius: 21, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 17, paddingTop: 14, paddingBottom: 13, marginTop: 4 },
   summaryRow: { minHeight: 32, alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   summaryLabel: { fontFamily: 'Inter_400Regular', fontSize: 13 },

@@ -256,6 +256,107 @@ test("authentication and verification flows", async (t) => {
   assert.equal(verifiedCustomer.user.emailVerified, true);
   assert.equal(verifiedCustomer.user.phoneVerified, false);
 
+  await t.test("rejects reuse of a registration verification code", async () => {
+    const reusedCode = await request("/auth/verification/verify", {
+      method: "POST",
+      body: {
+        contact: customer.email,
+        channel: "email",
+        purpose: "registration",
+        code: registeredCustomer.verification.developmentCode,
+      },
+    });
+    assert.equal(reusedCode.status, 410);
+    assert.equal(
+      (await readJson<{ code: string }>(reusedCode)).code,
+      "VERIFICATION_CODE_EXPIRED",
+    );
+  });
+
+  await t.test("rejects expired registration codes and accepts a resent code", async () => {
+    const input = registrationInput("expired-registration");
+    const registration = await request("/auth/register", {
+      method: "POST",
+      body: input,
+      ip: `198.19.${randomInt(1, 250)}.${randomInt(1, 250)}`,
+    });
+    assert.equal(registration.status, 201);
+    const registered = await readJson<{
+      user: { id: string };
+      verification: { developmentCode: string };
+    }>(registration);
+    const [token] = await db
+      .select({ id: verificationTokens.id })
+      .from(verificationTokens)
+      .where(
+        and(
+          eq(verificationTokens.userId, registered.user.id),
+          eq(verificationTokens.purpose, "registration"),
+          eq(verificationTokens.tokenKind, "code"),
+        ),
+      )
+      .limit(1);
+    assert.ok(token);
+    await db
+      .update(verificationTokens)
+      .set({ expiresAt: new Date(Date.now() - 60_000) })
+      .where(eq(verificationTokens.id, token.id));
+
+    const expired = await request("/auth/verification/verify", {
+      method: "POST",
+      body: {
+        contact: input.email,
+        channel: "email",
+        purpose: "registration",
+        code: registered.verification.developmentCode,
+      },
+      ip: `198.21.${randomInt(1, 250)}.${randomInt(1, 250)}`,
+    });
+    assert.equal(expired.status, 410);
+    assert.equal(
+      (await readJson<{ code: string }>(expired)).code,
+      "VERIFICATION_CODE_EXPIRED",
+    );
+
+    const resend = await request("/auth/verification/resend", {
+      method: "POST",
+      body: {
+        contact: input.email,
+        channel: "email",
+        purpose: "registration",
+      },
+      ip: `198.22.${randomInt(1, 250)}.${randomInt(1, 250)}`,
+    });
+    assert.equal(resend.status, 202);
+    const resent = await readJson<{
+      verification: { developmentCode: string };
+    }>(resend);
+    assert.match(resent.verification.developmentCode, /^\d{4}$/);
+    const [invalidatedToken] = await db
+      .select({ usedAt: verificationTokens.usedAt })
+      .from(verificationTokens)
+      .where(eq(verificationTokens.id, token.id))
+      .limit(1);
+    assert.ok(invalidatedToken?.usedAt);
+
+    const verifiedResentCode = await request("/auth/verification/verify", {
+      method: "POST",
+      body: {
+        contact: input.email,
+        channel: "email",
+        purpose: "registration",
+        code: resent.verification.developmentCode,
+      },
+      ip: `198.23.${randomInt(1, 250)}.${randomInt(1, 250)}`,
+    });
+    assert.equal(verifiedResentCode.status, 200);
+    assert.equal(
+      (await readJson<{ user: { status: string } }>(verifiedResentCode)).user
+        .status,
+      "active",
+    );
+  });
+
   await t.test("supports login, protected profile, and logout", async () => {
     const login = await request("/auth/login", {
       method: "POST",

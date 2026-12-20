@@ -724,11 +724,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (accessToken) {
+      if (
+        syncNotice === 'GUEST_CART_MERGE_FAILED' &&
+        guestLinesRef.current.length > 0
+      ) {
+        mergeAttemptRef.current = null;
+        setSyncNotice(null);
+        setGuestLines([...guestLinesRef.current]);
+      }
       await getCartQuery.refetch();
     } else {
       await previewLines(guestLinesRef.current);
     }
-  }, [accessToken, getCartQuery, previewLines]);
+  }, [accessToken, getCartQuery, previewLines, syncNotice]);
 
   const cart =
     accessToken && isSessionReady
