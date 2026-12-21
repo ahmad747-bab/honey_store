@@ -172,17 +172,12 @@
         .hive-toggle:hover { transform: translateY(-1px); filter: brightness(1.04); }
         @media (max-width: 639px) { .hive-toggle { white-space: nowrap; font-size: 11px; padding: .35rem .7rem; gap: .25rem; } }
 
-        /* البطاقة المفتوحة (عمودين): صورة صغيرة جنب الاسم و"ما هو"، والباقي تحتهما بعرض البطاقة */
+        /* البطاقة المفتوحة: الصورة بتضل كبيرة فوق (ما بتصغر)، وتحتها الاسم و"ما هو" والأحجام */
         .hive-card.is-open { padding: .9rem; }
-        .hive-card.is-open .hive-card-body { display: grid; grid-template-columns: 116px minmax(0, 1fr); column-gap: .9rem; align-items: start; }
-        .hive-card.is-open .hive-main { display: contents; }
-        .hive-card.is-open .hive-media { grid-row: span 2; }
-        .hive-card.is-open .hive-media img, .hive-card.is-open .hive-noimg { aspect-ratio: 1; }
-        .hive-card.is-open .hive-main > * { grid-column: 1 / -1; }
-        .hive-card.is-open .hive-main > .hive-name, .hive-card.is-open .hive-main > .hive-what-wrap { grid-column: 2; }
-        .hive-card.is-open .hive-name { justify-content: flex-start; text-align: start; min-height: 0; padding: .1rem 0 .2rem; font-family: 'El Messiri', 'Cairo', sans-serif; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+        .hive-card.is-open .hive-media img, .hive-card.is-open .hive-noimg { aspect-ratio: 16 / 10; }
+        .hive-card.is-open .hive-name { justify-content: flex-start; text-align: start; min-height: 0; padding: .75rem 0 .2rem; font-family: 'El Messiri', 'Cairo', sans-serif; font-size: clamp(1.15rem, 2vw, 1.45rem); }
         .hive-card.is-open .hive-what { font-size: 13.5px; line-height: 1.8; margin: 0; }
-        .hive-card.is-open .hive-main > .hive-sizes-head { margin-top: .8rem; }
+        .hive-card.is-open .hive-sizes-head { margin-top: .7rem; }
         /* الأحجام بسطر: الحجم والسعر على جنب، والكمية على الجنب التاني */
         .hive-card.is-open .hive-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .5rem; margin-top: .4rem; }
         .hive-card.is-open .hive-sizes > * { margin: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -201,20 +196,21 @@
         .hive-card.is-open .hive-sizes { animation: hiveReveal .5s cubic-bezier(.22, 1, .36, 1) both; animation-delay: 260ms; }
         @media (prefers-reduced-motion: reduce) { .hive-card.is-open .hive-reveal, .hive-card.is-open .hive-sizes { animation: none; } }
 
-        /* الشاشة الكبيرة: البطاقة المفتوحة بعمودين من جوّا (الصورة والاسم والأحجام | الفوائد والاستعمال)
-           حتى يقرب طولها من البطاقات المجاورة فلا يبقى فراغ */
+        /* الشاشة الكبيرة: عمودين من جوّا — (الصورة بنفس حجمها المسكّر + الاسم + ما هو + الأحجام) | (الفوائد والاستعمال والتنبيه)
+           الصف الأخير 1fr حتى ما ينفتح فراغ بين عناصر العمود الأول إذا كان عمود الفوائد أطول */
         @media (min-width: 1024px) {
-            .hive-card.is-open .hive-card-body { grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 1rem; }
-            .hive-card.is-open .hive-media { grid-column: 1; grid-row: 1 / span 2; }
-            .hive-card.is-open .hive-main > .hive-name { grid-column: 2; grid-row: 1; }
-            .hive-card.is-open .hive-main > .hive-what-wrap { grid-column: 2; grid-row: 2; }
-            .hive-card.is-open .hive-main > .hive-sizes-head { grid-column: 1 / 3; grid-row: 3; }
-            .hive-card.is-open .hive-main > .hive-sizes { grid-column: 1 / 3; grid-row: 4; grid-template-columns: 1fr; }
-            .hive-card.is-open .hive-main > .hive-toggle { grid-column: 1 / 3; grid-row: 5; }
-            .hive-card.is-open .hive-main > .hive-info { grid-column: 3; grid-row: 1 / span 6; margin: 0; padding-inline-start: 1rem; border-inline-start: 1px dashed #f3e3bd; }
+            .hive-card.is-open .hive-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+                grid-template-rows: auto auto auto auto auto auto 1fr; column-gap: 1.1rem; align-items: start; }
+            .hive-card.is-open .hive-main { display: contents; }
+            .hive-card.is-open .hive-media { grid-column: 1; grid-row: 1; }
+            .hive-card.is-open .hive-media img, .hive-card.is-open .hive-noimg { aspect-ratio: 4 / 3; }
+            .hive-card.is-open .hive-main > .hive-name { grid-column: 1; grid-row: 2; }
+            .hive-card.is-open .hive-main > .hive-what-wrap { grid-column: 1; grid-row: 3; }
+            .hive-card.is-open .hive-main > .hive-sizes-head { grid-column: 1; grid-row: 4; }
+            .hive-card.is-open .hive-main > .hive-sizes { grid-column: 1; grid-row: 5; grid-template-columns: 1fr; }
+            .hive-card.is-open .hive-main > .hive-toggle { grid-column: 1; grid-row: 6; }
+            .hive-card.is-open .hive-main > .hive-info { grid-column: 2; grid-row: 1 / -1; margin: 0; padding-inline-start: 1.1rem; border-inline-start: 1px dashed #f3e3bd; }
         }
-        /* الموبايل: صورة أصغر جنب الاسم */
-        @media (max-width: 639px) { .hive-card.is-open .hive-card-body { grid-template-columns: 88px minmax(0, 1fr); column-gap: .7rem; } }
         .hive-what { font-size: 15px; line-height: 1.9; color: #57534e; font-weight: 600; }
         .hive-h { font-family: 'El Messiri', 'Cairo', sans-serif; font-size: 17px; font-weight: 700; color: #86400e; margin-top: .25rem; }
         .hive-benefits { display: grid; gap: .5rem; }

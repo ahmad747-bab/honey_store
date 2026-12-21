@@ -60,6 +60,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر الخامس إلى الشهر السابع."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مدهوناً على خبز محمّص بالزبدة مع الفطور، فحلاوته بلمسة عشبية خفيفة تُحلّي الصباح."
                         }
                     ],
                     "specs_en": [
@@ -82,6 +86,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From May to July."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "Spread on buttered toast at breakfast; its sweetness with a light herbal touch brightens the morning."
                         }
                     ],
                     "sort_order": 1,
@@ -182,6 +190,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السادس إلى الشهر التاسع."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "ملعقة صغيرة على الريق، أو مذابة في كوب ماء دافئ (لا ساخن). طعمه قوي، فابدأ بكمية قليلة."
                         }
                     ],
                     "specs_en": [
@@ -204,6 +216,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From June to September."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "A small spoon on an empty stomach, or stirred into a cup of warm (not hot) water. It tastes strong, so start small."
                         }
                     ],
                     "sort_order": 2,
@@ -304,6 +320,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السادس إلى الشهر العاشر."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مع القشطة والجوز في فطور يوم الجمعة، فطعمه العميق يتوازن مع نعومة القشطة."
                         }
                     ],
                     "specs_en": [
@@ -326,6 +346,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From June to October."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "With ashta cream and walnuts for a Friday breakfast; its deep taste balances the soft cream."
                         }
                     ],
                     "sort_order": 3,
@@ -426,6 +450,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السابع إلى الشهر العاشر."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "ملعقة صغيرة مع حبات جوز أو لوز. تركيزه عالٍ، فالقليل منه يكفي."
                         }
                     ],
                     "specs_en": [
@@ -448,6 +476,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From July to October."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "A small spoon with a few walnuts or almonds. It is highly concentrated, so a little goes a long way."
                         }
                     ],
                     "sort_order": 4,
@@ -548,6 +580,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر العاشر إلى الشهر الثاني عشر."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "صافياً بالملعقة ليظهر طعمه الفاخر، أو مدهوناً على خبز دافئ خارج من الفرن."
                         }
                     ],
                     "specs_en": [
@@ -570,6 +606,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From October to December."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "Pure from the spoon to enjoy its rich taste, or spread on warm bread fresh from the oven."
                         }
                     ],
                     "sort_order": 5,
@@ -670,6 +710,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر الثامن إلى الشهر العاشر."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مع الطحينة على الخبز، على طريقة الدبس والطحينة لكن بطعم العسل."
                         }
                     ],
                     "specs_en": [
@@ -692,6 +736,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From August to October."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "With tahini on bread, like the classic molasses and tahini, but with honey."
                         }
                     ],
                     "sort_order": 6,
@@ -792,6 +840,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السابع إلى الشهر الثامن."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "فوق طبق الفواكه أو مع شرائح الموز، فنكهته الزهرية تُحلّي الفاكهة بلطف."
                         }
                     ],
                     "specs_en": [
@@ -814,6 +866,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From July to August."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "Over a fruit plate or with banana slices; its floral notes sweeten fruit gently."
                         }
                     ],
                     "sort_order": 7,
@@ -918,6 +974,10 @@
                         {
                             "label": "وقت الإنتاج في سورية",
                             "text": "يتم قطاف عسل الكينا من الشهر الرابع إلى الخامس أو من التاسع إلى العاشر."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "ملعقة في كوب ماء دافئ مع عصرة ليمون، أو مع الزهورات في أيام البرد."
                         }
                     ],
                     "specs_en": [
@@ -944,6 +1004,10 @@
                         {
                             "label": "Harvest Season in Syria",
                             "text": "Eucalyptus honey is harvested from April to May, or from September to October."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "A spoon in a cup of warm water with a squeeze of lemon, or with herbal tea on cold days."
                         }
                     ],
                     "sort_order": 8,
@@ -1036,6 +1100,10 @@
                         {
                             "label": "الرائحة",
                             "text": "عطرية هادئة وخفيفة، تعكس رائحة الأزهار والنباتات التي جُمع منها العسل الأساسي قبل تحويله (كالكينا، القطن، أو اليانسون)."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "يُدهن على التوست أو الكعك كالزبدة دون أن يسيل، ولذيذ جداً مع شرائح التفاح."
                         }
                     ],
                     "specs_en": [
@@ -1050,6 +1118,10 @@
                         {
                             "label": "Aroma",
                             "text": "A calm, light fragrance reflecting the flowers and plants of the base honey before it was creamed (such as eucalyptus, cotton or anise)."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "Spread on toast or ka'ak like butter without dripping; lovely with apple slices."
                         }
                     ],
                     "sort_order": 9,
@@ -1150,6 +1222,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السادس إلى الشهر التاسع."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مع كوب حليب دافئ مساءً، أو في كوب يانسون بعد أن يبرد قليلاً."
                         }
                     ],
                     "specs_en": [
@@ -1172,6 +1248,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From June to September."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "With a cup of warm milk in the evening, or in anise tea once it has cooled a little."
                         }
                     ],
                     "sort_order": 10,
@@ -1272,6 +1352,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من أواخر الشهر الثالث إلى بداية الشهر الخامس."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "في الشاي أو الليموناضة، فنكهة زهر الليمون تظهر أجمل في المشروبات."
                         }
                     ],
                     "specs_en": [
@@ -1294,6 +1378,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From late March to early May."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "In tea or lemonade; the citrus-blossom aroma shines in drinks."
                         }
                     ],
                     "sort_order": 11,
@@ -1394,6 +1482,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "يُجنى العسل في الشهر السابع والثامن."
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "فوق اللبن الكثيف مع الجوز، أو رشّة فوق جبنة بيضاء مشوية."
                         }
                     ],
                     "specs_en": [
@@ -1416,6 +1508,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "Harvested in July and August."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "Over thick yogurt with walnuts, or drizzled over grilled white cheese."
                         }
                     ],
                     "sort_order": 12,
@@ -1516,6 +1612,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السابع إلى الشهر الثامن"
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مع البابونج أو الشاي الخفيف مساءً، أو فوق البوظة والفواكه."
                         }
                     ],
                     "specs_en": [
@@ -1538,6 +1638,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From July to August."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "With chamomile or light tea in the evening, or over ice cream and fruit."
                         }
                     ],
                     "sort_order": 13,
@@ -1638,6 +1742,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر السابع إلى الشهر الثامن"
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مع الشوفان أو رقائق الذرة والحليب صباحاً، فحلاوته المعتدلة تناسب من لا يحب الحلو الزائد."
                         }
                     ],
                     "specs_en": [
@@ -1660,6 +1768,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From July to August."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "With oats or cornflakes and milk in the morning; its mild sweetness suits those who prefer less sugary honey."
                         }
                     ],
                     "sort_order": 14,
@@ -1760,6 +1872,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر الخامس إلى الشهر السادس"
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "كمية قليلة مع جبنة قديمة مالحة، فلسعة المرارة تتوازن مع الملوحة بطعم مميز."
                         }
                     ],
                     "specs_en": [
@@ -1782,6 +1898,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From May to June."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "A little with aged salty cheese; the bitter bite balances the saltiness beautifully."
                         }
                     ],
                     "sort_order": 15,
@@ -1886,6 +2006,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "في فصل الصيف ويختلف وقت الإنتاج حسب الحرارة والرطوبة"
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "فوق الفطائر والبان كيك، فنكهته الخشبية الغنية قريبة من الكراميل."
                         }
                     ],
                     "specs_en": [
@@ -1912,6 +2036,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "In summer; the timing varies with temperature and humidity."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "Over pancakes and crepes; its rich woody flavor is close to caramel."
                         }
                     ],
                     "sort_order": 16,
@@ -2016,6 +2144,10 @@
                         {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر الرابع إلى الشهر الخامس"
+                        },
+                        {
+                            "label": "أطيب طريقة",
+                            "text": "مع اللبنة وزيت الزيتون على الفطور، فلسعته الحارة تعطي الطبق طعماً مميزاً."
                         }
                     ],
                     "specs_en": [
@@ -2042,6 +2174,10 @@
                         {
                             "label": "Harvest Season",
                             "text": "From April to May."
+                        },
+                        {
+                            "label": "Best way to enjoy",
+                            "text": "With labneh and olive oil at breakfast; its peppery bite gives the plate character."
                         }
                     ],
                     "sort_order": 17,

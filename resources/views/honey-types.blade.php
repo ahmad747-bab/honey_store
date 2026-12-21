@@ -77,7 +77,7 @@
 
                     <div x-show="open" x-cloak
                          x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 -translate-y-3" x-transition:enter-end="opacity-100 translate-y-0"
-                         class="honey-details bg-gradient-to-b from-honey-50 to-white border-t border-honey-200 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                         class="honey-details bg-gradient-to-b from-honey-50 to-white border-t border-honey-200 p-6 grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_1fr] gap-6 items-start">
                         @if ($product['detailImage'])
                             <div class="md:order-2 relative w-full h-48 sm:h-52 md:h-64 rounded-2xl overflow-hidden shadow-inner border border-honey-300 bg-honey-100 isolate">
                                 {{-- خلفية مغبّشة من نفس الصورة تملأ الفراغ، والصورة فوقها مكبّرة 12% --}}
@@ -87,6 +87,13 @@
                             </div>
                         @endif
 
+                        @php
+                            // "أطيب طريقة" تنعرض بمربع لحالها تحت الأحجام، مو كسطر بين المواصفات
+                            $specsAr = collect($product['specsAr'] ?? []);
+                            $bestWayIndex = $specsAr->search(fn ($s) => ($s['label'] ?? '') === 'أطيب طريقة');
+                            $bestWayAr = $bestWayIndex !== false ? $specsAr[$bestWayIndex]['text'] : null;
+                            $bestWayEn = $bestWayIndex !== false ? ($product['specsEn'][$bestWayIndex]['text'] ?? $bestWayAr) : null;
+                        @endphp
                         <div class="space-y-3 md:order-1 md:row-span-2">
                             <x-t as="h4" class="font-bold text-honey-900 border-b border-honey-300 pb-1 text-lg"
                                  ar="الأحجام المتوفرة والأسعار:" en="Available sizes & prices:" />
@@ -121,33 +128,70 @@
                                     </div>
                                 @endforeach
                             </div>
+
+                            {{-- بالفراغ اللي تحت الأحجام: أطيب طريقة، حتى يبين كل شي بشاشة وحدة --}}
+                            @if ($bestWayAr)
+                                <div class="honey-bestway">
+                                    <span class="honey-bestway-icon" aria-hidden="true">🥄</span>
+                                    <div>
+                                        <b><x-t ar="أطيب طريقة" en="Best way to enjoy" /></b>
+                                        <x-t as="p" :ar="$bestWayAr" :en="$bestWayEn" />
+                                    </div>
+                                </div>
+                            @endif
                         </div>
 
-                        @if (! empty($product['specsAr']))
-                            <div class="md:order-3 bg-white p-4 rounded-2xl border border-honey-200 space-y-2 text-sm text-gray-700">
-                                <x-t as="h4" class="font-bold text-honey-900 border-b pb-1"
-                                     :ar="'مواصفات ' . $product['nameAr'] . ':'" :en="$product['nameEn'] . ' specifications:'" />
-                                @foreach ($product['specsAr'] as $i => $spec)
-                                    @php $specEn = $product['specsEn'][$i] ?? $spec; @endphp
-                                    <p>
-                                        @if ($spec['label'] !== '')
-                                            <strong><x-t :ar="$spec['label'] . ':'" :en="$specEn['label'] . ':'" /></strong>
-                                        @endif
-                                        <x-t :ar="$spec['text']" :en="$specEn['text']" />
-                                    </p>
-                                @endforeach
+                        {{-- المواصفات، وتحتها زر المساعد (بالفراغ اللي تحت المواصفات) --}}
+                        <div class="md:order-3 space-y-4">
+                            @if ($specsAr->count() > ($bestWayAr ? 1 : 0))
+                                <div class="bg-white p-4 rounded-2xl border border-honey-200 space-y-2 text-sm text-gray-700">
+                                    <x-t as="h4" class="font-bold text-honey-900 border-b pb-1"
+                                         :ar="'مواصفات ' . $product['nameAr'] . ':'" :en="$product['nameEn'] . ' specifications:'" />
+                                    @foreach ($specsAr as $i => $spec)
+                                        @continue($i === $bestWayIndex)
+                                        @php $specEn = $product['specsEn'][$i] ?? $spec; @endphp
+                                        <p>
+                                            @if ($spec['label'] !== '')
+                                                <strong><x-t :ar="$spec['label'] . ':'" :en="$specEn['label'] . ':'" /></strong>
+                                            @endif
+                                            <x-t :ar="$spec['text']" :en="$specEn['text']" />
+                                        </p>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <div class="flex justify-center">
+                                <button type="button" class="honey-ask"
+                                        @click="window.honeyChat && (honeyChat.open(), honeyChat.ask(lang === 'ar' ? @js('احكيلي عن ' . $product['nameAr']) : @js('Tell me about ' . $product['nameEn'])))"
+                                        x-text="lang === 'ar' ? '🐝 اسأل المساعد عنه' : '🐝 Ask the assistant'">🐝 اسأل المساعد عنه</button>
                             </div>
-                        @endif
+                        </div>
                     </div>
                 </div>
             @endforeach
         </div>
+
+        @if ($products->isNotEmpty())
+            <p class="honey-baby-note">
+                <span aria-hidden="true">🍼</span>
+                <x-t ar="ملاحظة لطيفة: العسل لا يُقدَّم للأطفال دون عمر السنة." en="A gentle note: honey is not given to babies under one year old." />
+            </p>
+        @endif
 
         @include('partials.selection-bar')
     </main>
 
     <style>
         .honey-card { scroll-margin-top: 92px; }
+        /* أطيب طريقة + اسأل المساعد: نفس ستايل منتجات الخلية */
+        .honey-bestway { display: flex; gap: .7rem; align-items: flex-start; padding: .8rem 1rem; border-radius: 1rem;
+            background: #fff8ec; border: 1px solid #f5d58f; color: #57311a; font-size: 14px; line-height: 1.85; }
+        .honey-bestway b { display: block; color: #86400e; font-size: 13.5px; }
+        .honey-bestway-icon { font-size: 1.15rem; line-height: 1.6; }
+        .honey-ask { padding: .55rem 1.2rem; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: #86400e; background: #fff;
+            border: 1.5px solid #f2a516; cursor: pointer; transition: background .2s, transform .2s; }
+        .honey-ask:hover { background: #fff3cf; transform: translateY(-1px); }
+        .honey-baby-note { display: flex; align-items: center; justify-content: center; gap: .4rem; width: fit-content; max-width: 100%; margin: 2rem auto 0;
+            padding: .45rem 1rem; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #92400e; background: rgba(255, 248, 236, .85); border: 1px dashed #f5d58f; }
         ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
         ::view-transition-old(*), ::view-transition-new(*) { height: 100%; }
     </style>
