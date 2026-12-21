@@ -82,11 +82,7 @@ class ChatAssistant
         $cartView = $this->cartView($cart, $catalog);
 
         if ($this->knowledge->isGreeting($message)) {
-            $storeName = (string) data_get($knowledge, 'store_name', 'متجر العسل');
-
-            return $this->result($en
-                ? 'Welcome to Esraa Royal Honey! I can help you choose honey, compare products, check prices and add them to your cart.'
-                : "أهلاً بك في {$storeName}! يسعدني مساعدتك باختيار العسل المناسب، ومقارنة المنتجات، ومعرفة الأسعار، وإضافتها لسلتك مباشرة.");
+            return $this->greeting($user, (string) data_get($knowledge, 'store_name', 'متجر العسل'), $en);
         }
 
         // الترتيب مهم: الإلغاء ثم تتبع الطلب ثم السلة ثم التنقل، وغير ذلك للذكاء الاصطناعي
@@ -116,6 +112,54 @@ class ChatAssistant
         }
 
         return $this->aiReply($user, $message, $history, $cartView, $page, $knowledge, $catalog, $en);
+    }
+
+    // ───────────────────────── الترحيب ─────────────────────────
+
+    /** ترحيب شخصي: باسم الزبون، وحالة طلبه الأخير، وأسعاره التجارية إن كانت مفعّلة */
+    private function greeting(?User $user, string $storeName, bool $en): array
+    {
+        if (! $user) {
+            return $this->result(
+                $en
+                    ? 'Welcome to Esraa Royal Honey! 🌼 Tell me what you are looking for: I can help you choose, compare honey types and add them to your cart right here.'
+                    : "أهلاً بك في {$storeName}! 🌼 قلّي شو عم تدوّر: بساعدك تختار، وبقارنلك بين الأنواع، وبضيفلك ياه عالسلة من هون.",
+                [$this->actions([
+                    $this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?'),
+                    $this->ask('🔥 العروض', '🔥 Offers', 'شو العروض الحالية؟', 'What offers do you have?'),
+                    $this->ask('🎯 ساعدني اختار', '🎯 Help me choose', 'بدي عسل منيح، ساعدني اختار', 'I want good honey, help me choose'),
+                ])]
+            );
+        }
+
+        $name = $user->first_name;
+        $lines = [$en ? "Hi {$name} 👋 Great to see you again!" : "أهلين {$name} 👋 نوّرت!"];
+
+        $business = $user->businessProfile;
+        if ($business && $business->approval_status === 'approved') {
+            $pct = (int) round(100 * (float) config('store.business_discounts.' . $business->business_type, 0));
+            $lines[] = $en ? "✅ Your trade prices ({$pct}% off) are active." : "✅ أسعارك التجارية (حسم {$pct}%) مفعّلة.";
+        }
+
+        $last = null;
+        try {
+            $last = $this->orders->forUser($user, 1)->items()[0] ?? null;
+        } catch (\Throwable $e) {
+            Log::warning('Chatbot: orders unavailable for greeting. ' . $e->getMessage());
+        }
+        if ($last) {
+            $status = config('store.order_statuses.' . $last['status']);
+            $lines[] = $en
+                ? "📦 Your last order #{$last['id']} is: " . ($status['en'] ?? $last['status']) . '.'
+                : "📦 طلبك الأخير #{$last['id']} حالته: " . ($status['ar'] ?? $last['status']) . '.';
+        }
+        $lines[] = $en ? 'What can I get you today? 🍯' : 'شو بتحب نجيبلك اليوم؟ 🍯';
+
+        return $this->result(implode("\n", $lines), [$this->actions(array_filter([
+            $last ? $this->ask('📦 تابع طلبي', '📦 Track my order', 'وين طلبي؟', 'Where is my order?') : null,
+            $this->ask('🔥 العروض', '🔥 Offers', 'شو العروض الحالية؟', 'What offers do you have?'),
+            $this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?'),
+        ]))]);
     }
 
     // ───────────────────────── التنقل ─────────────────────────
@@ -730,7 +774,7 @@ class ChatAssistant
     {
         $apiKey = config('services.llm.key');
         if (! $apiKey) {
-            return $this->fallback($knowledge, $message, $catalog);
+            return $this->fallback($knowledge, $message, $catalog, $en);
         }
 
         $messages = [['role' => 'system', 'content' => $this->systemPrompt($user, $message, $cartView, $page, $knowledge, $en)]];
@@ -763,19 +807,19 @@ class ChatAssistant
             if ($response->failed()) {
                 Log::warning('Chatbot LLM failed', ['status' => $response->status(), 'body' => mb_substr($response->body(), 0, 600, 'UTF-8')]);
 
-                return $this->fallback($knowledge, $message, $catalog);
+                return $this->fallback($knowledge, $message, $catalog, $en);
             }
 
             $content = trim((string) data_get($response->json(), 'choices.0.message.content', ''));
             if ($content === '') {
-                return $this->fallback($knowledge, $message, $catalog);
+                return $this->fallback($knowledge, $message, $catalog, $en);
             }
 
             return $this->fromModel($content, $message, $catalog);
         } catch (\Throwable $e) {
             Log::error('Chatbot LLM exception: ' . $e->getMessage());
 
-            return $this->fallback($knowledge, $message, $catalog);
+            return $this->fallback($knowledge, $message, $catalog, $en);
         }
     }
 
@@ -879,12 +923,164 @@ class ChatAssistant
         return $this->result($reply !== '' ? $reply : ($cards ? '👇' : $this->clean($content)), $blocks);
     }
 
-    private function fallback(array $knowledge, string $message, array $catalog): array
+    /**
+     * بدون الذكاء الاصطناعي (ما في مفتاح، أو Gemini واقف، أو النت مقطوع): رد قصير ولطيف بلغة الزبون،
+     * مع بطاقات وأزرار متل الرد العادي، حتى ما يحس الزبون بفرق.
+     */
+    private function fallback(array $knowledge, string $message, array $catalog, bool $en = false): array
     {
+        $k = $this->knowledge;
+        $user = $this->currentUser;
+        $page = $this->currentPage;
+
+        // 1) منتج بالاسم: جواب من معلوماته (فوائد / أطيب طريقة / طريقة الاستعمال) + بطاقته
+        if ($cards = $this->mentionedCards($message, $catalog)) {
+            return $this->result($this->productFacts($cards, $message, $en), $this->cardsBlock($cards, $message));
+        }
+
+        // 2) حاجة (مناعة، سعال، طاقة...) أو ميزانية: منتجات تذكر فوائدها هالحاجة
+        $needSlugs = array_filter(explode(', ', (string) $this->needsHint($message)));
+        if ($needSlugs || $this->budget) {
+            $picks = $needSlugs ? array_values(array_filter(array_map(fn ($s) => $catalog[$s] ?? null, $needSlugs))) : array_values($catalog);
+            if ($this->budget) {
+                $picks = array_values(array_filter(array_map(fn ($card) => $this->withinBudget($card, $this->budget), $picks)));
+            }
+            if ($picks = array_slice($picks, 0, 3)) {
+                return $this->result(
+                    ($en ? 'These could suit what you need 👇' : 'هدول ممكن يناسبوا طلبك 👇')
+                    . ($this->budget ? ($en ? " (within your {$this->budget} budget)" : " (ضمن ميزانيتك {$this->budget})") : '')
+                    . ($needSlugs ? ($en ? "\nThis isn't medical advice." : "\nهي مو نصيحة طبية.") : ''),
+                    [['type' => 'products', 'items' => $picks]]
+                );
+            }
+        }
+
+        // 3) أرخص / أغلى: ملخص الأسعار + بطاقات
+        $cheap = $k->containsAny($message, ['ارخص', 'cheap', 'lowest price', 'best price']);
+        if ($cheap || $k->containsAny($message, ['اغلى', 'expensive'])) {
+            $priced = array_filter($catalog, fn ($p) => $this->minPrice($p) !== null);
+            uasort($priced, fn ($a, $b) => $cheap ? $this->minPrice($a) <=> $this->minPrice($b) : $this->minPrice($b) <=> $this->minPrice($a));
+            $summary = array_slice((array) ($knowledge['price_summary'] ?? []), 0, 6);
+
+            return $this->result(
+                $en
+                    ? ($cheap ? '💰 Here are our best-value picks right now 👇' : '👑 Here are our premium picks 👇')
+                    : ($summary ? "💰 هاد ملخص الأسعار هلق:\n• " . implode("\n• ", $summary) : ($cheap ? '💰 هدول أوفر خياراتنا هلق 👇' : '👑 هدول أفخم خياراتنا 👇')),
+                [['type' => 'products', 'items' => array_slice(array_values($priced), 0, 3)]]
+            );
+        }
+
+        // 4) الطلب / الدفع / التوصيل / الحساب: من ملف المعرفة
+        $steps = array_map(fn ($s) => trim(preg_replace('/^[\d\x{0660}-\x{0669}]+\.\s*/u', '', (string) $s) ?? $s), (array) ($knowledge['how_to_order'] ?? []));
+        $topics = [
+            'order' => [['كيف بطلب', 'كيف اطلب', 'كيف بدي اطلب', 'طريقه الطلب', 'كيف الطلب', 'how to order', 'how do i order', 'place an order'],
+                array_values(array_intersect_key($steps, array_flip([1, 3, 4]))),
+                'Pick sizes on the Honey types or Hive products page, add them to your cart, then tap Checkout (log in needed), enter your address and payment method and confirm.'],
+            'payment' => [['دفع', 'ادفع', 'شام كاش', 'payment', 'pay'],
+                [data_get($knowledge, 'payment.methods')],
+                'Payment is cash on delivery or Sham Cash.'],
+            'delivery' => [['توصيل', 'شحن', 'بيوصل', 'بتوصلو', 'delivery', 'deliver', 'shipping'],
+                [data_get($knowledge, 'delivery.areas_and_time'), data_get($knowledge, 'delivery.fees')],
+                'The store reviews each order, then contacts you to confirm delivery to your area, the time and any fees.'],
+            'account' => [['حساب', 'انشاء حساب', 'account', 'register', 'sign up'],
+                [data_get($knowledge, 'account.required'), data_get($knowledge, 'account.how_to_register')],
+                'You can browse and fill your cart without an account; to place an order you need to log in. Signing up takes your name, email, Syrian mobile number and a password.'],
+        ];
+        $lines = [];
+        foreach ($topics as [$words, $ar, $enLine]) {
+            if ($k->containsAny($message, $words)) {
+                array_push($lines, ...($en ? [$enLine] : array_filter($ar)));
+            }
+        }
+        if ($lines) {
+            return $this->result(
+                ($en ? "Here's how it works:\n• " : "هيك بتمشي الأمور:\n• ") . implode("\n• ", array_slice($lines, 0, 7)),
+                [$this->actions(array_filter([$this->navAction('honey', $user, $page), $this->whatsappAction()]))]
+            );
+        }
+
+        // 5) شو عندكم / الأنواع / المنتجات
+        if ($k->containsAny($message, ['انواع', 'منتجات', 'شو عندكم', 'ايش عندكم', 'قائمه', 'what do you have', 'types', 'products', 'menu'])) {
+            $honey = count(array_filter($catalog, fn ($p) => $p['category'] === CatalogService::HONEY));
+            $hive = count($catalog) - $honey;
+
+            return $this->result(
+                $en
+                    ? "🍯 We have {$honey} honey types and {$hive} beehive products. Pick a section, or tell me what you need it for:"
+                    : "🍯 عنا {$honey} نوع عسل و{$hive} منتج من خلية النحل. اختار القسم، أو قلّي لشو بدك ياه:",
+                [$this->actions(array_filter([
+                    $this->navAction('honey', $user, $page),
+                    $this->navAction('hive', $user, $page),
+                    $this->ask('🔥 العروض', '🔥 Offers', 'شو العروض الحالية؟', 'What offers do you have?'),
+                ]))]
+            );
+        }
+
+        // 6) غير ذلك: ما فهمت + أزرار
         return $this->result(
-            $this->knowledge->buildFallbackReply($knowledge, $message),
-            $this->cardsBlock($this->mentionedCards($message, $catalog), $message)
+            $en ? "I didn't quite get that 🙈 Try asking about a honey by name, or pick one of these:" : 'ما فهمت عليك منيح 🙈 جرّب تسألني عن نوع عسل بالاسم، أو اختار من هون:',
+            [$this->actions(array_filter([
+                $this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?'),
+                $this->ask('🛡️ عسل للمناعة', '🛡️ For immunity', 'بدي عسل يقوّي المناعة', 'I want honey that boosts immunity'),
+                $this->ask('💰 أرخص الأسعار', '💰 Best prices', 'شو أرخص عسل عندكم؟', 'What is your cheapest honey?'),
+                $this->whatsappAction(),
+            ]))]
         );
+    }
+
+    /** جواب الرد الاحتياطي عن منتج: فوائده، أو أطيب طريقة، أو طريقة الاستعمال، أو تعريف قصير */
+    private function productFacts(array $cards, string $message, bool $en): string
+    {
+        $k = $this->knowledge;
+        $p = $cards[0];
+        $name = $en ? $p['nameEn'] : $p['nameAr'];
+        $d = $this->details[$p['slug']] ?? [];
+        $spec = function (array $labels) use ($d, $en): ?string {
+            foreach ($d['specsAr'] ?? [] as $i => $s) {
+                if (in_array($s['label'] ?? '', $labels, true)) {
+                    return $en ? ($d['specsEn'][$i]['text'] ?? $s['text']) : $s['text'];
+                }
+            }
+
+            return null;
+        };
+
+        if ($k->containsAny($message, ['اطيب طريقه', 'كيف باكل', 'كيف اكل', 'لاكل', 'best way', 'how to eat', 'enjoy'])
+            && ($text = $spec(['أطيب طريقة', 'طريقة الاستعمال']))) {
+            return ($en ? "🥄 Best way to enjoy {$name}: " : "🥄 أطيب طريقة لـ{$name}: ") . $text;
+        }
+        if ($k->containsAny($message, ['كيف بستعمل', 'كيف استعمل', 'طريقه الاستعمال', 'طريقه استعمال', 'how to use', 'how do i use', 'usage'])
+            && ($text = $spec(['طريقة الاستعمال', 'أطيب طريقة']))) {
+            $note = $spec(['تنبيه']);
+
+            return ($en ? "🥄 How to use {$name}: " : "🥄 طريقة استعمال {$name}: ") . $text . ($note ? "\n⚠️ " . $note : '');
+        }
+        $benefits = $en ? ($d['benefitsEn'] ?? []) : ($d['benefitsAr'] ?? []);
+        if ($benefits && $k->containsAny($message, ['فوايد', 'فايده', 'بيفيد', 'منافع', 'benefit', 'good for'])) {
+            return ($en ? "✨ {$name} is known for:\n• " : "✨ {$name} معروف بـ:\n• ")
+                . implode("\n• ", array_map(fn ($b) => trim((($b['label'] ?? '') !== '' ? $b['label'] . ': ' : '') . ($b['text'] ?? '')), array_slice($benefits, 0, 3)));
+        }
+        if (count($cards) > 1) {
+            return $en ? 'Here they are 👇 Pick a size and add them to your cart.' : 'تفضل 👇 اختار الحجم وضيفهن لسلتك.';
+        }
+        $intro = $spec(['ما هو', 'الطعم']);
+
+        return ($intro ? "{$name}: {$intro}\n" : '') . ($en ? 'Pick a size and add it to your cart 👇' : 'اختار الحجم وضيفه لسلتك 👇');
+    }
+
+    /** أرخص سعر متوفر للمنتج (أو null إذا كل أحجامه نافدة) */
+    private function minPrice(array $card): ?float
+    {
+        $prices = array_column(array_filter($card['variants'], fn ($v) => $v['status'] === 'available'), 'price');
+
+        return $prices ? (float) min($prices) : null;
+    }
+
+    private function whatsappAction(): ?array
+    {
+        $phone = config('services.whatsapp.phone');
+
+        return $phone ? ['type' => 'link', 'url' => 'https://wa.me/' . $phone, 'labelAr' => '💬 اسأل فريقنا واتساب', 'labelEn' => '💬 Ask our team on WhatsApp'] : null;
     }
 
     // ───────────────────────── بطاقات المنتجات ─────────────────────────

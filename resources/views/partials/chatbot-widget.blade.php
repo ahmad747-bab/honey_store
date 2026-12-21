@@ -47,13 +47,23 @@
                     <img src="{{ asset('images/logo.jpg') }}" alt="">
                     <span class="hc-bee" aria-hidden="true">🐝</span>
                 </div>
-                <h3 x-text="lang === 'ar' ? 'أهلاً بك في عسل إسراء الملكي' : 'Welcome to Esraa Royal Honey'">أهلاً بك في عسل إسراء الملكي</h3>
+                @php($hcName = auth()->user()?->first_name)
+                @if ($hcName)
+                    {{-- ترحيب شخصي للزبون المسجّل --}}
+                    <h3 x-text="lang === 'ar' ? 'أهلين ' + {{ \Illuminate\Support\Js::from($hcName) }} + ' 👋 نوّرت' : 'Hi ' + {{ \Illuminate\Support\Js::from($hcName) }} + ' 👋 Welcome back'">أهلين {{ $hcName }} 👋 نوّرت</h3>
+                @else
+                    <h3 x-text="lang === 'ar' ? 'أهلاً بك في عسل إسراء الملكي' : 'Welcome to Esraa Royal Honey'">أهلاً بك في عسل إسراء الملكي</h3>
+                @endif
                 <p x-text="lang === 'ar' ? 'أنا مساعدك الذكي، اسألني عن أنواع العسل والأسعار والأحجام، أو عن طريقة الطلب والتوصيل.' : 'I am your smart assistant. Ask me about honey types, prices and sizes, or how ordering and delivery work.'">أنا مساعدك الذكي، اسألني عن أنواع العسل والأسعار والأحجام، أو عن طريقة الطلب والتوصيل.</p>
                 <div class="hc-cards">
                     <button type="button" class="hc-card" data-query="شو أنواع العسل المتوفرة؟" data-query-en="What honey types do you have?"><span>🍯</span><span x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey types'">أنواع العسل</span></button>
                     <button type="button" class="hc-card" data-query="شو منتجات خلية النحل المتوفرة؟" data-query-en="What beehive products do you have?"><span>🐝</span><span x-text="lang === 'ar' ? 'منتجات الخلية' : 'Hive products'">منتجات الخلية</span></button>
                     <button type="button" class="hc-card" data-query="شو أرخص عسل عندكم بكل حجم؟" data-query-en="What is your cheapest honey in each size?"><span>💰</span><span x-text="lang === 'ar' ? 'أرخص الأسعار' : 'Best prices'">أرخص الأسعار</span></button>
-                    <button type="button" class="hc-card" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟" data-query-en="How do I order, and what are the payment and delivery options?"><span>🚚</span><span x-text="lang === 'ar' ? 'الطلب والتوصيل' : 'Ordering & delivery'">الطلب والتوصيل</span></button>
+                    @if ($hcName)
+                        <button type="button" class="hc-card" data-query="وين طلبي؟" data-query-en="Where is my order?"><span>📦</span><span x-text="lang === 'ar' ? 'وين طلبي؟' : 'Track my order'">وين طلبي؟</span></button>
+                    @else
+                        <button type="button" class="hc-card" data-query="كيف بطلب، وشو طرق الدفع والتوصيل؟" data-query-en="How do I order, and what are the payment and delivery options?"><span>🚚</span><span x-text="lang === 'ar' ? 'الطلب والتوصيل' : 'Ordering & delivery'">الطلب والتوصيل</span></button>
+                    @endif
                 </div>
             </div>
 
@@ -1455,33 +1465,46 @@
             const stopUi = () => { listening = false; micBtn.classList.remove('is-listening'); input.placeholder = tr('اكتب سؤالك هنا...', 'Type your question...'); };
 
             function start(lang) {
-                rec = new SR();
-                rec.lang = lang;
-                rec.interimResults = true;
-                rec.continuous = false;
-                rec.maxAlternatives = 1;
-                rec.onresult = (e) => {
+                // كل أحداث المُستمع مربوطة فيه: إذا بدّلنا اللهجة، نهاية القديم ما بتسكّر الجديد
+                const r = new SR();
+                rec = r;
+                r.lang = lang;
+                r.interimResults = true;
+                r.continuous = false;
+                r.maxAlternatives = 1;
+                r.onresult = (e) => {
+                    if (rec !== r) return;
                     let text = '';
                     for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
                     input.value = text;
                     heard = text.trim() !== '';
                     syncSend();
                 };
-                rec.onerror = (e) => {
+                r.onerror = (e) => {
+                    if (rec !== r) return;
                     if (e.error === 'language-not-supported' && langs.length) { start(langs.shift()); return; }
                     stopUi();
-                    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-                        addMessage('bot', tr('ما في إذن للمايكروفون. اسمح للموقع باستخدامه من إعدادات المتصفح، أو اكتب سؤالك.', 'Microphone access is blocked. Allow it in your browser settings, or type your question.'), { error: true });
-                    } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
-                        addMessage('bot', tr('ما قدرت اسمعك منيح. جرّب مرة تانية أو اكتب سؤالك.', "I couldn't hear you well. Try again or type your question."), { error: true });
-                    }
+                    console.warn('[مساعد إسراء] voice error:', e.error, e.message || '');
+                    if (e.error === 'aborted') return;
+                    // رسالة واضحة لكل سبب، حتى يعرف الزبون شو يعمل بدل "ما اشتغل"
+                    const reasons = {
+                        'not-allowed': ['ما في إذن للمايكروفون 🎙️ اكبس على القفل جنب رابط الموقع واسمح بالمايكروفون، أو اكتب سؤالك.', 'Microphone access is blocked 🎙️ Click the lock next to the address bar and allow the microphone, or type your question.'],
+                        'service-not-allowed': ['المتصفح مانع خدمة الصوت. جرّب كروم أو إيدج، أو اكتب سؤالك.', 'The browser blocks the speech service. Try Chrome or Edge, or type your question.'],
+                        'no-speech': ['ما سمعت شي 🎙️ اكبس المايك، استنى لما يصير أحمر، واحكي قريب منه.', "I didn't hear anything 🎙️ Tap the mic, wait until it turns red, then speak close to it."],
+                        'audio-capture': ['ما لقيت مايكروفون شغّال. تأكد إنه موصول ومسموح بإعدادات الجهاز، أو اكتب سؤالك.', "I couldn't find a working microphone. Check it's connected and allowed in your device settings, or type your question."],
+                        'network': ['التعرّف على الصوت بيحتاج إنترنت (خدمة Google بكروم). إذا عم تستعمل VPN أو متصفح Brave جرّب بدونه أو بكروم، أو اكتب سؤالك.', "Voice recognition needs internet (Google's service in Chrome). If you use a VPN or Brave, try without it or in Chrome, or type your question."],
+                    };
+                    const reason = reasons[e.error];
+                    addMessage('bot', reason ? tr(reason[0], reason[1]) : tr(`ما قدرت اسمعك منيح (${e.error}). جرّب مرة تانية أو اكتب سؤالك.`, `I couldn't hear you well (${e.error}). Try again or type your question.`), { error: true });
                 };
-                rec.onend = () => {
-                    if (!listening) return;
+                r.onend = () => {
+                    if (rec !== r || !listening) return;
                     stopUi();
                     if (heard && input.value.trim()) submitQuestion(input.value);
+                    // بعض المتصفحات بتسكّر بدون خطأ إذا ما سمعت شي
+                    else addMessage('bot', tr('ما سمعت شي 🎙️ اكبس المايك، استنى لما يصير أحمر، واحكي قريب منه.', "I didn't hear anything 🎙️ Tap the mic, wait until it turns red, then speak close to it."), { error: true });
                 };
-                try { rec.start(); listening = true; micBtn.classList.add('is-listening'); input.placeholder = tr('🎙️ عم اسمعك… احكي', '🎙️ Listening… speak now'); } catch (e) { stopUi(); }
+                try { r.start(); listening = true; micBtn.classList.add('is-listening'); input.placeholder = tr('🎙️ عم اسمعك… احكي', '🎙️ Listening… speak now'); } catch (e) { stopUi(); }
             }
 
             micBtn.addEventListener('click', () => {
@@ -1496,7 +1519,7 @@
         })();
 
         // ---------- التلميح الذكي بصفحات المنتجات ----------
-        // منتج مفتوح 8 ثواني → سؤال ذكي عنه (فوائده، قارنه بغيره، لمين بيناسب)؛ وإلا بعد 20 ثانية تلميح عام.
+        // منتج مفتوح 8 ثواني → سؤال ذكي عنه (فوائده، قارنه بغيره، لمين بيناسب، أطيب طريقة)؛ وإلا بعد 20 ثانية تلميح عام.
         // القواعد: كل منتج مرة وحدة، والتلميح العام مرة وحدة، ودقيقة على الأقل بين تلميحين، و3 بالجلسة كحد أقصى.
         // يتوقف بالجلسة بعد إغلاقه بـ ✕ مرتين، أو عند استخدامه، أو عند الحديث مع المساعد. لا يظهر والمحادثة مفتوحة.
         const HINT_KEY = 'hc-hint-state';
@@ -1580,6 +1603,7 @@
                         [tr('✨ فوائده', '✨ Benefits'), tr(`شو فوائد ${name}؟`, `What are the benefits of ${name}?`)],
                         other ? [tr(`⚖️ قارنه مع ${other}`, `⚖️ Compare with ${other}`), tr(`شو الفرق بين ${name} و${other}؟`, `What is the difference between ${name} and ${other}?`)] : null,
                         [tr('💡 لمين بيناسب؟', '💡 Who is it for?'), tr(`${name} لمين بيناسب أكتر؟`, `Who is ${name} best for?`)],
+                        [tr('🥄 كيف بآكله؟', '🥄 Best way to enjoy?'), tr(`شو أطيب طريقة لآكل ${name}؟`, `What's the best way to enjoy ${name}?`)],
                     ].filter(Boolean);
                 } else {
                     title = tr('أنا مساعد إسراء 🐝 بختارلك العسل المناسب بثواني', "I'm Esraa's assistant 🐝 I'll find the right honey for you in seconds");

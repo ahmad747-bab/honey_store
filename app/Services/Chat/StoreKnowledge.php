@@ -78,30 +78,6 @@ class StoreKnowledge
         return count($found) <= 3 ? $found : [];
     }
 
-    public function formatProduct(array $item): string
-    {
-        $lines = [(string) $item['name'] . ':'];
-
-        $prices = [];
-        foreach (($item['prices'] ?? []) as $size => $price) {
-            $prices[] = "{$size}: {$price}";
-        }
-        foreach (($item['variants'] ?? []) as $variant) {
-            if (is_array($variant) && ! empty($variant['price'])) {
-                $prices[] = trim(($variant['size'] ?? '') . ': ' . $variant['price'], ': ');
-            }
-        }
-        if ($prices) {
-            $lines[] = '• الأسعار: ' . implode('، ', $prices);
-        }
-
-        foreach (array_slice((array) ($item['benefits'] ?? []), 0, 3) as $benefit) {
-            $lines[] = '• ' . $benefit;
-        }
-
-        return implode("\n", $lines);
-    }
-
     /**
      * كلمات البحث من سؤال الزبون بعد التوحيد وحذف الكلمات العامة التي تطابق كل شيء.
      */
@@ -405,96 +381,5 @@ class StoreKnowledge
         return mb_strlen($context, 'UTF-8') > $maxChars
             ? mb_substr($context, 0, $maxChars, 'UTF-8') . '...'
             : $context;
-    }
-
-    public function buildFallbackReply(array $knowledge, string $query): string
-    {
-        $lowerQuery = mb_strtolower($query, 'UTF-8');
-
-        // أسئلة المقارنة (الأرخص/الأغلى) تُجاب من الملخص المحسوب من قاعدة البيانات
-        if (! empty($knowledge['price_summary']) && $this->containsAny($lowerQuery, ['ارخص', 'أرخص', 'اغلى', 'أغلى', 'cheap', 'expensive'])) {
-            return "أهلاً بك، إليك ملخص الأسعار المتوفرة حالياً:\n\n• "
-                . implode("\n• ", (array) $knowledge['price_summary']);
-        }
-
-        $mentioned = $this->findMentionedProducts($knowledge, $query);
-        if (! empty($mentioned)) {
-            return "أهلاً بك، إليك تفاصيل ما سألت عنه:\n\n"
-                . implode("\n\n", array_map(fn ($p) => $this->formatProduct($p), $mentioned))
-                . "\n\nيسعدنا استقبال طلبك، وستقوم الشركة بمراجعة الطلب وتأكيد التوفر النهائي وتفاصيل التوصيل بعد وصوله.";
-        }
-
-        $asksCatalog = $this->containsAny($lowerQuery, [
-            'أنواع', 'انواع', 'نوع', 'منتجات', 'منتج', 'متوفرة', 'متوفره', 'شو عندكم', 'ايش عندكم', 'قائمة', 'خلية النحل',
-        ]);
-
-        if ($asksCatalog) {
-            $honeyNames = [];
-            foreach (($knowledge['products'] ?? []) as $product) {
-                if (! empty($product['name'])) {
-                    $honeyNames[] = trim((string) $product['name']);
-                }
-            }
-
-            $hiveNames = [];
-            foreach (($knowledge['bee_hive_products'] ?? []) as $item) {
-                if (! empty($item['name'])) {
-                    $hiveNames[] = trim((string) $item['name']);
-                }
-            }
-
-            $parts = [];
-            if (! empty($honeyNames)) {
-                $parts[] = "أنواع العسل:\n• " . implode("\n• ", $honeyNames);
-            }
-            if (! empty($hiveNames)) {
-                $parts[] = "منتجات خلية النحل:\n• " . implode("\n• ", $hiveNames);
-            }
-
-            if (! empty($parts)) {
-                return "أهلاً بك، إليك أبرز ما يتوفر لدينا:\n\n"
-                    . implode("\n\n", $parts)
-                    . "\n\nيسعدنا استقبال طلبك، وستقوم الشركة بمراجعة الطلب وتأكيد التوفر النهائي وتفاصيل التوصيل بعد وصوله.";
-            }
-        }
-
-        $terms = $this->searchTerms($query);
-
-        $matches = [];
-        $walk = function ($node) use (&$walk, &$matches, $terms) {
-            if (is_scalar($node)) {
-                $text = trim((string) $node);
-                if ($text === '') {
-                    return;
-                }
-                $lower = $this->normalizeArabic($text);
-                foreach ($terms as $t) {
-                    if (mb_strpos($lower, $t, 0, 'UTF-8') !== false) {
-                        $matches[] = $text;
-                        break;
-                    }
-                }
-
-                return;
-            }
-            if (is_array($node)) {
-                foreach ($node as $v) {
-                    $walk($v);
-                }
-            }
-        };
-
-        // تعليمات policy موجهة للنموذج وليست معلومة للزبون
-        $walk(array_diff_key($knowledge, ['policy' => true]));
-        $matches = array_values(array_unique($matches));
-        $matches = array_slice($matches, 0, 6);
-
-        if (! empty($matches)) {
-            $body = "• " . implode("\n• ", $matches);
-
-            return "أهلاً بك، إليك المعلومات المتوفرة لدينا حالياً:\n{$body}\n\nيسعدنا استقبال طلبك، وستقوم الشركة بمراجعة الطلب وتأكيد التوفر النهائي وتفاصيل التوصيل بعد وصوله.";
-        }
-
-        return 'عذراً، هذه المعلومة غير متوفرة حالياً في بيانات المتجر. يسعدنا استقبال طلبك، وستقوم الشركة بمراجعة الطلب وتأكيد التوفر النهائي وتفاصيل التوصيل بعد وصوله.';
     }
 }

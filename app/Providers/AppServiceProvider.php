@@ -91,8 +91,9 @@ class AppServiceProvider extends ServiceProvider
             ], 429);
 
             return [
-                Limit::perMinute(10)->by('chatbot-min:' . $key)->response($tooMany),
-                Limit::perDay(150)->by('chatbot-day:' . $key)->response($tooMany),
+                // مشروع تخرج: حد مريح حتى ما يوقف التصوير إذا انكبست الأزرار ورا بعض بسرعة
+                Limit::perMinute(40)->by('chatbot-min:' . $key)->response($tooMany),
+                Limit::perDay(600)->by('chatbot-day:' . $key)->response($tooMany),
             ];
         });
 
