@@ -12,9 +12,14 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { readConfinedFile, resolveStaticPath } = require('./path-utils');
+const {
+  indexStaticFiles,
+  readConfinedFile,
+  resolveStaticPath,
+} = require('./path-utils');
 
 const STATIC_ROOT = path.resolve(__dirname, '..', 'static-build');
+const STATIC_FILES = indexStaticFiles(STATIC_ROOT);
 const TEMPLATE_PATH = path.resolve(__dirname, 'templates', 'landing-page.html');
 const MANIFEST_PATHS = Object.freeze({
   ios: '/ios/manifest.json',
@@ -120,11 +125,11 @@ function serveLandingPage(req, res, landingPageTemplate, appName) {
 }
 
 function serveStaticFile(urlPath, res) {
-  const filePath = resolveStaticPath(STATIC_ROOT, urlPath);
+  const filePath = STATIC_FILES.get(urlPath);
 
   if (!filePath) {
-    res.writeHead(403);
-    res.end('Forbidden');
+    res.writeHead(404);
+    res.end('Not Found');
     return;
   }
 

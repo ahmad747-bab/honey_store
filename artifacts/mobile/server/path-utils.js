@@ -63,6 +63,32 @@ function readConfinedFile(root, candidatePath) {
   }
 }
 
+function indexStaticFiles(root) {
+  const realRootPath = fs.realpathSync(root);
+  const pendingDirectories = [realRootPath];
+  const files = new Map();
+
+  while (pendingDirectories.length > 0) {
+    const directoryPath = pendingDirectories.pop();
+    for (const entry of fs.readdirSync(directoryPath, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
+
+      const filePath = path.join(directoryPath, entry.name);
+      if (entry.isDirectory()) {
+        pendingDirectories.push(filePath);
+      } else if (entry.isFile()) {
+        const relativePath = path
+          .relative(realRootPath, filePath)
+          .split(path.sep)
+          .join('/');
+        files.set(`/${relativePath}`, filePath);
+      }
+    }
+  }
+
+  return files;
+}
+
 function resolveStaticPath(root, requestPath) {
   const rootPath = path.resolve(root);
   const normalizedPath = String(requestPath).replace(/\\/g, '/');
@@ -85,4 +111,4 @@ function resolveStaticPath(root, requestPath) {
   return candidatePath;
 }
 
-module.exports = { readConfinedFile, resolveStaticPath };
+module.exports = { indexStaticFiles, readConfinedFile, resolveStaticPath };

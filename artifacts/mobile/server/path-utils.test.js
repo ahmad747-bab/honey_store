@@ -3,7 +3,30 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { readConfinedFile, resolveStaticPath } = require('./path-utils');
+const {
+  indexStaticFiles,
+  readConfinedFile,
+  resolveStaticPath,
+} = require('./path-utils');
+
+test('indexStaticFiles creates exact URL keys and skips symbolic links', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'honeyflow-static-root-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'honeyflow-static-outside-'));
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  });
+
+  fs.mkdirSync(path.join(root, 'assets'));
+  fs.writeFileSync(path.join(root, 'assets', 'bundle.js'), 'safe');
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'outside');
+  fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(root, 'secret.txt'));
+
+  const files = indexStaticFiles(root);
+  assert.equal(files.get('/assets/bundle.js'), path.join(root, 'assets', 'bundle.js'));
+  assert.equal(files.has('/secret.txt'), false);
+  assert.equal(files.has('/../secret.txt'), false);
+});
 
 test('resolveStaticPath accepts files within the static root', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'honeyflow-static-root-'));

@@ -130,14 +130,14 @@ test("static server confines file reads and ignores unapproved manifest platform
     port,
     `${basePath}/${fixtureName}/escape/secret.txt`,
   );
-  assert.equal(symlinkResponse.status, 403);
+  assert.equal(symlinkResponse.status, 404);
   assert.equal(symlinkResponse.body.includes(outsideContent), false);
 
   const traversalResponse = await request(
     port,
     `${basePath}/${fixtureName}/%2e%2e/${path.basename(outsideDirectory)}/secret.txt`,
   );
-  assert.notEqual(traversalResponse.status, 200);
+  assert.equal(traversalResponse.status, 404);
   assert.equal(traversalResponse.body.includes(outsideContent), false);
 
   const unapprovedManifest = await request(port, `${basePath}/manifest`, {
