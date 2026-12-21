@@ -485,7 +485,12 @@
     }
     .hc-speak:hover { background: #fff3cf; transform: translateY(-1px); }
     .hc-speak:focus-visible { outline: 2px solid var(--hc-gold-2); outline-offset: 2px; }
+    .hc-speak { position: relative; }
     .hc-speak .hc-ico-stop { display: none; }
+    /* عم يتجهز الصوت: حلقة صغيرة بتدور */
+    .hc-speak.is-loading { color: transparent; }
+    .hc-speak.is-loading::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid #f5d58f; border-top-color: #b45309; animation: hcSpin .8s linear infinite; }
+    @keyframes hcSpin { to { transform: rotate(360deg); } }
     .hc-speak.is-speaking { background: linear-gradient(135deg, #ffd361, #f2a516); border-color: transparent; color: #3a1a06; animation: hcSpeakPulse 1.3s ease-in-out infinite; }
     .hc-speak.is-speaking .hc-ico-play { display: none; }
     .hc-speak.is-speaking .hc-ico-stop { display: block; }
@@ -736,23 +741,28 @@
         let history = loadHistory();
         let busy = false;
 
-        // ---------- قراءة الجواب بصوت (speechSynthesis: مجاني ومن المتصفح نفسه) ----------
-        // بيختار أحسن صوت عربي موجود: السوري أولاً، والطبيعي (Natural/Online) قبل العادي.
+        // ---------- قراءة الجواب بصوت ----------
+        // أولاً صوت طبيعي من السيرفر (/chatbot/voice: أماني السوري من مايكروسوفت، واحتياطاً Gemini) بأي متصفح، وإلا صوت المتصفح
+        // (أحسن صوت عربي موجود: السوري أولاً، والطبيعي Natural/Online قبل العادي).
         // إذا سأل الزبون بالمايك 🎙️ الرد بينقرأ لحاله (autoSpeak)، وإلا بزر 🔊 تحت كل رد.
         let autoSpeak = false;
         const SPEAK_ICON = '<svg class="hc-ico-play" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
             + '<svg class="hc-ico-stop" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>';
         const speech = (() => {
-            const synth = window.speechSynthesis;
-            if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return null;
+            const voiceUrl = '{{ route('chatbot.voice') }}';
+            const synth = window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null;
             let voices = [];
             let current = null;   // زر الرد اللي عم ينقرأ هلق
+            let session = null;   // القراءة الحالية: { cancelled, controller, audio }
             let warnedAuto = false;
-            const load = () => { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } };
-            load();
-            try { synth.addEventListener('voiceschanged', load); } catch (e) { synth.onvoiceschanged = load; }
-            // كروم بيحمّل الأصوات متأخر شوي
-            const ready = async () => { for (let i = 0; i < 12 && !voices.length; i++) { await new Promise((r) => setTimeout(r, 100)); load(); } };
+            const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            const load = () => { try { voices = synth ? synth.getVoices() || [] : []; } catch (e) { voices = []; } };
+            if (synth) {
+                load();
+                try { synth.addEventListener('voiceschanged', load); } catch (e) { synth.onvoiceschanged = load; }
+            }
+            // كروم بيحمّل أصوات المتصفح متأخر شوي
+            const ready = async () => { for (let i = 0; i < 12 && synth && !voices.length; i++) { await wait(100); load(); } };
             const isArabicText = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length >= (t.match(/[A-Za-z]/g) || []).length;
 
             function pickVoice(arabic) {
@@ -775,60 +785,142 @@
                     .trim();
             }
 
-            // جمل قصيرة: كروم بيقطع القراءات الطويلة بالنص
-            function chunks(text) {
+            // تقسيم لجمل: أول قطعة قصيرة (حتى تبلّش القراءة بسرعة)، والباقي أطول
+            function chunks(text, firstMax, restMax) {
                 const out = [];
                 let cur = '';
                 text.split(/(?<=[.!?؟؛،,])\s+/u).forEach((p) => {
-                    if (cur && (cur + ' ' + p).length > 180) { out.push(cur); cur = p; } else { cur = cur ? cur + ' ' + p : p; }
+                    const max = out.length ? restMax : firstMax;
+                    if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = p; } else { cur = cur ? cur + ' ' + p : p; }
                 });
                 if (cur) out.push(cur);
                 return out;
             }
 
-            const setState = (btn, on) => {
+            const setState = (btn, state) => {   // '' | 'loading' | 'speaking'
                 if (!btn) return;
-                btn.classList.toggle('is-speaking', on);
-                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-                btn.title = on ? tr('إيقاف القراءة', 'Stop') : tr('اسمع الجواب', 'Listen');
+                btn.classList.toggle('is-loading', state === 'loading');
+                btn.classList.toggle('is-speaking', state === 'speaking');
+                btn.setAttribute('aria-pressed', state ? 'true' : 'false');
+                btn.title = state ? tr('إيقاف القراءة', 'Stop') : tr('اسمع الجواب', 'Listen');
             };
+            const finish = (s) => { if (session === s) { setState(current, ''); current = null; session = null; } };
+
             function stop() {
-                try { synth.cancel(); } catch (e) {}
-                setState(current, false);
+                if (session) {
+                    session.cancelled = true;
+                    try { session.controller.abort(); } catch (e) {}
+                    if (session.audio) session.audio.pause();
+                    session = null;
+                }
+                try { synth && synth.cancel(); } catch (e) {}
+                setState(current, '');
                 current = null;
             }
 
-            async function speak(text, btn, auto = false) {
-                stop();
+            function play(blob, s) {
+                return new Promise((resolve) => {
+                    const url = URL.createObjectURL(blob);
+                    const audio = new Audio(url);
+                    s.audio = audio;
+                    const done = () => { URL.revokeObjectURL(url); resolve(); };
+                    audio.onended = done;
+                    audio.onerror = done;
+                    audio.onpause = () => { if (s.cancelled) done(); };
+                    audio.play().catch(done);
+                });
+            }
+
+            // 1) صوت السيرفر (طبيعي، بأي متصفح): الجملة الجاية بتتجهز وهي عم تنقرأ اللي قبلها
+            async function speakServer(text, btn, s) {
+                const pieces = chunks(text, 120, 260);
+                const get = (p) => {
+                    const req = fetch(voiceUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'audio/*', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({ text: p }),
+                        signal: s.controller.signal,
+                    }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('voice ' + r.status))));
+                    req.catch(() => {});
+                    return req;
+                };
+                let next = get(pieces[0]);
+                for (let i = 0; i < pieces.length; i++) {
+                    let blob;
+                    try { blob = await next; } catch (e) { if (i === 0) throw e; return; }   // أول جملة فشلت → صوت المتصفح؛ بالنص → منوقف بهدوء
+                    if (s.cancelled) return;
+                    if (i + 1 < pieces.length) next = get(pieces[i + 1]);
+                    if (i === 0) setState(btn, 'speaking');
+                    await play(blob, s);
+                    if (s.cancelled) return;
+                }
+            }
+
+            // 2) احتياط: صوت المتصفح (إذا فيه صوت باللغة المطلوبة)
+            async function speakBrowser(text, arabic, btn, s, auto) {
                 await ready();
-                const arabic = isArabicText(text);
-                const voice = pickVoice(arabic);
-                if (arabic && !voice) {
+                const voice = synth ? pickVoice(arabic) : null;
+                if (!synth || (arabic && !voice)) {
+                    finish(s);
                     if (!auto || !warnedAuto) {
                         warnedAuto = warnedAuto || auto;
-                        addMessage('bot', tr('🔊 ما لقيت صوت عربي بمتصفحك. افتح الموقع بمتصفح Edge (فيه أصوات عربية طبيعية، وفي منها صوت سوري)، أو ضيف الكلام العربي من إعدادات ويندوز ← الوقت واللغة ← الكلام.',
-                            "🔊 I couldn't find an Arabic voice in your browser. Open the site in Microsoft Edge (it has natural Arabic voices), or add Arabic speech in Windows Settings → Time & language → Speech."), { error: true });
+                        addMessage('bot', tr('🔊 ما قدرت جيب الصوت هلق (ممكن النت مقطوع أو خلصت حصة الصوت لليوم). جرّب بعد شوي.',
+                            "🔊 I couldn't get the voice right now (the internet may be down or today's voice quota is used up). Please try again later."), { error: true });
                     }
                     return;
                 }
-                const pieces = chunks(clean(text, arabic));
-                if (!pieces.length) return;
-                await new Promise((r) => setTimeout(r, 60));   // كروم أحياناً بيضيّع أول جملة إذا انحكت فوراً بعد الإيقاف
-                current = btn;
-                setState(btn, true);
+                const pieces = chunks(text, 180, 180);
+                await wait(60);   // كروم أحياناً بيضيّع أول جملة إذا انحكت فوراً بعد الإيقاف
+                if (s.cancelled) return;
+                setState(btn, 'speaking');
                 try { synth.resume(); } catch (e) {}
                 pieces.forEach((piece, i) => {
                     const u = new SpeechSynthesisUtterance(piece);
                     if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = arabic ? 'ar-SA' : 'en-US'; }
                     u.rate = arabic ? 0.95 : 1;
-                    const done = () => { if (current === btn) { setState(btn, false); current = null; } };
-                    if (i === pieces.length - 1) u.onend = done;
-                    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') done(); };
+                    if (i === pieces.length - 1) u.onend = () => finish(s);
+                    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') finish(s); };
                     synth.speak(u);
                 });
             }
 
-            return { speak, stop, toggle: (text, btn) => (current === btn ? stop() : speak(text, btn)) };
+            async function speak(text, btn, auto = false) {
+                stop();
+                const arabic = isArabicText(text);
+                const cleaned = clean(text, arabic);
+                if (!cleaned) return;
+                const s = { cancelled: false, controller: new AbortController(), audio: null };
+                session = s;
+                current = btn;
+                setState(btn, 'loading');
+                try {
+                    await speakServer(cleaned, btn, s);
+                    finish(s);
+                    return;
+                } catch (e) {
+                    if (s.cancelled) return;
+                }
+                await speakBrowser(cleaned, arabic, btn, s, auto);
+            }
+
+            // تجهيز مسبق: أول ما يوصل الرد، السيرفر بيحضّر صوته بالخلفية (أماني بس، بلا حصة)، فلما تكبس 🔊 بيطلع فوراً
+            function prefetch(text) {
+                const pieces = chunks(clean(text, isArabicText(text)), 120, 260).slice(0, 4);
+                (async () => {
+                    for (const p of pieces) {
+                        try {
+                            const r = await fetch(voiceUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                                body: JSON.stringify({ text: p, prefetch: true }),
+                            });
+                            if (!r.ok) return;
+                        } catch (e) { return; }
+                    }
+                })();
+            }
+
+            return { speak, stop, prefetch, toggle: (text, btn) => (current === btn ? stop() : speak(text, btn)) };
         })();
 
         function loadHistory() {
@@ -1422,6 +1514,7 @@
                 if (data.reply) {
                     const row = addMessage('bot', data.reply, Array.isArray(data.blocks) && data.blocks.length ? { blocks: data.blocks } : {});
                     if (speakReply && speech) speech.speak(data.reply, row.querySelector('.hc-speak'), true);
+                    else speech?.prefetch(data.reply);
                 } else if (response.status === 419) {
                     addMessage('bot', tr('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', 'Your session expired. Please refresh the page and ask again.'), { error: true });
                 } else if (response.status === 429) {

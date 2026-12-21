@@ -4,6 +4,11 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Env;
+
+// Apache على ويندوز (PHP thread-safe): putenv مشترك بين الطلبات المتزامنة، فطلب بيخلص بيمسح .env عن طلب تاني
+// ("No application encryption key"). بدونه كل طلب بيقرأ قيمه من $_SERVER/$_ENV الخاصة فيه.
+Env::disablePutenv();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

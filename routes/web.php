@@ -102,3 +102,8 @@ Route::middleware('auth')->group(function () {
 Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])
     ->middleware('throttle:chatbot')
     ->name('chatbot.message');
+
+// صوت المساعد: جملة → WAV (Gemini)
+Route::post('/chatbot/voice', [ChatbotController::class, 'voice'])
+    ->middleware('throttle:chatbot-voice')
+    ->name('chatbot.voice');

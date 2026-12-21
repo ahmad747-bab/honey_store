@@ -48,6 +48,19 @@ return [
         'model' => env('LLM_MODEL', env('GROQ_MODEL', 'qwen/qwen3.8-27b')),
     ],
 
+    // صوت المساعد (قراءة الردود): أولاً أصوات مايكروسوفت المجانية (edge-tts: python -m pip install edge-tts)
+    // بصوت أماني السوري، واحتياطاً نماذج Gemini الصوتية (المفتاح افتراضياً نفس مفتاح الشات)
+    'tts' => [
+        'provider' => env('TTS_PROVIDER', 'edge'),
+        'python' => env('TTS_PYTHON', is_file('C:/laragon/bin/python/python-3.13/python.exe') ? 'C:/laragon/bin/python/python-3.13/python.exe' : 'python'),
+        'edge_voice' => env('TTS_EDGE_VOICE', 'ar-SY-AmanyNeural'),
+        'edge_voice_en' => env('TTS_EDGE_VOICE_EN', 'en-US-AvaNeural'),
+        'url' => env('TTS_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models'),
+        'key' => env('TTS_API_KEY', env('LLM_API_KEY')),
+        'model' => env('TTS_MODEL', 'gemini-3.8-flash-lite-tts'),
+        'voice' => env('TTS_VOICE', 'Kore'),
+    ],
+
     // رقم واتساب المتجر لاستقبال الطلبات (بصيغة دولية بدون +)
     'whatsapp' => [
         'phone' => env('WHATSAPP_PHONE', '963947751463'),

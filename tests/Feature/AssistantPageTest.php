@@ -64,9 +64,10 @@ class AssistantPageTest extends TestCase
         // السلوك نفسه مجرَّب بالمتصفح (صوت سوري، تقطيع جمل، إيقاف، قراءة تلقائية بعد المايك)؛ هون منتأكد إنه موجود بالصفحة
         $this->get('/honey-types')
             ->assertOk()
-            ->assertSee('window.speechSynthesis', false)
+            ->assertSee(route('chatbot.voice'), false)          // صوت Gemini من السيرفر أولاً
+            ->assertSee('window.speechSynthesis', false)          // واحتياطاً صوت المتصفح
             ->assertSee("className = 'hc-speak'", false)
             ->assertSee('autoSpeak = true; submitQuestion(input.value);', false)
-            ->assertSee('ما لقيت صوت عربي بمتصفحك', false);
+            ->assertSee('ما قدرت جيب الصوت هلق', false);
     }
 }

@@ -97,6 +97,12 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // صوت المساعد: كل رد بيتقسم لكم جملة، فحده أعلى من الرسائل
+        RateLimiter::for('chatbot-voice', function (Request $request) {
+            return Limit::perMinute(60)->by('chatbot-voice:' . ($request->user()?->id ?: $request->ip()))
+                ->response(fn () => response()->json(['error' => 'too many'], 429));
+        });
+
         // رموز التحقق: منع تخمين الرمز وإغراق البريد بالرسائل
         RateLimiter::for('auth-codes', function (Request $request) {
             $key = Str::lower((string) ($request->input('email') ?: $request->user()?->email)) . '|' . $request->ip();

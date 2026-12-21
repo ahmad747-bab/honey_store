@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Chat\ChatAssistant;
+use App\Services\Chat\ReplyVoice;
 use App\Services\Store\Contracts\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,5 +57,23 @@ class ChatbotController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    /** 🔊 صوت جملة من رد المساعد (mp3 أو wav)؛ 503 إذا ولا خدمة صوت ردّت والمتصفح بيجرب صوته */
+    public function voice(Request $request, ReplyVoice $voice)
+    {
+        $validated = $request->validate(['text' => ['required', 'string', 'max:600'], 'prefetch' => ['nullable', 'boolean']]);
+        $prefetch = (bool) ($validated['prefetch'] ?? false);
+
+        // التجهيز المسبق (أول ما يوصل الرد): بيحفظ الصوت حتى تطلع 🔊 فورية، بدون ما يرجّع الصوت
+        $audio = $voice->speak($validated['text'], fallback: ! $prefetch);
+        if ($prefetch) {
+            return response()->noContent($audio === null ? 503 : 204);
+        }
+        if ($audio === null) {
+            return response()->json(['error' => 'voice unavailable'], 503);
+        }
+
+        return response($audio[0], 200, ['Content-Type' => $audio[1], 'Cache-Control' => 'private, max-age=86400']);
     }
 }
