@@ -9,6 +9,7 @@ import type { CatalogProductPriceCurrency } from './catalogProductPriceCurrency'
 import type { ProductAvailability } from './productAvailability';
 import type { ProductCategorySummary } from './productCategorySummary';
 import type { ProductContentItem } from './productContentItem';
+import type { ProductFamilySummary } from './productFamilySummary';
 import type { ProductImage } from './productImage';
 import type { ProductWeightUnit } from './productWeightUnit';
 
@@ -16,6 +17,11 @@ export interface CatalogProduct {
   id: string;
   slug: string;
   category: ProductCategorySummary;
+  family: ProductFamilySummary | null;
+  /** @nullable */
+  sizeLabelAr: string | null;
+  /** @nullable */
+  sizeLabelEn: string | null;
   nameAr: string;
   nameEn: string;
   descriptionAr: string;

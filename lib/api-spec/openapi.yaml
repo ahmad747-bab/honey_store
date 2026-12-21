@@ -14,6 +14,8 @@ tags:
     description: Registration, sessions, verification, and password recovery
   - name: catalog
     description: Public product categories and catalog browsing
+  - name: catalog-admin
+    description: Administrator management of product families and variant labels
   - name: commerce
     description: Authenticated cart and wishlist actions
   - name: search
@@ -539,6 +541,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /product-families/{slug}:
+    get:
+      operationId: getProductFamilyBySlug
+      tags: [catalog]
+      summary: Get a family and its published product variants
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            maxLength: 140
+      responses:
+        "200":
+          description: The family and its individually priced published variants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductFamilyDetailResult"
+        "404":
+          description: Product family not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /admin/product-families:
+    get:
+      operationId: getAdminProductFamilies
+      tags: [catalog-admin]
+      summary: List product families, linked variants, and unlinked products
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current product families and products that can be linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductFamilyListResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAdminProductFamily
+      tags: [catalog-admin]
+      summary: Create a product family without creating or changing products
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminProductFamilyCreateRequest"
+      responses:
+        "201":
+          description: Product family created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductFamilyMutationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/product-families/{familyId}:
+    patch:
+      operationId: updateAdminProductFamily
+      tags: [catalog-admin]
+      summary: Update a family slug, category, or localized name
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminProductFamilyUpdateRequest"
+      responses:
+        "200":
+          description: Product family updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductFamilyMutationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /admin/products/{productId}/family:
+    put:
+      operationId: setAdminProductFamily
+      tags: [catalog-admin]
+      summary: Link an existing SKU to a family or update its variant labels
+      description: Only family membership, source SKU, and localized size labels are changed; price, stock, image, and availability stay product-specific and unchanged.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminProductFamilyAssignmentRequest"
+      responses:
+        "200":
+          description: Existing product family relationship and labels updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductVariantResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /search/recent:
     get:
       operationId: listRecentSearches
@@ -2434,6 +2582,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiError"
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
     RateLimited:
       description: Too many requests in the current time window
       content:
@@ -2985,6 +3139,17 @@ components:
           type: string
       required: [label, text]
       additionalProperties: false
+    ProductFamilySummary:
+      type: object
+      properties:
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+      required: [slug, nameAr, nameEn]
+      additionalProperties: false
     CatalogProduct:
       type: object
       properties:
@@ -2995,6 +3160,14 @@ components:
           type: string
         category:
           $ref: "#/components/schemas/ProductCategorySummary"
+        family:
+          oneOf:
+            - $ref: "#/components/schemas/ProductFamilySummary"
+            - type: "null"
+        sizeLabelAr:
+          type: [string, "null"]
+        sizeLabelEn:
+          type: [string, "null"]
         nameAr:
           type: string
         nameEn:
@@ -3062,6 +3235,9 @@ components:
         - id
         - slug
         - category
+        - family
+        - sizeLabelAr
+        - sizeLabelEn
         - nameAr
         - nameEn
         - descriptionAr
@@ -3103,6 +3279,194 @@ components:
         product:
           $ref: "#/components/schemas/CatalogProduct"
       required: [product]
+    ProductFamilyVariantList:
+      type: object
+      properties:
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        category:
+          $ref: "#/components/schemas/ProductCategorySummary"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogProduct"
+      required: [slug, nameAr, nameEn, category, variants]
+      additionalProperties: false
+    ProductFamilyDetailResult:
+      type: object
+      properties:
+        family:
+          $ref: "#/components/schemas/ProductFamilyVariantList"
+      required: [family]
+      additionalProperties: false
+    AdminProductVariant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        sourceSku:
+          type: [string, "null"]
+        sizeLabelAr:
+          type: [string, "null"]
+        sizeLabelEn:
+          type: [string, "null"]
+        weight:
+          type: integer
+        weightUnit:
+          $ref: "#/components/schemas/ProductWeightUnit"
+        retailPrice:
+          type: [number, "null"]
+        professionalPrice:
+          type: [number, "null"]
+        priceCurrency:
+          type: [string, "null"]
+          enum: [SYP, null]
+        availability:
+          $ref: "#/components/schemas/ProductAvailability"
+        stockQuantity:
+          type: [integer, "null"]
+        status:
+          type: string
+          enum: [draft, published, archived]
+      required:
+        - id
+        - slug
+        - nameAr
+        - nameEn
+        - sourceSku
+        - sizeLabelAr
+        - sizeLabelEn
+        - weight
+        - weightUnit
+        - retailPrice
+        - professionalPrice
+        - priceCurrency
+        - availability
+        - stockQuantity
+        - status
+      additionalProperties: false
+    AdminProductFamily:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        categoryNameAr:
+          type: string
+        categoryNameEn:
+          type: string
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProductVariant"
+      required: [id, slug, categoryId, categoryNameAr, categoryNameEn, nameAr, nameEn, variants]
+      additionalProperties: false
+    AdminProductFamilyListResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProductFamily"
+        unassignedProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProductVariant"
+      required: [items, unassignedProducts]
+      additionalProperties: false
+    AdminProductFamilyCreateRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          minLength: 1
+          maxLength: 140
+        categoryId:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+          minLength: 1
+          maxLength: 180
+        nameEn:
+          type: string
+          minLength: 1
+          maxLength: 180
+      required: [slug, categoryId, nameAr, nameEn]
+      additionalProperties: false
+    AdminProductFamilyUpdateRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          minLength: 1
+          maxLength: 140
+        categoryId:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+          minLength: 1
+          maxLength: 180
+        nameEn:
+          type: string
+          minLength: 1
+          maxLength: 180
+      minProperties: 1
+      additionalProperties: false
+    AdminProductFamilyAssignmentRequest:
+      type: object
+      properties:
+        familyId:
+          type: [string, "null"]
+          format: uuid
+        sourceSku:
+          type: [string, "null"]
+          maxLength: 120
+        sizeLabelAr:
+          type: [string, "null"]
+          maxLength: 120
+        sizeLabelEn:
+          type: [string, "null"]
+          maxLength: 120
+      required: [familyId, sourceSku, sizeLabelAr, sizeLabelEn]
+      additionalProperties: false
+    AdminProductFamilyMutationResult:
+      type: object
+      properties:
+        family:
+          $ref: "#/components/schemas/AdminProductFamily"
+      required: [family]
+      additionalProperties: false
+    AdminProductVariantResult:
+      type: object
+      properties:
+        product:
+          $ref: "#/components/schemas/AdminProductVariant"
+      required: [product]
+      additionalProperties: false
     RecentSearchItem:
       type: object
       properties:

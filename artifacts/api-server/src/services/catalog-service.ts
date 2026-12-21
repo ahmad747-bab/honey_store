@@ -17,12 +17,14 @@ import {
 } from "drizzle-orm";
 import type {
   CatalogProduct,
+  ProductFamilyDetailResult,
   ProductPageResult,
   ProductCategory as ProductCategoryResponse,
 } from "@workspace/api-zod";
 import {
   db,
   productCategories,
+  productFamilies,
   productImages,
   products,
   type ProductContentItem,
@@ -194,6 +196,11 @@ function toCatalogProduct(
     categorySlug: string;
     categoryNameAr: string;
     categoryNameEn: string;
+    familySlug: string | null;
+    familyNameAr: string | null;
+    familyNameEn: string | null;
+    sizeLabelAr: string | null;
+    sizeLabelEn: string | null;
     nameAr: string;
     nameEn: string;
     descriptionAr: string;
@@ -221,6 +228,15 @@ function toCatalogProduct(
   return {
     id: row.id,
     slug: row.slug,
+      family: row.familySlug
+        ? {
+            slug: row.familySlug,
+            nameAr: row.familyNameAr ?? "",
+            nameEn: row.familyNameEn ?? "",
+          }
+        : null,
+      sizeLabelAr: row.sizeLabelAr,
+      sizeLabelEn: row.sizeLabelEn,
     category: {
       slug: row.categorySlug,
       nameAr: row.categoryNameAr,
@@ -617,6 +633,11 @@ export async function listCatalogProducts(
       categorySlug: productCategories.slug,
       categoryNameAr: productCategories.nameAr,
       categoryNameEn: productCategories.nameEn,
+      familySlug: productFamilies.slug,
+      familyNameAr: productFamilies.nameAr,
+      familyNameEn: productFamilies.nameEn,
+      sizeLabelAr: products.sizeLabelAr,
+      sizeLabelEn: products.sizeLabelEn,
       nameAr: products.nameAr,
       nameEn: products.nameEn,
       descriptionAr: products.descriptionAr,
@@ -648,6 +669,7 @@ export async function listCatalogProducts(
         productCategories,
         eq(products.categoryId, productCategories.id),
       )
+      .leftJoin(productFamilies, eq(products.familyId, productFamilies.id))
       .where(and(...listConditions))
       .orderBy(...orderBy)
       .limit(filters.limit + 1),
@@ -713,6 +735,11 @@ export async function getCatalogProduct(
       categorySlug: productCategories.slug,
       categoryNameAr: productCategories.nameAr,
       categoryNameEn: productCategories.nameEn,
+      familySlug: productFamilies.slug,
+      familyNameAr: productFamilies.nameAr,
+      familyNameEn: productFamilies.nameEn,
+      sizeLabelAr: products.sizeLabelAr,
+      sizeLabelEn: products.sizeLabelEn,
       nameAr: products.nameAr,
       nameEn: products.nameEn,
       descriptionAr: products.descriptionAr,
@@ -736,6 +763,7 @@ export async function getCatalogProduct(
     })
     .from(products)
     .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+    .leftJoin(productFamilies, eq(products.familyId, productFamilies.id))
     .where(
       and(
         eq(products.slug, slug),
@@ -752,4 +780,103 @@ export async function getCatalogProduct(
     imagesByProduct.get(row.id) ?? [],
     includeProfessionalPrice,
   );
+}
+
+export async function getCatalogProductFamily(
+  slug: string,
+  includeProfessionalPrice = false,
+): Promise<ProductFamilyDetailResult | null> {
+  const [family] = await db
+    .select({
+      id: productFamilies.id,
+      slug: productFamilies.slug,
+      nameAr: productFamilies.nameAr,
+      nameEn: productFamilies.nameEn,
+      categorySlug: productCategories.slug,
+      categoryNameAr: productCategories.nameAr,
+      categoryNameEn: productCategories.nameEn,
+    })
+    .from(productFamilies)
+    .innerJoin(
+      productCategories,
+      eq(productFamilies.categoryId, productCategories.id),
+    )
+    .where(
+      and(
+        eq(productFamilies.slug, slug),
+        eq(productCategories.isActive, true),
+      ),
+    )
+    .limit(1);
+  if (!family) return null;
+
+  const rows = await db
+    .select({
+      id: products.id,
+      slug: products.slug,
+      categorySlug: productCategories.slug,
+      categoryNameAr: productCategories.nameAr,
+      categoryNameEn: productCategories.nameEn,
+      familySlug: productFamilies.slug,
+      familyNameAr: productFamilies.nameAr,
+      familyNameEn: productFamilies.nameEn,
+      sizeLabelAr: products.sizeLabelAr,
+      sizeLabelEn: products.sizeLabelEn,
+      nameAr: products.nameAr,
+      nameEn: products.nameEn,
+      descriptionAr: products.descriptionAr,
+      descriptionEn: products.descriptionEn,
+      benefitsAr: products.benefitsAr,
+      benefitsEn: products.benefitsEn,
+      specsAr: products.specsAr,
+      specsEn: products.specsEn,
+      isSample: products.isSample,
+      weight: products.weight,
+      weightUnit: products.weightUnit,
+      originAr: products.originAr,
+      originEn: products.originEn,
+      retailPrice: products.retailPrice,
+      professionalPrice: products.professionalPrice,
+      priceCurrency: products.priceCurrency,
+      availability: products.availability,
+      stockQuantity: products.stockQuantity,
+      featured: products.featured,
+      popular: products.popular,
+    })
+    .from(products)
+    .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+    .innerJoin(productFamilies, eq(products.familyId, productFamilies.id))
+    .where(
+      and(
+        eq(productFamilies.id, family.id),
+        eq(products.status, "published"),
+        eq(productCategories.isActive, true),
+      ),
+    )
+    .orderBy(
+      asc(products.weightUnit),
+      asc(products.weight),
+      asc(products.sortOrder),
+      asc(products.id),
+    );
+  const imagesByProduct = await readImages(rows.map((row) => row.id));
+  return {
+    family: {
+      slug: family.slug,
+      nameAr: family.nameAr,
+      nameEn: family.nameEn,
+      category: {
+        slug: family.categorySlug,
+        nameAr: family.categoryNameAr,
+        nameEn: family.categoryNameEn,
+      },
+      variants: rows.map((row) =>
+        toCatalogProduct(
+          row,
+          imagesByProduct.get(row.id) ?? [],
+          includeProfessionalPrice,
+        ),
+      ),
+    },
+  };
 }

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -11,6 +12,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -80,6 +82,39 @@ export const productCategories = pgTable(
   ],
 );
 
+export const productFamilies = pgTable(
+  "honeyflow_product_families",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: varchar("slug", { length: 140 }).notNull(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => productCategories.id, { onDelete: "restrict" }),
+    nameAr: varchar("name_ar", { length: 180 }).notNull(),
+    nameEn: varchar("name_en", { length: 180 }).notNull(),
+    createdBy: uuid("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedBy: uuid("updated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("honeyflow_product_families_slug_uq").on(table.slug),
+    unique("honeyflow_product_families_id_category_uq").on(
+      table.id,
+      table.categoryId,
+    ),
+    index("honeyflow_product_families_category_idx").on(
+      table.categoryId,
+      table.nameAr,
+      table.id,
+    ),
+  ],
+);
+
 export type ProductContentItem = {
   label: string;
   text: string;
@@ -93,6 +128,10 @@ export const products = pgTable(
     categoryId: uuid("category_id")
       .notNull()
       .references(() => productCategories.id, { onDelete: "restrict" }),
+    familyId: uuid("family_id"),
+    sourceSku: varchar("source_sku", { length: 120 }),
+    sizeLabelAr: varchar("size_label_ar", { length: 120 }),
+    sizeLabelEn: varchar("size_label_en", { length: 120 }),
     nameAr: varchar("name_ar", { length: 180 }).notNull(),
     nameEn: varchar("name_en", { length: 180 }).notNull(),
     descriptionAr: text("description_ar").notNull(),
@@ -136,11 +175,25 @@ export const products = pgTable(
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [
+    foreignKey({
+      name: "honeyflow_products_family_category_fk",
+      columns: [table.familyId, table.categoryId],
+      foreignColumns: [productFamilies.id, productFamilies.categoryId],
+    }).onDelete("restrict"),
     check(
       "honeyflow_products_stock_quantity_nonnegative",
       sql`${table.stockQuantity} IS NULL OR ${table.stockQuantity} >= 0`,
     ),
     uniqueIndex("honeyflow_products_slug_uq").on(table.slug),
+    uniqueIndex("honeyflow_products_source_sku_uq")
+      .on(table.sourceSku)
+      .where(sql`${table.sourceSku} is not null`),
+    index("honeyflow_products_family_size_idx").on(
+      table.familyId,
+      table.weightUnit,
+      table.weight,
+      table.id,
+    ),
     index("honeyflow_products_catalog_order_idx").on(
       table.status,
       table.sortOrder,
@@ -245,6 +298,11 @@ export const insertProductImageSchema = createInsertSchema(productImages).omit({
 
 export type ProductCategory = typeof productCategories.$inferSelect;
 export type NewProductCategory = z.infer<typeof insertProductCategorySchema>;
+export const insertProductFamilySchema = createInsertSchema(
+  productFamilies,
+).omit({ id: true, createdAt: true, updatedAt: true });
+export type ProductFamily = typeof productFamilies.$inferSelect;
+export type NewProductFamily = z.infer<typeof insertProductFamilySchema>;
 export type Product = typeof products.$inferSelect;
 export type NewProduct = z.infer<typeof insertProductSchema>;
 export type ProductImage = typeof productImages.$inferSelect;

@@ -109,6 +109,8 @@ export default function LoginScreen() {
               ? '/account-verification-status'
             : returnTo === 'admin-professional-applications'
               ? '/admin-professional-applications'
+            : returnTo === 'admin-product-families'
+              ? '/admin-product-families'
             : returnTo === 'quotation-request'
               ? '/quotation-request'
             : returnTo === 'quotation-details'

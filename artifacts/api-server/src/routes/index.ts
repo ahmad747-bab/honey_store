@@ -10,6 +10,7 @@ import pharmacistLicenseRouter from "./pharmacist-license";
 import trackingRouter from "./tracking";
 import quotationsRouter from "./quotations";
 import supportRouter from "./support";
+import productFamiliesRouter from "./product-families";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(pharmacistLicenseRouter);
 router.use(trackingRouter);
 router.use(quotationsRouter);
 router.use(supportRouter);
+router.use(productFamiliesRouter);
 
 export default router;

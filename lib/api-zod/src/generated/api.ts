@@ -595,6 +595,13 @@ export const ListProductsResponse = zod.object({
   "nameAr": zod.string(),
   "nameEn": zod.string()
 }),
+  "family": zod.union([zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),zod.null()]),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
   "nameAr": zod.string(),
   "nameEn": zod.string(),
   "descriptionAr": zod.string(),
@@ -664,6 +671,13 @@ export const GetProductBySlugResponse = zod.object({
   "nameAr": zod.string(),
   "nameEn": zod.string()
 }),
+  "family": zod.union([zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),zod.null()]),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
   "nameAr": zod.string(),
   "nameEn": zod.string(),
   "descriptionAr": zod.string(),
@@ -704,6 +718,287 @@ export const GetProductBySlugResponse = zod.object({
   "isPrimary": zod.boolean(),
   "sortOrder": zod.int()
 }))
+})
+})
+
+
+/**
+ * @summary Get a family and its published product variants
+ */
+export const getProductFamilyBySlugPathSlugMax = 140;
+
+
+export const getProductFamilyBySlugPathSlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+
+
+export const GetProductFamilyBySlugParams = zod.object({
+  "slug": zod.coerce.string().max(getProductFamilyBySlugPathSlugMax).regex(getProductFamilyBySlugPathSlugRegExp)
+})
+
+export const GetProductFamilyBySlugResponse = zod.object({
+  "family": zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "category": zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "category": zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),
+  "family": zod.union([zod.object({
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string()
+}),zod.null()]),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "benefitsAr": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "benefitsEn": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "specsAr": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "specsEn": zod.union([zod.array(zod.object({
+  "label": zod.string(),
+  "text": zod.string()
+})),zod.null()]),
+  "isSample": zod.boolean(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "originAr": zod.string().nullable(),
+  "originEn": zod.string().nullable(),
+  "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullish().describe('Included only for authenticated accounts with approved professional access.'),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable().describe('Null means the stored price unit has not been verified.'),
+  "availability": zod.enum(['available', 'unavailable']),
+  "canPurchase": zod.boolean(),
+  "featured": zod.boolean(),
+  "popular": zod.boolean(),
+  "images": zod.array(zod.object({
+  "id": zod.uuid(),
+  "imageRef": zod.string().describe('Bundled asset key or an absolute public App Storage URL'),
+  "altAr": zod.string().nullable(),
+  "altEn": zod.string().nullable(),
+  "isPrimary": zod.boolean(),
+  "sortOrder": zod.int()
+}))
+}))
+})
+})
+
+
+/**
+ * @summary List product families, linked variants, and unlinked products
+ */
+export const GetAdminProductFamiliesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "categoryId": zod.uuid(),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "sourceSku": zod.string().nullable(),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullable(),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "stockQuantity": zod.int().nullable(),
+  "status": zod.enum(['draft', 'published', 'archived'])
+}))
+})),
+  "unassignedProducts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "sourceSku": zod.string().nullable(),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullable(),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "stockQuantity": zod.int().nullable(),
+  "status": zod.enum(['draft', 'published', 'archived'])
+}))
+})
+
+
+/**
+ * @summary Create a product family without creating or changing products
+ */
+export const createAdminProductFamilyBodySlugMax = 140;
+
+
+export const createAdminProductFamilyBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const createAdminProductFamilyBodyNameArMax = 180;
+
+export const createAdminProductFamilyBodyNameEnMax = 180;
+
+
+
+export const CreateAdminProductFamilyBody = zod.object({
+  "slug": zod.string().min(1).max(createAdminProductFamilyBodySlugMax).regex(createAdminProductFamilyBodySlugRegExp),
+  "categoryId": zod.uuid(),
+  "nameAr": zod.string().min(1).max(createAdminProductFamilyBodyNameArMax),
+  "nameEn": zod.string().min(1).max(createAdminProductFamilyBodyNameEnMax)
+})
+
+export const CreateAdminProductFamilyResponse = zod.object({
+  "family": zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "categoryId": zod.uuid(),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "sourceSku": zod.string().nullable(),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullable(),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "stockQuantity": zod.int().nullable(),
+  "status": zod.enum(['draft', 'published', 'archived'])
+}))
+})
+})
+
+
+/**
+ * @summary Update a family slug, category, or localized name
+ */
+export const UpdateAdminProductFamilyParams = zod.object({
+  "familyId": zod.uuid()
+})
+
+export const updateAdminProductFamilyBodySlugMax = 140;
+
+
+export const updateAdminProductFamilyBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const updateAdminProductFamilyBodyNameArMax = 180;
+
+export const updateAdminProductFamilyBodyNameEnMax = 180;
+
+
+
+export const UpdateAdminProductFamilyBody = zod.object({
+  "slug": zod.string().min(1).max(updateAdminProductFamilyBodySlugMax).regex(updateAdminProductFamilyBodySlugRegExp).optional(),
+  "categoryId": zod.uuid().optional(),
+  "nameAr": zod.string().min(1).max(updateAdminProductFamilyBodyNameArMax).optional(),
+  "nameEn": zod.string().min(1).max(updateAdminProductFamilyBodyNameEnMax).optional()
+})
+
+export const UpdateAdminProductFamilyResponse = zod.object({
+  "family": zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "categoryId": zod.uuid(),
+  "categoryNameAr": zod.string(),
+  "categoryNameEn": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "sourceSku": zod.string().nullable(),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullable(),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "stockQuantity": zod.int().nullable(),
+  "status": zod.enum(['draft', 'published', 'archived'])
+}))
+})
+})
+
+
+/**
+ * Only family membership, source SKU, and localized size labels are changed; price, stock, image, and availability stay product-specific and unchanged.
+ * @summary Link an existing SKU to a family or update its variant labels
+ */
+export const SetAdminProductFamilyParams = zod.object({
+  "productId": zod.uuid()
+})
+
+export const setAdminProductFamilyBodySourceSkuMax = 120;
+
+export const setAdminProductFamilyBodySizeLabelArMax = 120;
+
+export const setAdminProductFamilyBodySizeLabelEnMax = 120;
+
+
+
+export const SetAdminProductFamilyBody = zod.object({
+  "familyId": zod.uuid().nullable(),
+  "sourceSku": zod.string().max(setAdminProductFamilyBodySourceSkuMax).nullable(),
+  "sizeLabelAr": zod.string().max(setAdminProductFamilyBodySizeLabelArMax).nullable(),
+  "sizeLabelEn": zod.string().max(setAdminProductFamilyBodySizeLabelEnMax).nullable()
+})
+
+export const SetAdminProductFamilyResponse = zod.object({
+  "product": zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "nameAr": zod.string(),
+  "nameEn": zod.string(),
+  "sourceSku": zod.string().nullable(),
+  "sizeLabelAr": zod.string().nullable(),
+  "sizeLabelEn": zod.string().nullable(),
+  "weight": zod.int(),
+  "weightUnit": zod.enum(['g', 'kg', 'ml']),
+  "retailPrice": zod.number().nullable(),
+  "professionalPrice": zod.number().nullable(),
+  "priceCurrency": zod.union([zod.literal('SYP'),zod.literal(null)]).nullable(),
+  "availability": zod.enum(['available', 'unavailable']),
+  "stockQuantity": zod.int().nullable(),
+  "status": zod.enum(['draft', 'published', 'archived'])
 })
 })
 

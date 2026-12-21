@@ -35,6 +35,12 @@ import type {
   AdminDeliveryPricingRequest,
   AdminDeliveryPricingResponse,
   AdminPendingPaymentsResponse,
+  AdminProductFamilyAssignmentRequest,
+  AdminProductFamilyCreateRequest,
+  AdminProductFamilyListResult,
+  AdminProductFamilyMutationResult,
+  AdminProductFamilyUpdateRequest,
+  AdminProductVariantResult,
   AdminProfessionalApplicationsResponse,
   AdminSupportContactChannelsResponse,
   AdminSupportMessageDetailResponse,
@@ -74,6 +80,7 @@ import type {
   ListProfessionalApplicationsForReviewParams,
   LoginRequest,
   MyOrders,
+  NotFoundResponse,
   OrderDetails,
   OrderTrackingSnapshot,
   PasswordChangeRequest,
@@ -85,6 +92,7 @@ import type {
   PrepareQuotationPayload,
   ProductCategoriesResult,
   ProductDetailResult,
+  ProductFamilyDetailResult,
   ProductFilterOptionsResult,
   ProductPageResult,
   ProfessionalApplicationRequest,
@@ -1923,6 +1931,475 @@ export function useGetProductBySlug<TData = Awaited<ReturnType<typeof getProduct
 
 
 
+
+export const getGetProductFamilyBySlugUrl = (slug: string,) => {
+
+
+
+
+  return `/api/product-families/${slug}`
+}
+
+/**
+ * @summary Get a family and its published product variants
+ */
+export const getProductFamilyBySlug = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<ProductFamilyDetailResult> => {
+
+  return customFetch<ProductFamilyDetailResult>(getGetProductFamilyBySlugUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductFamilyBySlugQueryKey = (slug: string,) => {
+    return [
+    `/api/product-families/${slug}`
+    ] as const;
+    }
+
+
+export const getGetProductFamilyBySlugQueryOptions = <TData = Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError = ErrorType<ApiError>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductFamilyBySlugQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductFamilyBySlug>>> = ({ signal }) => getProductFamilyBySlug(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductFamilyBySlugQueryResult = NonNullable<Awaited<ReturnType<typeof getProductFamilyBySlug>>>
+export type GetProductFamilyBySlugQueryError = ErrorType<ApiError>
+
+
+export function useGetProductFamilyBySlug<TData = Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError = ErrorType<ApiError>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductFamilyBySlug>>,
+          TError,
+          Awaited<ReturnType<typeof getProductFamilyBySlug>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductFamilyBySlug<TData = Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError = ErrorType<ApiError>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductFamilyBySlug>>,
+          TError,
+          Awaited<ReturnType<typeof getProductFamilyBySlug>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductFamilyBySlug<TData = Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError = ErrorType<ApiError>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a family and its published product variants
+ */
+
+export function useGetProductFamilyBySlug<TData = Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError = ErrorType<ApiError>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductFamilyBySlug>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductFamilyBySlugQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminProductFamiliesUrl = () => {
+
+
+
+
+  return `/api/admin/product-families`
+}
+
+/**
+ * @summary List product families, linked variants, and unlinked products
+ */
+export const getAdminProductFamilies = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminProductFamilyListResult> => {
+
+  return customFetch<AdminProductFamilyListResult>(getGetAdminProductFamiliesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminProductFamiliesQueryKey = () => {
+    return [
+    `/api/admin/product-families`
+    ] as const;
+    }
+
+
+export const getGetAdminProductFamiliesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminProductFamilies>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProductFamilies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminProductFamiliesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminProductFamilies>>> = ({ signal }) => getAdminProductFamilies({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminProductFamilies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminProductFamiliesQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminProductFamilies>>>
+export type GetAdminProductFamiliesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAdminProductFamilies<TData = Awaited<ReturnType<typeof getAdminProductFamilies>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProductFamilies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProductFamilies>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProductFamilies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProductFamilies<TData = Awaited<ReturnType<typeof getAdminProductFamilies>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProductFamilies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminProductFamilies>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminProductFamilies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminProductFamilies<TData = Awaited<ReturnType<typeof getAdminProductFamilies>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProductFamilies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List product families, linked variants, and unlinked products
+ */
+
+export function useGetAdminProductFamilies<TData = Awaited<ReturnType<typeof getAdminProductFamilies>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminProductFamilies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminProductFamiliesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminProductFamilyUrl = () => {
+
+
+
+
+  return `/api/admin/product-families`
+}
+
+/**
+ * @summary Create a product family without creating or changing products
+ */
+export const createAdminProductFamily = async (adminProductFamilyCreateRequest: AdminProductFamilyCreateRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminProductFamilyMutationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProductFamilyMutationResult>(getCreateAdminProductFamilyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminProductFamilyCreateRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminProductFamilyMutationKey = () => ['createAdminProductFamily'] as const;
+
+export const getCreateAdminProductFamilyMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminProductFamily>>, TError,CreateAdminProductFamilyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminProductFamily>>, TError,CreateAdminProductFamilyMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminProductFamilyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminProductFamily>>, CreateAdminProductFamilyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminProductFamily(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminProductFamilyMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminProductFamily>>>
+    export type CreateAdminProductFamilyMutationBody = BodyType<AdminProductFamilyCreateRequest>
+    export type CreateAdminProductFamilyMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>
+    export type CreateAdminProductFamilyMutationVariables = {data: BodyType<AdminProductFamilyCreateRequest>}
+
+    /**
+ * @summary Create a product family without creating or changing products
+ */
+export const useCreateAdminProductFamily = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminProductFamily>>, TError,CreateAdminProductFamilyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminProductFamily>>,
+        TError,
+        CreateAdminProductFamilyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminProductFamilyMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminProductFamilyUrl = (familyId: string,) => {
+
+
+
+
+  return `/api/admin/product-families/${familyId}`
+}
+
+/**
+ * @summary Update a family slug, category, or localized name
+ */
+export const updateAdminProductFamily = async (familyId: string,
+    adminProductFamilyUpdateRequest: AdminProductFamilyUpdateRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminProductFamilyMutationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProductFamilyMutationResult>(getUpdateAdminProductFamilyUrl(familyId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminProductFamilyUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminProductFamilyMutationKey = () => ['updateAdminProductFamily'] as const;
+
+export const getUpdateAdminProductFamilyMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductFamily>>, TError,UpdateAdminProductFamilyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductFamily>>, TError,UpdateAdminProductFamilyMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminProductFamilyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminProductFamily>>, UpdateAdminProductFamilyMutationVariables> = (props) => {
+          const {familyId,data} = props ?? {};
+
+          return  updateAdminProductFamily(familyId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminProductFamilyMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminProductFamily>>>
+    export type UpdateAdminProductFamilyMutationBody = BodyType<AdminProductFamilyUpdateRequest>
+    export type UpdateAdminProductFamilyMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type UpdateAdminProductFamilyMutationVariables = {familyId: string;data: BodyType<AdminProductFamilyUpdateRequest>}
+
+    /**
+ * @summary Update a family slug, category, or localized name
+ */
+export const useUpdateAdminProductFamily = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminProductFamily>>, TError,UpdateAdminProductFamilyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminProductFamily>>,
+        TError,
+        UpdateAdminProductFamilyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminProductFamilyMutationOptions(options), queryClient);
+    }
+
+export const getSetAdminProductFamilyUrl = (productId: string,) => {
+
+
+
+
+  return `/api/admin/products/${productId}/family`
+}
+
+/**
+ * Only family membership, source SKU, and localized size labels are changed; price, stock, image, and availability stay product-specific and unchanged.
+ * @summary Link an existing SKU to a family or update its variant labels
+ */
+export const setAdminProductFamily = async (productId: string,
+    adminProductFamilyAssignmentRequest: AdminProductFamilyAssignmentRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminProductVariantResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminProductVariantResult>(getSetAdminProductFamilyUrl(productId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminProductFamilyAssignmentRequest)
+  }
+);}
+
+
+
+
+
+export const getSetAdminProductFamilyMutationKey = () => ['setAdminProductFamily'] as const;
+
+export const getSetAdminProductFamilyMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAdminProductFamily>>, TError,SetAdminProductFamilyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAdminProductFamily>>, TError,SetAdminProductFamilyMutationVariables, TContext> => {
+
+const mutationKey = getSetAdminProductFamilyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAdminProductFamily>>, SetAdminProductFamilyMutationVariables> = (props) => {
+          const {productId,data} = props ?? {};
+
+          return  setAdminProductFamily(productId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAdminProductFamilyMutationResult = NonNullable<Awaited<ReturnType<typeof setAdminProductFamily>>>
+    export type SetAdminProductFamilyMutationBody = BodyType<AdminProductFamilyAssignmentRequest>
+    export type SetAdminProductFamilyMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>
+    export type SetAdminProductFamilyMutationVariables = {productId: string;data: BodyType<AdminProductFamilyAssignmentRequest>}
+
+    /**
+ * @summary Link an existing SKU to a family or update its variant labels
+ */
+export const useSetAdminProductFamily = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAdminProductFamily>>, TError,SetAdminProductFamilyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAdminProductFamily>>,
+        TError,
+        SetAdminProductFamilyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAdminProductFamilyMutationOptions(options), queryClient);
+    }
 
 export const getListRecentSearchesUrl = () => {
 

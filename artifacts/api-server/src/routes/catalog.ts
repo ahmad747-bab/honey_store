@@ -1,6 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import type { RequestHandler } from "express";
 import {
+  GetProductFamilyBySlugParams,
+  GetProductFamilyBySlugResponse,
   GetProductBySlugParams,
   GetProductBySlugResponse,
   GetProductFilterOptionsQueryParams,
@@ -16,6 +18,7 @@ import {
   decodeCatalogCursor,
   getCatalogFilterOptions,
   getCatalogProduct,
+  getCatalogProductFamily,
   listCatalogCategories,
   listCatalogProducts,
 } from "../services/catalog-service";
@@ -224,5 +227,31 @@ router.get("/products/:slug", optionalAuthenticate, async (req, res) => {
   }
   res.json(GetProductBySlugResponse.parse({ product }));
 });
+
+router.get(
+  "/product-families/:slug",
+  optionalAuthenticate,
+  async (req, res) => {
+    const params = GetProductFamilyBySlugParams.safeParse(req.params);
+    if (!params.success) {
+      sendValidationError(res, params.error.issues[0]);
+      return;
+    }
+    const includeProfessionalPrice = await hasApprovedProfessionalAccess(res);
+    const result = await getCatalogProductFamily(
+      params.data.slug,
+      includeProfessionalPrice,
+    );
+    if (!result) {
+      res.status(404).json({
+        code: "PRODUCT_FAMILY_NOT_FOUND",
+        message: "Product family was not found.",
+        field: null,
+      });
+      return;
+    }
+    res.json(GetProductFamilyBySlugResponse.parse(result));
+  },
+);
 
 export default router;

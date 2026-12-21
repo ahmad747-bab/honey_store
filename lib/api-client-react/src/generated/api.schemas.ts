@@ -536,6 +536,12 @@ export interface ProductContentItem {
   text: string;
 }
 
+export interface ProductFamilySummary {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+}
+
 /**
  * Null means the stored price unit has not been verified.
  * @nullable
@@ -551,6 +557,11 @@ export interface CatalogProduct {
   id: string;
   slug: string;
   category: ProductCategorySummary;
+  family: ProductFamilySummary | null;
+  /** @nullable */
+  sizeLabelAr: string | null;
+  /** @nullable */
+  sizeLabelEn: string | null;
   nameAr: string;
   nameEn: string;
   descriptionAr: string;
@@ -596,6 +607,146 @@ export interface ProductPageResult {
 
 export interface ProductDetailResult {
   product: CatalogProduct;
+}
+
+export interface ProductFamilyVariantList {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  category: ProductCategorySummary;
+  variants: CatalogProduct[];
+}
+
+export interface ProductFamilyDetailResult {
+  family: ProductFamilyVariantList;
+}
+
+/**
+ * @nullable
+ */
+export type AdminProductVariantPriceCurrency = typeof AdminProductVariantPriceCurrency[keyof typeof AdminProductVariantPriceCurrency] | null;
+
+
+export const AdminProductVariantPriceCurrency = {
+  SYP: 'SYP',
+} as const;
+
+export type AdminProductVariantStatus = typeof AdminProductVariantStatus[keyof typeof AdminProductVariantStatus];
+
+
+export const AdminProductVariantStatus = {
+  draft: 'draft',
+  published: 'published',
+  archived: 'archived',
+} as const;
+
+export interface AdminProductVariant {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  /** @nullable */
+  sourceSku: string | null;
+  /** @nullable */
+  sizeLabelAr: string | null;
+  /** @nullable */
+  sizeLabelEn: string | null;
+  weight: number;
+  weightUnit: ProductWeightUnit;
+  /** @nullable */
+  retailPrice: number | null;
+  /** @nullable */
+  professionalPrice: number | null;
+  /** @nullable */
+  priceCurrency: AdminProductVariantPriceCurrency;
+  availability: ProductAvailability;
+  /** @nullable */
+  stockQuantity: number | null;
+  status: AdminProductVariantStatus;
+}
+
+export interface AdminProductFamily {
+  id: string;
+  slug: string;
+  categoryId: string;
+  categoryNameAr: string;
+  categoryNameEn: string;
+  nameAr: string;
+  nameEn: string;
+  variants: AdminProductVariant[];
+}
+
+export interface AdminProductFamilyListResult {
+  items: AdminProductFamily[];
+  unassignedProducts: AdminProductVariant[];
+}
+
+export interface AdminProductFamilyCreateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 140
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug: string;
+  categoryId: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  nameAr: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  nameEn: string;
+}
+
+export interface AdminProductFamilyUpdateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 140
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug?: string;
+  categoryId?: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  nameAr?: string;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  nameEn?: string;
+}
+
+export interface AdminProductFamilyAssignmentRequest {
+  /** @nullable */
+  familyId: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  sourceSku: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  sizeLabelAr: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  sizeLabelEn: string | null;
+}
+
+export interface AdminProductFamilyMutationResult {
+  family: AdminProductFamily;
+}
+
+export interface AdminProductVariantResult {
+  product: AdminProductVariant;
 }
 
 export interface RecentSearchItem {
@@ -2435,6 +2586,11 @@ export type UnauthorizedResponse = ApiError;
  * Account is not eligible for this operation
  */
 export type ForbiddenResponse = ApiError;
+
+/**
+ * Requested resource was not found
+ */
+export type NotFoundResponse = ApiError;
 
 /**
  * Too many requests in the current time window
