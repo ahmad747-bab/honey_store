@@ -13,7 +13,8 @@ export interface QuotationRequestItemDetails {
   productSlug: string;
   nameAr: string;
   nameEn: string;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: QuotationRequestItemDetailsWeightUnit;
   categoryNameAr: string;
   categoryNameEn: string;

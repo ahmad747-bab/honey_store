@@ -3203,7 +3203,7 @@ components:
         isSample:
           type: boolean
         weight:
-          type: integer
+          type: [integer, "null"]
         weightUnit:
           $ref: "#/components/schemas/ProductWeightUnit"
         originAr:
@@ -3322,7 +3322,7 @@ components:
         sizeLabelEn:
           type: [string, "null"]
         weight:
-          type: integer
+          type: [integer, "null"]
         weightUnit:
           $ref: "#/components/schemas/ProductWeightUnit"
         retailPrice:
@@ -3525,7 +3525,7 @@ components:
         imageRef:
           type: [string, "null"]
         weight:
-          type: integer
+          type: [integer, "null"]
         weightUnit:
           $ref: "#/components/schemas/ProductWeightUnit"
         quantity:
@@ -5086,7 +5086,7 @@ components:
         nameEn:
           type: string
         weight:
-          type: integer
+          type: [integer, "null"]
         weightUnit:
           type: string
           enum: [g, kg, ml]
@@ -5227,7 +5227,7 @@ components:
         nameEn:
           type: string
         weight:
-          type: integer
+          type: [integer, "null"]
         weightUnit:
           type: string
           enum: [g, kg, ml]

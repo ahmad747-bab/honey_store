@@ -52,7 +52,9 @@ export function HoneyProductCard({
     professionalAccess,
   );
   const metaParts = [
-    product.weight > 0 ? `${product.weight} ${weightUnit}` : null,
+    product.weight !== null && product.weight > 0
+      ? `${product.weight} ${weightUnit}`
+      : null,
     origin,
   ].filter((part): part is string => Boolean(part));
 
@@ -212,17 +214,17 @@ export function HoneyProductCard({
             isArabic ? `أضف ${name} إلى السلة` : `Add ${name} to cart`
           }
           accessibilityState={{
-            disabled: product.availability !== 'available' || cartPending,
+            disabled: !product.canPurchase || cartPending,
             busy: cartPending,
           }}
-          disabled={product.availability !== 'available' || cartPending}
+          disabled={!product.canPurchase || cartPending}
           onPress={onAddToCart}
           style={[
             styles.cartButton,
             {
               backgroundColor: colors.foreground,
               opacity:
-                product.availability === 'available' && !cartPending ? 1 : 0.45,
+                product.canPurchase && !cartPending ? 1 : 0.45,
             },
           ]}
           testID={`product-add-${product.id}`}

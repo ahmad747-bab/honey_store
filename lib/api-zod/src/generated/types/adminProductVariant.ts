@@ -21,7 +21,8 @@ export interface AdminProductVariant {
   sizeLabelAr: string | null;
   /** @nullable */
   sizeLabelEn: string | null;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: ProductWeightUnit;
   /** @nullable */
   retailPrice: number | null;

@@ -44,7 +44,7 @@ export type CartProductRow = {
   nameEn: string;
   descriptionAr: string;
   descriptionEn: string;
-  weight: number;
+  weight: number | null;
   weightUnit: "g" | "kg" | "ml";
   isSample: boolean;
   priceCurrency: "SYP" | null;
@@ -515,7 +515,7 @@ export async function previewGuestCart(
         descriptionEn: "",
         isSample: false,
         imageRef: null,
-        weight: 0,
+        weight: null,
         weightUnit: "g" as const,
         quantity: line.quantity,
         availability: "unavailable" as const,

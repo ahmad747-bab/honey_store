@@ -814,6 +814,45 @@ test("public catalog supports categories, filters, cursor pages, and details", a
     },
   );
 
+  await t.test("preserves an unknown product weight as null", async () => {
+    const slug = `hf-test-${runId}-unknown-weight`;
+    const [product] = await db
+      .insert(products)
+      .values({
+        slug,
+        categoryId,
+        nameAr: `منتج بلا وزن ${runId}`,
+        nameEn: `Product with unknown weight ${runId}`,
+        descriptionAr: "",
+        descriptionEn: "",
+        isSample: false,
+        weight: null,
+        weightUnit: "g",
+        retailPrice: 34,
+        professionalPrice: null,
+        priceCurrency: "SYP",
+        stockQuantity: 10,
+        availability: "available",
+        status: "published",
+        featured: false,
+        popular: false,
+        sortOrder: 41,
+      })
+      .returning({ id: products.id });
+
+    try {
+      const response = await request(`/products/${slug}`);
+      assert.equal(response.status, 200);
+      const result = await readJson<{
+        product: { weight: number | null; canPurchase: boolean };
+      }>(response);
+      assert.equal(result.product.weight, null);
+      assert.equal(result.product.canPurchase, true);
+    } finally {
+      await db.delete(products).where(eq(products.id, product.id));
+    }
+  });
+
   await t.test(
     "returns professional prices only to approved professional accounts",
     async () => {

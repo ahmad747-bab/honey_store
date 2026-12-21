@@ -30,6 +30,7 @@ import {
   useAddWishlistItem,
   useGetCurrentUser,
   useGetProductBySlug,
+  useGetProductFamilyBySlug,
   useGetWishlist,
   useListProductCategories,
   useListProducts,
@@ -181,6 +182,18 @@ export default function GuestHomeScreen() {
       query: {
         enabled:
           overlay === 'product' && Boolean(productSlug || selectedProduct),
+        staleTime: 60_000,
+        retry: false,
+      },
+    },
+  );
+  const productFamilyQuery = useGetProductFamilyBySlug(
+    productDetailQuery.data?.product.family?.slug ?? '',
+    {
+      query: {
+        enabled:
+          overlay === 'product' &&
+          Boolean(productDetailQuery.data?.product.family?.slug),
         staleTime: 60_000,
         retry: false,
       },
@@ -344,6 +357,9 @@ export default function GuestHomeScreen() {
   };
 
   const displayWeight = (product: CatalogProduct) => {
+    if (product.weight === null) {
+      return localeName('الوزن غير محدد', 'Weight not specified');
+    }
     if (isArabic) {
       const unit =
         product.weightUnit === 'g'
@@ -458,6 +474,15 @@ export default function GuestHomeScreen() {
         productId: product.id,
         productSlug: product.slug,
       },
+    });
+  };
+  const selectFamilyVariant = (product: CatalogProduct) => {
+    setProductActionNotice(null);
+    router.setParams({
+      lang: locale,
+      categorySlug: product.category.slug,
+      productId: product.id,
+      productSlug: product.slug,
     });
   };
   const loadMoreProducts = () => {
@@ -1662,12 +1687,14 @@ export default function GuestHomeScreen() {
             <ProductDetailView
               key={detailProduct.id}
               cartLoading={cartActionPending}
+              familyVariants={productFamilyQuery.data?.family.variants ?? []}
               pendingCartProductIds={cart.pendingProductIds}
               isWishlisted={isProductWishlisted}
               locale={locale}
               onAddToCart={handleProductCart}
               onBack={closeOverlay}
               onOpenRelated={openRelatedProduct}
+              onSelectVariant={selectFamilyVariant}
               onToggleFavorite={toggleProductWishlist}
               professionalAccess={currentUser?.professionalAccess === true}
               professionalPending={professionalAccountPending}

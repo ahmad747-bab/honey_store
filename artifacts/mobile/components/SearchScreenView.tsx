@@ -799,7 +799,7 @@ function SearchProductRow({
         ? 'كجم'
         : product.weightUnit;
   const price = getCatalogPricePresentation(product, locale, professionalAccess);
-  const canAdd = product.availability === 'available' && price.available;
+  const canAdd = product.canPurchase;
   const meta = [
     product.availability === 'available'
       ? isArabic
@@ -808,7 +808,9 @@ function SearchProductRow({
       : isArabic
         ? 'غير متوفر حاليًا'
         : 'Currently unavailable',
-    product.weight > 0 ? `${product.weight} ${weightUnit}` : null,
+    product.weight !== null && product.weight > 0
+      ? `${product.weight} ${weightUnit}`
+      : null,
     origin,
   ].filter((part): part is string => Boolean(part));
 

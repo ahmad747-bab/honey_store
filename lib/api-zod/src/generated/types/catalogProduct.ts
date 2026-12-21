@@ -31,7 +31,8 @@ export interface CatalogProduct {
   specsAr: ProductContentItem[] | null;
   specsEn: ProductContentItem[] | null;
   isSample: boolean;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: ProductWeightUnit;
   /** @nullable */
   originAr: string | null;

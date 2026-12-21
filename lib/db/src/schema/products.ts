@@ -141,7 +141,7 @@ export const products = pgTable(
     specsAr: jsonb("specs_ar").$type<ProductContentItem[]>(),
     specsEn: jsonb("specs_en").$type<ProductContentItem[]>(),
     isSample: boolean("is_sample").default(false).notNull(),
-    weight: integer("weight").notNull(),
+    weight: integer("weight"),
     weightUnit: productWeightUnitEnum("weight_unit").notNull(),
     originAr: varchar("origin_ar", { length: 180 }),
     originEn: varchar("origin_en", { length: 180 }),

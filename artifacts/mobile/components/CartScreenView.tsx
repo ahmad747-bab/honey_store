@@ -365,7 +365,7 @@ export function CartScreenView({
                     >
                       {name}
                     </Text>
-                    {item.weight > 0 ? (
+                    {item.weight !== null && item.weight > 0 ? (
                       <Text
                         style={[
                           styles.productMeta,

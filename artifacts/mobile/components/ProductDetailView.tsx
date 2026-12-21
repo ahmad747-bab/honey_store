@@ -25,6 +25,7 @@ type Locale = 'ar' | 'en';
 
 export type ProductDetailViewProps = {
   product: CatalogProduct;
+  familyVariants?: CatalogProduct[];
   relatedProducts: CatalogProduct[];
   locale: Locale;
   professionalAccess: boolean;
@@ -39,11 +40,13 @@ export type ProductDetailViewProps = {
   onBack: () => void;
   onToggleFavorite: () => void;
   onAddToCart: (product: CatalogProduct, quantity: number) => void;
+  onSelectVariant: (product: CatalogProduct) => void;
   onOpenRelated: (product: CatalogProduct) => void;
 };
 
 export function ProductDetailView({
   product,
+  familyVariants = [],
   relatedProducts,
   locale,
   professionalAccess,
@@ -58,6 +61,7 @@ export function ProductDetailView({
   onBack,
   onToggleFavorite,
   onAddToCart,
+  onSelectVariant,
   onOpenRelated,
 }: ProductDetailViewProps) {
   const colors = useOnboardingColors();
@@ -85,6 +89,8 @@ export function ProductDetailView({
         favoriteRemove: 'إزالة من المفضلة',
         zoom: 'تكبير صورة المنتج',
         close: 'إغلاق الصورة',
+        sizes: 'الأحجام',
+        sizeUnavailable: 'غير متوفر',
       }
     : {
         back: 'Back',
@@ -103,6 +109,8 @@ export function ProductDetailView({
         favoriteRemove: 'Remove from wishlist',
         zoom: 'Zoom product image',
         close: 'Close image',
+        sizes: 'Available sizes',
+        sizeUnavailable: 'Unavailable',
       };
 
   const orderedImages = useMemo(
@@ -136,6 +144,7 @@ export function ProductDetailView({
   const origin = (isArabic ? product.originAr : product.originEn)?.trim() ?? '';
   const validWeight =
     Number.isFinite(product.weight) &&
+    product.weight !== null &&
     product.weight > 0 &&
     (product.weightUnit === 'g' || product.weightUnit === 'kg');
   const weightUnit =
@@ -150,6 +159,9 @@ export function ProductDetailView({
     professionalAccess,
   );
   const canAdd = product.canPurchase && !cartLoading;
+  const visibleFamilyVariants = familyVariants.length > 1
+    ? familyVariants
+    : [];
   const imageAlt = activeImage
     ? (isArabic ? activeImage.altAr : activeImage.altEn)?.trim() || name
     : name;
@@ -372,6 +384,88 @@ export function ProductDetailView({
                 >
                   {localizedCategory}
                 </Text>
+              ) : null}
+              {visibleFamilyVariants.length > 0 ? (
+                <View style={styles.variantSelector} testID="product-family-variants">
+                  <Text
+                    style={[
+                      styles.variantTitle,
+                      {
+                        color: colors.foreground,
+                        writingDirection: direction,
+                        textAlign: isArabic ? 'right' : 'left',
+                      },
+                    ]}
+                  >
+                    {copy.sizes}
+                  </Text>
+                  <ScrollView
+                    contentContainerStyle={[
+                      styles.variantRow,
+                      { flexDirection: isArabic ? 'row-reverse' : 'row' },
+                    ]}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                  >
+                    {visibleFamilyVariants.map((variant) => {
+                      const selected = variant.id === product.id;
+                      const sizeLabel =
+                        (isArabic ? variant.sizeLabelAr : variant.sizeLabelEn)?.trim() ||
+                        (variant.weight !== null
+                          ? `${variant.weight} ${variant.weightUnit}`
+                          : variant.slug);
+                      return (
+                        <Pressable
+                          key={variant.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => onSelectVariant(variant)}
+                          style={[
+                            styles.variantChip,
+                            {
+                              backgroundColor: selected
+                                ? colors.foreground
+                                : colors.card,
+                              borderColor: selected
+                                ? colors.foreground
+                                : colors.border,
+                            },
+                          ]}
+                          testID={`product-variant-${variant.id}`}
+                        >
+                          <Text
+                            style={[
+                              styles.variantChipLabel,
+                              {
+                                color: selected
+                                  ? colors.card
+                                  : colors.foreground,
+                                writingDirection: direction,
+                              },
+                            ]}
+                          >
+                            {sizeLabel}
+                          </Text>
+                          {variant.availability !== 'available' ? (
+                            <Text
+                              style={[
+                                styles.variantUnavailable,
+                                {
+                                  color: selected
+                                    ? colors.card
+                                    : colors.mutedForeground,
+                                  writingDirection: direction,
+                                },
+                              ]}
+                            >
+                              {copy.sizeUnavailable}
+                            </Text>
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
               ) : null}
               <View style={[styles.summaryMeta, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
                 <Text
@@ -667,6 +761,28 @@ const styles = StyleSheet.create({
     marginTop: 3,
     fontFamily: 'Inter_400Regular',
     fontSize: 12,
+  },
+  variantSelector: { marginTop: 14 },
+  variantTitle: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+    marginBottom: 8,
+  },
+  variantRow: { gap: 8, paddingBottom: 2 },
+  variantChip: {
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  variantChipLabel: { fontFamily: 'Inter_500Medium', fontSize: 12 },
+  variantUnavailable: {
+    marginTop: 2,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 9,
   },
   summaryMeta: {
     marginTop: 9,

@@ -210,7 +210,7 @@ function toCatalogProduct(
     specsAr: ProductContentItem[] | null;
     specsEn: ProductContentItem[] | null;
     isSample: boolean;
-    weight: number;
+    weight: number | null;
     weightUnit: "g" | "kg" | "ml";
     originAr: string | null;
     originEn: string | null;
@@ -462,7 +462,10 @@ export async function getCatalogFilterOptions(
   const maxPrice = priceRange?.max ?? null;
   return {
     packageSizes: packageSizes
-      .filter((size) => size.weight > 0)
+      .filter(
+        (size): size is typeof size & { weight: number } =>
+          size.weight !== null && size.weight > 0,
+      )
       .sort((left, right) => {
         const normalizedLeft =
           left.weightUnit === "kg" ? left.weight * 1000 : left.weight;

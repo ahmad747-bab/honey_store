@@ -737,7 +737,10 @@ export function CheckoutScreenView({
                           },
                         ]}
                       >
-                        {item.weight > 0 ? `${item.weight} ${item.weightUnit}` : ''} ·{' '}
+                        {item.weight !== null && item.weight > 0
+                          ? `${item.weight} ${item.weightUnit}`
+                          : ''}{' '}
+                        ·{' '}
                         {text.quantity}: {item.quantity}
                         {item.isSample ? ` · ${text.sample}` : ''}
                       </Text>

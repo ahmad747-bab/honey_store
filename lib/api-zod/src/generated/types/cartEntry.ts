@@ -19,7 +19,8 @@ export interface CartEntry {
   isSample: boolean;
   /** @nullable */
   imageRef: string | null;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: ProductWeightUnit;
   /** @minimum 1 */
   quantity: number;

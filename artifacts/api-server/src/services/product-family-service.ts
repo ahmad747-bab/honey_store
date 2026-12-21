@@ -43,7 +43,7 @@ function toAdminVariant(row: {
   sourceSku: string | null;
   sizeLabelAr: string | null;
   sizeLabelEn: string | null;
-  weight: number;
+  weight: number | null;
   weightUnit: "g" | "kg" | "ml";
   retailPrice: number | null;
   professionalPrice: number | null;

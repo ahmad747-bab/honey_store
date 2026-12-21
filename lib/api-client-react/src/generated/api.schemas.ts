@@ -571,7 +571,8 @@ export interface CatalogProduct {
   specsAr: ProductContentItem[] | null;
   specsEn: ProductContentItem[] | null;
   isSample: boolean;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: ProductWeightUnit;
   /** @nullable */
   originAr: string | null;
@@ -651,7 +652,8 @@ export interface AdminProductVariant {
   sizeLabelAr: string | null;
   /** @nullable */
   sizeLabelEn: string | null;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: ProductWeightUnit;
   /** @nullable */
   retailPrice: number | null;
@@ -798,7 +800,8 @@ export interface CartEntry {
   isSample: boolean;
   /** @nullable */
   imageRef: string | null;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: ProductWeightUnit;
   /** @minimum 1 */
   quantity: number;
@@ -2142,7 +2145,8 @@ export interface QuotationRequestItemDetails {
   productSlug: string;
   nameAr: string;
   nameEn: string;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: QuotationRequestItemDetailsWeightUnit;
   categoryNameAr: string;
   categoryNameEn: string;
@@ -2223,7 +2227,8 @@ export interface QuotationItemDetails {
   productSlug: string;
   nameAr: string;
   nameEn: string;
-  weight: number;
+  /** @nullable */
+  weight: number | null;
   weightUnit: QuotationItemDetailsWeightUnit;
   categoryNameAr: string;
   categoryNameEn: string;

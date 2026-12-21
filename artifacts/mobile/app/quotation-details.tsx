@@ -360,7 +360,8 @@ export default function QuotationDetailsScreen() {
     }
   };
 
-  const productWeight = (weight: number, unit: string) => {
+  const productWeight = (weight: number | null, unit: string) => {
+    if (weight === null) return isArabic ? 'الوزن غير محدد' : 'Weight not specified';
     const label =
       isArabic && unit === 'g'
         ? 'جم'
