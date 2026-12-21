@@ -238,3 +238,101 @@ mtime_ms = 1797830808088
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/4c26ed9e-48aa-47e8-a1c9-f76198c8da60/08b7a661-5f22-45de-89e5-4d41220275a4"
 storage_version_token = "1797830904958272"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Y-jgTle3FNrporwkRcydk"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/honeyflow-catalog-approval-package.zip"
+type = "unspecified"
+title = "حزمة اعتماد كتالوج HoneyFlow"
+description = "تضم تقرير HTML وقوائم المنتجات والأوزان والصور والادعاءات والقرارات والتوصية التقنية."
+logical_id = "fe7e1dc5-2354-4c2c-84ea-37dd51a3d0da"
+content_hash = "sha256:fa19f06b909409764a2114093cfcb0b87b35b43902e2f3e66ceffd3ce6b8f2e4"
+size = 383841
+mtime_ms = 1797832121213
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/fe7e1dc5-2354-4c2c-84ea-37dd51a3d0da/9e99824c-4b79-4337-aff1-f7684f5d8447"
+storage_version_token = "1797832187484102"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "kMzNy1bFQ_a78wvrZSgEk"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/approval-report.html"
+type = "html"
+title = "تقرير اعتماد الكتالوج"
+description = "تقرير ذاتي الاكتفاء يضم 85 منتجاً وصور المراجعة والادعاءات والقرارات التجارية والتوصية التقنية."
+logical_id = "e1eb0f7b-ffbd-4711-9b1a-ea408e3670e0"
+content_hash = "sha256:7e36778721bda664c407c25d3c5b68f82f0313d04b009554007b1eb4be4fd510"
+size = 881981
+mtime_ms = 1797832121157
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/e1eb0f7b-ffbd-4711-9b1a-ea408e3670e0/6fe3ca58-b3b7-42d9-9b35-c25863ba1b0e"
+storage_version_token = "1797832188782330"
+content_type = "text/html"
+
+[[outputs]]
+id = "wrdClm2Ae6WwljqQ3t_5W"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/products-for-approval.csv"
+type = "table"
+title = "قائمة المنتجات الـ85 للاعتماد"
+description = "يتضمن slug المصدر وSKU والأسعار والحالة والوزن والحجم والصورة والحقول الناقصة وحالة الاعتماد."
+logical_id = "0249b1fe-3e58-4874-9ee8-4c1c84513539"
+content_hash = "sha256:279279fea1da67cab9f08e4382b7d5138f426c1aeb80396caed87150d81cd19a"
+size = 50191
+mtime_ms = 1797832112361
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/0249b1fe-3e58-4874-9ee8-4c1c84513539/22f3e04a-8b77-4043-9631-9b4539ad6a0f"
+storage_version_token = "1797832190148518"
+content_type = "text/csv"
+
+[[outputs]]
+id = "bvtBRR9jRptG-40d87bf9"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/missing-weights.csv"
+type = "table"
+title = "الكريمات ذات الأوزان الناقصة"
+description = "ثلاثة منتجات؛ حقول الوزن فارغة كما طلبت ولم تُحوّل إلى صفر."
+logical_id = "204dcb20-fe7d-45ee-8bab-d2ae267451ac"
+content_hash = "sha256:c16a466a8d99fffb83a398fa901cc78d9c1e16c9e1e1277570257f0dcfdcf939"
+size = 1974
+mtime_ms = 1797832112361
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/204dcb20-fe7d-45ee-8bab-d2ae267451ac/2a3d1076-0bbc-4edb-b865-bc697900de8b"
+storage_version_token = "1797832191439418"
+content_type = "text/csv"
+
+[[outputs]]
+id = "hfLG7qslgQVd0r2yCQYtw"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/images-needing-confirmation.csv"
+type = "table"
+title = "سجلات الصور الثمانية للمراجعة"
+description = "ثمانية ارتباطات بين المنتج والصورة من أربعة ملفات مميزة، مع سبب المراجعة."
+logical_id = "914bc9a9-b234-4e97-8cb9-78ac006580e9"
+content_hash = "sha256:0371c88e437e513864c8392f3664f71063c34257cff4118da0901f331a66e71f"
+size = 4442
+mtime_ms = 1797832112361
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/914bc9a9-b234-4e97-8cb9-78ac006580e9/a4c2de40-6745-4361-99a5-1f457bb758f2"
+storage_version_token = "1797832192735872"
+content_type = "text/csv"
+
+[[outputs]]
+id = "T1JTnnoDmpLUhm_Bn9pEL"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/claims-needing-review.csv"
+type = "table"
+title = "قائمة الادعاءات الأصلية للمراجعة"
+description = "207 صفوف مع النص الأصلي وموضعه وSKU وسبب المراجعة وبديل محايد منفصل."
+logical_id = "1a4578db-f23e-4ed7-a814-6ecc8762d326"
+content_hash = "sha256:00dc3ad2e9c49cd45e8548539ba1040df339957e17d38911e797e3f8ab38a6cf"
+size = 143642
+mtime_ms = 1797832112361
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/1a4578db-f23e-4ed7-a814-6ecc8762d326/ce7c6478-d436-4299-b504-3c06c21517a5"
+storage_version_token = "1797832193990249"
+content_type = "text/csv"
+
+[[outputs]]
+id = "X_KzFu3KRTGv-L7-OnpyR"
+uri = "file://generated-artifacts/honeyflow-catalog-approval/business-decisions.csv"
+type = "table"
+title = "القرارات التجارية المطلوبة"
+description = "الأسعار المهنية والتجزئة والتوفر واستضافة الصور والادعاءات وعرض أحجام المنتجات."
+logical_id = "3755b7d5-5d42-4e9f-85ab-5f793790e6f4"
+content_hash = "sha256:37f2af9ea83689ae421a3f75051149e2e9257a3a0b8f5cf7e5874c76ab0825f9"
+size = 3513
+mtime_ms = 1797832121151
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/3755b7d5-5d42-4e9f-85ab-5f793790e6f4/81a94eac-767a-4f8a-b0f2-ed2ede5a4067"
+storage_version_token = "1797832195276318"
+content_type = "text/csv"
