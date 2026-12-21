@@ -475,6 +475,12 @@
     .hc-bubble ol li::marker { color: var(--hc-amber); font-weight: 700; }
     .hc-bubble strong { color: var(--hc-brown); font-weight: 800; }
     .hc-time { font-size: 10.5px; color: #a8a29e; margin-top: 4px; padding: 0 6px; }
+    /* ✍️ الرد بينكتب كلمة كلمة، والبطاقات والأزرار بتطلع بعده */
+    .hc-w { opacity: 0; animation: hcWord .3s ease-out forwards; }
+    @keyframes hcWord { to { opacity: 1; } }
+    .hc-after-type { opacity: 0; animation: hcAfter .4s cubic-bezier(.22, 1, .36, 1) forwards; }
+    @keyframes hcAfter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .hc-w, .hc-after-type { animation: none; opacity: 1; } }
     /* 🔊 اسمع الجواب: جنب وقت رد المساعد */
     .hc-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0 6px; }
     .hc-meta .hc-time { margin: 0; padding: 0; }
@@ -1085,6 +1091,7 @@
             updateMode();
             const row = buildRow(msg, true);
             listEl.appendChild(row);
+            if (msg.role === 'bot' && !msg.error) typeIn(row);
             if (msg.role === 'bot' && msg.blocks && msg.blocks.some((b) => b.type !== 'actions')) {
                 // رد فيه بطاقات: نُظهر بدايته (النص ثم البطاقات) بدل القفز لآخره
                 requestAnimationFrame(() => scrollEl.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top + scrollEl.scrollTop - 12), behavior: 'smooth' }));
@@ -1092,6 +1099,38 @@
                 scrollToBottom(true);
             }
             return row;
+        }
+
+        /** ✍️ الرد بينكتب كلمة كلمة (تأخير CSS لكل كلمة، الرد كله بثانية ونص كحد أقصى)، والبطاقات والأزرار بتطلع بعده */
+        function typeIn(row) {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const bubble = row.querySelector('.hc-bubble');
+            if (!bubble) return;
+            const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            const words = [];
+            nodes.forEach((node) => {
+                const frag = document.createDocumentFragment();
+                node.textContent.split(/(\s+)/).forEach((part) => {
+                    if (!part) return;
+                    if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+                    const w = document.createElement('span');
+                    w.className = 'hc-w';
+                    w.textContent = part;   // الكلمة كاملة بنفس العنصر: الحروف العربية بتضل موصولة
+                    frag.appendChild(w);
+                    words.push(w);
+                });
+                node.parentNode.replaceChild(frag, node);
+            });
+            if (!words.length) return;
+            const step = Math.max(14, Math.min(55, 1500 / words.length));
+            words.forEach((w, i) => { w.style.animationDelay = Math.round(i * step) + 'ms'; });
+            const total = Math.round(words.length * step);
+            row.querySelectorAll('.hc-stack > .hc-blocks, .hc-stack > .hc-meta, .hc-stack > .hc-time').forEach((n) => {
+                n.classList.add('hc-after-type');
+                n.style.animationDelay = total + 'ms';
+            });
         }
 
         function showTyping() {
@@ -1237,6 +1276,17 @@
             addMessage('bot', tr('✅ أضفت للسلة: ' + listAr, '✅ Added to your cart: ' + listEn), {
                 blocks: [{ type: 'actions', items: steps }],
             });
+        }
+
+        /** "خليهن 3" من الشات: السيرفر بيحسب الكمية (ضمن المخزون) والمتصفح بيطبقها على السلة */
+        function applyCartSet(block) {
+            const store = cartStore();
+            const item = store?.items.find((i) => Number(i.variantId) === Number(block.variantId));
+            if (!item) return;
+            const qty = Math.max(0, Math.min(Number(block.qty) || 0, Number(item.maxQty || Infinity)));
+            if (qty === 0) { store.remove(item.variantId); return; }
+            item.qty = qty;
+            store.save();
         }
 
         function nextSteps() {
@@ -1397,7 +1447,7 @@
                     break;
                 }
                 case 'ask':
-                    submitQuestion(isEn() && action.textEn ? action.textEn : (action.text || action.labelAr));
+                    submitQuestion(isEn() && action.textEn ? action.textEn : (action.text || action.labelAr), action.pick ? { pick: action.pick } : {});
                     break;
                 case 'open_cart':
                     if (store) { setOpen(false); store.open(); }
@@ -1475,7 +1525,7 @@
         }
 
         // ---------- الإرسال ----------
-        async function submitQuestion(message) {
+        async function submitQuestion(message, extra = {}) {
             // سؤال بالمايك → الرد بينقرأ لحاله
             const speakReply = autoSpeak;
             autoSpeak = false;
@@ -1504,6 +1554,7 @@
                         history: history.slice(0, -1).filter((m) => !m.error).slice(-8).map((m) => ({ role: m.role, text: m.text.slice(0, 1500) })),
                         cart: (cartStore()?.items || []).map((i) => ({ variantId: Number(i.variantId), qty: Number(i.qty) })).filter((i) => i.variantId && i.qty > 0).slice(0, 50),
                         page: location.pathname,
+                        pick: extra.pick,   // 🎯 ساعدني اختار (من الأزرار فقط)
                     }),
                 });
 
@@ -1512,6 +1563,7 @@
                 hideTyping();
 
                 if (data.reply) {
+                    (data.blocks || []).filter((b) => b.type === 'cart_set').forEach(applyCartSet);
                     const row = addMessage('bot', data.reply, Array.isArray(data.blocks) && data.blocks.length ? { blocks: data.blocks } : {});
                     if (speakReply && speech) speech.speak(data.reply, row.querySelector('.hc-speak'), true);
                     else speech?.prefetch(data.reply);

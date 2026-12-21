@@ -40,6 +40,11 @@ class ChatbotController extends Controller
             'cart.*.variantId'  => ['required_with:cart', 'integer'],
             'cart.*.qty'        => ['required_with:cart', 'integer', 'min:1', 'max:1000'],
             'page'              => ['nullable', 'string', 'max:200'],
+            // 🎯 ساعدني اختار: اختيارات الزبون من الأزرار (لمين، لشو، الميزانية)
+            'pick'              => ['nullable', 'array'],
+            'pick.who'          => ['nullable', 'string', 'in:me,family,kids,gift'],
+            'pick.need'         => ['nullable', 'string', 'in:immunity,energy,respiratory,digestion,taste'],
+            'pick.budget'       => ['nullable', 'string', 'in:low,mid,high'],
         ]);
 
         $result = $this->assistant->reply(
@@ -48,6 +53,7 @@ class ChatbotController extends Controller
             $validated['history'] ?? [],
             $validated['cart'] ?? [],
             $validated['page'] ?? null,
+            $request->has('pick') ? ($validated['pick'] ?? []) : null,
         );
 
         if ($result === null) {

@@ -174,6 +174,7 @@ class DatabaseOrderService implements OrderService
                     $product = $variant?->product;
 
                     return [
+                        'variantId' => (int) $item->product_variant_id,   // لـ "رجّعلي طلبي الماضي" بالمساعد
                         'nameAr'    => $product?->name_ar ?? '—',
                         'nameEn'    => $product?->name_en,
                         'sizeAr'    => $variant?->weight_label ?? '',

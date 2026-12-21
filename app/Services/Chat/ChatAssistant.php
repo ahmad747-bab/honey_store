@@ -54,6 +54,27 @@ class ChatAssistant
         'joints'      => ['مفاصل', 'روماتيزم', 'عظام', 'joints', 'rheumat'],
     ];
 
+    /** 🎯 ساعدني اختار: 3 أسئلة بأزرار (لمين؟ لشو؟ قديش؟) → 2-3 منتجات مناسبة */
+    private const PICK_WHO = [
+        'me'     => ['🙋 إلي', '🙋 For me'],
+        'family' => ['👨‍👩‍👧 للعيلة', '👨‍👩‍👧 For the family'],
+        'kids'   => ['🧒 للأولاد', '🧒 For kids'],
+        'gift'   => ['🎁 هدية', '🎁 A gift'],
+    ];
+    private const PICK_NEED = [
+        'immunity'    => ['🛡️ المناعة', '🛡️ Immunity'],
+        'energy'      => ['⚡ طاقة ونشاط', '⚡ Energy'],
+        'respiratory' => ['🍋 السعال والحلق', '🍋 Cough & throat'],
+        'digestion'   => ['🌿 الهضم', '🌿 Digestion'],
+        'taste'       => ['😋 للأكل اليومي', '😋 Everyday taste'],
+    ];
+    /** [عربي، إنكليزي، أعلى سعر للعبوة أو null] */
+    private const PICK_BUDGET = [
+        'low'  => ['💵 أقل من 3,000', '💵 Under 3,000', 3000],
+        'mid'  => ['💰 لحد 7,000', '💰 Up to 7,000', 7000],
+        'high' => ['👑 ما بتفرق', "👑 Doesn't matter", null],
+    ];
+
     public function __construct(
         private readonly StoreKnowledge $knowledge,
         private readonly CatalogService $catalogService,
@@ -65,7 +86,7 @@ class ChatAssistant
      * @param list<array{role:string, text:string}> $history آخر رسائل المحادثة (للسياق)
      * @param list<array{variantId:int, qty:int}>   $cart    محتوى السلة في المتصفح (يُعاد تسعيره من القاعدة)
      */
-    public function reply(?User $user, string $message, array $history = [], array $cart = [], ?string $page = null): ?array
+    public function reply(?User $user, string $message, array $history = [], array $cart = [], ?string $page = null, ?array $pick = null): ?array
     {
         $knowledge = $this->knowledge->loadKnowledge();
         if ($knowledge === null) {
@@ -85,7 +106,13 @@ class ChatAssistant
             return $this->greeting($user, (string) data_get($knowledge, 'store_name', 'متجر العسل'), $en);
         }
 
-        // الترتيب مهم: الإلغاء ثم تتبع الطلب ثم السلة ثم التنقل، وغير ذلك للذكاء الاصطناعي
+        // الترتيب مهم: ساعدني اختار، إعادة الطلب، الإلغاء، تتبع الطلب، السلة، التنقل، وغير ذلك للذكاء الاصطناعي
+        if ($answer = $this->pickerIntent($message, $pick, $catalog, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->reorderIntent($user, $message, $catalog, $en)) {
+            return $answer;
+        }
         if ($answer = $this->cancelIntent($user, $message, $page, $en)) {
             return $answer;
         }
@@ -93,6 +120,9 @@ class ChatAssistant
             return $answer;
         }
         if ($answer = $this->handoffIntent($user, $message, $history, $cartView, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->qtyIntent($message, $cartView, $catalog, $en)) {
             return $answer;
         }
         if ($answer = $this->cartIntent($message, $cartView, $en)) {
@@ -658,6 +688,276 @@ class ChatAssistant
         return $hits ? implode(', ', array_slice(array_keys($hits), 0, 6)) : null;
     }
 
+    // ───────────────────────── المرحلة 5: ساعدني اختار، إعادة الطلب، تعديل الكمية ─────────────────────────
+
+    /** "ساعدني اختار" → 3 أسئلة بأزرار؛ كل زر بيحمل اختيارات الزبون (pick) لحتى آخر خطوة */
+    private function pickerIntent(string $message, ?array $pick, array $catalog, bool $en): ?array
+    {
+        $start = $this->knowledge->containsAny($message, ['ساعدني اختار', 'ساعدني بالاختيار', 'ساعدني اختار عسل', 'ما بعرف شو اختار', 'ما بعرف شو اخد', 'محتار شو اخد',
+            'help me choose', 'help me pick', 'not sure what to choose']);
+        if ($pick === null && ! $start) {
+            return null;
+        }
+
+        $pick = array_filter(array_intersect_key((array) $pick, ['who' => 1, 'need' => 1, 'budget' => 1]));
+        $who = isset(self::PICK_WHO[$pick['who'] ?? '']) ? $pick['who'] : null;
+        $need = $who && isset(self::PICK_NEED[$pick['need'] ?? '']) ? $pick['need'] : null;
+        $budget = $need && isset(self::PICK_BUDGET[$pick['budget'] ?? '']) ? $pick['budget'] : null;
+
+        $options = fn (array $list, string $key, array $base) => $this->actions(array_map(
+            fn ($value, $labels) => ['type' => 'ask', 'labelAr' => $labels[0], 'labelEn' => $labels[1], 'text' => $labels[0], 'textEn' => $labels[1], 'pick' => $base + [$key => $value]],
+            array_keys($list), $list
+        ));
+
+        if (! $who) {
+            return $this->result(
+                $en ? "Sure! 3 quick questions and I'll find the best match 🍯\n1️⃣ Who is the honey for?" : "تكرم! 3 أسئلة سريعة وبطلعلك الأنسب 🍯\n1️⃣ لمين العسل؟",
+                [$options(self::PICK_WHO, 'who', [])]
+            );
+        }
+        if (! $need) {
+            return $this->result($en ? '2️⃣ What do you want it for most?' : '2️⃣ لشو بدك ياه أكتر شي؟', [$options(self::PICK_NEED, 'need', ['who' => $who])]);
+        }
+        if (! $budget) {
+            return $this->result($en ? '3️⃣ Roughly how much per jar?' : '3️⃣ قديش ميزانيتك تقريباً للعبوة؟', [$options(self::PICK_BUDGET, 'budget', ['who' => $who, 'need' => $need])]);
+        }
+
+        return $this->pickResult($who, $need, $budget, $catalog, $en);
+    }
+
+    /** نتيجة ساعدني اختار: منتجات فوائدها بتطابق الحاجة، مناسبة للشخص، وضمن الميزانية */
+    private function pickResult(string $who, string $need, string $budgetKey, array $catalog, bool $en): array
+    {
+        $k = $this->knowledge;
+        $max = self::PICK_BUDGET[$budgetKey][2];
+        $harsh = ['مرار', 'حار', 'لاذع', 'لسعه'];
+        $scored = [];
+        foreach ($catalog as $slug => $p) {
+            $d = $this->details[$slug] ?? [];
+            $benefits = implode(' ', array_map(fn ($b) => ($b['label'] ?? '') . ' ' . ($b['text'] ?? ''), array_merge($d['benefitsAr'] ?? [], $d['benefitsEn'] ?? [])));
+            $taste = (string) (collect($d['specsAr'] ?? [])->firstWhere('label', 'الطعم')['text'] ?? '');
+            $honey = $p['category'] === CatalogService::HONEY;
+
+            if ($need === 'taste') {
+                if (! $honey) {
+                    continue;
+                }
+                $score = ($k->containsAny($taste, ['خفيف', 'معتدل', 'متوازن', 'عذب', 'ناعم', 'منعش']) ? 10 : 2) - ($k->containsAny($taste, ['قوي', ...$harsh]) ? 6 : 0);
+            } else {
+                $score = $k->containsAny($benefits, self::NEEDS[$need]) ? 20 : 0;
+            }
+            if ($who === 'kids') {
+                // منتجات الخلية عليها تنبيهات للأطفال، والأعسال المرّة أو الحارة ما بتناسبهم
+                if (! $honey || $k->containsAny($taste, $harsh)) {
+                    continue;
+                }
+                $score += $k->containsAny($benefits, ['اطفال', 'children', 'kids']) ? 15 : 0;
+            }
+            if ($who === 'gift') {
+                $score += ($honey ? 4 : 0) + min(8, (int) round(($this->minPrice($p) ?? 0) / 1000));   // الأفخم أولاً
+            }
+            if ($who === 'family' && $honey) {
+                $score += 3;
+            }
+            if ($score <= 0) {
+                continue;
+            }
+            $card = $max ? $this->withinBudget($p, $max) : $this->withPreselect($p, 500, null);
+            if ($card && $this->minPrice($card) !== null) {
+                $scored[] = [$score, $card];
+            }
+        }
+        usort($scored, fn ($a, $b) => $b[0] <=> $a[0]);
+        $cards = array_map(fn ($row) => $row[1], array_slice($scored, 0, 3));
+
+        $summary = implode(' · ', [self::PICK_WHO[$who][$en ? 1 : 0], self::PICK_NEED[$need][$en ? 1 : 0], self::PICK_BUDGET[$budgetKey][$en ? 1 : 0]]);
+        $again = ['type' => 'ask', 'labelAr' => '🔄 اختيار من جديد', 'labelEn' => '🔄 Start over', 'text' => 'ساعدني اختار', 'textEn' => 'Help me choose'];
+        if (! $cards) {
+            return $this->result(
+                $en ? "I couldn't find a match for ({$summary}) right now 🙈 Try a different budget or need:" : "ما لقيت شي بيناسب ({$summary}) هلق 🙈 جرّب ميزانية أو حاجة تانية:",
+                [$this->actions([$again, $this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?')])]
+            );
+        }
+
+        $lines = [$en ? "Based on your choices ({$summary}), these suit you best 👇" : "حسب اختياراتك ({$summary})، هدول الأنسب إلك 👇"];
+        if ($who === 'kids') {
+            $lines[] = $en ? '🍼 Reminder: honey is not for babies under one year old.' : '🍼 تذكير: العسل مو للأطفال تحت عمر السنة.';
+        }
+        if ($need !== 'taste') {
+            $lines[] = $en ? "This isn't medical advice." : 'هي مو نصيحة طبية.';
+        }
+
+        $compare = count($cards) > 1
+            ? $this->ask('⚖️ قارن بين أول اتنين', '⚖️ Compare the top two', 'شو الفرق بين ' . $cards[0]['nameAr'] . ' و' . $cards[1]['nameAr'] . '؟', 'What is the difference between ' . $cards[0]['nameEn'] . ' and ' . $cards[1]['nameEn'] . '?')
+            : null;
+
+        return $this->result(implode("\n", $lines), [
+            ['type' => 'products', 'items' => $cards],
+            $this->actions(array_filter([$compare, $again])),
+        ]);
+    }
+
+    /** "رجّعلي طلبي الماضي" → نفس منتجات آخر طلب بنفس الكميات، وزر واحد يرجّعها كلها للسلة */
+    private function reorderIntent(?User $user, string $message, array $catalog, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['طلبي الماضي', 'طلبي السابق', 'طلبي القديم', 'نفس طلبي', 'نفس الطلب', 'رجعلي طلبي', 'رجعلي اخر طلب', 'عيدلي طلبي',
+            'كررلي طلبي', 'كرر طلبي', 'اعيد طلبي', 'متل اخر مره', 'زي اخر مره', 'نفس المره الماضيه', 'reorder', 're-order', 'repeat my order', 'order again', 'same as last time'])) {
+            return null;
+        }
+        if (! $user) {
+            return $this->result(
+                $en ? 'Log in first and I will refill your cart with your last order 👇' : 'سجّل دخول أول وبرجّعلك طلبك الماضي عالسلة 👇',
+                [$this->actions([$this->loginAction($this->currentPage ?: '/')])]
+            );
+        }
+
+        $orders = $this->orders->forUser($user, 5)->items();
+        $order = collect($orders)->first(fn ($o) => $o['status'] !== 'cancelled' && ! empty($o['items'])) ?? ($orders[0] ?? null);
+        if (! $order) {
+            return $this->result(
+                $en ? "You don't have a previous order yet. Shall I suggest something? 🍯" : 'ما عندك طلب سابق لسا. بتحب اقترحلك شي؟ 🍯',
+                [$this->actions([$this->ask('🎯 ساعدني اختار', '🎯 Help me choose', 'ساعدني اختار', 'Help me choose')])]
+            );
+        }
+
+        $byVariant = [];
+        foreach ($catalog as $p) {
+            foreach ($p['variants'] as $v) {
+                $byVariant[$v['id']] = [$p, $v];
+            }
+        }
+        $cards = [];
+        $missing = [];
+        foreach ($order['items'] as $item) {
+            [$p, $v] = $byVariant[$item['variantId'] ?? 0] ?? [null, null];
+            if (! $p || $v['status'] !== 'available') {
+                $missing[] = $en ? trim(($item['nameEn'] ?: $item['nameAr']) . ' (' . ($item['sizeEn'] ?: $item['sizeAr']) . ')') : trim($item['nameAr'] . ' (' . $item['sizeAr'] . ')');
+                continue;
+            }
+            $p['preselect'] = ['variantId' => $v['id'], 'qty' => max(1, min((int) $item['quantity'], (int) $v['stock'], 99))];
+            $cards[] = $p;
+        }
+
+        $date = $order['createdAt'] ? Carbon::parse($order['createdAt'])->locale($en ? 'en' : 'ar')->translatedFormat('j F') : '';
+        $reply = $cards
+            ? ($en
+                ? "This is your order #{$order['id']}" . ($date ? " ({$date})" : '') . ". I prepared the same items and quantities 👇 Tap «Add it all» to refill your cart."
+                : "هاد طلبك #{$order['id']}" . ($date ? " ({$date})" : '') . '. جهزتلك نفس المنتجات بنفس الكميات 👇 اكبس «رجّع الطلب للسلة» وبيتعبّى كله.')
+            : ($en ? "The items of order #{$order['id']} aren't available right now." : "منتجات طلبك #{$order['id']} مو متوفرة هلق.");
+        if ($missing) {
+            $reply .= "\n⚠️ " . ($en ? 'Not available now: ' : 'مو متوفر هلق: ') . implode($en ? ', ' : '، ', $missing);
+        }
+
+        return $this->result($reply, $cards ? [
+            ['type' => 'products', 'items' => array_slice($cards, 0, 8)],
+            $this->actions([['type' => 'add_all', 'labelAr' => '🔁 رجّع الطلب للسلة', 'labelEn' => '🔁 Add it all to cart']]),
+        ] : [$this->actions([$this->ask('🎯 ساعدني اختار', '🎯 Help me choose', 'ساعدني اختار', 'Help me choose')])]);
+    }
+
+    /** "خليهن 3" / "زيد وحدة من السدر" / "نقّص الكينا" → تعديل كمية بالسلة (بيتنفذ بالمتصفح فوراً) */
+    private function qtyIntent(string $message, array $cartView, array $catalog, bool $en): ?array
+    {
+        $lines = $cartView['lines'];
+        if (! $lines) {
+            return null;
+        }
+        $k = $this->knowledge;
+        $words = $this->words($message);
+        $dec = (bool) array_intersect($words, ['نقص', 'نقصلي', 'نقصي', 'قلل', 'قللي', 'خفف', 'خففلي'])
+            || $k->containsAny($message, ['شيل وحده', 'شيل واحد', 'شيلي وحده', 'وحده اقل', 'one less', 'decrease', 'reduce']);
+        $inc = ! $dec && ((bool) array_intersect($words, ['زيد', 'زيدلي', 'زيدي', 'زود', 'زودلي'])
+            || $k->containsAny($message, ['كمان وحده', 'كمان واحد', 'وحده كمان', 'واحد كمان', 'one more', 'increase', 'add another']));
+        $set = ! $dec && ! $inc && ((bool) array_intersect($words, ['خلي', 'خليه', 'خليها', 'خليهن', 'خليهم', 'خليلي'])
+            || $k->containsAny($message, ['غير الكميه', 'عدل الكميه', 'غيرلي الكميه', 'عدللي الكميه', 'make it', 'set it to', 'change the quantity', 'change quantity', 'quantity to']));
+        if (! $dec && ! $inc && ! $set) {
+            return null;
+        }
+        $n = $this->countIn($message);
+        if ($set && $n === null) {
+            return null;
+        }
+
+        $targets = $this->linesMentioned($message, $lines);
+        if (! $targets) {
+            // ذكر منتج مو بالسلة: مو تعديل كمية (ممكن بدو يضيفه)
+            if ($this->mentionedCards($message, $catalog)) {
+                return null;
+            }
+            if (count($lines) > 1) {
+                return $this->result(
+                    $en ? 'Which item should I change?' : 'أي منتج بدك عدّل كميته؟',
+                    [$this->actions(array_map(fn ($l) => [
+                        'type' => 'ask',
+                        'labelAr' => $l['nameAr'] . ' (' . $l['sizeAr'] . ') · ' . $l['qty'], 'labelEn' => $l['nameEn'] . ' (' . $l['sizeEn'] . ') · ' . $l['qty'],
+                        'text' => $message . ' ' . $l['nameAr'] . ' ' . $l['grams'] . ' غرام', 'textEn' => $message . ' ' . $l['nameEn'] . ' ' . $l['grams'] . 'g',
+                    ], array_slice($lines, 0, 6)))]
+                );
+            }
+            $targets = $lines;
+        }
+
+        $line = $targets[0];
+        $name = $en ? $line['nameEn'] . ' (' . $line['sizeEn'] . ')' : $line['nameAr'] . ' (' . $line['sizeAr'] . ')';
+        $wanted = max(0, $set ? $n : $line['qty'] + ($inc ? 1 : -1) * ($n ?? 1));
+        $qty = min($wanted, $line['stock'], 99);
+        if ($qty === $line['qty']) {
+            return $this->result(
+                $wanted > $line['stock']
+                    ? ($en ? "{$name}: you already have all {$line['stock']} in stock 🙂" : "{$name}: عندك كل الكمية المتوفرة ({$line['stock']}) 🙂")
+                    : ($en ? "{$name} is already {$qty} in your cart." : "{$name} أصلاً كميته {$qty} بالسلة."),
+                [$this->actions([['type' => 'open_cart', 'labelAr' => '🛒 شوف السلة', 'labelEn' => '🛒 View cart']])]
+            );
+        }
+
+        // السلة بعد التعديل (للعرض؛ المتصفح بيطبق التعديل نفسه)
+        $after = [];
+        foreach ($lines as $l) {
+            if ($l['variantId'] === $line['variantId']) {
+                if ($qty === 0) {
+                    continue;
+                }
+                $l['qty'] = $qty;
+                $l['lineTotal'] = $l['price'] * $qty;
+            }
+            $after[] = $l;
+        }
+        $view = ['lines' => $after, 'count' => array_sum(array_column($after, 'qty')), 'total' => array_sum(array_column($after, 'lineTotal')), 'savings' => 0];
+
+        $reply = $qty === 0
+            ? ($en ? "🗑️ Removed {$name} from your cart." : "🗑️ شلت {$name} من السلة.")
+            : ($en ? "✅ {$name} is now {$qty}" : "✅ صارت كمية {$name}: {$qty}") . ($wanted > $qty ? ($en ? " (that's all we have in stock)." : ' (هاد كل المتوفر).') : '.');
+
+        return $this->result($reply, [
+            ['type' => 'cart_set', 'variantId' => $line['variantId'], 'qty' => $qty],
+            $after ? ['type' => 'cart'] + $view : null,
+            $this->actions($after
+                ? [['type' => 'open_cart', 'labelAr' => '🛒 افتح السلة', 'labelEn' => '🛒 Open cart'], ['type' => 'checkout', 'labelAr' => '✅ أكمل الطلب', 'labelEn' => '✅ Checkout']]
+                : [$this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?')]),
+        ]);
+    }
+
+    /** العدد المطلوب بتعديل الكمية: "3" / "تلاتة" / "وحدة" (بعد تجاهل الأحجام متل 500 غرام) */
+    private function countIn(string $message): ?int
+    {
+        $t = $this->knowledge->normalizeArabic(strtr($message, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
+        $t = preg_replace('/(?<!\d)\d+\s*(?:غ|غرام|غم|g|gr|gram|grams|كيلو|kg)(?=$|[\s\p{P}])/u', ' ', $t) ?? $t;
+        $t = preg_replace('/(?<!\d)(?:30|50|100|125|250|500|1000)(?!\d)/u', ' ', $t) ?? $t;
+        if (preg_match('/(?<!\d)(\d{1,2})(?!\d)/u', $t, $m)) {
+            return (int) $m[1];
+        }
+        if ($q = $this->qtyIn($message)) {
+            return $q;
+        }
+        if (array_intersect($this->words($message), ['وحده', 'واحد', 'وحدة', 'one'])) {
+            return 1;
+        }
+        if (array_intersect($this->words($message), ['صفر', 'zero'])) {
+            return 0;
+        }
+
+        return null;
+    }
+
     // ───────────────────────── السلة ─────────────────────────
 
     /** أسئلة السلة تُجاب من القاعدة مباشرة (أسرع، ولا تحتاج الذكاء الاصطناعي) */
@@ -760,6 +1060,7 @@ class ChatAssistant
                 'sizeEn'    => $variant['labelEn'],
                 'grams'     => $variant['grams'],
                 'qty'       => $qty,
+                'stock'     => (int) $variant['stock'],
                 'price'     => $variant['price'],
                 'lineTotal' => $lineTotal,
             ];
