@@ -36,6 +36,10 @@ import {
   removeCartEntry,
   replaceCartEntry,
 } from '@/lib/cart-quantity';
+import {
+  createGuestCartMergeGate,
+  runGuestCartMerge,
+} from '@/lib/guest-cart-merge';
 
 const GUEST_CART_KEY = 'honeyflow.cart.guest.v1';
 
@@ -213,9 +217,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const guestPreviewKeyRef = useRef('');
   const pendingProductActionsRef = useRef(createCartActionGate());
   const guestMutationQueueRef = useRef(createSerialQueue());
-  const mergeAttemptRef = useRef<{ mergeId: string; token: string } | null>(
-    null,
-  );
+  const mergeAttemptRef = useRef(createGuestCartMergeGate());
   const getCartQuery = useGetCart({
     query: {
       enabled: isSessionReady && Boolean(accessToken),
@@ -330,22 +332,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const mergeId = mergeIdFor(guestLines);
-    if (
-      mergeAttemptRef.current?.mergeId === mergeId &&
-      mergeAttemptRef.current.token === accessToken
-    ) {
-      return;
-    }
-    mergeAttemptRef.current = { mergeId, token: accessToken };
+    if (!mergeAttemptRef.current.begin(mergeId, accessToken)) return;
     setSyncNotice(null);
-    mergeMutation
-      .mutateAsync({
-        data: {
-          mergeId,
-          items: guestLines,
-        },
-      })
-      .then(async () => {
+    void runGuestCartMerge(
+      () =>
+        mergeMutation.mutateAsync({
+          data: {
+            mergeId,
+            items: guestLines,
+          },
+        }),
+      async () => {
         await saveGuestLines([]);
         commitGuestPreview(emptyCart());
         await queryClient.invalidateQueries({
@@ -354,11 +351,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         await queryClient.invalidateQueries({
           queryKey: getGetCheckoutSummaryQueryKey(),
         });
-      })
-      .catch(() => {
+      },
+      () => {
         setSyncNotice('GUEST_CART_MERGE_FAILED');
-      })
-      .finally(() => undefined);
+      },
+    );
   }, [
     accessToken,
     guestLines,
@@ -728,7 +725,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         syncNotice === 'GUEST_CART_MERGE_FAILED' &&
         guestLinesRef.current.length > 0
       ) {
-        mergeAttemptRef.current = null;
+        mergeAttemptRef.current.reset();
         setSyncNotice(null);
         setGuestLines([...guestLinesRef.current]);
       }

@@ -10,7 +10,7 @@ HoneyFlow is a honey marketplace app for customers and professional buyers.
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run test` — test authentication against the development database
+- `pnpm --filter @workspace/api-server run test` — API integration tests; they write to `DATABASE_URL`, so run only with a disposable isolated PostgreSQL database, never the shared development or production database
 - Required env: `DATABASE_URL`, `SESSION_SECRET`, `PORT`
 - Optional delivery env: `HONEYFLOW_EMAIL_WEBHOOK_URL`, `HONEYFLOW_EMAIL_WEBHOOK_TOKEN`, `HONEYFLOW_SMS_WEBHOOK_URL`, `HONEYFLOW_SMS_WEBHOOK_TOKEN`
 - Resend verification sender: `HONEYFLOW_EMAIL_FROM_ADDRESS` (address on a verified sending domain)
@@ -45,9 +45,14 @@ HoneyFlow is a honey marketplace app for customers and professional buyers.
 
 ## Product
 
-The current app includes Arabic/English honey browsing, sign-in, registration,
-account-type selection, phone OTP verification, and password recovery. Product
-orders, payments, delivery, and administration remain future modules.
+The Expo app and API include Arabic/English catalog browsing, registration and
+OTP verification, password recovery, guest and authenticated carts, checkout,
+orders and cancellation, delivery-pricing administration, payment-confirmation
+administration, professional-account approval, delivery-agent tracking/history,
+quotations, and support. Delivery-zone data and prices still require business
+approval before activation; test fixtures and canvas mockups are not commercial
+configuration. No payment or messaging provider should be treated as live
+without its required configuration and verification.
 
 ## User preferences
 
