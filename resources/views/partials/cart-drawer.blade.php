@@ -112,6 +112,25 @@
                 </div>
             </template>
 
+            <!-- تفريغ السلة كلها: بكبستين حتى ما تنفضى بالغلط (الأولى بتجهّز 4 ثواني، التانية بتفضّي) -->
+            <div class="flex items-center justify-between gap-2 mb-3"
+                 x-show="$store.cart.items.length > 0"
+                 x-data="{ armed: false, timer: null,
+                           tap() {
+                               clearTimeout(this.timer);
+                               if (!this.armed) { this.armed = true; this.timer = setTimeout(() => { this.armed = false; }, 4000); return; }
+                               this.armed = false;
+                               Alpine.store('cart').clear();
+                               Alpine.store('cart').checkout = false;
+                           } }">
+                <span class="text-xs font-bold text-honey-800"
+                      x-text="lang === 'ar' ? ($store.cart.count + ' قطعة بالسلة') : ($store.cart.count + ($store.cart.count === 1 ? ' item' : ' items') + ' in your cart')"></span>
+                <button type="button" @click="tap()" data-cart-clear
+                        class="text-xs font-bold rounded-full px-3 py-1.5 border transition active:scale-95"
+                        :class="armed ? 'bg-red-600 text-white border-red-600 shadow' : 'text-red-600 border-red-200 bg-white hover:bg-red-50'"
+                        x-text="armed ? (lang === 'ar' ? 'اكبس مرة تانية للتأكيد' : 'Tap again to confirm') : (lang === 'ar' ? '🗑️ تفريغ السلة' : '🗑️ Empty cart')">🗑️ تفريغ السلة</button>
+            </div>
+
             <!-- عناصر السلة -->
             <div class="space-y-3"
                  x-show="$store.cart.items.length > 0">
