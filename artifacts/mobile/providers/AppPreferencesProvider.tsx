@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Context } from 'react';
 import { ActivityIndicator, View, useColorScheme } from 'react-native';
 import { getGetAccountQueryKey, useGetAccount, useUpdateAccount, type AccountData } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -19,7 +19,13 @@ type Preferences = {
   setTheme: (theme: Theme) => Promise<void>;
   setAutomaticDirection: (enabled: boolean) => Promise<void>;
 };
-const Context = createContext<Preferences | null>(null);
+// Expo can evaluate a provider module in more than one async route bundle.
+// Keep the context identity shared so those consumers see the root provider.
+const preferenceContextGlobal = globalThis as typeof globalThis & {
+  __HONEYFLOW_APP_PREFERENCES_CONTEXT__?: Context<Preferences | null>;
+};
+const Context = preferenceContextGlobal.__HONEYFLOW_APP_PREFERENCES_CONTEXT__ ??=
+  createContext<Preferences | null>(null);
 const LANGUAGE_KEY = 'honeyflow.preferences.language';
 const THEME_KEY = 'honeyflow.preferences.theme';
 const AUTO_DIRECTION_KEY = 'honeyflow.preferences.automatic-direction';
