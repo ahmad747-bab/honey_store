@@ -168,3 +168,73 @@ mtime_ms = 1797784601820
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/86e2d49f-0c8a-4369-98b9-449d5ef985ce/7a5fd063-828d-4740-91b4-1124e9ad4eb5"
 storage_version_token = "1797785665308236"
 content_type = "text/csv"
+
+[[outputs]]
+id = "3_vhtvtIVzrOd2SondGiR"
+uri = "file://generated-artifacts/honeyflow-catalog-review/honeyflow-catalog-review-package.zip"
+type = "unspecified"
+title = "حزمة مراجعة كتالوج HoneyFlow"
+description = "حزمة مراجعة كاملة للـ85 منتجاً و115 صورة؛ لا تحتوي بيانات جاهزة للاستيراد."
+logical_id = "0a0d3576-0a83-4cef-9be1-da0b5be3fe97"
+content_hash = "sha256:126539d831d7af55e63da89e9debfc3e46a815e248acb6328584815c7362f0a8"
+size = 933860
+mtime_ms = 1797830870693
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/0a0d3576-0a83-4cef-9be1-da0b5be3fe97/d10b7e55-6177-45cd-8d79-4cfbb6e1a7a3"
+storage_version_token = "1797830899759121"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "LdRglK1eNQfW1j0LS3IRr"
+uri = "file://generated-artifacts/honeyflow-catalog-review/report.html"
+type = "html"
+title = "تقرير مراجعة الكتالوج التفاعلي"
+description = "تقرير HTML ذاتي الاكتفاء يتضمن قائمة المنتجات والصور والفوائد والمواصفات المقترحة."
+logical_id = "04689f1d-c55d-47a9-9d34-0b7631a46ffb"
+content_hash = "sha256:a458a0ad728f5fa80554e1daff12a189fdf82234fe5f232add79c58d8f5c0c0a"
+size = 2575265
+mtime_ms = 1797830865617
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/04689f1d-c55d-47a9-9d34-0b7631a46ffb/6589740d-935d-42d7-9ee2-0925c47b7eb3"
+storage_version_token = "1797830901095367"
+content_type = "text/html"
+
+[[outputs]]
+id = "0m0coaKctlwtfJfqHnhBW"
+uri = "file://generated-artifacts/honeyflow-catalog-review/product-review.csv"
+type = "table"
+title = "قائمة المنتجات ونتائج المراجعة"
+description = "85 صفاً بمعلومات المصدر والحقول المقترحة وملاحظات كل منتج."
+logical_id = "056b81e6-9d95-419a-b10d-c01969f3d5ed"
+content_hash = "sha256:26c207fc7413ec987ccb7872c07c7376bca5b3862a2aca20c7dc7e40ab25c9bf"
+size = 46058
+mtime_ms = 1797830808091
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/056b81e6-9d95-419a-b10d-c01969f3d5ed/7b5a0b23-3f93-46b1-b29d-79ca535e7a9c"
+storage_version_token = "1797830902366675"
+content_type = "text/csv"
+
+[[outputs]]
+id = "LtjdiNOvxFE1uEJigCREg"
+uri = "file://generated-artifacts/honeyflow-catalog-review/image-review.csv"
+type = "table"
+title = "جرد الصور ومطابقتها"
+description = "115 صورة مع الامتداد والأبعاد والحجم ومراجع المنتجات والتصنيفات."
+logical_id = "7da463b3-862b-4cb3-baa1-246f64acf9ed"
+content_hash = "sha256:65031ef35d3eb2be1fade1d8a848e676955aeafa9bf891ac9e6f6a98b9c77266"
+size = 28291
+mtime_ms = 1797830705633
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/7da463b3-862b-4cb3-baa1-246f64acf9ed/6df68f01-175f-40b9-a794-ab8520003c78"
+storage_version_token = "1797830903632248"
+content_type = "text/csv"
+
+[[outputs]]
+id = "lV_5lr7u9vSuPUqXspJLQ"
+uri = "file://generated-artifacts/honeyflow-catalog-review/catalog-review-proposal.json"
+type = "unspecified"
+title = "نسخة كتالوج للمراجعة فقط"
+description = "يحفظ المصدر كما ورد ويفصل عنه النسخة المقترحة؛ مُعلّم بوضوح كغير قابل للاستيراد."
+logical_id = "4c26ed9e-48aa-47e8-a1c9-f76198c8da60"
+content_hash = "sha256:ca3102e71852baae0e38abb7eae62e8a84209c7f05a30fd92e30d76287af4ec6"
+size = 766949
+mtime_ms = 1797830808088
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:4588fea1-4f11-4469-b215-6222cfee57b6/4c26ed9e-48aa-47e8-a1c9-f76198c8da60/08b7a661-5f22-45de-89e5-4d41220275a4"
+storage_version_token = "1797830904958272"
+content_type = "application/octet-stream"

@@ -6,4 +6,6 @@
 
 artifacts/mobile/static-build/
 
+/generated-artifacts/
+
 /.private-storage/
