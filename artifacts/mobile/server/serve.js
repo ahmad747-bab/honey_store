@@ -12,13 +12,13 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { resolveStaticPath } = require('./path-utils');
+const { readConfinedFile, resolveStaticPath } = require('./path-utils');
 
 const STATIC_ROOT = path.resolve(__dirname, '..', 'static-build');
 const TEMPLATE_PATH = path.resolve(__dirname, 'templates', 'landing-page.html');
 const MANIFEST_PATHS = Object.freeze({
-  ios: path.join(STATIC_ROOT, 'ios', 'manifest.json'),
-  android: path.join(STATIC_ROOT, 'android', 'manifest.json'),
+  ios: '/ios/manifest.json',
+  android: '/android/manifest.json',
 });
 const basePath = (process.env.BASE_PATH || '/').replace(/\/+$/, '');
 
@@ -74,21 +74,32 @@ function serveManifest(platform, res) {
       ? MANIFEST_PATHS[platform]
       : null;
 
-  if (!manifestPath || !fs.existsSync(manifestPath)) {
+  if (!manifestPath) {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(
-      JSON.stringify({ error: `Manifest not found for platform: ${platform}` }),
+      JSON.stringify({ error: 'Manifest not found.' }),
     );
     return;
   }
 
-  const manifest = fs.readFileSync(manifestPath, 'utf-8');
+  const resolvedPath = resolveStaticPath(STATIC_ROOT, manifestPath);
+  const result = resolvedPath
+    ? readConfinedFile(STATIC_ROOT, resolvedPath)
+    : { status: 'forbidden' };
+  if (result.status !== 'ok') {
+    res.writeHead(result.status === 'forbidden' ? 403 : 404, {
+      'content-type': 'application/json',
+    });
+    res.end(JSON.stringify({ error: 'Manifest not found.' }));
+    return;
+  }
+
   res.writeHead(200, {
     'content-type': 'application/json',
     'expo-protocol-version': '1',
     'expo-sfv-version': '0',
   });
-  res.end(manifest);
+  res.end(result.content);
 }
 
 function serveLandingPage(req, res, landingPageTemplate, appName) {
@@ -117,17 +128,17 @@ function serveStaticFile(urlPath, res) {
     return;
   }
 
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    res.writeHead(404);
-    res.end('Not Found');
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const result = readConfinedFile(STATIC_ROOT, filePath);
+  if (result.status !== 'ok') {
+    res.writeHead(result.status === 'forbidden' ? 403 : 404);
+    res.end(result.status === 'forbidden' ? 'Forbidden' : 'Not Found');
     return;
   }
 
-  const ext = path.extname(filePath).toLowerCase();
-  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  const content = fs.readFileSync(filePath);
   res.writeHead(200, { 'content-type': contentType });
-  res.end(content);
+  res.end(result.content);
 }
 
 const landingPageTemplate = fs.readFileSync(TEMPLATE_PATH, 'utf-8');
