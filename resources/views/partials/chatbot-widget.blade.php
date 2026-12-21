@@ -475,6 +475,22 @@
     .hc-bubble ol li::marker { color: var(--hc-amber); font-weight: 700; }
     .hc-bubble strong { color: var(--hc-brown); font-weight: 800; }
     .hc-time { font-size: 10.5px; color: #a8a29e; margin-top: 4px; padding: 0 6px; }
+    /* 🔊 اسمع الجواب: جنب وقت رد المساعد */
+    .hc-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0 6px; }
+    .hc-meta .hc-time { margin: 0; padding: 0; }
+    .hc-speak {
+        display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 999px;
+        border: 1px solid #f5d58f; background: #fff; color: #b45309; cursor: pointer;
+        transition: background .2s, color .2s, transform .2s, border-color .2s;
+    }
+    .hc-speak:hover { background: #fff3cf; transform: translateY(-1px); }
+    .hc-speak:focus-visible { outline: 2px solid var(--hc-gold-2); outline-offset: 2px; }
+    .hc-speak .hc-ico-stop { display: none; }
+    .hc-speak.is-speaking { background: linear-gradient(135deg, #ffd361, #f2a516); border-color: transparent; color: #3a1a06; animation: hcSpeakPulse 1.3s ease-in-out infinite; }
+    .hc-speak.is-speaking .hc-ico-play { display: none; }
+    .hc-speak.is-speaking .hc-ico-stop { display: block; }
+    @keyframes hcSpeakPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 165, 22, .55); } 60% { box-shadow: 0 0 0 7px rgba(242, 165, 22, 0); } }
+    @media (prefers-reduced-motion: reduce) { .hc-speak.is-speaking { animation: none; } }
 
     /* مؤشر الكتابة */
     .hc-typing { display: inline-flex; gap: 5px; padding: 15px 16px; }
@@ -720,6 +736,101 @@
         let history = loadHistory();
         let busy = false;
 
+        // ---------- قراءة الجواب بصوت (speechSynthesis: مجاني ومن المتصفح نفسه) ----------
+        // بيختار أحسن صوت عربي موجود: السوري أولاً، والطبيعي (Natural/Online) قبل العادي.
+        // إذا سأل الزبون بالمايك 🎙️ الرد بينقرأ لحاله (autoSpeak)، وإلا بزر 🔊 تحت كل رد.
+        let autoSpeak = false;
+        const SPEAK_ICON = '<svg class="hc-ico-play" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+            + '<svg class="hc-ico-stop" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>';
+        const speech = (() => {
+            const synth = window.speechSynthesis;
+            if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return null;
+            let voices = [];
+            let current = null;   // زر الرد اللي عم ينقرأ هلق
+            let warnedAuto = false;
+            const load = () => { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } };
+            load();
+            try { synth.addEventListener('voiceschanged', load); } catch (e) { synth.onvoiceschanged = load; }
+            // كروم بيحمّل الأصوات متأخر شوي
+            const ready = async () => { for (let i = 0; i < 12 && !voices.length; i++) { await new Promise((r) => setTimeout(r, 100)); load(); } };
+            const isArabicText = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length >= (t.match(/[A-Za-z]/g) || []).length;
+
+            function pickVoice(arabic) {
+                const rank = (v) => (/natural|online|neural/i.test(v.name) ? 20 : 0)
+                    + (arabic
+                        ? (/^ar[-_]SY/i.test(v.lang) ? 100 : /^ar[-_](LB|JO|PS)/i.test(v.lang) ? 40 : /^ar[-_]SA/i.test(v.lang) ? 10 : 0)
+                        : (/^en[-_]US/i.test(v.lang) ? 5 : 0));
+                return voices.filter((v) => (arabic ? /^ar([-_]|$)/i : /^en([-_]|$)/i).test(v.lang || '')).sort((a, b) => rank(b) - rank(a))[0] || null;
+            }
+
+            // النص بس: بلا إيموجي ورموز، والأسطر بتصير جمل
+            function clean(text, arabic) {
+                return text
+                    .replace(/#(\d+)/g, (_, n) => (arabic ? ' رقم ' : ' number ') + n)
+                    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}]/gu, ' ')
+                    .replace(/ل\.ج/g, 'ليرة')
+                    .replace(/[•*_`>|~]+/g, ' ')
+                    .replace(/\s*\n+\s*/g, '. ')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+            }
+
+            // جمل قصيرة: كروم بيقطع القراءات الطويلة بالنص
+            function chunks(text) {
+                const out = [];
+                let cur = '';
+                text.split(/(?<=[.!?؟؛،,])\s+/u).forEach((p) => {
+                    if (cur && (cur + ' ' + p).length > 180) { out.push(cur); cur = p; } else { cur = cur ? cur + ' ' + p : p; }
+                });
+                if (cur) out.push(cur);
+                return out;
+            }
+
+            const setState = (btn, on) => {
+                if (!btn) return;
+                btn.classList.toggle('is-speaking', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                btn.title = on ? tr('إيقاف القراءة', 'Stop') : tr('اسمع الجواب', 'Listen');
+            };
+            function stop() {
+                try { synth.cancel(); } catch (e) {}
+                setState(current, false);
+                current = null;
+            }
+
+            async function speak(text, btn, auto = false) {
+                stop();
+                await ready();
+                const arabic = isArabicText(text);
+                const voice = pickVoice(arabic);
+                if (arabic && !voice) {
+                    if (!auto || !warnedAuto) {
+                        warnedAuto = warnedAuto || auto;
+                        addMessage('bot', tr('🔊 ما لقيت صوت عربي بمتصفحك. افتح الموقع بمتصفح Edge (فيه أصوات عربية طبيعية، وفي منها صوت سوري)، أو ضيف الكلام العربي من إعدادات ويندوز ← الوقت واللغة ← الكلام.',
+                            "🔊 I couldn't find an Arabic voice in your browser. Open the site in Microsoft Edge (it has natural Arabic voices), or add Arabic speech in Windows Settings → Time & language → Speech."), { error: true });
+                    }
+                    return;
+                }
+                const pieces = chunks(clean(text, arabic));
+                if (!pieces.length) return;
+                await new Promise((r) => setTimeout(r, 60));   // كروم أحياناً بيضيّع أول جملة إذا انحكت فوراً بعد الإيقاف
+                current = btn;
+                setState(btn, true);
+                try { synth.resume(); } catch (e) {}
+                pieces.forEach((piece, i) => {
+                    const u = new SpeechSynthesisUtterance(piece);
+                    if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = arabic ? 'ar-SA' : 'en-US'; }
+                    u.rate = arabic ? 0.95 : 1;
+                    const done = () => { if (current === btn) { setState(btn, false); current = null; } };
+                    if (i === pieces.length - 1) u.onend = done;
+                    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') done(); };
+                    synth.speak(u);
+                });
+            }
+
+            return { speak, stop, toggle: (text, btn) => (current === btn ? stop() : speak(text, btn)) };
+        })();
+
         function loadHistory() {
             try {
                 const data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -813,7 +924,23 @@
             const time = document.createElement('span');
             time.className = 'hc-time';
             time.textContent = formatTime(msg.t);
-            stack.appendChild(time);
+            if (msg.role === 'bot' && !msg.error && speech && msg.text.trim()) {
+                // 🔊 جنب الوقت: اكبس ليقرأ الرد، واكبس مرة تانية ليوقف
+                const meta = document.createElement('div');
+                meta.className = 'hc-meta';
+                const speakBtn = document.createElement('button');
+                speakBtn.type = 'button';
+                speakBtn.className = 'hc-speak';
+                speakBtn.title = tr('اسمع الجواب', 'Listen');
+                speakBtn.setAttribute('aria-label', tr('اسمع الجواب', 'Listen to the reply'));
+                speakBtn.setAttribute('aria-pressed', 'false');
+                speakBtn.innerHTML = SPEAK_ICON;
+                speakBtn.addEventListener('click', () => speech.toggle(msg.text, speakBtn));
+                meta.append(time, speakBtn);
+                stack.appendChild(meta);
+            } else {
+                stack.appendChild(time);
+            }
 
             row.appendChild(stack);
             if (msg.role === 'bot') {
@@ -872,6 +999,7 @@
             } else {
                 scrollToBottom(true);
             }
+            return row;
         }
 
         function showTyping() {
@@ -1224,6 +1352,7 @@
         }
 
         function setOpen(open) {
+            if (!open) speech?.stop();
             if (pageMode) { scrollToBottom(false); return; }
             if (open) prefetchAssistant();
             document.documentElement.classList.remove('hc-boot-open');
@@ -1239,6 +1368,7 @@
         }
 
         function resetChat() {
+            speech?.stop();
             try { sessionStorage.removeItem('hc-nudged'); sessionStorage.removeItem('hc-paired'); sessionStorage.removeItem('hc-hint-state'); } catch (e) {}
             history = [];
             saveHistory();
@@ -1254,8 +1384,12 @@
 
         // ---------- الإرسال ----------
         async function submitQuestion(message) {
+            // سؤال بالمايك → الرد بينقرأ لحاله
+            const speakReply = autoSpeak;
+            autoSpeak = false;
             const text = (message || '').trim();
             if (!text || busy) return;
+            speech?.stop();
             markHintDone();
 
             busy = true;
@@ -1286,7 +1420,8 @@
                 hideTyping();
 
                 if (data.reply) {
-                    addMessage('bot', data.reply, Array.isArray(data.blocks) && data.blocks.length ? { blocks: data.blocks } : {});
+                    const row = addMessage('bot', data.reply, Array.isArray(data.blocks) && data.blocks.length ? { blocks: data.blocks } : {});
+                    if (speakReply && speech) speech.speak(data.reply, row.querySelector('.hc-speak'), true);
                 } else if (response.status === 419) {
                     addMessage('bot', tr('انتهت صلاحية الجلسة. يرجى تحديث الصفحة ثم إعادة إرسال سؤالك.', 'Your session expired. Please refresh the page and ask again.'), { error: true });
                 } else if (response.status === 429) {
@@ -1500,7 +1635,7 @@
                 r.onend = () => {
                     if (rec !== r || !listening) return;
                     stopUi();
-                    if (heard && input.value.trim()) submitQuestion(input.value);
+                    if (heard && input.value.trim()) { autoSpeak = true; submitQuestion(input.value); }   // سأل بصوته → الرد بينقرأ بصوت
                     // بعض المتصفحات بتسكّر بدون خطأ إذا ما سمعت شي
                     else addMessage('bot', tr('ما سمعت شي 🎙️ اكبس المايك، استنى لما يصير أحمر، واحكي قريب منه.', "I didn't hear anything 🎙️ Tap the mic, wait until it turns red, then speak close to it."), { error: true });
                 };
@@ -1510,6 +1645,7 @@
             micBtn.addEventListener('click', () => {
                 if (listening) { rec && rec.stop(); return; }
                 if (busy) return;
+                speech?.stop();   // حتى ما يسمع المايك صوت المساعد نفسه
                 heard = false;
                 input.value = '';
                 // اللهجة الشامية أولاً، ثم الفصحى إن لم يدعمها المتصفح

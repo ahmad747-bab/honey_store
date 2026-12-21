@@ -58,4 +58,15 @@ class AssistantPageTest extends TestCase
 
         $this->get('/assistant')->assertOk()->assertSeeText('Esraa AI Assistant')->assertSeeText('Which honey is best for a cough?');
     }
+
+    public function test_chat_can_read_replies_aloud_and_auto_reads_after_a_voice_question(): void
+    {
+        // السلوك نفسه مجرَّب بالمتصفح (صوت سوري، تقطيع جمل، إيقاف، قراءة تلقائية بعد المايك)؛ هون منتأكد إنه موجود بالصفحة
+        $this->get('/honey-types')
+            ->assertOk()
+            ->assertSee('window.speechSynthesis', false)
+            ->assertSee("className = 'hc-speak'", false)
+            ->assertSee('autoSpeak = true; submitQuestion(input.value);', false)
+            ->assertSee('ما لقيت صوت عربي بمتصفحك', false);
+    }
 }
