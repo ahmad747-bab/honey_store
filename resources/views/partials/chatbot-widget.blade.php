@@ -475,6 +475,28 @@
     .hc-bubble ol li::marker { color: var(--hc-amber); font-weight: 700; }
     .hc-bubble strong { color: var(--hc-brown); font-weight: 800; }
     .hc-time { font-size: 10.5px; color: #a8a29e; margin-top: 4px; padding: 0 6px; }
+    /* ✅ إتمام الطلب جوّا الشات */
+    .hc-checkout { background: #fff; border: 1px solid #f5d58f; border-radius: 18px; padding: 12px; display: grid; gap: 8px; box-shadow: 0 8px 22px -16px rgba(120, 53, 15, .45); }
+    .hc-co-title { font-size: 12.5px; font-weight: 800; color: var(--hc-brown); margin-top: 2px; }
+    .hc-co-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: #57534e; }
+    .hc-co-lines li { display: flex; justify-content: space-between; gap: 8px; }
+    .hc-co-lines b { color: var(--hc-brown); white-space: nowrap; }
+    .hc-co-total { display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px dashed #f3e3bd; font-weight: 900; color: var(--hc-dark); font-size: 13.5px; }
+    .hc-co-opts { display: grid; gap: 6px; }
+    .hc-co-opts.is-row { grid-template-columns: 1fr 1fr; }
+    .hc-co-opt { text-align: start; padding: 8px 10px; border-radius: 12px; border: 1.5px solid #f3e3bd; background: #fffaf0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; color: #57311a; display: grid; gap: 2px; transition: border-color .2s, background .2s, box-shadow .2s; }
+    .hc-co-opt small { font-size: 11px; font-weight: 600; color: #78716c; }
+    .hc-co-opt.is-selected { border-color: #f2a516; background: #fff3cf; box-shadow: 0 0 0 3px rgba(242, 165, 22, .15); }
+    .hc-co-link { justify-self: start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12px; font-weight: 800; color: #b45309; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .hc-co-errors:empty { display: none; }
+    .hc-co-errors { font-size: 12px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 6px 8px; white-space: pre-line; }
+    .hc-co-confirm { margin-top: 4px; padding: 11px 12px; border: 0; border-radius: 14px; font: inherit; font-weight: 900; font-size: 13.5px; color: #3a1a06; background: linear-gradient(135deg, #ffd361, #f2a516); box-shadow: 0 10px 22px -12px rgba(226, 138, 11, .9); cursor: pointer; transition: transform .2s, filter .2s, background .2s; }
+    .hc-co-confirm:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
+    .hc-co-confirm.is-armed { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .hc-co-confirm:disabled { opacity: .55; cursor: not-allowed; }
+    .hc-co-note { margin: 0; font-size: 12.5px; color: #57534e; }
+    .hc-checkout.is-done { background: #ecfdf5; border-color: #a7f3d0; }
+    .hc-co-done { margin: 0; font-weight: 900; color: #065f46; font-size: 13px; }
     /* ✍️ الرد بينكتب كلمة كلمة، والبطاقات والأزرار بتطلع بعده */
     .hc-w { opacity: 0; animation: hcWord .3s ease-out forwards; }
     @keyframes hcWord { to { opacity: 1; } }
@@ -1169,6 +1191,7 @@
                 else if (block.type === 'cart') wrap.appendChild(cartSummary(block));
                 else if (block.type === 'order') wrap.appendChild(orderCard(block));
                 else if (block.type === 'compare') wrap.appendChild(compareTable(block));
+                else if (block.type === 'checkout') wrap.appendChild(checkoutCard(block));
                 else if (block.type === 'actions') wrap.appendChild(actionsRow(block.items || [], wrap));
             });
             return wrap;
@@ -1276,6 +1299,157 @@
             addMessage('bot', tr('✅ أضفت للسلة: ' + listAr, '✅ Added to your cart: ' + listEn), {
                 blocks: [{ type: 'actions', items: steps }],
             });
+        }
+
+        /** ✅ إتمام الطلب جوّا الشات: نفس نظام طلب السلة (submitOrder) بالأسعار والمخزون الحقيقية */
+        function startChatCheckout() {
+            addMessage('bot', tr('🧾 راجع طلبك، واختار العنوان وطريقة الدفع، وأكّد 👇', '🧾 Review your order, choose the address and payment, then confirm 👇'), { blocks: [{ type: 'checkout' }] });
+        }
+
+        function checkoutCard(block) {
+            const box = el('div', 'hc-checkout');
+            const store = cartStore();
+            if (block.done) {
+                box.classList.add('is-done');
+                box.appendChild(el('p', 'hc-co-done', tr('✅ تم الطلب #' + block.orderId, '✅ Order #' + block.orderId + ' placed')));
+                return box;
+            }
+            if (!store) return box;
+            if (!store.user) {
+                box.appendChild(el('p', 'hc-co-note', tr('لتكمّل الطلب لازم تسجّل دخول أول، وبترجع لهون والسلة متل ما هي.', 'Please log in to place the order; you will come back here with the same cart.')));
+                box.appendChild(actionsRow([{ type: 'navigate', url: store.loginUrl + '?return=' + encodeURIComponent(location.pathname), labelAr: '🔑 سجّل دخول', labelEn: '🔑 Log in' }], box));
+                return box;
+            }
+            if (!store.items.length) {
+                box.appendChild(el('p', 'hc-co-note', tr('سلتك فاضية لسا 🍯', 'Your cart is empty for now 🍯')));
+                box.appendChild(actionsRow([{ type: 'ask', labelAr: '🎯 ساعدني اختار', labelEn: '🎯 Help me choose', text: 'ساعدني اختار', textEn: 'Help me choose' }], box));
+                return box;
+            }
+
+            // 1) ملخص الطلب
+            box.appendChild(el('div', 'hc-co-title', tr('🧾 ملخص طلبك', '🧾 Your order')));
+            const lines = el('ul', 'hc-co-lines');
+            const totalRow = el('div', 'hc-co-total');
+            box.append(lines, totalRow);
+            let shownTotal = 0;
+            function paintSummary() {
+                lines.replaceChildren(...store.items.map((i) => {
+                    const li = el('li');
+                    li.append(
+                        el('span', '', i.qty + ' × ' + (isEn() ? (i.nameEn || i.nameAr) : i.nameAr) + ' (' + (isEn() ? (i.variantEn || i.variantAr) : i.variantAr) + ')'),
+                        el('b', '', money(i.price * i.qty)),
+                    );
+                    return li;
+                }));
+                shownTotal = store.total;
+                totalRow.replaceChildren(el('span', '', tr('المجموع', 'Total')), el('span', '', money(shownTotal) + ' ' + cur()));
+            }
+            paintSummary();
+
+            // 2) عنوان التوصيل: العناوين المحفوظة (الجديد من فورم السلة لأنه فيه خريطة وGPS)
+            box.appendChild(el('div', 'hc-co-title', tr('📍 عنوان التوصيل', '📍 Delivery address')));
+            const addrs = store.savedAddresses;
+            let addressId = (addrs.find((a) => a.id === store.customer.addressId) || addrs.find((a) => a.isDefault) || addrs[0] || {}).id ?? null;
+            const addrBox = el('div', 'hc-co-opts');
+            box.appendChild(addrBox);
+            const addrButtons = addrs.map((a) => {
+                const b = el('button', 'hc-co-opt');
+                b.type = 'button';
+                b.append(el('b', '', (a.isDefault ? '🏡 ' : '📍 ') + a.label), el('small', '', [isEn() ? a.cityEn : a.cityAr, a.area, a.street].filter(Boolean).join(' — ')));
+                b.addEventListener('click', () => { addressId = a.id; disarm(); });
+                addrBox.appendChild(b);
+                return [a, b];
+            });
+            const newAddress = el('button', 'hc-co-link', addrs.length
+                ? tr('➕ عنوان جديد (من السلة)', '➕ New address (in the cart)')
+                : tr('➕ أضف عنوان التوصيل (من السلة)', '➕ Add your delivery address (in the cart)'));
+            newAddress.type = 'button';
+            newAddress.addEventListener('click', () => { setOpen(false); store.open(); store.customer.addressId = 'new'; store.startCheckout(); });
+            addrBox.appendChild(newAddress);
+
+            // 3) طريقة الدفع
+            box.appendChild(el('div', 'hc-co-title', tr('💳 طريقة الدفع', '💳 Payment')));
+            let payment = store.customer.payment || 'cash_on_delivery';
+            const payBox = el('div', 'hc-co-opts is-row');
+            box.appendChild(payBox);
+            const payButtons = [['cash_on_delivery', '💵 الدفع عند الاستلام', '💵 Cash on delivery'], ['sham_cash', '📱 شام كاش', '📱 Sham Cash']].map(([value, ar, en]) => {
+                const b = el('button', 'hc-co-opt', tr(ar, en));
+                b.type = 'button';
+                b.addEventListener('click', () => { payment = value; disarm(); });
+                payBox.appendChild(b);
+                return [value, b];
+            });
+
+            // 4) التأكيد بكبستين (الأولى بتجهّز 4 ثواني)
+            const errors = el('div', 'hc-co-errors');
+            const confirm = el('button', 'hc-co-confirm');
+            confirm.type = 'button';
+            const openCart = el('button', 'hc-co-link', tr('🛒 أو كمّل من السلة', '🛒 Or continue in the cart'));
+            openCart.type = 'button';
+            openCart.addEventListener('click', () => { setOpen(false); store.open(); store.startCheckout(); });
+            box.append(errors, confirm, openCart);
+
+            let armedNow = false;
+            let timer = null;
+            function disarm() { armedNow = false; clearTimeout(timer); paint(); }
+            function paint() {
+                addrButtons.forEach(([a, b]) => b.classList.toggle('is-selected', a.id === addressId));
+                payButtons.forEach(([v, b]) => b.classList.toggle('is-selected', v === payment));
+                confirm.disabled = !addressId || store.submitting;
+                confirm.classList.toggle('is-armed', armedNow);
+                confirm.textContent = store.submitting ? tr('جارٍ إرسال الطلب…', 'Placing your order…')
+                    : !addressId ? tr('أضف عنوان التوصيل أول', 'Add a delivery address first')
+                    : armedNow ? tr('اكبس مرة تانية للتأكيد', 'Tap again to confirm')
+                    : tr('✅ أكّد الطلب · ', '✅ Place order · ') + money(shownTotal) + ' ' + cur();
+            }
+
+            confirm.addEventListener('click', async () => {
+                if (store.submitting || !addressId) return;
+                // السلة تغيّرت من بعد ما انعرضت البطاقة: منحدّث الملخص ومنطلب تأكيد من جديد
+                if (!store.items.length || store.total !== shownTotal) {
+                    paintSummary();
+                    errors.textContent = tr('السلة تغيّرت، راجع الملخص وأكّد من جديد.', 'Your cart changed. Check the summary and confirm again.');
+                    disarm();
+                    return;
+                }
+                if (!armedNow) {
+                    armedNow = true;
+                    clearTimeout(timer);
+                    timer = setTimeout(() => { armedNow = false; paint(); }, 4000);
+                    paint();
+                    return;
+                }
+                clearTimeout(timer);
+                armedNow = false;
+                errors.textContent = '';
+                const before = store.lastOrder;
+                store.customer.addressId = addressId;
+                store.customer.payment = payment;
+                const sending = store.submitOrder();
+                paint();
+                await sending;
+                const order = store.lastOrder;
+                if (order && order !== before) {
+                    Object.assign(block, { done: true, orderId: order.id });
+                    saveHistory();
+                    box.classList.add('is-done');
+                    box.replaceChildren(el('p', 'hc-co-done', tr('✅ تم الطلب #' + order.id, '✅ Order #' + order.id + ' placed')));
+                    addMessage('bot', tr(
+                        '🎉 تم طلبك #' + order.id + ' بنجاح! المجموع ' + money(order.total_price) + ' ' + cur() + '.\nالمتجر رح يراجعه ويتواصل معك لتأكيد التوصيل والدفع.',
+                        '🎉 Your order #' + order.id + ' is placed! Total ' + money(order.total_price) + ' ' + cur() + '.\nThe store will review it and contact you to confirm delivery and payment.'
+                    ), { blocks: [{ type: 'actions', items: [
+                        order.whatsapp_url ? { type: 'link', url: order.whatsapp_url, labelAr: '💬 ابعت الملخص واتساب', labelEn: '💬 Send summary on WhatsApp' } : null,
+                        { type: 'ask', labelAr: '📦 تابع طلبي', labelEn: '📦 Track my order', text: 'وين طلبي؟', textEn: 'Where is my order?' },
+                    ].filter(Boolean) }] });
+                    return;
+                }
+                errors.textContent = (store.errors || []).join('\n') || tr('تعذّر إرسال الطلب. جرّب مرة تانية.', 'Could not place the order. Please try again.');
+                paintSummary();
+                paint();
+            });
+
+            paint();
+            return box;
         }
 
         /** "خليهن 3" من الشات: السيرفر بيحسب الكمية (ضمن المخزون) والمتصفح بيطبقها على السلة */
@@ -1453,11 +1627,8 @@
                     if (store) { setOpen(false); store.open(); }
                     break;
                 case 'checkout':
-                    if (store) {
-                        setOpen(false);
-                        store.open();
-                        if (store.items.length) store.startCheckout();
-                    }
+                    // إتمام الطلب جوّا الشات (وبالبطاقة زر "أو كمّل من السلة" للي بدو ياها)
+                    startChatCheckout();
                     break;
                 case 'add_all': {
                     const lines = [...blocksWrap.querySelectorAll('.hc-pcard')].map((c) => c._line && c._line()).filter(Boolean);

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
  *
  * شكل الرد:
  *   ['reply' => string, 'blocks' => list<array>]
- *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: order, ...} | {type: compare, items: [...]} | {type: actions, items: [action...]}
+ *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: order, ...} | {type: compare, items: [...]} | {type: checkout} | {type: cart_set, ...} | {type: actions, items: [action...]}
  *   action: {type: ask|open_cart|checkout|remove_from_cart|add_all|navigate|cancel_order|link, labelAr, labelEn, ...}
  */
 class ChatAssistant
@@ -123,6 +123,9 @@ class ChatAssistant
             return $answer;
         }
         if ($answer = $this->qtyIntent($message, $cartView, $catalog, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->checkoutIntent($user, $message, $cartView, $catalog, $en)) {
             return $answer;
         }
         if ($answer = $this->cartIntent($message, $cartView, $en)) {
@@ -934,6 +937,42 @@ class ChatAssistant
                 ? [['type' => 'open_cart', 'labelAr' => '🛒 افتح السلة', 'labelEn' => '🛒 Open cart'], ['type' => 'checkout', 'labelAr' => '✅ أكمل الطلب', 'labelEn' => '✅ Checkout']]
                 : [$this->ask('🍯 أنواع العسل', '🍯 Honey types', 'شو أنواع العسل المتوفرة؟', 'What honey types do you have?')]),
         ]);
+    }
+
+    /**
+     * "كمّل الطلب" / "بدي اطلب" → بطاقة إتمام الطلب جوّا الشات (العنوان والدفع والتأكيد بالمتصفح،
+     * بنفس نظام طلب السلة). الزائر بيسجّل دخول أول.
+     */
+    private function checkoutIntent(?User $user, string $message, array $cartView, array $catalog, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['اكمل الطلب', 'كمل الطلب', 'كملي الطلب', 'اتمام الطلب', 'اتمم الطلب', 'تمم الطلب', 'ثبت الطلب', 'ثبتلي الطلب',
+            'اكد الطلب', 'بدي اطلب', 'بدي اكمل', 'جاهز اطلب', 'اطلب هلق', 'checkout', 'check out', 'place the order', 'place my order', 'complete my order', 'complete the order'])) {
+            return null;
+        }
+        // "بدي اطلب عسل سدر" = إضافة منتج، مو إتمام الطلب
+        if ($this->mentionedCards($message, $catalog)) {
+            return null;
+        }
+        if (! $cartView['lines']) {
+            return $this->result(
+                $en ? 'Your cart is empty for now. Shall I help you choose? 🍯' : 'سلتك فاضية لسا. بتحب ساعدك تختار؟ 🍯',
+                [$this->actions([
+                    $this->ask('🎯 ساعدني اختار', '🎯 Help me choose', 'ساعدني اختار', 'Help me choose'),
+                    $this->navAction('honey', $user, $this->currentPage),
+                ])]
+            );
+        }
+        if (! $user) {
+            return $this->result(
+                $en ? 'To place the order, log in first. You will come back here with the same cart 👇' : 'لتكمّل الطلب سجّل دخول أول، وبترجع لهون والسلة متل ما هي 👇',
+                [$this->actions([$this->loginAction($this->currentPage ?: '/')])]
+            );
+        }
+
+        return $this->result(
+            $en ? '🧾 Review your order, choose the address and payment, then confirm 👇' : '🧾 راجع طلبك، واختار العنوان وطريقة الدفع، وأكّد 👇',
+            [['type' => 'checkout']]
+        );
     }
 
     /** العدد المطلوب بتعديل الكمية: "3" / "تلاتة" / "وحدة" (بعد تجاهل الأحجام متل 500 غرام) */

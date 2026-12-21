@@ -100,6 +100,29 @@ class ChatPhase5Test extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_checkout_inside_the_chat(): void
+    {
+        $sidr = $this->variant('HONEY-05-500');
+        $cart = ['cart' => [['variantId' => $sidr->id, 'qty' => 1]]];
+
+        // زائر: تسجيل دخول أول، وبيرجع لنفس الصفحة
+        $guest = $this->chat('بدي اكمل الطلب', $cart + ['page' => '/honey-types']);
+        $this->assertStringContainsString('/access?return=%2Fhoney-types', $this->actions($guest)[0]['url']);
+        $this->assertNull($this->block($guest, 'checkout'));
+
+        $this->actingAs($this->makeCustomer());
+        $this->assertStringContainsString('سلتك فاضية', $this->chat('كمّل الطلب')->json('reply'));   // السلة فاضية
+
+        $ok = $this->chat('كمّل الطلب', $cart);
+        $this->assertSame(['type' => 'checkout'], $this->block($ok, 'checkout'));
+        $this->assertStringContainsString('راجع طلبك', $ok->json('reply'));
+        $this->assertSame('checkout', $this->block($this->chat('checkout', $cart), 'checkout')['type']);
+
+        // "بدي اطلب عسل السدر" = إضافة منتج، مو إتمام الطلب
+        $this->assertNull($this->block($this->chat('بدي اطلب عسل السدر', $cart), 'checkout'));
+        Http::assertSentCount(1);
+    }
+
     public function test_quantity_can_be_changed_from_the_chat(): void
     {
         $sidr = $this->variant('HONEY-05-500');
