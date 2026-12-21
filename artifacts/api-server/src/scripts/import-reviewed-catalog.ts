@@ -54,8 +54,8 @@ type ProposedProduct = {
   size_label_en: string | null;
   name_ar: string;
   name_en: string;
-  description_ar: string;
-  description_en: string;
+  description_ar: string | null;
+  description_en: string | null;
   status: "draft";
   benefits_ar: unknown[];
   benefits_en: unknown[];
@@ -452,8 +452,8 @@ async function main() {
         existing.sizeLabelEn !== product.proposed.size_label_en ||
         existing.nameAr !== product.proposed.name_ar ||
         existing.nameEn !== product.proposed.name_en ||
-        existing.descriptionAr !== product.proposed.description_ar ||
-        existing.descriptionEn !== product.proposed.description_en ||
+        existing.descriptionAr !== (product.proposed.description_ar ?? "") ||
+        existing.descriptionEn !== (product.proposed.description_en ?? "") ||
         existing.weight !== product.source.weight ||
         existing.weightUnit !== product.source.weight_unit ||
         existing.retailPrice !== product.source.retail_price ||
@@ -486,8 +486,8 @@ async function main() {
             sizeLabelEn: product.proposed.size_label_en,
             nameAr: product.proposed.name_ar,
             nameEn: product.proposed.name_en,
-            descriptionAr: product.proposed.description_ar,
-            descriptionEn: product.proposed.description_en,
+            descriptionAr: product.proposed.description_ar ?? "",
+            descriptionEn: product.proposed.description_en ?? "",
             benefitsAr: null,
             benefitsEn: null,
             specsAr: null,
@@ -591,7 +591,16 @@ async function main() {
 
 main()
   .catch((error) => {
-    console.error(error instanceof Error ? error.message : "Catalog import failed.");
+    const cause =
+      error instanceof Error && error.cause instanceof Error
+        ? error.cause.message
+        : undefined;
+    console.error(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : "Catalog import failed.",
+        cause,
+      }),
+    );
     process.exitCode = 1;
   })
   .finally(async () => {
