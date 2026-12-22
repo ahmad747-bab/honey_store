@@ -1,8 +1,8 @@
 export const HONEYFLOW_CURRENCY = {
   code: "SYP",
-  symbolAr: "ل.س",
-  nameAr: "ليرة سورية",
-  nameEn: "Syrian Pound",
+  symbolAr: "ليرة جديدة",
+  nameAr: "ليرة سورية جديدة",
+  nameEn: "new SYP",
   fractionDigits: 2,
 } as const;
 

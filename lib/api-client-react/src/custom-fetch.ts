@@ -441,6 +441,8 @@ export async function customFetch<T = unknown>(
       isRequest(input) ? input.headers : undefined,
       headersInit,
     );
+    // Skips the ngrok warning page, which would come back instead of JSON.
+    headers.set("ngrok-skip-browser-warning", "1");
 
     if (
       typeof init.body === "string" &&

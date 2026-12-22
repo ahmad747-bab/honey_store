@@ -61,6 +61,11 @@ const accountOptions: AccountOption[] = [
   },
 ];
 
+// Merchants and pharmacists register on the website, where their request is reviewed.
+const availableAccountOptions = accountOptions.filter(
+  (option) => option.id === 'customer',
+);
+
 function getRegistrationErrorField(error: unknown): string | null {
   if (!error || typeof error !== 'object' || !('data' in error)) return null;
   const data = (error as { data?: unknown }).data;
@@ -397,7 +402,7 @@ export default function AccountTypeScreen() {
             accessibilityRole="radiogroup"
             style={[styles.options, { width: cardWidth }]}
           >
-            {accountOptions.map((option) => (
+            {availableAccountOptions.map((option) => (
               <AccountOptionCard
                 key={option.id}
                 option={option}

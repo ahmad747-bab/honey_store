@@ -101,7 +101,7 @@ export function formatSyp(value: string, locale: Locale) {
   const formatted = Number.isFinite(n)
     ? n.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-US', { maximumFractionDigits: 2 })
     : value;
-  return locale === 'ar' ? `${formatted} ل.س` : `SYP ${formatted}`;
+  return locale === 'ar' ? `${formatted} ليرة جديدة` : `${formatted} new SYP`;
 }
 
 export function SectionHeader({

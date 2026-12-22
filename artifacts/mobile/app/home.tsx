@@ -391,7 +391,10 @@ export default function GuestHomeScreen() {
     detailProductIdMismatch || !detailProduct
       ? []
       : (relatedProductsQuery.data?.items ?? []).filter(
-          (product) => product.id !== detailProduct.id,
+          (product) =>
+            product.id !== detailProduct.id &&
+            (!product.family ||
+              product.family.slug !== detailProduct.family?.slug),
         );
   const isProductWishlisted = Boolean(
     detailProduct &&
