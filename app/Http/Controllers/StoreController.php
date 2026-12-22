@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Store\Contracts\CatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -35,7 +36,7 @@ class StoreController extends Controller
         $products = $this->allProducts($request);
 
         return view('offers', [
-            'offers'         => $this->withOffers($products),
+            ...$this->offerSections($this->withOffers($products)),
             'secret'         => $this->secretOffer($request),
             'hasTradePrices' => $products->contains(fn ($p) => collect($p['variants'])->contains('priceSource', 'business')),
         ]);
@@ -65,16 +66,22 @@ class StoreController extends Controller
             return null;
         }
         $secret['product'] = $this->withOfferDetails($secret['product']
-            + ['pageUrl' => url($secret['category'] === CatalogService::HONEY ? '/honey-types' : '/bee-products')]);
+            + ['pageUrl' => $this->productUrl($secret['category'], $secret['product'])]);
 
         return $secret;
     }
 
+    /** رابط يفتح بطاقة المنتج نفسه في صفحته */
+    private function productUrl(string $category, array $product): string
+    {
+        return url($category === CatalogService::HONEY ? '/honey-types' : '/bee-products') . '#product-' . $product['slug'];
+    }
+
     private function allProducts(Request $request): Collection
     {
-        return collect([CatalogService::HONEY => '/honey-types', CatalogService::HIVE_PRODUCTS => '/bee-products'])
-            ->flatMap(fn ($url, $category) => array_map(
-                fn ($product) => $product + ['pageUrl' => url($url)],
+        return collect([CatalogService::HONEY, CatalogService::HIVE_PRODUCTS])
+            ->flatMap(fn ($category) => array_map(
+                fn ($product) => $product + ['pageUrl' => $this->productUrl($category, $product)],
                 $this->catalog->productsFor($category, $request->user())
             ))
             ->values();
@@ -90,6 +97,25 @@ class StoreController extends Controller
             ->map(fn ($p) => $this->withOfferDetails($p))
             ->sort(fn ($a, $b) => [$b['offer']['maxPercent'], $a['endsAt'] ?? '9999'] <=> [$a['offer']['maxPercent'], $b['endsAt'] ?? '9999'])
             ->values();
+    }
+
+    /**
+     * أقسام صفحة العروض: الموسم (العروض ذات العنوان الواحد، مثل "عروض آخر السنة")، آخر فرصة (تنتهي خلال يومين)، والباقي.
+     * بلا أي عنوان: أعلى خصم يأخذ لوحة الموسم وحده كـ"عرض مميّز".
+     */
+    private function offerSections(Collection $offers): array
+    {
+        $title = $offers->first(fn ($p) => $p['offer']['titleAr'])['offer']['titleAr'] ?? null;
+        $season = $title ? $offers->filter(fn ($p) => $p['offer']['titleAr'] === $title) : $offers->take(1);
+        [$ending, $ongoing] = $offers->diffKeys($season)
+            ->partition(fn ($p) => $p['endsAt'] !== null && Carbon::parse($p['endsAt'])->lte(now()->addHours(48)));
+
+        return [
+            'offers'  => $offers,
+            'season'  => $season->values(),
+            'ending'  => $ending->sortBy('endsAt')->values(),
+            'ongoing' => $ongoing->values(),
+        ];
     }
 
     private function withOfferDetails(array $product): array

@@ -34,7 +34,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 md:grid-flow-row-dense gap-8">
             @foreach ($products as $product)
-                <div x-data="{ open: false, toggle() { toggleHoneyCard(this, $el); } }"
+                <div id="product-{{ $product['slug'] }}" x-data="{ open: location.hash === '#product-{{ $product['slug'] }}', toggle() { toggleHoneyCard(this, $el); } }"
                      class="honey-card card-honey overflow-hidden flex flex-col justify-between relative"
                      :class="open ? 'md:col-span-2 is-open' : ''"
                      style="view-transition-name: honey-card-{{ $loop->index }}">
@@ -213,6 +213,7 @@
             }
         }
     </script>
+    @include('partials.open-linked-card')
     @include('partials.site-footer')
     @include('partials.bottom-nav')
     @include('partials.cart-drawer')

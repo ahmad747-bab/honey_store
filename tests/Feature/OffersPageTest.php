@@ -65,6 +65,43 @@ class OffersPageTest extends TestCase
         $this->get('/offers')->assertOk()->assertSee('data-offers-empty', false);
     }
 
+    public function test_offers_are_split_into_season_last_chance_and_ongoing(): void
+    {
+        $season = ['title_ar' => 'عروض آخر السنة', 'title_en' => 'Year-end offers'];
+        $this->offer('sidr-honey', 20, $season);
+        $this->offer('thorn-honey', 15, $season);
+        $this->offer('mountain-honey', 30, ['ends_at' => now()->addHours(20)]);
+        $this->offer('black-seed-honey', 10, ['ends_at' => null]);
+
+        $view = $this->get('/offers')->assertOk()->assertSee('data-offer-jumps', false)->assertSeeText('عروض آخر السنة')
+            ->assertSee('data-offer-section="last-chance"', false)->assertSee('data-offer-section="ongoing"', false);
+        $slugs = fn (string $key) => $view->viewData($key)->pluck('slug')->all();
+        $this->assertSame(['sidr-honey', 'thorn-honey'], $slugs('season'));
+        $this->assertSame(['mountain-honey'], $slugs('ending'));
+        $this->assertSame(['black-seed-honey'], $slugs('ongoing'));
+    }
+
+    public function test_offer_links_open_the_card_of_that_product(): void
+    {
+        $this->offer('thorn-honey', 20);
+        $this->offer('bee-bread', 10);
+
+        $this->get('/offers')->assertOk()
+            ->assertSee('href="' . url('/honey-types') . '#product-thorn-honey"', false)
+            ->assertSee('href="' . url('/bee-products') . '#product-bee-bread"', false);
+        $this->get('/honey-types')->assertOk()->assertSee('id="product-thorn-honey"', false);
+        $this->get('/bee-products')->assertOk()->assertSee('id="product-bee-bread"', false);
+    }
+
+    public function test_without_a_title_the_biggest_discount_is_featured_and_empty_sections_are_hidden(): void
+    {
+        $this->offer('thorn-honey', 20);
+
+        $this->get('/offers')->assertOk()
+            ->assertSee('data-offer-hero="thorn-honey"', false)->assertSeeText('عرض مميّز')
+            ->assertDontSee('data-offer-section=', false)->assertDontSee('data-offer-jumps', false);
+    }
+
     public function test_the_assistant_links_to_the_offers_page(): void
     {
         $this->offer('thorn-honey', 20);

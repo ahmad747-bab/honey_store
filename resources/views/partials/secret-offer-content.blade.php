@@ -1,7 +1,7 @@
 {{-- محتوى الخلية بعد كسرها. $product من StoreController@secretOffer، $bare عند الإرجاع بـ fetch --}}
 @php $best = $product['offerVariants'][0]; @endphp
 <div class="sh-open" data-secret-open="{{ $product['slug'] }}">
-    <x-t as="p" class="sh-eyebrow" :ar="'🎉 ' . ($product['offer']['titleAr'] ?: 'لقيته!') . ' · خصم ' . $product['offer']['maxPercent'] . '%'" :en="'🎉 ' . ($product['offer']['titleEn'] ?: 'You found it!') . ' · ' . $product['offer']['maxPercent'] . '% off'" />
+    <x-t as="p" class="sh-eyebrow" :ar="'👑 العرض الملكي · خصم ' . $product['offer']['maxPercent'] . '%'" :en="'👑 The Royal Offer · ' . $product['offer']['maxPercent'] . '% off'" />
     <x-t as="h2" class="sh-title font-display honey-text" :ar="$product['nameAr']" :en="$product['nameEn']" />
     <p class="sh-price">
         <b>{{ number_format($best['price']) }}</b> <x-t ar="ل.ج" en="SYP" />

@@ -40,7 +40,7 @@
                     $teaserAr = collect($product['benefitsAr'] ?? [])->take(2)->pluck('label')->implode(' · ');
                     $teaserEn = collect($product['benefitsEn'] ?? [])->take(2)->pluck('label')->implode(' · ');
                 @endphp
-                <article x-data="{ open: false, toggle() { toggleHiveCard(this, $el); } }"
+                <article id="product-{{ $product['slug'] }}" x-data="{ open: {{ $hasInfo ? 'true' : 'false' }} && location.hash === '#product-{{ $product['slug'] }}', toggle() { toggleHiveCard(this, $el); } }"
                          class="product-card hive-card card-honey group p-2.5 sm:p-3"
                          :class="open ? 'is-open' : ''"
                          style="view-transition-name: hive-card-{{ $loop->index }}">
@@ -251,6 +251,7 @@
         }
     </script>
 
+    @include('partials.open-linked-card')
     @include('partials.site-footer')
     @include('partials.bottom-nav')
     @include('partials.cart-drawer')

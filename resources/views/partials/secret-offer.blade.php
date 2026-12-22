@@ -1,5 +1,5 @@
 {{--
-    "عرض مخبّى بالخلية": غطا شمع بيتكسّر بـ3 كبسات ويطلع العرض السرّي.
+    "العرض الملكي" المخبّى بالخلية: غطا شمع بيتكسّر بـ3 كبسات ويطلع العرض السرّي.
     الشقوق هي نفسها حدود القطع اللي بتطير، فالكسر بيبيّن طبيعي. $secret من StoreController (أو null).
 --}}
 @if ($secret)
@@ -35,7 +35,12 @@
         }
     @endphp
 
-    <section class="sh" data-no-reveal data-secret-offer x-data="secretHive({{ $secret['revealed'] ? 'true' : 'false' }}, @js(route('offers.reveal')))" :class="['is-' + state, 'taps-' + taps]">
+    <section id="royal" class="sh" data-no-reveal data-secret-offer x-data="secretHive({{ $secret['revealed'] ? 'true' : 'false' }}, @js(route('offers.reveal')))" :class="['is-' + state, 'taps-' + taps]">
+        <span class="sh-dust" aria-hidden="true">
+            @foreach ([[8, 70, 0], [19, 30, -3], [33, 82, -5], [47, 22, -1.500], [61, 64, -4], [74, 14, -2.500], [86, 78, -6], [94, 40, -.8]] as [$x, $y, $delay])
+                <i style="left: {{ $x }}%; top: {{ $y }}%; animation-delay: {{ $delay }}s"></i>
+            @endforeach
+        </span>
         <div class="sh-stage">
             <span class="sh-rays" aria-hidden="true"></span>
             <button type="button" class="sh-hive" x-ref="hive" @click="tap($event)" :disabled="state !== 'sealed'"
@@ -76,6 +81,8 @@
                         </g>
                     @endunless
                     <polygon class="sh-frame" points="{{ $hex }}" />
+                    {{-- التاج فوق الخلية --}}
+                    <g transform="translate(200 90) scale(.9) translate(-200 -90)">@include('partials.royal-crown')</g>
                 </svg>
             </button>
             <span class="sh-flash" x-ref="flash" aria-hidden="true"></span>
@@ -86,8 +93,8 @@
                 @include('partials.secret-offer-content', ['product' => $secret['product']])
             @else
                 <div class="sh-sealed">
-                    <x-t as="p" class="sh-eyebrow" ar="🤫 مو مكتوب بأي مكان تاني بالموقع" en="🤫 Not listed anywhere else on the site" />
-                    <x-t as="h2" class="sh-title font-display honey-text" ar="في عرض مخبّى بهالخلية" en="There's an offer hidden in this hive" />
+                    <x-t as="p" class="sh-eyebrow" ar="أقوى عرض عنا، وما بيطلع دايماً" en="Our strongest offer, and it's rare" />
+                    <x-t as="h2" class="sh-title font-display honey-text" ar="العرض الملكي" en="The Royal Offer" />
                     <p class="sh-hint" x-text="hint()"></p>
                     <div class="sh-steps" aria-hidden="true">
                         @foreach ([1, 2, 3] as $n)<i :class="taps >= {{ $n }} ? 'is-on' : ''"></i>@endforeach
@@ -95,7 +102,7 @@
                     {{-- عرض قوي وقصير: وقته مبيّن من قبل الكسر --}}
                     <p class="sh-closes" role="timer" aria-live="off" :class="lastDay ? 'is-last' : ''"
                        x-data="offerCountdown(@js($secret['product']['endsAt']), @js(now()->toIso8601String()), @js($secret['product']['startsAt']))">
-                        <x-t ar="⏳ بتتسكّر الخلية بعد" en="⏳ The hive closes in" /> <b dir="ltr" x-text="h + ':' + m + ':' + s"></b>
+                        <x-t ar="⏳ بيختفي بعد" en="⏳ Gone in" /> <b dir="ltr" x-text="h + ':' + m + ':' + s"></b>
                     </p>
                 </div>
             @endif
@@ -112,8 +119,8 @@
             hint() {
                 const ar = document.documentElement.lang !== 'en' && this.lang === 'ar';
                 if (this.error) return this.error;
-                return (ar ? ['النحل ختم عليه بالشمع. اكسره بـ3 كبسات.', 'تشقّق الشمع! كمّل.', 'الضو عم يطلع… كبسة وحدة بس!', 'عم تنفتح…']
-                    : ['The bees sealed it with wax. Break it in 3 taps.', 'The wax cracked! Keep going.', 'Light is coming through… one more tap!', 'Opening…'])[this.taps];
+                return (ar ? ['النحل خبّاه وختم عليه بالشمع. اكسره بـ3 كبسات.', 'تشقّق الشمع! كمّل.', 'الضو عم يطلع… كبسة وحدة بس!', 'عم تنفتح…']
+                    : ['The bees hid it and sealed it with wax. Break it in 3 taps.', 'The wax cracked! Keep going.', 'Light is coming through… one more tap!', 'Opening…'])[this.taps];
             },
 
             async tap(event) {
@@ -210,9 +217,15 @@
     </script>
 
     <style>
-        .sh { position: relative; overflow: hidden; display: grid; align-items: center; gap: 1rem; padding: 1.75rem 1.25rem 2rem; border-radius: 2rem; color: #fff;
+        .sh::before { content: ''; position: absolute; inset: 9px; z-index: 1; border-radius: 1.55rem; border: 1px solid rgba(255, 207, 102, .42); pointer-events: none; }
+        .sh-dust { position: absolute; inset: 0; pointer-events: none; }
+        .sh-dust i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffd978; box-shadow: 0 0 10px 2px rgba(255, 205, 100, .7); opacity: 0; animation: shDust 6.5s ease-in-out infinite; }
+        .sh-crown { transform-box: fill-box; transform-origin: 50% 100%; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); animation: shCrownIn .9s cubic-bezier(.3, 1.5, .5, 1) both, shCrown 5s 1s ease-in-out infinite; }
+        .is-breaking .sh-crown { animation: shCrownHop .3s ease-in-out infinite; }
+        .is-open .sh-crown { animation: shCrownWin 1.1s cubic-bezier(.3, 1.4, .5, 1), shCrown 5s 1.1s ease-in-out infinite; }
+        .sh { position: relative; overflow: hidden; scroll-margin-top: var(--of-stop, 150px); display: grid; align-items: center; gap: 1rem; padding: 1.75rem 1.25rem 2rem; border-radius: 2rem; color: #fff;
             background: radial-gradient(circle at 50% 24%, #6a3208, #2a1204 62%, #1a0a02); box-shadow: 0 30px 60px -30px rgba(40, 15, 0, .85); }
-        .sh-stage { position: relative; width: min(100%, 340px); margin: 0 auto; }
+        .sh-stage { position: relative; width: min(100%, 300px); margin: 0 auto; }
         .sh-hive { position: relative; z-index: 2; display: block; width: 100%; cursor: pointer; border-radius: 40px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
         .sh-hive:disabled { cursor: default; }
         .sh-hive:focus-visible { outline: 3px solid #ffd978; outline-offset: -14px; }
@@ -241,7 +254,7 @@
         .sh-flash { position: absolute; inset: 0; z-index: 3; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fffdf0 0, rgba(255, 220, 120, .85) 35%, transparent 68%); }
         .sh-copy { position: relative; z-index: 4; min-height: 250px; display: grid; align-content: center; text-align: center; }
         .sh-eyebrow { display: inline-block; padding: .35rem .95rem; border-radius: 999px; font-size: 13px; font-weight: 800; color: #ffe2a3; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 214, 120, .35); }
-        .sh-title { display: block; margin: .7rem 0 .4rem; font-size: clamp(1.7rem, 4.4vw, 2.7rem); font-weight: 700; line-height: 1.35; }
+        .sh-title { display: block; margin: .7rem 0 .4rem; font-size: clamp(2.2rem, 5.6vw, 3.7rem); font-weight: 700; line-height: 1.35; }
         .sh-hint { min-height: 1.8em; font-size: 1.05rem; font-weight: 700; color: #ffeec4; }
         .sh-steps { display: flex; justify-content: center; gap: .5rem; margin-top: 1rem; }
         .sh-closes { margin-top: 1.1rem; font-size: 14px; font-weight: 700; color: rgba(255, 238, 196, .9); }
@@ -264,10 +277,18 @@
             .sh-copy { text-align: start; min-height: 320px; }
             .sh-steps, .sh-price, .sh-actions { justify-content: flex-start; }
         }
+        .sh-open .sh-title { font-size: clamp(1.8rem, 4.4vw, 2.8rem); }
+        .sh-glint { transform-box: fill-box; transform-origin: center; opacity: 0; animation: shGlint 3.6s ease-in-out infinite; }
+        @keyframes shGlint { 0%, 60%, 100% { transform: scale(0) rotate(0); opacity: 0; } 78% { transform: scale(1) rotate(45deg); opacity: 1; } }
+        @keyframes shDust { 0%, 100% { transform: translateY(14px); opacity: 0; } 50% { transform: translateY(-22px); opacity: .8; } }
+        @keyframes shCrownIn { from { transform: translateY(-90px) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes shCrown { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-2.5deg); } 70% { transform: rotate(2.5deg); } }
+        @keyframes shCrownHop { 50% { transform: translateY(-9px) rotate(3deg); } }
+        @keyframes shCrownWin { 35% { transform: translateY(-16px) rotate(-14deg) scale(1.06); } 100% { transform: none; } }
         @keyframes shSpin { to { transform: rotate(1turn); } }
         @keyframes shBreath { 50% { transform: scale(1.025); } }
         @keyframes shTremble { 0% { transform: translate(1.5px, -1px); } 50% { transform: translate(-1.5px, 1px); } 100% { transform: translate(1px, 1px); } }
         @keyframes shRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .sh-rays, .sh-hive, .sh-open > * { animation: none !important; } .sh-photo, .sh-cracks * { transition: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .sh-rays, .sh-hive, .sh-crown, .sh-glint, .sh-dust i, .sh-open > * { animation: none !important; } .sh-photo, .sh-cracks * { transition: none !important; } }
     </style>
 @endif

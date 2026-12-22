@@ -176,6 +176,10 @@ class ManageOffers extends Command
             . ' — ' . ($endsAt ? 'حتى ' . $this->local($endsAt) : 'مفتوح حتى الإيقاف')
             . ($startsAt->gt(now()) ? ' (يبدأ ' . $this->local($startsAt) . ')' : ''));
 
+        if (! $product->variants->contains(fn (ProductVariant $v) => $offer->appliesTo($v) && $v->is_active && $v->stock_quantity > 0)) {
+            $this->warn('⚠ المخزون صفر لهذا المنتج، فلن يظهر العرض في الموقع حتى يتوفر.');
+        }
+
         // معاينة الأسعار بعد العرض لكل حجم (للزبون العادي)
         $this->table(['الحجم', 'السعر الأساسي', 'سعر العرض'], $product->variants
             ->filter(fn (ProductVariant $v) => $offer->appliesTo($v))

@@ -13,16 +13,47 @@
     {{-- المنتجات اللي عليها عرض فعلاً لهذا الزبون (StoreController@offers)، والأعلى خصماً أولاً --}}
     <main x-data="catalogPage(@js($offers))" class="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-10 pb-40 md:pb-28">
 
-        @if ($offers->isEmpty())
+        @php
+            // أيقونة الموسم من عنوانه
+            $seasonTitle = $season->first()['offer']['titleAr'] ?? '';
+            $seasonIcon = match (true) {
+                (bool) preg_match('/آخر السنة|رأس السنة|شتا/u', $seasonTitle) => '❄️',
+                str_contains($seasonTitle, 'رمضان')                         => '🌙',
+                (bool) preg_match('/الأم|المعلم/u', $seasonTitle)            => '💐',
+                (bool) preg_match('/قطاف|ربيع/u', $seasonTitle)              => '🌼',
+                (bool) preg_match('/عيد|أضحى|فطر/u', $seasonTitle)           => '🎉',
+                default                                                     => '✨',
+            };
+            $jumps = array_filter([
+                $secret ? ['royal', '👑', 'العرض الملكي', 'The Royal Offer'] : null,
+                $season->isNotEmpty() ? ['season', $seasonIcon, $seasonTitle ?: 'عرض مميّز', $season->first()['offer']['titleEn'] ?: 'Featured offer'] : null,
+                $ending->isNotEmpty() ? ['last-chance', '⏳', 'آخر فرصة', 'Last chance'] : null,
+                $ongoing->isNotEmpty() ? ['ongoing', '🍯', 'عروض مستمرة', 'Ongoing offers'] : null,
+            ]);
+        @endphp
+        <div class="of-top" data-no-reveal @if (count($jumps) > 1) x-data="offerJumps()" @endif>
+        <x-t as="h1" class="sr-only" ar="العروض" en="Offers" />
+        @if (count($jumps) > 1)
+            <nav class="of-jumps" data-offer-jumps data-no-reveal :aria-label="lang === 'ar' ? 'أقسام العروض' : 'Offer sections'">
+                @foreach ($jumps as [$id, $icon, $ar, $en])
+                    <a href="#{{ $id }}" :class="active === '{{ $id }}' ? 'is-on' : ''" :aria-current="active === '{{ $id }}' ? 'true' : null"><span aria-hidden="true">{{ $icon }}</span><x-t :ar="$ar" :en="$en" /></a>
+                @endforeach
+            </nav>
+        @endif
+        </div>
+
+        @include('partials.secret-offer')
+
+        @if ($offers->isEmpty() && ! $secret)
             <section class="honey-banner drip rounded-[2rem] shadow-2xl px-5 py-14 text-center text-white" data-no-reveal data-offers-empty>
                 <div class="absolute inset-0 overflow-hidden rounded-[2rem]">@include('partials.bees')</div>
                 <div class="relative z-[2] space-y-4">
                     <span class="inline-block text-5xl float-slow">🍯</span>
                     @if ($hasTradePrices)
-                        <x-t as="h1" class="font-display text-3xl sm:text-4xl font-bold honey-text" ar="سعرك التجاري هو الأفضل" en="Your trade price is the best" />
+                        <x-t as="h2" class="font-display text-3xl sm:text-4xl font-bold honey-text" ar="سعرك التجاري هو الأفضل" en="Your trade price is the best" />
                         <x-t as="p" class="text-honey-100/90 max-w-xl mx-auto" ar="أسعارك التجارية مفعّلة على كل المنتجات، وإذا نزل عرض أوفر منها بتاخده تلقائياً." en="Your trade prices are active on every product. If an offer beats them, you get it automatically." />
                     @else
-                        <x-t as="h1" class="font-display text-3xl sm:text-4xl font-bold honey-text" ar="العروض عم تتحضّر" en="New offers are brewing" />
+                        <x-t as="h2" class="font-display text-3xl sm:text-4xl font-bold honey-text" ar="العروض عم تتحضّر" en="New offers are brewing" />
                         <x-t as="p" class="text-honey-100/90 max-w-xl mx-auto" ar="ما في عروض هلق، بس النحل عم يشتغل. لبين ما تنزل، شوف تشكيلتنا كاملة." en="No offers right now, but the bees are busy. Meanwhile, explore our full collection." />
                     @endif
                     <div class="flex flex-wrap justify-center gap-3 pt-2">
@@ -31,126 +62,43 @@
                     </div>
                 </div>
             </section>
+        @endif
 
-            @include('partials.secret-offer')
-        @else
-            @php $hero = $offers->first(); $best = $hero['offerVariants'][0]; @endphp
+        @if ($season->isNotEmpty())
+            @include('partials.offer-season')
+        @endif
 
-            {{-- العرض المميز --}}
-            <section class="honey-banner drip rounded-[2rem] shadow-2xl text-white mb-14" data-no-reveal data-offer-hero="{{ $hero['slug'] }}">
-                <div class="absolute inset-0 overflow-hidden rounded-[2rem]">@include('partials.bees')</div>
-                <div class="relative z-[2] grid md:grid-cols-[1fr_1.15fr] gap-7 md:gap-10 items-center p-5 sm:p-8 md:p-10">
-                    <div class="relative">
-                        <a href="{{ $hero['pageUrl'] }}" class="of-hero-img zoom-img">
-                            @if ($hero['image'])
-                                <img src="{{ $hero['image'] }}" alt="{{ $hero['nameAr'] }}">
-                            @endif
-                        </a>
-                        {{-- ختم الشمع: خلية عسل عم تنقّط، الرقم بيعدّ لفوق، ونحلة بتدور حواليه. بالكبس بيرشّ عسل --}}
-                        <button type="button" class="of-seal" data-offer-seal x-data="offerSeal({{ (int) $hero['offer']['maxPercent'] }})" @click="pop($el)"
-                                aria-label="{{ $hero['offer']['maxPercent'] }}%">
-                            <svg viewBox="0 0 120 160" aria-hidden="true">
-                                <defs>
-                                    <linearGradient id="ofWax" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffdc74" /><stop offset=".5" stop-color="#f29a0c" /><stop offset="1" stop-color="#b9500a" /></linearGradient>
-                                    <clipPath id="ofHex"><path d="M60 8 106 34v52L60 112 14 86V34z" /></clipPath>
-                                </defs>
-                                <g fill="#cf6c08">
-                                    <rect class="of-drip" x="30" y="86" width="11" height="42" rx="5.5" />
-                                    <rect class="of-drip" x="54" y="98" width="13" height="52" rx="6.5" style="animation-delay: -1.1s" />
-                                    <rect class="of-drip" x="81" y="86" width="10" height="36" rx="5" style="animation-delay: -2s" />
-                                </g>
-                                <path d="M60 8 106 34v52L60 112 14 86V34z" fill="url(#ofWax)" stroke="#b9500a" stroke-width="9" stroke-linejoin="round" />
-                                <path d="M60 19 96 39.500v41L60 101 24 80.500v-41z" fill="none" stroke="#fff3cf" stroke-width="2" stroke-dasharray="5 5" opacity=".85" />
-                                <g clip-path="url(#ofHex)"><rect class="of-shine" x="-50" y="-20" width="26" height="170" fill="#fff" opacity=".45" transform="rotate(20)" /></g>
-                            </svg>
-                            <span class="of-seal-text"><b dir="ltr"><span x-text="n">{{ $hero['offer']['maxPercent'] }}</span>%</b><x-t as="i" ar="خصم" en="OFF" /></span>
-                            <span class="of-orbit" aria-hidden="true"><em>🐝</em></span>
-                        </button>
-                    </div>
-                    <div class="space-y-4 text-center md:text-start">
-                        <x-t as="span" class="of-pill" :ar="'🔥 ' . ($hero['offer']['titleAr'] ?: 'العرض الأقوى')" :en="'🔥 ' . ($hero['offer']['titleEn'] ?: 'Top offer')" />
-                        <x-t as="h1" class="block font-display text-3xl sm:text-5xl font-bold honey-text leading-tight" :ar="$hero['nameAr']" :en="$hero['nameEn']" />
-                        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 justify-center md:justify-start">
-                            <span class="text-3xl sm:text-4xl font-black text-white">{{ number_format($best['price']) }}</span>
-                            <x-t class="font-bold text-honey-100" ar="ل.ج" en="SYP" />
-                            <s class="text-honey-200/70 text-lg">{{ number_format($best['basePrice']) }}</s>
-                            <x-t class="text-sm font-bold text-honey-100/90" :ar="'(' . trim(str_replace(['(', ')'], ' ', $best['labelAr'])) . ')'" :en="'(' . $best['labelEn'] . ')'" />
-                        </div>
-                        <x-t as="p" class="block text-honey-100/90 font-semibold" ar="النحل فتحلك الخلية لوقت محدود. خود حصتك قبل ما تنقّط آخر نقطة 🍯" en="The bees opened the hive for a limited time. Grab your share before the last drop falls 🍯" />
-                        <x-t as="p" class="inline-block of-save" :ar="'بتوفّر ' . number_format($best['basePrice'] - $best['price']) . ' ل.ج'" :en="'You save ' . number_format($best['basePrice'] - $best['price']) . ' SYP'" />
-                        <div>
-                            @include('partials.offer-countdown', ['endsAt' => $hero['endsAt'], 'startsAt' => $hero['startsAt'], 'size' => 'lg'])
-                        </div>
-                        <div class="flex flex-wrap gap-3 justify-center md:justify-start pt-1">
-                            <button type="button" class="btn-honey" data-offer-add="{{ $best['id'] }}" @click="honeyBurst($el); qty = { [{{ $best['id'] }}]: 1 }; setTimeout(() => addSelectedToCart(), 420)">
-                                <span>🛒</span><x-t ar="أضفه للسلة" en="Add to cart" />
-                            </button>
-                            <a href="{{ $hero['pageUrl'] }}" class="btn-glass"><x-t ar="تفاصيل المنتج" en="Product details" /></a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            @include('partials.secret-offer')
-
-            {{-- كل العروض: العرض المميز أيضاً إذا كان له أكثر من حجم --}}
-            @php $cards = $offers->filter(fn ($p, $i) => $i > 0 || count($p['offerVariants']) > 1)->values(); @endphp
-            @if ($cards->isNotEmpty())
-                <section class="space-y-6">
-                    <x-t as="h2" class="block font-display text-3xl font-bold text-center honey-text-dark" ar="كل العروض" en="All offers" />
+        @foreach ([
+            ['last-chance', $ending, 'آخر فرصة', 'Last chance', 'بتخلص خلال يومين، وبعدها بيرجع السعر العادي.', 'They end within two days, then the regular price is back.', '⏳'],
+            ['ongoing', $ongoing, 'عروض مستمرة', 'Ongoing offers', 'خصومات حلوة على منتجات مختارة.', 'Great discounts on selected products.', '🍯'],
+        ] as [$id, $list, $ar, $en, $noteAr, $noteEn, $icon])
+            @if ($list->isNotEmpty())
+                <section id="{{ $id }}" class="of-section is-{{ $id }}" data-no-reveal data-offer-section="{{ $id }}">
+                    <header class="of-head">
+                        <span class="of-head-icon" aria-hidden="true">{{ $icon }}</span>
+                        <x-t as="h2" class="font-display" :ar="$ar" :en="$en" />
+                        <x-t as="p" :ar="$noteAr" :en="$noteEn" />
+                    </header>
                     <div class="of-grid">
-                        @foreach ($cards as $product)
-                            <article class="card-honey of-card" data-offer-card="{{ $product['slug'] }}">
-                                <a href="{{ $product['pageUrl'] }}" class="of-img zoom-img">
-                                    @if ($product['image'])
-                                        <img src="{{ $product['image'] }}" alt="{{ $product['nameAr'] }}" loading="lazy">
-                                    @endif
-                                    @include('partials.offer-badge', ['offer' => $product['offer'], 'style' => 'ribbon'])
-                                </a>
-                                <div class="of-body">
-                                    <x-t as="h3" class="font-display text-lg font-bold text-honey-900" :ar="$product['nameAr']" :en="$product['nameEn']" />
-                                    @if ($product['offer']['titleAr'])
-                                        <x-t as="p" class="text-xs font-bold text-honey-700" :ar="'🎁 ' . $product['offer']['titleAr']" :en="'🎁 ' . $product['offer']['titleEn']" />
-                                    @endif
-                                    <div class="text-honey-700">@include('partials.offer-countdown', ['endsAt' => $product['endsAt'], 'size' => 'sm'])</div>
-                                    <ul class="of-sizes">
-                                        @foreach ($product['offerVariants'] as $variant)
-                                            <li>
-                                                <div class="min-w-0">
-                                                    <x-t as="span" class="block text-xs font-bold text-honey-900" :ar="$variant['labelAr']" :en="$variant['labelEn']" />
-                                                    <span class="flex flex-wrap items-baseline gap-x-1.5">
-                                                        <b class="text-honey-800">{{ number_format($variant['price']) }}</b>
-                                                        <s class="text-[11px] text-gray-400">{{ number_format($variant['basePrice']) }}</s>
-                                                        <x-t class="text-[11px] font-bold text-green-700" :ar="'وفّر ' . number_format($variant['basePrice'] - $variant['price'])" :en="'Save ' . number_format($variant['basePrice'] - $variant['price'])" />
-                                                    </span>
-                                                </div>
-                                                <button type="button" class="of-add" data-offer-add="{{ $variant['id'] }}" @click="honeyBurst($el); qty = { [{{ $variant['id'] }}]: 1 }; setTimeout(() => addSelectedToCart(), 420)">
-                                                    <x-t ar="+ أضف" en="+ Add" />
-                                                </button>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            </article>
+                        @foreach ($list as $product)
+                            @include('partials.offer-card', ['product' => $product])
                         @endforeach
                     </div>
                 </section>
             @endif
-        @endif
+        @endforeach
     </main>
 
     <style>
-        .of-hero-img { position: relative; display: block; border-radius: 1.6rem; overflow: hidden; border: 3px solid rgba(255, 214, 120, .35); box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .7); }
-        .of-hero-img img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
         .of-seal { position: absolute; z-index: 3; top: -20px; inset-inline-start: -14px; width: 136px; cursor: pointer; animation: ofSeal 5s ease-in-out infinite; }
         .of-seal svg { width: 100%; height: auto; overflow: visible; display: block; filter: drop-shadow(0 12px 16px rgba(60, 20, 0, .55)); }
         .of-seal-text { position: absolute; inset: 5% 0 auto; height: 65%; display: grid; place-content: center; text-align: center; color: #fff; text-shadow: 0 2px 5px rgba(110, 40, 0, .85); }
-        .of-seal-text b { font-size: 33px; font-weight: 900; line-height: 1; }
+        .of-seal-text b { font-size: 38px; font-weight: 900; line-height: 1; }
         .of-seal-text i { font-style: normal; font-size: 14px; font-weight: 900; }
         .of-drip { transform-box: fill-box; transform-origin: top; animation: ofDrip 3.4s ease-in-out infinite; }
         .of-shine { animation: ofShine 3.8s ease-in-out infinite; }
         .of-orbit { position: absolute; left: 50%; top: 37%; width: 0; height: 0; animation: ofOrbit 6s linear infinite; pointer-events: none; }
-        .of-orbit em { position: absolute; left: 60px; top: -14px; font-style: normal; font-size: 23px; }
+        .of-orbit em { position: absolute; left: 74px; top: -14px; font-style: normal; font-size: 23px; }
         .of-seal.is-pop { animation: ofPop .6s cubic-bezier(.22, 1, .36, 1); }
         .of-drop { position: fixed; z-index: 9999; width: 11px; height: 14px; border-radius: 60% 60% 55% 55% / 75% 75% 45% 45%; background: radial-gradient(circle at 35% 30%, #ffe9a8, #f2a516 60%, #b9500a); pointer-events: none; }
         @keyframes ofSeal { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(4deg); } }
@@ -161,10 +109,27 @@
         .of-card { transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s; }
         .of-card .offer-ribbon { animation: ofWiggle 4s ease-in-out infinite; }
         @keyframes ofWiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-5deg) scale(1.05); } 90% { transform: rotate(5deg) scale(1.05); } 94% { transform: rotate(-3deg); } }
-        .of-pill { display: inline-block; padding: .35rem .95rem; border-radius: 999px; font-size: 13px; font-weight: 800; color: #ffe2a3; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 214, 120, .4); }
-        .of-save { padding: .3rem .85rem; border-radius: 999px; font-size: 13px; font-weight: 900; color: #14532d; background: #bbf7d0; }
-        .of-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
-        .of-grid > * { max-width: 420px; width: 100%; margin-inline: auto; }
+        .of-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; }
+        .of-grid > * { flex: 1 1 262px; max-width: 390px; }
+        /* أزرار الأقسام: عائمة تحت الهيدر طول الصفحة، والقسم الحالي مضوّي */
+        .of-top { margin-bottom: -2.5rem; }
+        .of-top:has(.of-jumps) { position: sticky; top: calc(var(--head-h, 74px) + 8px); z-index: 40; display: flex; justify-content: center; margin-bottom: -1.25rem; pointer-events: none; }
+        .of-jumps { pointer-events: auto; display: flex; gap: .4rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: .4rem; border-radius: 999px; background: rgba(255, 252, 243, .82); border: 1px solid #f0d28c;
+            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 14px 30px -18px rgba(120, 60, 0, .65); }
+        .of-jumps a { flex-shrink: 0; display: inline-flex; align-items: center; gap: .45rem; padding: .5rem 1.05rem; border-radius: 999px; font-size: 14px; font-weight: 800; color: #7c3a0a; transition: background .25s, color .25s, box-shadow .25s; }
+        .of-jumps a:hover { background: #ffeec2; }
+        .of-jumps a.is-on { color: #ffe2a3; background: linear-gradient(135deg, #7a3b0a, #2f1505); box-shadow: 0 8px 18px -10px rgba(60, 25, 0, .9), inset 0 0 0 1px rgba(255, 207, 102, .5); }
+        @media (max-width: 639px) { .of-jumps a { padding: .45rem .85rem; font-size: 13px; } }
+        .of-section { display: grid; gap: 1.5rem; scroll-margin-top: var(--of-stop, 150px); }
+        .of-name:hover h3 { color: #b45309; }
+        .of-head { display: grid; justify-items: center; gap: .3rem; text-align: center; }
+        .of-head-icon { display: grid; place-items: center; width: 58px; height: 65px; font-size: 25px; background: linear-gradient(180deg, #ffe39a, #f5b02a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+        .of-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); font-weight: 700; line-height: 1.4; color: #8a3f06; }
+        .of-head p { font-weight: 700; color: #92560f; }
+        .is-last-chance .of-head-icon { background: linear-gradient(180deg, #ffc2a3, #e4572e); animation: ofHurry 1.6s ease-in-out infinite; }
+        .is-last-chance .of-head h2 { color: #a8330f; }
+        .is-last-chance .of-card { border-color: #f3a98d; box-shadow: 0 20px 40px -26px rgba(200, 60, 20, .7); }
+        @keyframes ofHurry { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-9deg); } 80% { transform: rotate(9deg); } 90% { transform: rotate(-5deg); } }
         .of-card { display: flex; flex-direction: column; overflow: hidden; padding: .75rem; }
         .of-img { position: relative; display: block; border-radius: 1rem; overflow: hidden; }
         .of-img img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
@@ -174,8 +139,7 @@
         .of-add { flex-shrink: 0; padding: .45rem .9rem; border-radius: 999px; font-size: 12.5px; font-weight: 900; color: #3a1a06; background: linear-gradient(135deg, #ffd361, #f2a516); cursor: pointer; transition: transform .2s, filter .2s; }
         .of-add:hover { transform: translateY(-1px); filter: brightness(1.05); }
         .of-add:active { transform: scale(.95); }
-        @media (max-width: 639px) { .of-seal { width: 104px; } .of-seal-text b { font-size: 27px; } .of-orbit em { left: 48px; } }
-        @media (prefers-reduced-motion: reduce) { .of-seal, .of-seal.is-pop, .of-drip, .of-shine, .of-orbit, .of-card .offer-ribbon { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .of-seal, .of-seal.is-pop, .of-drip, .of-shine, .of-orbit, .of-head-icon, .of-card .offer-ribbon { animation: none !important; } }
     </style>
 
     <script>
@@ -199,6 +163,35 @@
                 ], { duration: 850 + Math.random() * 250, easing: 'ease-out' }).onfinish = () => drop.remove();
             }
         };
+        window.offerJumps = () => ({
+            active: '',
+            init() {
+                const root = document.documentElement;
+                const head = document.querySelector('.site-header');
+                const ids = [...this.$el.querySelectorAll('a')].map((a) => a.hash.slice(1));
+                let queued = false;
+                const measure = () => {
+                    root.style.setProperty('--head-h', head.offsetHeight + 'px');
+                    root.style.setProperty('--of-stop', head.offsetHeight + this.$el.offsetHeight + 22 + 'px');
+                    update();
+                };
+                const update = () => {
+                    queued = false;
+                    // القسم الحالي = آخر قسم وصل راسه لتلت الشاشة، وبآخر الصفحة القسم الأخير
+                    const end = window.innerHeight + scrollY >= root.scrollHeight - 4;
+                    const now = end ? ids.at(-1) : ids.filter((id) => document.getElementById(id).getBoundingClientRect().top < innerHeight * .36).at(-1) || ids[0];
+                    if (now === this.active) return;
+                    this.active = now;
+                    const nav = this.$el.querySelector('nav'), link = nav.querySelector(`a[href="#${now}"]`);
+                    const n = nav.getBoundingClientRect(), l = link.getBoundingClientRect();
+                    nav.scrollBy({ left: l.left + l.width / 2 - n.left - n.width / 2, behavior: 'smooth' });
+                };
+                addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+                addEventListener('resize', measure);
+                addEventListener('load', measure);
+                measure();
+            },
+        });
         window.offerSeal = (percent) => ({
             n: percent,
             init() {
