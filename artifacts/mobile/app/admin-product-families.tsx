@@ -376,7 +376,7 @@ export default function AdminProductFamiliesScreen() {
             </Text>
           ) : null}
           {message ? (
-            <Text accessibilityRole="status" style={[styles.feedback, { color: colors.primary, textAlign: isArabic ? 'right' : 'left', writingDirection: textDirection }]} testID="admin-product-families-message">
+            <Text accessibilityRole="alert" style={[styles.feedback, { color: colors.primary, textAlign: isArabic ? 'right' : 'left', writingDirection: textDirection }]} testID="admin-product-families-message">
               {message}
             </Text>
           ) : null}

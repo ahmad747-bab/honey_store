@@ -156,12 +156,7 @@ export function CartActionToast({
             ? 'assertive'
             : 'polite'
         }
-        accessibilityRole={
-          visibleFeedback.kind === 'error' ||
-          visibleFeedback.kind === 'warning'
-            ? 'alert'
-            : 'status'
-        }
+        accessibilityRole="alert"
         style={[
           styles.toast,
           {

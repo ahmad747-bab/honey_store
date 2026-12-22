@@ -8,7 +8,7 @@ export function getCatalogPricePresentation(
   product: CatalogProduct,
   locale: CatalogLocale,
   professionalAccess = false,
-): { label: string; available: boolean } {
+): { label: string; amount?: string; currency?: string; available: boolean } {
   const isArabic = locale === 'ar';
   const usesProfessionalPrice =
     professionalAccess || product.professionalPrice !== undefined;
@@ -41,8 +41,15 @@ export function getCatalogPricePresentation(
     };
   }
 
+  const label = formatSypAmount(price, locale);
+  const currency = isArabic
+    ? HONEYFLOW_CURRENCY.symbolAr
+    : HONEYFLOW_CURRENCY.nameEn;
   return {
-    label: formatSypAmount(price, locale),
+    label,
+    // Narrow cards show the amount and the currency on two lines.
+    amount: label.replace(currency, '').trim(),
+    currency,
     available: true,
   };
 }
@@ -56,12 +63,3 @@ export function resolveCatalogImage(
   if (/^https?:\/\//i.test(imageRef)) return { uri: imageRef };
   return null;
 }
-
-export const guestHomePromotion = {
-  badgeAr: 'محتوى تجريبي',
-  badgeEn: 'Sample content',
-  titleAr: 'العروض قيد الإعداد',
-  titleEn: 'Promotions are being prepared',
-  descriptionAr: 'سيظهر المحتوى بعد اعتماده.',
-  descriptionEn: 'Content will appear after approval.',
-};

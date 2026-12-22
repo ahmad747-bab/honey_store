@@ -239,19 +239,46 @@ export function HoneyProductCard({
             />
           )}
         </Pressable>
-        <Text
-          style={[
-            pricePresentation.available ? styles.price : styles.priceUnavailable,
-            {
-              color: pricePresentation.available
-                ? colors.foreground
-                : colors.mutedForeground,
-              writingDirection: isArabic ? 'rtl' : 'ltr',
-            },
-          ]}
+        <View
+          accessible
+          accessibilityLabel={pricePresentation.label}
+          style={styles.priceBlock}
         >
-          {pricePresentation.label}
-        </Text>
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            numberOfLines={pricePresentation.available ? 1 : 2}
+            style={[
+              pricePresentation.available
+                ? styles.price
+                : styles.priceUnavailable,
+              {
+                color: pricePresentation.available
+                  ? colors.foreground
+                  : colors.mutedForeground,
+                writingDirection: isArabic ? 'rtl' : 'ltr',
+              },
+            ]}
+          >
+            {pricePresentation.amount ?? pricePresentation.label}
+          </Text>
+          {pricePresentation.currency ? (
+            <Text
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              numberOfLines={1}
+              style={[
+                styles.priceCurrency,
+                {
+                  color: colors.mutedForeground,
+                  writingDirection: isArabic ? 'rtl' : 'ltr',
+                },
+              ]}
+            >
+              {pricePresentation.currency}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -325,6 +352,7 @@ const styles = StyleSheet.create({
     minHeight: 34,
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 8,
   },
   cartButton: {
@@ -334,12 +362,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  priceBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
   price: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
+    fontFamily: 'Inter_700Bold',
+    fontSize: 16,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  priceCurrency: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 10,
+    lineHeight: 14,
+    textAlign: 'center',
   },
   priceUnavailable: {
     fontFamily: 'Inter_400Regular',
     fontSize: 10,
+    textAlign: 'center',
   },
 });

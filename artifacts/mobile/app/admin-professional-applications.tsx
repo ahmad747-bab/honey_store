@@ -539,7 +539,7 @@ export default function AdminProfessionalApplicationsScreen() {
             </Text>
           ) : null}
           {actionNotice ? (
-            <Text style={[styles.feedback, { color: colors.primary, textAlign }]} accessibilityRole="status">
+            <Text style={[styles.feedback, { color: colors.primary, textAlign }]} accessibilityRole="alert">
               {actionNotice}
             </Text>
           ) : null}

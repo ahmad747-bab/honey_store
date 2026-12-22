@@ -712,14 +712,16 @@ export default function ProductListingScreen() {
         ListHeaderComponent={listHeader}
         numColumns={2}
         renderItem={({ item }) => (
-          <HoneyProductCard
-            locale={locale}
-            onAddToCart={() => void addToCart(item)}
-            onOpen={() => openProduct(item)}
-            product={item}
-            cartPending={cart.pendingProductIds.includes(item.id)}
-            professionalAccess={hasApprovedProfessionalAccess}
-          />
+          <View style={styles.productCell}>
+            <HoneyProductCard
+              locale={locale}
+              onAddToCart={() => void addToCart(item)}
+              onOpen={() => openProduct(item)}
+              product={item}
+              cartPending={cart.pendingProductIds.includes(item.id)}
+              professionalAccess={hasApprovedProfessionalAccess}
+            />
+          </View>
         )}
         scrollEnabled={visibleProducts.length > 0 || productsQuery.isLoading}
         showsVerticalScrollIndicator={false}
@@ -937,6 +939,8 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 14,
   },
+  // Keeps a single last product at half width instead of stretching it.
+  productCell: { flex: 1, minWidth: 0, maxWidth: '48.5%' },
   productRow: {
     gap: 10,
     paddingHorizontal: 18,

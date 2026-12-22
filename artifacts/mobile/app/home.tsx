@@ -47,7 +47,6 @@ import { ProductDetailView } from '@/components/ProductDetailView';
 import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import {
   getCatalogPricePresentation,
-  guestHomePromotion,
   resolveCatalogImage,
 } from '@/lib/guestHomeCatalog';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -79,6 +78,7 @@ type CatalogPageState = {
 };
 
 const catalogPageSize = 20;
+const storeBanner = require('../assets/images/store-banner.jpg');
 
 export default function GuestHomeScreen() {
   const { lang, categoryId, categorySlug, productId, productSlug } = useLocalSearchParams<{
@@ -609,8 +609,8 @@ export default function GuestHomeScreen() {
           onChangeText={setQuery}
           onSubmitEditing={openSearch}
           placeholder={localeName(
-            'ابحث عن عسل السدر، الطلح، المانوكا…',
-            'Search Sidr, Talah, Manuka honey…',
+            'ابحث عن عسل السدر، الجبلي، حبة البركة…',
+            'Search Sidr, Mountain, Black seed honey…',
           )}
           placeholderTextColor={colors.mutedForeground}
           returnKeyType="search"
@@ -627,72 +627,28 @@ export default function GuestHomeScreen() {
         />
       </View>
 
-      <View testID="guest-promotion">
-        <View
-          style={[styles.promotion, { backgroundColor: colors.foreground }]}
-        >
-          <MaterialCommunityIcons
-            name="hexagon-outline"
-            size={124}
-            color={colors.card}
-            style={styles.promotionPattern}
-          />
-          <View
-            style={[
-              styles.promotionContent,
-              { alignItems: isArabic ? 'flex-end' : 'flex-start' },
-            ]}
-          >
-            <Text
-              style={[
-                styles.promotionBadge,
-                {
-                  color: primaryForeground,
-                  backgroundColor: colors.primary,
-                  writingDirection: direction,
-                },
-              ]}
-            >
-              {localeName(
-                guestHomePromotion.badgeAr,
-                guestHomePromotion.badgeEn,
-              )}
-            </Text>
-            <Text
-              numberOfLines={2}
-              style={[
-                styles.promotionTitle,
-                {
-                  color: colors.card,
-                  textAlign: isArabic ? 'right' : 'left',
-                  writingDirection: direction,
-                },
-              ]}
-            >
-              {localeName(
-                guestHomePromotion.titleAr,
-                guestHomePromotion.titleEn,
-              )}
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.promotionDescription,
-                {
-                  color: colors.card,
-                  textAlign: isArabic ? 'right' : 'left',
-                  writingDirection: direction,
-                },
-              ]}
-            >
-              {localeName(
-                guestHomePromotion.descriptionAr,
-                guestHomePromotion.descriptionEn,
-              )}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={localeName(
+          'عسل إسراء الملكي، تصفح المنتجات',
+          'Esraa Royal Honey, browse products',
+        )}
+        onPress={() =>
+          router.push({ pathname: '/product-listing', params: { lang: locale } })
+        }
+        style={({ pressed }) => [
+          styles.promotion,
+          { backgroundColor: colors.foreground, opacity: pressed ? 0.92 : 1 },
+        ]}
+        testID="guest-promotion"
+      >
+        <Image
+          accessible={false}
+          resizeMode="cover"
+          source={storeBanner}
+          style={styles.promotionImage}
+        />
+      </Pressable>
 
       <View style={styles.categoriesSection}>
         <View
@@ -1096,14 +1052,16 @@ export default function GuestHomeScreen() {
         ListHeaderComponent={listHeader}
         numColumns={2}
         renderItem={({ item }) => (
-          <HoneyProductCard
-            locale={locale}
-            onAddToCart={() => void handleProductCart(item, 1)}
-            onOpen={() => openProduct(item)}
-            professionalAccess={currentUser?.professionalAccess === true}
-            cartPending={cart.pendingProductIds.includes(item.id)}
-            product={item}
-          />
+          <View style={styles.productCell}>
+            <HoneyProductCard
+              locale={locale}
+              onAddToCart={() => void handleProductCart(item, 1)}
+              onOpen={() => openProduct(item)}
+              professionalAccess={currentUser?.professionalAccess === true}
+              cartPending={cart.pendingProductIds.includes(item.id)}
+              product={item}
+            />
+          </View>
         )}
         showsVerticalScrollIndicator={false}
         testID="guest-product-list"
@@ -1825,44 +1783,12 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   promotion: {
-    height: 160,
-    justifyContent: 'flex-end',
+    aspectRatio: 1200 / 630,
     overflow: 'hidden',
     borderRadius: 22,
     marginTop: 19,
   },
-  promotionPattern: {
-    position: 'absolute',
-    right: -24,
-    top: -38,
-    opacity: 0.12,
-  },
-  promotionContent: {
-    paddingHorizontal: 15,
-    paddingBottom: 14,
-    gap: 3,
-  },
-  promotionBadge: {
-    overflow: 'hidden',
-    fontFamily: 'Inter_500Medium',
-    fontSize: 9,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 11,
-    marginBottom: 4,
-  },
-  promotionTitle: {
-    width: '100%',
-    fontFamily: 'Inter_700Bold',
-    fontSize: 17,
-    lineHeight: 23,
-  },
-  promotionDescription: {
-    width: '100%',
-    fontFamily: 'Inter_400Regular',
-    fontSize: 10,
-    lineHeight: 15,
-  },
+  promotionImage: { width: '100%', height: '100%' },
   categoriesSection: {
     marginTop: 18,
   },
@@ -1958,6 +1884,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
     textDecorationLine: 'underline',
   },
+  // Keeps a single last product at half width instead of stretching it.
+  productCell: { flex: 1, minWidth: 0, maxWidth: '48.5%' },
   productRow: {
     gap: 11,
   },
