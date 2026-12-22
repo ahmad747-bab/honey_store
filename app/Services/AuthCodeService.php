@@ -26,9 +26,9 @@ class AuthCodeService implements VerificationCodes
      *
      * @return array{dev_code: ?string, expires_in: int}
      */
-    public function issue(string $email, string $purpose): array
+    public function issue(string $email, string $purpose, int $digits = 6): array
     {
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = str_pad((string) random_int(0, 10 ** $digits - 1), $digits, '0', STR_PAD_LEFT);
         $ttl = (int) config('store.auth_codes.ttl_minutes', 5) * 60;
 
         Cache::put($this->key($email, $purpose), [

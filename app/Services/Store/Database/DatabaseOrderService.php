@@ -39,6 +39,7 @@ class DatabaseOrderService implements OrderService
         [$order, $address, $lines] = DB::transaction(function () use ($user, $data, $quantities, $paymentMethod) {
             $variants = ProductVariant::with(['product.runningOffers', 'tierPrices'])
                 ->whereIn('id', array_keys($quantities))
+                ->orderBy('id') // نفس ترتيب القفل دائماً، فلا يعلق طلبان متزامنان ببعضهما
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -148,44 +149,64 @@ class DatabaseOrderService implements OrderService
 
     public function forUser(User $user, int $perPage = 10): LengthAwarePaginator
     {
+        return $this->ordersOf($user)->paginate($perPage)->through(fn (Order $order) => $this->orderView($order));
+    }
+
+    public function find(User $user, int $orderId): ?array
+    {
+        $order = $this->ordersOf($user)->whereKey($orderId)->first();
+
+        return $order ? $this->orderView($order) : null;
+    }
+
+    public function recent(User $user, int $limit): array
+    {
+        return $this->ordersOf($user)->limit($limit)->get()->map(fn (Order $order) => $this->orderView($order))->all();
+    }
+
+    private function ordersOf(User $user)
+    {
         return $user->orders()
             ->with(['items.variant.product', 'address', 'payment', 'delivery', 'events'])
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate($perPage)
-            ->through(fn (Order $order) => [
-                'id'             => $order->id,
-                'status'         => $order->order_status,
-                'createdAt'      => $order->created_at,
-                'totalItems'     => (int) $order->total_items,
-                'totalPrice'     => (float) $order->total_price,
-                'paymentMethod'  => $order->payment_method,
-                'paymentStatus'  => $order->payment?->status,
-                'deliveryStatus' => $order->delivery?->delivery_status,
-                'canCancel'      => $order->order_status === 'pending',
-                'address'        => $order->address ? $this->addressView($order->address) : null,
-                'deliveryNotes'  => $order->delivery?->delivery_notes,
-                'assignedAt'     => $order->delivery?->assigned_at,
-                'deliveredAt'    => $order->delivery?->delivered_at,
-                // آخر وقت لكل حالة (للخط الزمني)
-                'events'         => $order->events->mapWithKeys(fn (OrderStatusEvent $e) => [$e->status => $e->created_at])->all(),
-                'items'          => $order->items->map(function (OrderItem $item) {
-                    $variant = $item->variant;
-                    $product = $variant?->product;
+            ->orderByDesc('id');
+    }
 
-                    return [
-                        'variantId' => (int) $item->product_variant_id,   // لـ "رجّعلي طلبي الماضي" بالمساعد
-                        'nameAr'    => $product?->name_ar ?? '—',
-                        'nameEn'    => $product?->name_en,
-                        'sizeAr'    => $variant?->weight_label ?? '',
-                        'sizeEn'    => $variant?->weight_label_en,
-                        'quantity'  => (int) $item->quantity,
-                        'unitPrice' => (float) $item->unit_price,
-                        'subtotal'  => (float) $item->subtotal,
-                        'image'     => ($variant?->image_url ?: $product?->image_url) ? asset($variant?->image_url ?: $product?->image_url) : null,
-                    ];
-                })->all(),
-            ]);
+    private function orderView(Order $order): array
+    {
+        return [
+            'id'             => $order->id,
+            'status'         => $order->order_status,
+            'createdAt'      => $order->created_at,
+            'totalItems'     => (int) $order->total_items,
+            'totalPrice'     => (float) $order->total_price,
+            'paymentMethod'  => $order->payment_method,
+            'paymentStatus'  => $order->payment?->status,
+            'deliveryStatus' => $order->delivery?->delivery_status,
+            'canCancel'      => $order->order_status === 'pending',
+            'address'        => $order->address ? $this->addressView($order->address) : null,
+            'deliveryNotes'  => $order->delivery?->delivery_notes,
+            'assignedAt'     => $order->delivery?->assigned_at,
+            'deliveredAt'    => $order->delivery?->delivered_at,
+            // آخر وقت لكل حالة (للخط الزمني)
+            'events'         => $order->events->mapWithKeys(fn (OrderStatusEvent $e) => [$e->status => $e->created_at])->all(),
+            'items'          => $order->items->map(function (OrderItem $item) {
+                $variant = $item->variant;
+                $product = $variant?->product;
+
+                return [
+                    'variantId' => (int) $item->product_variant_id,   // لـ "رجّعلي طلبي الماضي" بالمساعد
+                    'nameAr'    => $product?->name_ar ?? '—',
+                    'nameEn'    => $product?->name_en,
+                    'sizeAr'    => $variant?->weight_label ?? '',
+                    'sizeEn'    => $variant?->weight_label_en,
+                    'quantity'  => (int) $item->quantity,
+                    'unitPrice' => (float) $item->unit_price,
+                    'subtotal'  => (float) $item->subtotal,
+                    'image'     => ($variant?->image_url ?: $product?->image_url) ? asset($variant?->image_url ?: $product?->image_url) : null,
+                ];
+            })->all(),
+        ];
     }
 
     public function cancel(User $user, int $orderId): string
@@ -200,7 +221,7 @@ class DatabaseOrderService implements OrderService
                 return self::NOT_CANCELLABLE;
             }
 
-            foreach ($order->items as $item) {
+            foreach ($order->items->sortBy('product_variant_id') as $item) {
                 ProductVariant::whereKey($item->product_variant_id)->lockForUpdate()->increment('stock_quantity', $item->quantity);
             }
 
@@ -248,7 +269,7 @@ class DatabaseOrderService implements OrderService
                     $order->payment()->where('status', 'pending')->where('payment_method', 'cash_on_delivery')->update(['status' => 'paid']);
                 })(),
                 'cancelled' => (function () use ($order) {
-                    foreach ($order->items as $item) {
+                    foreach ($order->items->sortBy('product_variant_id') as $item) {
                         ProductVariant::whereKey($item->product_variant_id)->lockForUpdate()->increment('stock_quantity', $item->quantity);
                     }
                     $order->payment()->where('status', 'pending')->update(['status' => 'failed']);

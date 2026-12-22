@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Services\MobileApp;
+
+use App\Models\User;
+use App\Services\Store\Contracts\AuthService;
+use App\Services\Store\Contracts\VerificationCodes;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * إنشاء حساب زبون من تطبيق HoneyFlow ثم تأكيده برمز من 4 أرقام (نفس جدول حسابات الموقع).
+ * الرمز يعمل فقط لحساب أُنشئ من التطبيق قبل قليل، فلا يفتح أحد حساباً موجوداً بمعرفة بريده.
+ */
+class AppSignup
+{
+    private const PURPOSE = 'app_signup';
+    private const DIGITS = 4;
+    private const PENDING_MINUTES = 30;
+
+    public function __construct(private readonly AuthService $auth, private readonly VerificationCodes $codes)
+    {
+    }
+
+    /** @param array{fullName:string, email:string, phone:string, password:string} $data الهاتف بصيغة 09xxxxxxxx */
+    public function register(array $data): User
+    {
+        [$first, $last] = array_pad(preg_split('/\s+/u', trim($data['fullName']), 2), 2, '');
+
+        try {
+            $user = $this->auth->register([
+                'first_name' => mb_substr($first, 0, 100),
+                'last_name'  => mb_substr($last, 0, 100),
+                'email'      => $this->email($data['email']),
+                'phone'      => $data['phone'],
+                'password'   => $data['password'],
+            ]);
+        } catch (ValidationException) {
+            throw new AppError('EMAIL_ALREADY_REGISTERED', 409);
+        }
+        Cache::put($this->key($user->email), $user->id, now()->addMinutes(self::PENDING_MINUTES));
+
+        return $user;
+    }
+
+    /** بيانات الرمز كما يعرضها التطبيق، أو null إذا لا يوجد تسجيل بانتظار التأكيد */
+    public function sendCode(string $email): ?array
+    {
+        $email = $this->email($email);
+        if (! Cache::has($this->key($email))) {
+            return null;
+        }
+        $issued = $this->codes->issue($email, self::PURPOSE, self::DIGITS);
+        [$name, $domain] = explode('@', $email, 2);
+
+        return [
+            'channel'           => 'email',
+            'maskedDestination' => mb_substr($name, 0, 1) . '•••@' . $domain,
+            'expiresAt'         => now()->addSeconds($issued['expires_in'])->toIso8601ZuluString(),
+            'deliveryMode'      => $issued['dev_code'] !== null ? 'development' : 'sent',
+            ...($issued['dev_code'] !== null ? ['developmentCode' => $issued['dev_code']] : []),
+        ];
+    }
+
+    public function confirm(string $email, string $code): User
+    {
+        $email = $this->email($email);
+        $user = User::find(Cache::get($this->key($email))) ?? throw new AppError('VERIFICATION_CODE_EXPIRED', 410);
+
+        match ($this->codes->verify($email, self::PURPOSE, $code)) {
+            VerificationCodes::OK       => null,
+            VerificationCodes::INVALID  => throw new AppError('INVALID_VERIFICATION_CODE', 400),
+            VerificationCodes::TOO_MANY => throw new AppError('VERIFICATION_ATTEMPTS_EXCEEDED', 410),
+            default                     => throw new AppError('VERIFICATION_CODE_EXPIRED', 410),
+        };
+        Cache::forget($this->key($email));
+        $this->auth->markEmailVerified($user);
+
+        return $user;
+    }
+
+    private function email(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    private function key(string $email): string
+    {
+        return 'app-signup:' . sha1($email);
+    }
+}

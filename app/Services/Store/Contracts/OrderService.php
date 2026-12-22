@@ -33,6 +33,12 @@ interface OrderService
     /** طلبات المستخدم (الأحدث أولاً) بصيغة جاهزة للعرض */
     public function forUser(User $user, int $perPage = 10): LengthAwarePaginator;
 
+    /** طلب واحد لهذا المستخدم بنفس شكل forUser، أو null */
+    public function find(User $user, int $orderId): ?array;
+
+    /** آخر الطلبات بنفس الشكل بلا صفحات */
+    public function recent(User $user, int $limit): array;
+
     /** إلغاء طلب قيد المراجعة وإرجاع كمياته للمخزون */
     public function cancel(User $user, int $orderId): string;
 

@@ -17,7 +17,7 @@ interface VerificationCodes
     public const TOO_MANY = 'too_many';
 
     /** @return array{dev_code: ?string, expires_in: int} */
-    public function issue(string $email, string $purpose): array;
+    public function issue(string $email, string $purpose, int $digits = 6): array;
 
     /** OK | INVALID | EXPIRED | TOO_MANY */
     public function verify(string $email, string $purpose, string $code): string;

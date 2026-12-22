@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // تطبيق HoneyFlow: نفس شكل سيرفره الأصلي
+        then: fn () => \Illuminate\Support\Facades\Route::middleware('api')->prefix('app/api')->group(base_path('routes/mobile-app.php')),
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
@@ -33,8 +35,28 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*', 'app/api/*') || $request->expectsJson(),
         );
+
+        // HoneyFlow يفهم الأخطاء من الحقل code
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            if (! $request->is('app/api/*')) {
+                return null;
+            }
+            [$code, $status] = match (true) {
+                $e instanceof \Illuminate\Auth\AuthenticationException                 => ['UNAUTHENTICATED', 401],
+                $e instanceof \Illuminate\Http\Exceptions\ThrottleRequestsException     => ['RATE_LIMITED', 429],
+                $e instanceof \Illuminate\Validation\ValidationException               => [match (array_key_first($e->errors())) {
+                    'cityCode'              => 'INVALID_ADDRESS_CITY',
+                    'phone'                 => 'INVALID_ADDRESS_PHONE',
+                    'latitude', 'longitude' => 'INVALID_ADDRESS_COORDINATES',
+                    default                 => 'VALIDATION_ERROR',
+                }, 422],
+                default => [null, 0],
+            };
+
+            return $code ? response()->json(['code' => $code, 'message' => $e->getMessage(), 'field' => null], $status) : null;
+        });
 
         // التطبيق بلا توكن أو بتوكن منتهٍ: رسالة واضحة بلغته بدل "Unauthenticated."
         $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
