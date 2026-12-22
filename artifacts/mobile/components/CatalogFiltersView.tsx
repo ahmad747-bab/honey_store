@@ -194,7 +194,7 @@ export default function CatalogFiltersView({
           style={styles.resetButton}
           testID="catalog-filters-reset"
         >
-          <Text style={[styles.resetText, { color: colors.primary, writingDirection: direction }]}>
+          <Text style={[styles.resetText, { color: colors.link, writingDirection: direction }]}>
             {t('إعادة ضبط', 'Reset')}
           </Text>
         </Pressable>
@@ -462,10 +462,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitleWrap: { flex: 1, alignItems: 'center', gap: 3 },
-  eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.45, fontWeight: '700' },
-  title: { fontFamily: 'Inter_700Bold', fontSize: 18, fontWeight: '700' },
+  eyebrow: { fontFamily: 'Cairo_700Bold', fontSize: 9, letterSpacing: 1.45, fontWeight: '700' },
+  title: { fontFamily: 'ElMessiri_700Bold', fontSize: 18, fontWeight: '700' },
   resetButton: { minWidth: 54, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  resetText: { fontFamily: 'Inter_600SemiBold', fontSize: 12, fontWeight: '600' },
+  resetText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12, fontWeight: '600' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 16, gap: 14 },
   selectionBanner: {
@@ -476,12 +476,12 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   countDot: { minWidth: 23, height: 23, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  countText: { fontFamily: 'Inter_700Bold', fontSize: 11, fontWeight: '800' },
-  selectionText: { fontFamily: 'Inter_600SemiBold', flex: 1, fontSize: 12, fontWeight: '600' },
+  countText: { fontFamily: 'Cairo_700Bold', fontSize: 11, fontWeight: '800' },
+  selectionText: { fontFamily: 'Cairo_600SemiBold', flex: 1, fontSize: 12, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 14 },
   sectionHeading: { alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  sectionTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, fontWeight: '700' },
-  sectionDetail: { fontFamily: 'Inter_400Regular', fontSize: 11, flexShrink: 1 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, fontWeight: '700' },
+  sectionDetail: { fontFamily: 'Cairo_400Regular', fontSize: 11, flexShrink: 1 },
   sortList: { gap: 8 },
   choice: {
     minHeight: 44,
@@ -492,21 +492,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  choiceText: { fontFamily: 'Inter_500Medium', fontSize: 13, fontWeight: '500', flex: 1 },
+  choiceText: { fontFamily: 'Cairo_500Medium', fontSize: 13, fontWeight: '500', flex: 1 },
   chipWrap: { flexWrap: 'wrap', gap: 8 },
   loadingBlock: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12 },
   skeletonLine: { height: 14, borderRadius: 8, flex: 1, opacity: 0.75 },
   shortSkeleton: { flex: 0.55 },
   priceFields: { alignItems: 'flex-end', gap: 10 },
   priceField: { flex: 1, gap: 6 },
-  fieldLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11, fontWeight: '600' },
-  priceInput: { fontFamily: 'Inter_600SemiBold', height: 48, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13, fontSize: 15, fontWeight: '600' },
+  fieldLabel: { fontFamily: 'Cairo_600SemiBold', fontSize: 11, fontWeight: '600' },
+  priceInput: { fontFamily: 'Cairo_600SemiBold', height: 48, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13, fontSize: 15, fontWeight: '600' },
   priceDivider: { marginBottom: 14 },
-  rangeHint: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16 },
-  emptyOptions: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
+  rangeHint: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 16 },
+  emptyOptions: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 19 },
   availabilityList: { gap: 8 },
   validation: { borderWidth: 1, borderRadius: 13, padding: 12, gap: 9, alignItems: 'center' },
-  validationText: { fontFamily: 'Inter_400Regular', flex: 1, fontSize: 12, lineHeight: 18 },
+  validationText: { fontFamily: 'Cairo_400Regular', flex: 1, fontSize: 12, lineHeight: 18 },
   footer: {
     position: 'absolute',
     bottom: 0,
@@ -517,5 +517,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   applyButton: { minHeight: 54, borderRadius: 15, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  applyText: { fontFamily: 'Inter_700Bold', fontSize: 15, fontWeight: '800' },
+  applyText: { fontFamily: 'Cairo_700Bold', fontSize: 15, fontWeight: '800' },
 });

@@ -835,14 +835,14 @@ const styles = StyleSheet.create({
   },
   title: {
     maxWidth: '100%',
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
   },
   subtitle: {
     maxWidth: '100%',
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
     lineHeight: 13,
     textAlign: 'center',
@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: 38,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     paddingVertical: 0,
   },
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   filterLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 10,
   },
   summaryRow: {
@@ -891,7 +891,7 @@ const styles = StyleSheet.create({
   },
   countLabel: {
     flex: 1,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
   },
   sortButton: {
@@ -901,7 +901,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sortLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 9,
   },
   filterChips: {
@@ -918,7 +918,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   filterChipLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 8,
   },
   notice: {
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
     lineHeight: 14,
   },
@@ -954,7 +954,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   emptyLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 19,
     textAlign: 'center',
@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   retryLabel: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 10,
   },
   loadMoreButton: {
@@ -980,11 +980,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   loadMoreLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 10,
   },
   footerStatus: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     textAlign: 'center',
     paddingVertical: 14,

@@ -88,8 +88,8 @@ function statusMeta(status: QuotationStatus, isArabic: boolean) {
         ? 'طلبك قيد المراجعة الإدارية'
         : 'Quotation is under administrative review',
       subtext: isArabic
-        ? 'يقوم فريق HoneyFlow بمراجعة الكميات وإعداد الأسعار المناسبة.'
-        : 'The HoneyFlow team is reviewing quantities and preparing pricing.',
+        ? 'يقوم فريق عسل إسراء الملكي بمراجعة الكميات وإعداد الأسعار المناسبة.'
+        : 'The Esraa Royal Honey team is reviewing quantities and preparing pricing.',
       bg: '#FBF1DA',
       fg: '#6B4226',
       border: '#E9D2A0',
@@ -1193,8 +1193,8 @@ export default function QuotationDetailsScreen() {
               ]}
             >
               {isArabic
-                ? 'لم يتم اعتماد الأسعار النهائية بعد. سيظهر الملخص المالي المؤكد بالليرة السورية (ل.س) فور إعداد العرض من إدارة HoneyFlow.'
-                : 'Final pricing has not been confirmed yet. Confirmed amounts in SYP will appear once HoneyFlow prepares the quotation.'}
+                ? 'لم يتم اعتماد الأسعار النهائية بعد. سيظهر الملخص المالي المؤكد بالليرة السورية (ل.س) فور إعداد العرض من إدارة عسل إسراء الملكي.'
+                : 'Final pricing has not been confirmed yet. Confirmed amounts in SYP will appear once Esraa Royal Honey prepares the quotation.'}
             </Text>
           )}
         </View>
@@ -1217,7 +1217,7 @@ export default function QuotationDetailsScreen() {
                 },
               ]}
             >
-              {isArabic ? 'رد وملاحظات HoneyFlow' : 'HoneyFlow response & notes'}
+              {isArabic ? 'رد وملاحظات عسل إسراء الملكي' : 'Esraa Royal Honey response & notes'}
             </Text>
             <Text
               style={[
@@ -1825,7 +1825,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitleWrap: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 8 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 19, textAlign: 'center' },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 19, textAlign: 'center' },
   headerReference: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
   headerSpacer: { width: 46 },
   scroll: { flex: 1, width: '100%' },
@@ -1884,7 +1884,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   statusBadgeText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
-  sectionTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16 },
   infoRow: { justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   infoLabel: { fontFamily: 'Cairo_400Regular', fontSize: 13 },
   infoValue: { fontFamily: 'Cairo_600SemiBold', fontSize: 13 },
@@ -1963,7 +1963,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
   stateText: {
     fontFamily: 'Cairo_400Regular',
     fontSize: 13,
@@ -1983,7 +1983,7 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 12,
   },
-  modalTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  modalTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 17 },
   modalBody: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 21 },
   modalInput: {
     minHeight: 92,

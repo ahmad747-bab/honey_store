@@ -56,7 +56,7 @@ export function assignmentStatusLabel(status: DeliveryAgentAssignmentItem['statu
 function formatAssignedAt(value: Date | string, locale: Locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return locale === 'ar' ? 'وقت الإسناد غير متاح' : 'Assignment time unavailable';
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-US', {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);

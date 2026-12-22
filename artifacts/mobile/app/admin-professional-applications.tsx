@@ -39,7 +39,7 @@ function apiOrigin(): string {
 function formatDate(value: string, isArabic: boolean): string {
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) return isArabic ? 'غير متوفر' : 'Not available';
-  return new Intl.DateTimeFormat(isArabic ? 'ar-SY' : 'en', {
+  return new Intl.DateTimeFormat(isArabic ? 'ar-SY-u-nu-latn' : 'en', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(parsed);
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   spacer: { width: 38, height: 38 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15 },
   content: {
     width: '100%',
     maxWidth: 720,
@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
   intro: { gap: 5 },
   introTitle: { fontFamily: 'Cairo_700Bold', fontSize: 19 },
   cardTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
-  sectionTitle: { fontFamily: 'Cairo_600SemiBold', fontSize: 14 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 14 },
   meta: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 19 },
   detailValue: { flex: 1, fontFamily: 'Cairo_500Medium', fontSize: 12, textAlign: 'right' },
   applicationCard: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 14 },

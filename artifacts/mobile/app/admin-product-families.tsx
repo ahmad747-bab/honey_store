@@ -194,7 +194,7 @@ export default function AdminProductFamiliesScreen() {
   const formatPrice = (price: number | null, currency: 'SYP' | null) => {
     if (price === null) return t('غير محدد', 'Not set');
     if (currency !== 'SYP') return t('العملة غير مؤكدة', 'Currency unverified');
-    return `${new Intl.NumberFormat(isArabic ? 'ar-SY' : 'en').format(price)} ${t('ل.س', 'SYP')}`;
+    return `${new Intl.NumberFormat(isArabic ? 'ar-SY-u-nu-latn' : 'en').format(price)} ${t('ل.س', 'SYP')}`;
   };
 
   const renderInput = (
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerSpacer: { width: 38, height: 38 },
-  headerTitle: { flex: 1, fontFamily: 'Cairo_700Bold', fontSize: 15, textAlign: 'center' },
+  headerTitle: { flex: 1, fontFamily: 'ElMessiri_700Bold', fontSize: 15, textAlign: 'center' },
   content: {
     width: '100%',
     maxWidth: 760,
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
   sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 16, gap: 12 },
   sectionIntro: { gap: 4, paddingTop: 4 },
   sectionHeading: { alignItems: 'center', gap: 9 },
-  sectionTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16 },
   field: { gap: 5 },
   fieldLabel: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
   input: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontFamily: 'Cairo_400Regular', fontSize: 13 },

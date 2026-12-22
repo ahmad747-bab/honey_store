@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   stepText: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 12,
   },
   backButton: {
@@ -919,12 +919,12 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 24,
     lineHeight: 31,
   },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     lineHeight: 20,
     marginTop: 1,
@@ -933,7 +933,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   label: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 12,
     lineHeight: 18,
   },
@@ -945,7 +945,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
   },
   plainInput: {
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
   },
   cityValue: {
     flex: 1,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
   },
   cityOptions: {
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   cityOptionText: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
   },
   termsRow: {
@@ -996,26 +996,26 @@ const styles = StyleSheet.create({
   },
   termsText: {
     flex: 1,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     lineHeight: 16,
   },
   feedback: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
     marginTop: 10,
   },
   inlineError: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 18,
     marginTop: 4,
     textAlign: 'left',
   },
   passwordHint: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 16,
     marginTop: 3,
@@ -1040,7 +1040,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   continueText: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 15,
     textAlign: 'center',
   },
@@ -1052,11 +1052,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   loginPrompt: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
   },
   loginLink: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 12,
     textDecorationLine: 'underline',
   },

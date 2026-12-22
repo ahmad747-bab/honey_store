@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 13,
     textAlign: 'center',
   },

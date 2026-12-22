@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HoneyFlow",
+    "name": "عسل إسراء الملكي",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,7 @@
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "backgroundColor": "#FBF6EE"
+      "backgroundColor": "#fff8ec"
     },
     "ios": {
       "supportsTablet": false

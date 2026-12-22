@@ -386,7 +386,7 @@ export function SettingsView({
           {d.t('معلومات التطبيق', 'App information')}
         </Text>
         <Card>
-          <MenuRow locale={locale} icon="information-outline" label={d.t('حول HoneyFlow', 'About HoneyFlow')} onPress={() => onOpen('about')} testID="settings-about" />
+          <MenuRow locale={locale} icon="information-outline" label={d.t('حول عسل إسراء الملكي', 'About Esraa Royal Honey')} onPress={() => onOpen('about')} testID="settings-about" />
           <View style={{ flexDirection: d.row, alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16 }}>
             <View style={{ width: 38, height: 38, borderRadius: 20, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }}>
               <MaterialCommunityIcons name="pound" size={19} color={c.foreground} />
@@ -506,7 +506,7 @@ export function PasswordChangeView({
           testID="password-change-submit"
         />
         <Pressable accessibilityRole="link" onPress={onForgotPassword} testID="password-forgot-link">
-          <Text style={{ color: c.primary, textAlign: d.textAlign, fontFamily: 'Cairo_600SemiBold' }}>
+          <Text style={{ color: c.link, textAlign: d.textAlign, fontFamily: 'Cairo_600SemiBold' }}>
             {d.t('نسيت كلمة المرور؟', 'Forgot your password?')}
           </Text>
         </Pressable>

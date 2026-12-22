@@ -225,7 +225,7 @@ export function DeliveryAddressScreenView({
                       {error || text.loadError}
                     </Text>
                     <Pressable accessibilityRole="button" onPress={onRetry} testID="delivery-address-retry">
-                      <Text style={[styles.textAction, { color: colors.primary }]}>{text.retry}</Text>
+                      <Text style={[styles.textAction, { color: colors.link }]}>{text.retry}</Text>
                     </Pressable>
                   </View>
                 ) : null}
@@ -349,7 +349,7 @@ export function DeliveryAddressScreenView({
                     style={styles.cancelEdit}
                     testID="delivery-address-cancel-edit"
                   >
-                    <Text style={[styles.textAction, { color: colors.primary }]}>{text.cancelEdit}</Text>
+                    <Text style={[styles.textAction, { color: colors.link }]}>{text.cancelEdit}</Text>
                   </Pressable>
                 ) : null}
 
@@ -419,13 +419,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 17 },
   headerSpacer: { width: 38, height: 38 },
   stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 28 },
   stateText: { fontFamily: 'Cairo_400Regular', fontSize: 13, textAlign: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 18, gap: 15 },
   sectionHeading: { alignItems: 'center', justifyContent: 'space-between', marginBottom: -4 },
-  sectionTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15 },
   countText: { fontFamily: 'Cairo_500Medium', fontSize: 12 },
   addressList: { gap: 12 },
   addressCard: { borderWidth: 1.5, borderRadius: 20, overflow: 'hidden' },

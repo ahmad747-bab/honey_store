@@ -20,16 +20,16 @@ import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 
 const copy = {
   ar: {
-    badge: 'مناحل طبيعية موثّقة 100%',
-    tagline: 'هاني فلو • نقاء العسل الأصلي',
+    badge: 'منذ عام 1994',
+    tagline: 'من خير الطبيعة إلى بيتك',
     description:
-      'منصتك الموثوقة لأجود أنواع العسل الطبيعي للأفراد\nوالتجار والصيدليات',
+      'عسل طبيعي ومنتجات الخلية للأفراد\nوالتجار والصيدليات',
   },
   en: {
-    badge: '100% VERIFIED NATURAL APIARIES',
-    tagline: 'HoneyFlow • Pure, Original Honey',
+    badge: 'SINCE 1994',
+    tagline: 'From nature to your home',
     description:
-      'Your trusted source for premium natural honey\nfor individuals, retailers, and pharmacies',
+      'Natural honey and hive products\nfor individuals, retailers, and pharmacies',
   },
 } as const;
 
@@ -48,8 +48,8 @@ function HoneyGlowBackground() {
       <Defs>
         <LinearGradient id="base" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0%" stopColor={colors.background} />
-          <Stop offset="60%" stopColor="#FFF9F0" />
-          <Stop offset="100%" stopColor="#FCF4E7" />
+          <Stop offset="60%" stopColor={colors.background} />
+          <Stop offset="100%" stopColor={colors.secondary} />
         </LinearGradient>
         <RadialGradient id="warmGlow" cx="50%" cy="50%" r="50%">
           <Stop offset="0%" stopColor={colors.accent} stopOpacity="0.22" />
@@ -162,7 +162,7 @@ export function HoneyFlowSplash({
             },
           ]}
         >
-          HoneyFlow
+          {isArabic ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'}
         </Text>
         <Text
           allowFontScaling={false}
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     textAlign: 'center',
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     letterSpacing: 0.15,
   },
   markPosition: {
@@ -229,18 +229,18 @@ const styles = StyleSheet.create({
   },
   title: {
     textAlign: 'center',
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     letterSpacing: -1.1,
     marginBottom: 13,
   },
   tagline: {
     textAlign: 'center',
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     marginBottom: 10,
   },
   description: {
     textAlign: 'center',
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     maxWidth: 520,
   },
 });

@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   pageTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 19,
     lineHeight: 26,
   },
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: 44,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     paddingVertical: 0,
   },
@@ -576,12 +576,12 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     flex: 1,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 15,
     lineHeight: 21,
   },
   bannerDescription: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 17,
     marginTop: 6,
@@ -597,11 +597,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   bannerButtonLabel: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 12,
   },
   professionalNotice: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     lineHeight: 16,
     marginTop: 9,
@@ -614,11 +614,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 15,
   },
   resultCount: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
   },
   categoryGrid: {
@@ -646,26 +646,26 @@ const styles = StyleSheet.create({
   },
   categoryName: {
     minHeight: 38,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
     marginTop: 8,
   },
   categoryDescription: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
     lineHeight: 13,
     textAlign: 'center',
   },
   productCount: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 10,
     textAlign: 'center',
     marginTop: 5,
   },
   stateMessage: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   retryLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
   },
 });

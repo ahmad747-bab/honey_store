@@ -78,7 +78,7 @@ function formatHistoryDate(value: Date | string, locale: 'ar' | 'en') {
   if (Number.isNaN(date.getTime())) {
     return { date: locale === 'ar' ? 'التاريخ غير متاح' : 'Date unavailable', time: '' };
   }
-  const language = locale === 'ar' ? 'ar-SY' : 'en-US';
+  const language = locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US';
   return {
     date: new Intl.DateTimeFormat(language, {
       year: 'numeric',
@@ -888,7 +888,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitleBlock: { flex: 1 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15 },
   headerSubtitle: { fontFamily: 'Cairo_400Regular', fontSize: 9 },
   listContent: {
     paddingHorizontal: 18,
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  title: { fontFamily: 'Cairo_700Bold', fontSize: 14, textAlign: 'center' },
+  title: { fontFamily: 'ElMessiri_700Bold', fontSize: 14, textAlign: 'center' },
   body: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 18, textAlign: 'center' },
   action: {
     minHeight: 42,

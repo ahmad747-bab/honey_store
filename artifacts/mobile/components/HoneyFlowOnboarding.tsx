@@ -18,41 +18,47 @@ type Locale = 'ar' | 'en';
 type FeatureIcon =
   | 'storefront-outline'
   | 'truck-delivery-outline'
-  | 'flask-outline';
+  | 'bee-flower';
+
+const slideImages = [
+  require('../assets/images/onboarding-1.jpg'),
+  require('../assets/images/onboarding-2.jpg'),
+  require('../assets/images/onboarding-3.jpg'),
+];
 
 const slides = {
   ar: [
     {
-      title: 'عسل طبيعي أصلي\nبشهادة نقاء معتمدة',
+      title: 'عسل طبيعي\nمن مناحلنا إليك',
       description:
-        'ننتقي أجود أنواع عسل السدر والطلح والزهور البرية\nمن مناحل موثوقة موثقة مع فحص مخبري يضمن خلوها\nمن الإضافات.',
+        '17 نوعاً من العسل، من السدر والجبلي\nإلى الزعتر والحمضيات، من مراعي متنوعة\nنختارها بعناية.',
     },
     {
       title: 'خيارات طبيعية\nتناسبك',
       description:
-        'تعرّف على عسل السدر والطلح والزهور البرية،\nبتشكيلة مختارة بعناية ومذاق\nطبيعي أصيل.',
+        'اختر الحجم الذي يناسبك من كل نوع،\nوتعرّف على منتجات الخلية: غذاء الملكات\nوالعكبر وخبز النحل وغيرها.',
     },
     {
-      title: 'جودة موثوقة\nمن المنحل إليك',
+      title: 'اطلب بسهولة\nوتابع طلبك',
       description:
-        'كل عبوة تمر بفحص مخبري، وتحافظ على جودتها\nحتى تصلك بتوصيل مبرد وتجربة موثوقة\nمن المنحل إلى بابك.',
+        'توصيل إلى المحافظات، وتتبّع لكل مرحلة\nمن تأكيد الطلب حتى باب بيتك،\nوأسعار خاصة للتجار والصيدليات.',
     },
   ],
   en: [
     {
-      title: 'Pure, natural honey\nwith certified quality',
+      title: 'Natural honey,\nfrom our hives to you',
       description:
-        'We select premium Sidr, Talh, and wildflower honey\nfrom trusted apiaries, with lab testing to ensure\nnothing is added.',
+        '17 kinds of honey, from Sidr and Mountain\nto Thyme and Citrus, gathered from\ncarefully chosen pastures.',
     },
     {
       title: 'Natural choices\nthat suit you',
       description:
-        'Discover Sidr, Talh, and wildflower honey in a\ncarefully selected range with an authentic\ntaste in every jar.',
+        'Pick the size that suits you, and discover\nhive products: royal jelly, propolis,\nbee bread and more.',
     },
     {
-      title: 'Trusted quality,\nfrom hive to home',
+      title: 'Order easily,\ntrack every step',
       description:
-        'Every jar is lab-tested and carefully handled,\nthen delivered chilled for a trusted\nexperience from hive to home.',
+        'Delivery across the governorates, tracking from\nconfirmation to your door, and special\nprices for shops and pharmacies.',
     },
   ],
 } as const;
@@ -60,12 +66,12 @@ const slides = {
 const featureIcons: FeatureIcon[] = [
   'storefront-outline',
   'truck-delivery-outline',
-  'flask-outline',
+  'bee-flower',
 ];
 
 const featureLabels: Record<Locale, string[]> = {
-  ar: ['أفراد وتجار', 'توصيل مبرد', 'فحص مخبري'],
-  en: ['People & shops', 'Cold delivery', 'Lab tested'],
+  ar: ['أفراد وتجار', 'توصيل وتتبّع', 'عسل طبيعي'],
+  en: ['People & shops', 'Tracked delivery', 'Natural honey'],
 };
 
 function FeatureCard({
@@ -168,18 +174,18 @@ export function HoneyFlowOnboarding({ locale = 'ar' }: { locale?: Locale }) {
           </Text>
         </Pressable>
         <Text style={[styles.brandName, { color: colors.foreground }]}>
-          HoneyFlow
+          {isArabic ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'}
         </Text>
       </View>
 
       <Image
         accessibilityLabel={
           isArabic
-            ? 'مرطبان عسل طبيعي مع ملعقة عسل خشبية'
-            : 'Natural honey jar with a wooden honey dipper'
+            ? 'منتجات عسل إسراء الملكي'
+            : 'Esraa Royal Honey products'
         }
         resizeMode="cover"
-        source={require('../assets/images/onboarding-honey.jpg')}
+        source={slideImages[pageIndex]}
         style={[
           styles.heroImage,
           {
@@ -243,7 +249,7 @@ export function HoneyFlowOnboarding({ locale = 'ar' }: { locale?: Locale }) {
             key={icon}
             icon={icon}
             label={featureLabels[locale][index]}
-            color={colors.primary}
+            color={colors.secondaryForeground}
             borderColor={colors.border}
             surfaceColor={featureSurface}
           />
@@ -291,8 +297,8 @@ export function HoneyFlowOnboarding({ locale = 'ar' }: { locale?: Locale }) {
         accessibilityLabel={
           pageIndex === slides[locale].length - 1
             ? isArabic
-              ? 'ابدأ مع HoneyFlow'
-              : 'Start with HoneyFlow'
+              ? 'ابدأ مع عسل إسراء الملكي'
+              : 'Start with Esraa Royal Honey'
             : isArabic
               ? 'التالي'
               : 'Next'
@@ -359,11 +365,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   skipText: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
   },
   brandName: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 14,
     letterSpacing: -0.2,
   },
@@ -381,14 +387,14 @@ const styles = StyleSheet.create({
   },
   title: {
     textAlign: 'center',
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
   },
   description: {
     position: 'absolute',
     left: 0,
     right: 0,
     textAlign: 'center',
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
   },
   features: {
     position: 'absolute',
@@ -407,7 +413,7 @@ const styles = StyleSheet.create({
   },
   featureLabel: {
     maxWidth: '95%',
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     textAlign: 'center',
   },
@@ -440,7 +446,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   nextLabel: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 16,
   },
 });

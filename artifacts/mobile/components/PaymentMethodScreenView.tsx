@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 18 },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 18 },
   headerSpacer: { width: 40, height: 40 },
   content: { paddingHorizontal: 20, paddingTop: 18, gap: 13 },
   stateCard: {

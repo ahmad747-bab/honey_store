@@ -365,7 +365,7 @@ export default function OtpVerificationScreen() {
                 style={[
                   styles.developmentCode,
                   {
-                    color: colors.primary,
+                    color: colors.link,
                     writingDirection: direction,
                   },
                 ]}
@@ -621,13 +621,13 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 23,
     lineHeight: 31,
     textAlign: 'center',
   },
   description: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 20,
     textAlign: 'center',
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     marginBottom: 21,
   },
   developmentCode: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
     lineHeight: 16,
     textAlign: 'center',
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
   digitInput: {
     borderWidth: 1,
     borderRadius: 12,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 22,
     padding: 0,
     textAlign: 'center',
@@ -665,12 +665,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   resendLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     textAlign: 'center',
   },
   feedback: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 16,
     textAlign: 'center',
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   verifyLabel: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 14,
   },
   footer: {
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   footerLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
   },
 });

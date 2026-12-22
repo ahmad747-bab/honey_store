@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 48, alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 12 },
   back: { width: 38, height: 38, borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   backSpacer: { width: 38, height: 38 },
-  title: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_600SemiBold', fontSize: 19 },
+  title: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 19 },
   avatarBlock: { alignItems: 'center', paddingTop: 24, paddingBottom: 18, gap: 7 },
   avatar: { width: 92, height: 92, borderRadius: 46, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   cameraBadge: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, position: 'absolute', bottom: -3, left: -3, alignItems: 'center', justifyContent: 'center' },

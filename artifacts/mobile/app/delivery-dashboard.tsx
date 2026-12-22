@@ -24,6 +24,7 @@ import {
   openDeliveryDetails,
   type DeliveryHistoryFilter,
 } from '@/components/delivery/DeliveryDashboardComponents';
+import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -459,11 +460,9 @@ export default function DeliveryDashboardScreen() {
         ]}
       >
         <View style={[styles.brand, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
-          <View style={[styles.brandMark, { backgroundColor: colors.foreground }]}>
-            <MaterialCommunityIcons name="hexagon-multiple-outline" size={20} color={colors.primary} />
-          </View>
+          <HoneyFlowMark size={40} />
           <View>
-            <Text style={[styles.brandTitle, { color: colors.foreground }]}>HoneyFlow</Text>
+            <Text style={[styles.brandTitle, { color: colors.foreground }]}>{isArabic ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'}</Text>
             <Text style={[styles.brandSubtitle, { color: colors.mutedForeground }]}>
               {isArabic ? 'مندوب التوصيل' : 'Delivery agent'}
             </Text>
@@ -527,7 +526,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandTitle: { fontFamily: 'Cairo_700Bold', fontSize: 14, lineHeight: 19 },
+  brandTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 14, lineHeight: 19 },
   brandSubtitle: { fontFamily: 'Cairo_400Regular', fontSize: 10, lineHeight: 15 },
   headerActions: { gap: 8 },
   headerButton: {
@@ -546,7 +545,7 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  pageTitle: { fontFamily: 'Cairo_700Bold', fontSize: 21, lineHeight: 31 },
+  pageTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 21, lineHeight: 31 },
   greetingCard: {
     minHeight: 75,
     borderWidth: StyleSheet.hairlineWidth,
@@ -589,7 +588,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
-  sectionTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16 },
   sectionAction: { fontFamily: 'Cairo_500Medium', fontSize: 10 },
   statsGrid: {
     flexDirection: 'row',
@@ -639,7 +638,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15, textAlign: 'center' },
   stateText: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 19, textAlign: 'center' },
   retryButton: {
     minHeight: 42,

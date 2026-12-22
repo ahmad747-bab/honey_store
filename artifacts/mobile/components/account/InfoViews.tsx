@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AccountData } from '@workspace/api-client-react';
+import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { Button, Card, MenuRow, Notice, SectionHeader, s, useDir, type AccountSection, type Locale } from './shared';
 
@@ -34,7 +35,7 @@ export function HelpView({ locale, onBack, onOpen }: { locale: Locale; onBack: (
                 <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.isArabic ? f.aAr : f.aEn}</Text>
                 {f.link ? (
                   <Pressable accessibilityRole="link" onPress={() => onOpen(f.link as AccountSection)} testID={`help-faq-link-${i}`}>
-                    <Text style={[s.body, { color: c.primary, fontFamily: 'Cairo_700Bold', textAlign: d.textAlign }]}>{d.t('الانتقال', 'Go there')}</Text>
+                    <Text style={[s.body, { color: c.link, fontFamily: 'Cairo_700Bold', textAlign: d.textAlign }]}>{d.t('الانتقال', 'Go there')}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -73,12 +74,12 @@ export function PrivacyView({ locale, onBack }: { locale: Locale; onBack: () => 
       <Notice locale={locale} tone="error" icon="file-document-edit-outline" text={d.t('مسودة غير نهائية - تتطلب مراجعة قانونية واعتمادًا قبل النشر.', 'DRAFT - not final. Requires legal review and approval before publication.')} />
       <Card style={{ padding: 16, gap: 10 }}>
         <Text style={[s.sectionTitle, { color: c.foreground, textAlign: 'right', writingDirection: 'rtl' }]}>العربية (مسودة)</Text>
-        {para('تجمع HoneyFlow البيانات التي تقدّمها عند إنشاء الحساب وإتمام الطلبات، مثل الاسم والبريد الإلكتروني ورقم الجوال والمدينة وعناوين التوصيل، وذلك لتشغيل الحساب وتنفيذ الطلبات.', true)}
+        {para('يجمع عسل إسراء الملكي البيانات التي تقدّمها عند إنشاء الحساب وإتمام الطلبات، مثل الاسم والبريد الإلكتروني ورقم الجوال والمدينة وعناوين التوصيل، وذلك لتشغيل الحساب وتنفيذ الطلبات.', true)}
         {para('مدد الاحتفاظ بالبيانات، والإجراءات الأمنية، وحقوق المستخدم، وطرق التواصل بشأن الخصوصية لم تُحدَّد أو تُعتمد بعد، ولا يُقصد بهذه المسودة تقديم أي التزام قانوني.', true)}
       </Card>
       <Card style={{ padding: 16, gap: 10 }}>
         <Text style={[s.sectionTitle, { color: c.foreground }]}>English (draft)</Text>
-        {para('HoneyFlow collects the information you provide when creating an account and placing orders, such as name, email, phone number, city and delivery addresses, in order to operate your account and fulfil orders.', false)}
+        {para('Esraa Royal Honey collects the information you provide when creating an account and placing orders, such as name, email, phone number, city and delivery addresses, in order to operate your account and fulfil orders.', false)}
         {para('Data retention periods, security measures, user rights and privacy contact channels have not yet been defined or approved. This draft does not constitute any legal commitment.', false)}
       </Card>
     </View>
@@ -203,19 +204,17 @@ export function AboutView({
   const c = useOnboardingColors();
   const d = useDir(locale);
   const version = Constants.expoConfig?.version ?? '—';
-  const appName = Constants.expoConfig?.name ?? 'HoneyFlow';
+  const appName = d.t('عسل إسراء الملكي', 'Esraa Royal Honey');
   return (
     <View style={{ gap: 14 }}>
-      <SectionHeader locale={locale} title={d.t('حول HoneyFlow', 'About HoneyFlow')} onBack={onBack} />
+      <SectionHeader locale={locale} title={d.t('حول عسل إسراء الملكي', 'About Esraa Royal Honey')} onBack={onBack} />
       <Card style={{ padding: 20, alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center' }}>
-          <MaterialCommunityIcons name="hexagon-multiple-outline" size={30} color={c.foreground} />
-        </View>
+        <HoneyFlowMark size={84} />
         <Text style={[s.sectionTitle, { color: c.foreground }]}>{appName}</Text>
         <Text style={[s.body, { color: c.mutedForeground, textAlign: 'center' }]}>
           {d.t(
-            'منصة لعرض منتجات العسل وربط العملاء والمهنيين بالموردين.',
-            'A marketplace for honey products that connects customers and professional buyers with suppliers.',
+            'عسل طبيعي ومنتجات الخلية للأفراد والتجار والصيدليات، منذ عام 1994.',
+            'Natural honey and hive products for individuals, retailers and pharmacies, since 1994.',
           )}
         </Text>
         <Text style={[s.hint, { color: c.mutedForeground }]}>{d.t(`الإصدار ${version}`, `Version ${version}`)}</Text>

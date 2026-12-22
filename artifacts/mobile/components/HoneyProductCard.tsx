@@ -323,18 +323,18 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   popularText: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 9,
   },
   name: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
     marginTop: 8,
   },
   meta: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     lineHeight: 15,
     textAlign: 'center',
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   },
   description: {
     minHeight: 26,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
     lineHeight: 13,
     textAlign: 'center',
@@ -367,19 +367,19 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   price: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 16,
     lineHeight: 21,
     textAlign: 'center',
   },
   priceCurrency: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     lineHeight: 14,
     textAlign: 'center',
   },
   priceUnavailable: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     textAlign: 'center',
   },

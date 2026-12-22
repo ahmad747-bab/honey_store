@@ -395,7 +395,7 @@ function formatOrderDateTime(value: string, locale: Locale): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return formatDate(value, locale);
   try {
-    return date.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    return date.toLocaleString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

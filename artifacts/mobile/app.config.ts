@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: "HoneyFlow",
+    name: "عسل إسراء الملكي",
     slug: "mobile",
     version: "1.0.0",
     orientation: "portrait",
@@ -27,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         : {}),
       infoPlist: {
         NSLocationWhenInUseUsageDescription:
-          "HoneyFlow uses your location only while you are actively delivering an assigned order so the customer can see verified delivery progress.",
+          "Esraa Royal Honey uses your location only while you are actively delivering an assigned order so the customer can see verified delivery progress.",
       },
     },
     android: {
@@ -54,7 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "expo-location",
         {
           locationWhenInUsePermission:
-            "HoneyFlow uses your location only during active assigned deliveries.",
+            "Esraa Royal Honey uses your location only during active assigned deliveries.",
           isIosBackgroundLocationEnabled: false,
           isAndroidBackgroundLocationEnabled: false,
         },

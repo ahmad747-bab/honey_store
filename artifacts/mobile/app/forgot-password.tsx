@@ -436,19 +436,19 @@ const styles = StyleSheet.create({
     marginBottom: 19,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 23,
     lineHeight: 31,
   },
   description: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 20,
     marginTop: 3,
     marginBottom: 20,
   },
   label: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
     lineHeight: 17,
   },
@@ -465,18 +465,18 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 46,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     paddingVertical: 0,
   },
   helper: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     lineHeight: 16,
     marginTop: 6,
   },
   feedback: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 17,
     marginTop: 8,
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   submitLabel: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 14,
   },
   footer: {
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footerLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     textDecorationLine: 'underline',
   },

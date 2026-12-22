@@ -70,7 +70,7 @@ export default function AccountVerificationStatusScreen() {
     if (!Number.isFinite(parsed.getTime())) {
       return isArabic ? 'غير متوفر' : 'Not available';
     }
-    return new Intl.DateTimeFormat(isArabic ? 'ar-SY' : 'en', {
+    return new Intl.DateTimeFormat(isArabic ? 'ar-SY-u-nu-latn' : 'en', {
       day: '2-digit',
       month: 'long',
       year: 'numeric',
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   spacer: { width: 38, height: 38 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15 },
   center: {
     flex: 1,
     justifyContent: 'center',
@@ -863,5 +863,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: 'center' },
+  title: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
 });

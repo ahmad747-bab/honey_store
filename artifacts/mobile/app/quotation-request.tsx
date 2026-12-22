@@ -419,8 +419,8 @@ export default function QuotationRequestScreen() {
       ]}
     >
       {isArabic
-        ? 'يمكنك طلب عرض سعر مخصص لكميات الجملة والتوريد. وسيتولى فريق HoneyFlow دراسة طلبك والرد عليك بالتفاصيل.'
-        : 'Request a quotation for wholesale quantities and supply. The HoneyFlow team will review your request and reply with details.'}
+        ? 'يمكنك طلب عرض سعر مخصص لكميات الجملة والتوريد. وسيتولى فريق عسل إسراء الملكي دراسة طلبك والرد عليك بالتفاصيل.'
+        : 'Request a quotation for wholesale quantities and supply. The Esraa Royal Honey team will review your request and reply with details.'}
     </Text>
   );
 
@@ -691,7 +691,7 @@ export default function QuotationRequestScreen() {
                           <MaterialCommunityIcons name="minus" size={16} color={colors.foreground} />
                         </Pressable>
                         <Text accessibilityLabel={`${quantity}`} style={[styles.quantityValue, { color: colors.foreground }]} testID={`quotation-quantity-${product.id}`}>
-                          {quantity.toLocaleString(isArabic ? 'ar-SY' : 'en')}
+                          {quantity.toLocaleString(isArabic ? 'ar-SY-u-nu-latn' : 'en')}
                         </Text>
                         <Pressable
                           accessibilityRole="button"
@@ -837,7 +837,7 @@ export default function QuotationRequestScreen() {
             {isArabic ? 'عدد المنتجات المختارة' : 'Selected products'}
           </Text>
           <Text style={[styles.summaryValue, { color: colors.foreground }]}>
-            {`${selectedProducts.length.toLocaleString(isArabic ? 'ar-SY' : 'en')} ${
+            {`${selectedProducts.length.toLocaleString(isArabic ? 'ar-SY-u-nu-latn' : 'en')} ${
               isArabic
                 ? 'منتج'
                 : selectedProducts.length === 1
@@ -851,7 +851,7 @@ export default function QuotationRequestScreen() {
             {isArabic ? 'إجمالي الكميات المطلوبة' : 'Total quantity'}
           </Text>
           <Text style={[styles.summaryValue, { color: colors.foreground }]}>
-            {`${totalQuantity.toLocaleString(isArabic ? 'ar-SY' : 'en')} ${
+            {`${totalQuantity.toLocaleString(isArabic ? 'ar-SY-u-nu-latn' : 'en')} ${
               isArabic
                 ? 'عبوة'
                 : totalQuantity === 1
@@ -863,8 +863,8 @@ export default function QuotationRequestScreen() {
         <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
         <Text style={[styles.summaryFootnote, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left', writingDirection }]}>
           {isArabic
-            ? 'يتم تحديد السعر النهائي وشروط التوريد من قبل إدارة HoneyFlow بعد مراجعة الكميات.'
-            : 'HoneyFlow will determine final pricing and supply terms after reviewing the quantities.'}
+            ? 'يتم تحديد السعر النهائي وشروط التوريد من قبل إدارة عسل إسراء الملكي بعد مراجعة الكميات.'
+            : 'Esraa Royal Honey will determine final pricing and supply terms after reviewing the quantities.'}
         </Text>
       </View>
       {formError ? (
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   headerTitleWrap: { flex: 1, gap: 1, paddingHorizontal: 10 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 19 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 19 },
   headerSubtitle: { fontFamily: 'Cairo_400Regular', fontSize: 12 },
   approvedBadge: {
     paddingHorizontal: 12,
@@ -1160,7 +1160,7 @@ const styles = StyleSheet.create({
   },
   selectText: { flex: 1, fontFamily: 'Cairo_400Regular', fontSize: 14, textAlign: 'right' },
   summary: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, padding: 17, gap: 9 },
-  summaryTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17, marginBottom: 2 },
+  summaryTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 17, marginBottom: 2 },
   summaryRow: { justifyContent: 'space-between', gap: 12 },
   summaryLabel: { fontFamily: 'Cairo_400Regular', fontSize: 13 },
   summaryValue: { fontFamily: 'Cairo_600SemiBold', fontSize: 13 },
@@ -1194,12 +1194,12 @@ const styles = StyleSheet.create({
   successText: { fontFamily: 'Cairo_400Regular', fontSize: 13 },
   centerState: { minHeight: 420, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 20 },
   stateIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
   stateText: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 21, textAlign: 'center' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(20, 14, 8, 0.45)', justifyContent: 'flex-end', alignItems: 'center' },
   cityModal: { maxHeight: '80%', minHeight: 360, borderWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, gap: 14 },
   modalHeading: { justifyContent: 'space-between', alignItems: 'center' },
-  modalTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  modalTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 17 },
   modalClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   cityList: { paddingBottom: 20 },
   cityOption: { minHeight: 48, justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4 },

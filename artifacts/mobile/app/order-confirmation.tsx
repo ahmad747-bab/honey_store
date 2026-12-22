@@ -26,7 +26,7 @@ const copy = {
   ar: {
     title: 'تم تأكيد طلبك بنجاح',
     description:
-      'شكراً لاختيارك HoneyFlow. تم تسجيل طلبك وإرساله إلى فريق التجهيز، وسنوافيك بتحديثات التوصيل أولاً بأول.',
+      'شكراً لاختيارك عسل إسراء الملكي. تم تسجيل طلبك وإرساله إلى فريق التجهيز، وسنوافيك بتحديثات التوصيل أولاً بأول.',
     cancelledDescription: 'تم إلغاء هذا الطلب، ولا يتوفر له موعد توصيل.',
     orderReference: 'رقم مرجع الطلب',
     orderDate: 'تاريخ الطلب',
@@ -60,7 +60,7 @@ const copy = {
   en: {
     title: 'Your order is confirmed',
     description:
-      'Thank you for choosing HoneyFlow. Your order has been recorded and sent to the preparation team. We will share delivery updates as they become available.',
+      'Thank you for choosing Esraa Royal Honey. Your order has been recorded and sent to the preparation team. We will share delivery updates as they become available.',
     cancelledDescription: 'This order was cancelled, so it has no delivery estimate.',
     orderReference: 'Order reference',
     orderDate: 'Order date',
@@ -104,7 +104,7 @@ function isValidOrderId(value?: string) {
 function formatOrderDate(value: string, locale: 'ar' | 'en') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -114,7 +114,7 @@ function formatOrderDate(value: string, locale: 'ar' | 'en') {
 function formatOrderDateTime(value: string, locale: 'ar' | 'en') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
   homeButtonText: { fontFamily: 'Cairo_600SemiBold', fontSize: 13 },
   stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 26, paddingBottom: 32 },
   stateIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17, lineHeight: 27, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 17, lineHeight: 27, textAlign: 'center' },
   helperText: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 22, textAlign: 'center' },
   stateButton: { minHeight: 49, minWidth: 185, borderRadius: 15, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, marginTop: 6 },
   stateButtonText: { fontFamily: 'Cairo_700Bold', fontSize: 13 },

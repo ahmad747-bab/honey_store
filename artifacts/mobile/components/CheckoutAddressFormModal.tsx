@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 17 },
+  title: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 17 },
   closeButton: { width: 37, height: 37, borderWidth: StyleSheet.hairlineWidth, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   headerSpacer: { width: 37 },
   formContent: { paddingHorizontal: 20, paddingTop: 19, paddingBottom: 24, gap: 13 },

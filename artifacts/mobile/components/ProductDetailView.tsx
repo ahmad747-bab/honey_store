@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     marginHorizontal: 8,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 15,
     textAlign: 'center',
   },
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
   },
-  sampleText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
+  sampleText: { fontFamily: 'Cairo_500Medium', fontSize: 11 },
   availabilityBadge: {
     position: 'absolute',
     top: 12,
@@ -733,7 +733,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   availabilityDot: { width: 6, height: 6, borderRadius: 3 },
-  availabilityText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
+  availabilityText: { fontFamily: 'Cairo_500Medium', fontSize: 11 },
   thumbnailRow: { gap: 10, paddingTop: 12, paddingBottom: 2 },
   thumbnail: {
     width: 78,
@@ -753,18 +753,18 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   productName: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 21,
     lineHeight: 29,
   },
   categoryLabel: {
     marginTop: 3,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
   },
   variantSelector: { marginTop: 14 },
   variantTitle: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 13,
     marginBottom: 8,
   },
@@ -778,10 +778,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  variantChipLabel: { fontFamily: 'Inter_500Medium', fontSize: 12 },
+  variantChipLabel: { fontFamily: 'Cairo_500Medium', fontSize: 12 },
   variantUnavailable: {
     marginTop: 2,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
   },
   summaryMeta: {
@@ -791,11 +791,11 @@ const styles = StyleSheet.create({
     gap: 9,
     flexWrap: 'wrap',
   },
-  price: { fontFamily: 'Inter_700Bold', fontSize: 19 },
-  metaText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+  price: { fontFamily: 'Cairo_700Bold', fontSize: 19 },
+  metaText: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 18 },
   professionalNotice: {
     marginTop: 8,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 17,
   },
@@ -806,8 +806,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 20,
   },
-  sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 16, lineHeight: 23 },
-  description: { marginTop: 8, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 23 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, lineHeight: 23 },
+  description: { marginTop: 8, fontFamily: 'Cairo_400Regular', fontSize: 14, lineHeight: 23 },
   relatedSection: {
     marginTop: 18,
     paddingTop: 16,
@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   quantityButton: { width: 34, height: 42, alignItems: 'center', justifyContent: 'center' },
-  quantityValue: { minWidth: 20, textAlign: 'center', fontFamily: 'Inter_600SemiBold', fontSize: 15 },
+  quantityValue: { minWidth: 20, textAlign: 'center', fontFamily: 'Cairo_600SemiBold', fontSize: 15 },
   disabledControl: { opacity: 0.45 },
   addButton: {
     flex: 1,
@@ -846,7 +846,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 13,
   },
-  addLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  addLabel: { fontFamily: 'Cairo_600SemiBold', fontSize: 14 },
   notice: {
     marginHorizontal: 16,
     marginBottom: 8,
@@ -855,11 +855,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  noticeText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+  noticeText: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 18 },
   loadingState: { padding: 20, gap: 14 },
   loadingImage: { width: '100%', height: 260, borderRadius: 22, opacity: 0.75 },
   loadingLine: { height: 16, borderRadius: 8, opacity: 0.75 },
-  loadingLabel: { fontFamily: 'Inter_400Regular', fontSize: 13 },
+  loadingLabel: { fontFamily: 'Cairo_400Regular', fontSize: 13 },
   zoomBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22 },
   zoomClose: {
     position: 'absolute',
@@ -871,5 +871,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   zoomImage: { width: '100%', height: '78%' },
-  zoomCaption: { marginTop: 15, fontFamily: 'Inter_400Regular', fontSize: 13, textAlign: 'center' },
+  zoomCaption: { marginTop: 15, fontFamily: 'Cairo_400Regular', fontSize: 13, textAlign: 'center' },
 });

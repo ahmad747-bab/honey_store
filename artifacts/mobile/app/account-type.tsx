@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 12,
   },
   backButton: {
@@ -532,12 +532,12 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     lineHeight: 35,
   },
   subtitle: {
     maxWidth: 420,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     lineHeight: 20,
     marginTop: 1,
@@ -566,12 +566,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   optionTitle: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 15,
     lineHeight: 21,
   },
   optionDescription: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     lineHeight: 15,
   },
@@ -597,14 +597,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   continueLabel: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 14,
     textAlign: 'center',
   },
   feedback: {
     position: 'absolute',
     alignSelf: 'center',
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 16,
     textAlign: 'center',

@@ -300,8 +300,8 @@ export default function ProfessionalRegistrationScreen() {
           </Text>
           <Text style={[styles.stateBody, { color: colors.mutedForeground }]}>
             {isArabic
-              ? 'يرتبط طلب التسجيل المهني بحسابك الموثّق في HoneyFlow لضمان مراجعة دقيقة وآمنة.'
-              : 'Your professional application is linked to your verified HoneyFlow account.'}
+              ? 'يرتبط طلب التسجيل المهني بحسابك الموثّق في عسل إسراء الملكي لضمان مراجعة دقيقة وآمنة.'
+              : 'Your professional application is linked to your verified Esraa Royal Honey account.'}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -416,7 +416,7 @@ export default function ProfessionalRegistrationScreen() {
                 { color: colors.foreground, textAlign, writingDirection },
               ]}
             >
-              {isArabic ? 'انضم إلى شركاء HoneyFlow' : 'Join HoneyFlow Partners'}
+              {isArabic ? 'انضم إلى شركاء عسل إسراء الملكي' : 'Join Esraa Royal Honey Partners'}
             </Text>
             <Text
               style={[
@@ -970,7 +970,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerSpacer: { width: 38, height: 38 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16 },
   content: {
     width: '100%',
     maxWidth: 460,
@@ -1094,7 +1094,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
   stateBody: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 20, textAlign: 'center' },
   modalBackdrop: {
     flex: 1,
@@ -1111,7 +1111,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  modalTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15 },
+  modalTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15 },
   cityOption: {
     minHeight: 44,
     paddingHorizontal: 12,

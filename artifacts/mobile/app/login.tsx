@@ -447,7 +447,7 @@ export default function LoginScreen() {
                 style={[
                   styles.feedback,
                   {
-                    color: colors.primary,
+                    color: colors.link,
                     writingDirection: direction,
                   },
                 ]}
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   guestLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     paddingVertical: 8,
   },
@@ -548,12 +548,12 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 24,
     lineHeight: 31,
   },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     lineHeight: 20,
     marginTop: 1,
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   fieldLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 12,
     lineHeight: 18,
   },
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 46,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     paddingVertical: 0,
   },
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   forgotLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     textDecorationLine: 'underline',
   },
@@ -611,11 +611,11 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   submitLabel: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 15,
   },
   feedback: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
@@ -629,11 +629,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   registerPrompt: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
   },
   registerLink: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 12,
     textDecorationLine: 'underline',
   },

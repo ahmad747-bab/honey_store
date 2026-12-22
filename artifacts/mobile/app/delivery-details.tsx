@@ -63,7 +63,7 @@ function formatDate(value: Date | string, locale: 'ar' | 'en') {
   if (Number.isNaN(date.getTime())) {
     return locale === 'ar' ? 'التاريخ غير متاح' : 'Date unavailable';
   }
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-US', {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -752,7 +752,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitleBlock: { flex: 1, alignItems: 'center' },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: 'center' },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
   headerReference: { fontFamily: 'Cairo_600SemiBold', fontSize: 10, writingDirection: 'ltr' },
   refreshButton: {
     width: 40,
@@ -803,7 +803,7 @@ const styles = StyleSheet.create({
   contactText: { fontFamily: 'Cairo_600SemiBold', fontSize: 11 },
   sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 22, padding: 15, gap: 11 },
   sectionHeader: { alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  sectionTitle: { fontFamily: 'Cairo_700Bold', fontSize: 14, flexShrink: 1 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 14, flexShrink: 1 },
   productRow: { minHeight: 64, alignItems: 'center', gap: 10 },
   productThumb: {
     width: 54,
@@ -869,6 +869,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15, textAlign: 'center' },
   stateBody: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 19, textAlign: 'center' },
 });

@@ -14,6 +14,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 
 type ActionVariant = 'primary' | 'secondary' | 'guest';
@@ -129,11 +130,11 @@ export default function WelcomeScreen() {
             <Image
               accessibilityLabel={
                 isArabic
-                  ? 'عسل ذهبي ينساب من ملعقة خشبية إلى كوب'
-                  : 'Golden honey drizzling from a wooden dipper into a glass'
+                  ? 'منتجات عسل إسراء الملكي'
+                  : 'Esraa Royal Honey products'
               }
               resizeMode="cover"
-              source={require('../assets/images/welcome-honey-pour.jpg')}
+              source={require('../assets/images/store-banner.jpg')}
               style={[
                 styles.heroImage,
                 {
@@ -176,18 +177,7 @@ export default function WelcomeScreen() {
                   { flexDirection: isArabic ? 'row-reverse' : 'row' },
                 ]}
               >
-                <View
-                  style={[
-                    styles.markTile,
-                    { backgroundColor: colors.secondary },
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name="flower-outline"
-                    size={22}
-                    color={colors.foreground}
-                  />
-                </View>
+                <HoneyFlowMark size={48} />
                 <View
                   style={[
                     styles.identityCopy,
@@ -197,7 +187,7 @@ export default function WelcomeScreen() {
                   <Text
                     style={[styles.brand, { color: colors.foreground }]}
                   >
-                    HoneyFlow
+                    {isArabic ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'}
                   </Text>
                   <Text
                     style={[
@@ -225,7 +215,7 @@ export default function WelcomeScreen() {
               },
             ]}
           >
-            {isArabic ? 'أهلاً بك في هاني فلو' : 'Welcome to HoneyFlow'}
+            {isArabic ? 'أهلاً بك في عسل إسراء الملكي' : 'Welcome to Esraa Royal Honey'}
           </Text>
           <Text
             style={[
@@ -360,7 +350,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
   },
   identityGroup: {
@@ -379,21 +369,21 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   brand: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 14,
   },
   tagline: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
   },
   title: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     textAlign: 'center',
     lineHeight: 33,
     marginTop: 18,
   },
   description: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 14,
     lineHeight: 22,
     textAlign: 'center',
@@ -417,7 +407,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   actionLabel: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 15,
     textAlign: 'center',
   },
@@ -431,11 +421,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dividerLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
   },
   footer: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 18,
     textAlign: 'center',

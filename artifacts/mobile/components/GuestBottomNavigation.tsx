@@ -96,7 +96,7 @@ export function GuestBottomNavigation({
               style={[
                 styles.tabLabel,
                 {
-                  color: active ? colors.primary : colors.mutedForeground,
+                  color: active ? colors.link : colors.mutedForeground,
                   writingDirection: isArabic ? 'rtl' : 'ltr',
                 },
               ]}
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   tabLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
     lineHeight: 13,
   },

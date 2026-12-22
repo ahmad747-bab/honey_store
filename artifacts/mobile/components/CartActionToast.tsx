@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   message: {
     flex: 1,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 13,
     lineHeight: 19,
   },

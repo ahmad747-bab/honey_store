@@ -166,7 +166,7 @@ function formatTime(value: string, locale: 'ar' | 'en'): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return value;
   try {
-    return date.toLocaleTimeString(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    return date.toLocaleTimeString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -1073,7 +1073,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 16,
     textAlign: 'center',
   },
@@ -1171,7 +1171,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sectionTitle: {
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 14,
   },
   stagesList: {
@@ -1208,7 +1208,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   stateTitle: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 14,
     lineHeight: 22,
     textAlign: 'center',

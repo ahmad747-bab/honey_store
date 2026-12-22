@@ -137,8 +137,8 @@ export default function DeliveryAgentScreen() {
           Alert.alert(
             isArabic ? 'إذن الموقع لمهمة التوصيل' : 'Location permission for delivery',
             isArabic
-              ? 'يحتاج تطبيق HoneyFlow إلى موقع جهازك فقط أثناء تنفيذ هذا التوصيل النشط لعرض موقعك الحقيقي للعميل، ويتوقف التتبع تلقائيًا عند التسليم أو الإيقاف.'
-              : 'HoneyFlow uses your device location only while this delivery is active so the customer sees verified delivery progress. Sharing stops automatically when completed or stopped.',
+              ? 'يحتاج تطبيق عسل إسراء الملكي إلى موقع جهازك فقط أثناء تنفيذ هذا التوصيل النشط لعرض موقعك الحقيقي للعميل، ويتوقف التتبع تلقائيًا عند التسليم أو الإيقاف.'
+              : 'Esraa Royal Honey uses your device location only while this delivery is active so the customer sees verified delivery progress. Sharing stops automatically when completed or stopped.',
             [
               { text: isArabic ? 'إلغاء' : 'Cancel', style: 'cancel', onPress: () => resolve(false) },
               { text: isArabic ? 'متابعة وطلب الإذن' : 'Continue', onPress: () => resolve(true) },
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerSpacer: { width: 38, height: 38 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16 },
   content: {
     padding: 18,
     gap: 12,

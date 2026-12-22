@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 18 },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 18 },
   headerSpacer: { width: 40, height: 40 },
   content: { paddingHorizontal: 20, paddingTop: 18, gap: 12 },
   explainer: {
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stateIcon: { width: 48, height: 48, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 14, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 14, textAlign: 'center' },
   stateText: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 18, textAlign: 'center' },
   retryButton: { minHeight: 40, borderRadius: 13, justifyContent: 'center', paddingHorizontal: 18, marginTop: 3 },
   retryText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },

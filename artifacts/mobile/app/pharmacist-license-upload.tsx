@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerSpacer: { width: 38, height: 38 },
-  headerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
+  headerTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16 },
   content: {
     width: '100%',
     maxWidth: 460,
@@ -964,6 +964,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
   stateBody: { fontFamily: 'Cairo_400Regular', fontSize: 12, textAlign: 'center', lineHeight: 20 },
 });

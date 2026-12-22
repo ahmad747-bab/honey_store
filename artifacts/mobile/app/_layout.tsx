@@ -9,17 +9,11 @@ import { CartProvider } from '@/providers/CartProvider';
 import { AppPreferencesProvider, useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from '@expo-google-fonts/inter';
-import {
   Cairo_400Regular,
   Cairo_500Medium,
   Cairo_600SemiBold,
   Cairo_700Bold,
+  useFonts,
 } from '@expo-google-fonts/cairo';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
@@ -77,10 +71,7 @@ function RootLayoutNav() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     ...MaterialCommunityIcons.font,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    ElMessiri_700Bold: require('../assets/fonts/ElMessiri_700Bold.ttf'),
     Cairo_400Regular,
     Cairo_500Medium,
     Cairo_600SemiBold,

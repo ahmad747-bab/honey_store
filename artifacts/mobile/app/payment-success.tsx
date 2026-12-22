@@ -26,7 +26,7 @@ const copy = {
   ar: {
     title: 'التحقق من الدفع الإلكتروني غير متاح',
     description:
-      'لا توجد بوابة دفع إلكتروني موثقة في HoneyFlow حاليًا. لن نعرض تأكيدًا أو مرجع معاملة قبل أن يؤكد الخادم استلام الدفعة.',
+      'لا توجد بوابة دفع إلكتروني موثقة في عسل إسراء الملكي حاليًا. لن نعرض تأكيدًا أو مرجع معاملة قبل أن يؤكد الخادم استلام الدفعة.',
     paidOrder:
       'حالة الطلب وحدها لا تثبت نجاح دفع إلكتروني. لا تتوفر تفاصيل معاملة موثقة لهذا الطلب.',
     failed: 'لم يؤكد الخادم نجاح الدفع. لا تعرض هذه الصفحة عملية الدفع على أنها ناجحة.',
@@ -51,7 +51,7 @@ const copy = {
   en: {
     title: 'Electronic payment verification is unavailable',
     description:
-      'HoneyFlow does not currently have a verified electronic payment gateway. We will not show a success confirmation or transaction reference until the server confirms the payment.',
+      'Esraa Royal Honey does not currently have a verified electronic payment gateway. We will not show a success confirmation or transaction reference until the server confirms the payment.',
     paidOrder:
       'An order status alone does not verify an electronic payment. No verified transaction details are available for this order.',
     failed: 'The server has not confirmed a successful payment. This page will not present it as paid.',
@@ -91,7 +91,7 @@ function isUuid(value?: string) {
 function formatDate(value: string, locale: 'ar' | 'en') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   title: {
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 22,
     lineHeight: 34,
     textAlign: 'center',

@@ -18,7 +18,7 @@ import { useAuth } from '@/providers/AuthProvider';
 function formatDate(value: string, locale: 'ar' | 'en') {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return '—';
-  return date.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+  return date.toLocaleString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backButton: { width: 40, height: 40, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Cairo_700Bold', fontSize: 18 },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 18 },
   headerSpacer: { width: 40, height: 40 },
   content: { paddingHorizontal: 20, paddingTop: 18, gap: 14 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   orderHeading: { alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reference: { fontFamily: 'Cairo_700Bold', fontSize: 14 },
   total: { fontFamily: 'Cairo_700Bold', fontSize: 13 },
-  stateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15, textAlign: 'center' },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 15, textAlign: 'center' },
   body: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 19 },
   meta: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 17 },
   message: { paddingHorizontal: 12, fontFamily: 'Cairo_600SemiBold', fontSize: 12, lineHeight: 18 },

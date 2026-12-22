@@ -42,7 +42,7 @@ export function formatSypAmount(
 
   const whole = minor / 100n;
   const fraction = minor % 100n;
-  const localeTag = locale === "ar" ? "ar-SY" : "en";
+  const localeTag = locale === "ar" ? "ar-SY-u-nu-latn" : "en";
   // Hermes (Android/iOS) cannot format a BigInt, so convert to a number first.
   const wholeLabel = new Intl.NumberFormat(localeTag, {
     maximumFractionDigits: 0,

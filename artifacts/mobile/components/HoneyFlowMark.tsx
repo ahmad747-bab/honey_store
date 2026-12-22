@@ -1,63 +1,41 @@
-import { StyleSheet, View } from 'react-native';
-import Svg, { Path, Polygon } from 'react-native-svg';
+import { Image, StyleSheet, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 
-type HoneyFlowMarkProps = {
-  size: number;
-};
-
-export function HoneyFlowMark({ size }: HoneyFlowMarkProps) {
+/** Esraa Royal Honey logo in a gold ring, as in the website header. */
+export function HoneyFlowMark({ size }: { size: number }) {
   const colors = useColors();
-  const markSize = size * 0.53;
+  const ring = Math.max(2, size * 0.045);
 
   return (
     <View
       accessible
-      accessibilityLabel="HoneyFlow"
+      accessibilityLabel="عسل إسراء الملكي"
       style={[
-        styles.tile,
+        styles.ring,
         {
           width: size,
           height: size,
-          borderRadius: size * 0.23,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
+          borderRadius: size / 2,
+          borderWidth: ring,
+          borderColor: colors.primary,
         },
       ]}
     >
-      <Svg width={markSize} height={markSize} viewBox="0 0 100 100">
-        <Polygon
-          points="50,4 88,26 88,74 50,96 12,74 12,26"
-          fill="none"
-          stroke={colors.primary}
-          strokeWidth="4.5"
-          strokeLinejoin="round"
-        />
-        <Path
-          d="M50 24 C44 35 34 47 34 58 C34 68 41 75 50 75 C59 75 66 68 66 58 C66 47 56 35 50 24 Z"
-          fill={colors.primary}
-        />
-        <Path
-          d="M46 52 C43 57 44 63 48 66"
-          fill="none"
-          stroke={colors.card}
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </Svg>
+      <Image
+        accessible={false}
+        resizeMode="contain"
+        source={require('../assets/images/store-logo.jpg')}
+        style={{ width: size * 0.84, height: size * 0.84, borderRadius: size }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: {
+  ring: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#6B4B25',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 2,
+    overflow: 'hidden',
+    backgroundColor: '#ffffff',
   },
 });

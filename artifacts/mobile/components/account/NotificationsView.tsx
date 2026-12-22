@@ -46,7 +46,7 @@ const notificationCategories: Array<{ id: NotificationCategory; ar: string; en: 
 function notificationDate(value: Date | string, locale: Locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return locale === 'ar' ? 'التاريخ غير متاح' : 'Date unavailable';
-  const language = locale === 'ar' ? 'ar-SY' : 'en-US';
+  const language = locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US';
   return new Intl.DateTimeFormat(language, {
     dateStyle: 'short',
     timeStyle: 'short',

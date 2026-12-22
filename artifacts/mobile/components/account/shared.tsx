@@ -88,7 +88,7 @@ export function errorMessage(error: unknown, fallback: string): string {
 
 export function formatDate(value: string, locale: Locale) {
   try {
-    return new Date(value).toLocaleDateString(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    return new Date(value).toLocaleDateString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', {
       year: 'numeric', month: 'short', day: 'numeric',
     });
   } catch {
@@ -99,7 +99,7 @@ export function formatDate(value: string, locale: Locale) {
 export function formatSyp(value: string, locale: Locale) {
   const n = Number(value);
   const formatted = Number.isFinite(n)
-    ? n.toLocaleString(locale === 'ar' ? 'ar-SY' : 'en-US', { maximumFractionDigits: 2 })
+    ? n.toLocaleString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US', { maximumFractionDigits: 2 })
     : value;
   return locale === 'ar' ? `${formatted} ليرة جديدة` : `${formatted} new SYP`;
 }
@@ -329,7 +329,7 @@ export function ConfirmModal({
 
 export const s = StyleSheet.create({
   header: { minHeight: 58, alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: 18 },
-  headerTitle: { flex: 1, fontFamily: 'Cairo_600SemiBold', fontSize: 21 },
+  headerTitle: { flex: 1, fontFamily: 'ElMessiri_700Bold', fontSize: 21 },
   backBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 22, overflow: 'hidden' },
   row: { minHeight: 58, alignItems: 'center', paddingHorizontal: 18, gap: 12 },
@@ -349,6 +349,6 @@ export const s = StyleSheet.create({
   dialog: { width: '100%', maxWidth: 400, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 14 },
   dialogTitle: { fontFamily: 'Cairo_700Bold', fontSize: 17 },
   dialogBody: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 21 },
-  sectionTitle: { fontFamily: 'Cairo_700Bold', fontSize: 14, marginBottom: 8 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 14, marginBottom: 8 },
   body: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 22 },
 });

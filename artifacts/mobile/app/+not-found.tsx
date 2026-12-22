@@ -11,7 +11,7 @@ export default function NotFoundScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: isArabic ? 'هاني فلو' : 'HoneyFlow' }} />
+      <Stack.Screen options={{ title: isArabic ? 'عسل إسراء الملكي' : 'Esraa Royal Honey' }} />
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <Text
           accessibilityRole="header"
@@ -53,7 +53,7 @@ export default function NotFoundScreen() {
             style={[
               styles.linkText,
               {
-                color: colors.primary,
+                color: colors.link,
                 writingDirection: isArabic ? 'rtl' : 'ltr',
               },
             ]}

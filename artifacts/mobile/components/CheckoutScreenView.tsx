@@ -447,7 +447,7 @@ export function CheckoutScreenView({
                       style={styles.textAction}
                       testID="checkout-change-address"
                     >
-                      <Text style={[styles.textActionLabel, { color: colors.primary }]}>
+                      <Text style={[styles.textActionLabel, { color: colors.link }]}>
                         {text.changeAddress}
                       </Text>
                     </Pressable>
@@ -530,7 +530,7 @@ export function CheckoutScreenView({
                     style={[styles.inlineButton, { borderColor: colors.border }]}
                     testID="checkout-add-or-choose-address"
                   >
-                    <Text style={[styles.textActionLabel, { color: colors.primary }]}>
+                    <Text style={[styles.textActionLabel, { color: colors.link }]}>
                       {addresses.length > 0 ? text.chooseAddress : text.addAddress}
                     </Text>
                   </Pressable>
@@ -1066,7 +1066,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerSpacer: { width: 38, height: 38 },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 17 },
+  headerTitle: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 17 },
   content: { paddingHorizontal: 18, paddingTop: 15, gap: 12 },
   notice: {
     minHeight: 48,
@@ -1076,7 +1076,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 10,
   },
-  noticeText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  noticeText: { flex: 1, fontFamily: 'Cairo_400Regular', fontSize: 10, lineHeight: 15 },
   sectionCard: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 21,
@@ -1086,9 +1086,9 @@ const styles = StyleSheet.create({
   },
   sectionHeader: { alignItems: 'center', justifyContent: 'space-between', minHeight: 26 },
   addressHeaderActions: { alignItems: 'center', gap: 12 },
-  sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20 },
+  sectionTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 14, lineHeight: 20 },
   textAction: { minHeight: 28, justifyContent: 'center' },
-  textActionLabel: { fontFamily: 'Inter_500Medium', fontSize: 10 },
+  textActionLabel: { fontFamily: 'Cairo_500Medium', fontSize: 10 },
   addressReviewRow: {
     minHeight: 76,
     borderRadius: 15,
@@ -1097,8 +1097,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   addressCopy: { flex: 1, minWidth: 0, gap: 3 },
-  addressName: { fontFamily: 'Inter_600SemiBold', fontSize: 12, lineHeight: 17 },
-  addressMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
+  addressName: { fontFamily: 'Cairo_600SemiBold', fontSize: 12, lineHeight: 17 },
+  addressMeta: { fontFamily: 'Cairo_400Regular', fontSize: 9, lineHeight: 13 },
   methodIcon: {
     width: 36,
     height: 36,
@@ -1126,9 +1126,9 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   methodCardHeader: { alignItems: 'center', gap: 5 },
-  methodCardLabel: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 9 },
-  methodCardValue: { fontFamily: 'Inter_600SemiBold', fontSize: 11, lineHeight: 16 },
-  methodCardMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
+  methodCardLabel: { flex: 1, fontFamily: 'Cairo_400Regular', fontSize: 9 },
+  methodCardValue: { fontFamily: 'Cairo_600SemiBold', fontSize: 11, lineHeight: 16 },
+  methodCardMeta: { fontFamily: 'Cairo_400Regular', fontSize: 9, lineHeight: 13 },
   productRow: {
     minHeight: 74,
     alignItems: 'center',
@@ -1137,11 +1137,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   productText: { flex: 1, minWidth: 0, gap: 4 },
-  productName: { fontFamily: 'Inter_600SemiBold', fontSize: 11, lineHeight: 16 },
-  productMeta: { fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
+  productName: { fontFamily: 'Cairo_600SemiBold', fontSize: 11, lineHeight: 16 },
+  productMeta: { fontFamily: 'Cairo_400Regular', fontSize: 9, lineHeight: 13 },
   productPricing: { minWidth: 92, alignItems: 'flex-start', gap: 3 },
-  productPrice: { fontFamily: 'Inter_600SemiBold', fontSize: 10, textAlign: 'left' },
-  productPriceMeta: { fontFamily: 'Inter_400Regular', fontSize: 8, textAlign: 'left' },
+  productPrice: { fontFamily: 'Cairo_600SemiBold', fontSize: 10, textAlign: 'left' },
+  productPriceMeta: { fontFamily: 'Cairo_400Regular', fontSize: 8, textAlign: 'left' },
   productImageFrame: {
     width: 46,
     height: 46,
@@ -1157,8 +1157,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  invoiceLabel: { fontFamily: 'Inter_400Regular', fontSize: 10 },
-  invoiceValue: { fontFamily: 'Inter_500Medium', fontSize: 10 },
+  invoiceLabel: { fontFamily: 'Cairo_400Regular', fontSize: 10 },
+  invoiceValue: { fontFamily: 'Cairo_500Medium', fontSize: 10 },
   invoiceTotal: {
     minHeight: 43,
     alignItems: 'center',
@@ -1168,19 +1168,19 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     gap: 10,
   },
-  totalLabel: { fontFamily: 'Inter_700Bold', fontSize: 13 },
-  totalValue: { fontFamily: 'Inter_700Bold', fontSize: 14 },
+  totalLabel: { fontFamily: 'Cairo_700Bold', fontSize: 13 },
+  totalValue: { fontFamily: 'Cairo_700Bold', fontSize: 14 },
   blockersCard: { borderRadius: 16, padding: 12, gap: 7 },
   blockerHeading: { alignItems: 'center', gap: 7 },
-  blockerTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-  blockerLine: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  blockerTitle: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
+  blockerLine: { fontFamily: 'Cairo_400Regular', fontSize: 10, lineHeight: 15 },
   consentRow: { minHeight: 44, alignItems: 'center', gap: 8 },
-  consentText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
+  consentText: { flex: 1, fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 17 },
   errorCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderRadius: 12 },
   signInBox: { borderRadius: 16, padding: 12, gap: 10 },
-  helperText: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 15 },
+  helperText: { fontFamily: 'Cairo_400Regular', fontSize: 10, lineHeight: 15 },
   secondaryButton: { minHeight: 41, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  secondaryButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  secondaryButtonText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, paddingTop: 10, gap: 5 },
   confirmButton: {
     minHeight: 48,
@@ -1190,11 +1190,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  confirmText: { fontFamily: 'Inter_700Bold', fontSize: 13 },
-  footerHint: { textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
+  confirmText: { fontFamily: 'Cairo_700Bold', fontSize: 13 },
+  footerHint: { textAlign: 'center', fontFamily: 'Cairo_400Regular', fontSize: 9, lineHeight: 13 },
   stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 11, paddingHorizontal: 26 },
-  stateTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, textAlign: 'center' },
-  stateText: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 17 },
+  stateTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 16, textAlign: 'center' },
+  stateText: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 17 },
   retryButton: { minWidth: 130, minHeight: 42, paddingHorizontal: 15, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  retryText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  retryText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
 });

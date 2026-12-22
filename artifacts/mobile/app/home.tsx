@@ -42,6 +42,8 @@ import type {
   ProductCategory,
 } from '@workspace/api-client-react';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
+import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 import { ProductDetailView } from '@/components/ProductDetailView';
 import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
@@ -538,7 +540,7 @@ export default function GuestHomeScreen() {
         <View style={styles.brandCluster}>
           <View style={styles.brandText}>
             <Text style={[styles.brandName, { color: colors.foreground }]}>
-              HoneyFlow
+              {localeName('عسل إسراء الملكي', 'Esraa Royal Honey')}
             </Text>
             <Text
               style={[
@@ -563,17 +565,10 @@ export default function GuestHomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={localeName('الإعدادات', 'Settings')}
             onPress={() => setOverlay('settings')}
-            style={[
-              styles.settingsButton,
-              { backgroundColor: primaryBackground },
-            ]}
+            hitSlop={6}
             testID="guest-settings"
           >
-            <MaterialCommunityIcons
-              name="flower"
-              size={21}
-              color={primaryForeground}
-            />
+            <HoneyFlowMark size={46} />
           </Pressable>
         </View>
       </View>
@@ -782,7 +777,7 @@ export default function GuestHomeScreen() {
             <Text
               style={[
                 styles.inlineStatus,
-                { color: colors.primary, writingDirection: direction },
+                { color: colors.link, writingDirection: direction },
               ]}
             >
               {localeName(
@@ -902,6 +897,7 @@ export default function GuestHomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar hidden />
+      <HoneycombBackground />
       <FlatList
         ref={listRef}
         columnWrapperStyle={[
@@ -1737,7 +1733,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   loginLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
   },
   brandCluster: {
@@ -1749,12 +1745,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   brandName: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 14,
     lineHeight: 19,
   },
   guestIndicator: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 9,
     lineHeight: 13,
   },
@@ -1778,7 +1774,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: 44,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     paddingVertical: 0,
   },
@@ -1798,7 +1794,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionTitle: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 17,
     lineHeight: 25,
   },
@@ -1807,7 +1803,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   viewAllLabel: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
   },
   categoryRow: {
@@ -1840,7 +1836,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   categoryLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 10,
     lineHeight: 14,
   },
@@ -1865,11 +1861,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   availabilityFilterLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 10,
   },
   inlineStatus: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
     lineHeight: 17,
     textAlign: 'center',
@@ -1880,7 +1876,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   professionalLink: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 10,
     textDecorationLine: 'underline',
   },
@@ -1893,7 +1889,7 @@ const styles = StyleSheet.create({
     height: 12,
   },
   emptyMessage: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     textAlign: 'center',
     paddingVertical: 32,
@@ -1912,12 +1908,12 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   paginationLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 11,
     textAlign: 'center',
   },
   detailStatus: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 12,
     textAlign: 'center',
     paddingVertical: 24,
@@ -1927,7 +1923,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 10,
     marginTop: 10,
   },
@@ -1954,7 +1950,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalTitle: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 18,
     lineHeight: 25,
   },
@@ -1965,7 +1961,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalSectionLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 12,
     marginBottom: 8,
   },
@@ -1983,11 +1979,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   languageLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 13,
   },
   modalDescription: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     lineHeight: 21,
     marginBottom: 15,
@@ -2000,7 +1996,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   modalActionLabel: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Cairo_600SemiBold',
     fontSize: 13,
   },
   modalSecondaryAction: {
@@ -2012,7 +2008,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   modalSecondaryLabel: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontSize: 13,
   },
   modalProductImage: {
@@ -2032,11 +2028,11 @@ const styles = StyleSheet.create({
   },
   productInfo: {
     flex: 1,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
   },
   modalPrice: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 17,
     textAlign: 'right',
     marginBottom: 5,

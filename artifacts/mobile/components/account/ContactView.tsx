@@ -451,8 +451,8 @@ export function ContactView({
           ]}
         >
           {d.t(
-            'نحن هنا لمساعدتك. يسعد فريق HoneyFlow بالإجابة عن استفساراتك.',
-            'We are here to help. The HoneyFlow team is happy to answer your inquiries.',
+            'نحن هنا لمساعدتك. يسعد فريق عسل إسراء الملكي بالإجابة عن استفساراتك.',
+            'We are here to help. The Esraa Royal Honey team is happy to answer your inquiries.',
           )}
         </Text>
       </View>
@@ -973,7 +973,7 @@ const st = StyleSheet.create({
     paddingBottom: 12,
   },
   counter: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Cairo_400Regular',
     fontSize: 11,
   },
   errorText: {
@@ -999,7 +999,7 @@ const st = StyleSheet.create({
     textAlign: 'center',
   },
   successRef: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Cairo_700Bold',
     fontSize: 17,
     letterSpacing: 0.6,
     writingDirection: 'ltr',
@@ -1027,7 +1027,7 @@ const st = StyleSheet.create({
   },
   modalTitle: {
     flex: 1,
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ElMessiri_700Bold',
     fontSize: 15,
   },
   optionRow: {
