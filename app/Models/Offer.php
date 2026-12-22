@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Store\SecretOffers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,9 @@ class Offer extends Model
     public const PERCENT = 'percent';
     public const PRICE = 'price';
 
+    /** العرض السرّي قوي وقصير: لا يتجاوز هذه المدة مهما كانت طريقة إضافته */
+    public const SECRET_MAX_HOURS = 5;
+
     protected $fillable = [
         'product_id',
         'product_variant_id',
@@ -24,7 +28,22 @@ class Offer extends Model
         'starts_at',
         'ends_at',
         'is_active',
+        'is_secret',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Offer $offer) {
+            if (! $offer->is_secret) {
+                return;
+            }
+            $offer->starts_at ??= now();
+            $limit = $offer->starts_at->copy()->addHours(self::SECRET_MAX_HOURS);
+            if ($offer->ends_at === null || $offer->ends_at->gt($limit)) {
+                $offer->ends_at = $limit;
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -33,6 +52,7 @@ class Offer extends Model
             'starts_at'      => 'datetime',
             'ends_at'        => 'datetime',
             'is_active'      => 'boolean',
+            'is_secret'      => 'boolean',
         ];
     }
 
@@ -46,10 +66,13 @@ class Offer extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
-    /** العروض السارية الآن (مفعّلة، بدأت، ولم تنتهِ) */
+    /** العروض السارية الآن (مفعّلة، بدأت، ولم تنتهِ). السرّي منها فقط لمن كشفه */
     public function scopeRunning(Builder $query): Builder
     {
+        $secrets = app(SecretOffers::class);
+
         return $query->where('is_active', true)
+            ->when(! $secrets->showsAll(), fn ($q) => $q->where(fn ($w) => $w->where('is_secret', false)->orWhereIn('id', $secrets->revealedIds())))
             ->where('starts_at', '<=', now())
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()));
     }

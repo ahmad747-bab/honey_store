@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  *   php artisan store:offer add thorn-honey --percent=20 --until=2027-01-31 --title="عروض الشتاء"
  *   php artisan store:offer add thorn-honey --percent=15 --size=500          ← حجم 500 غرام فقط
  *   php artisan store:offer add thorn-honey --price=750 --size=HONEY-01-500  ← سعر جديد لحجم واحد
+ *   php artisan store:offer add sidr-honey --percent=30 --secret --hours=4    ← عرض سرّي مخبّى بالخلية (5 ساعات كحد أقصى)
  *   php artisan store:offer end 3                             ← إيقاف العرض رقم 3 الآن
  *
  * المنتج: الـ slug أو رقمه أو اسمه العربي. التواريخ بتوقيت دمشق (حتى = نهاية ذلك اليوم).
@@ -28,8 +29,10 @@ class ManageOffers extends Command
                             {--percent= : نسبة الحسم (1 إلى 90)}
                             {--price= : سعر جديد ثابت (لحجم واحد فقط، مع --size)}
                             {--size= : حجم واحد فقط: الغرامات (500) أو الـ SKU}
-                            {--from= : تاريخ البداية YYYY-MM-DD (الافتراضي: الآن)}
+                            {--from= : البداية YYYY-MM-DD أو "YYYY-MM-DD HH:MM" (الافتراضي: الآن)}
                             {--until= : تاريخ النهاية YYYY-MM-DD (الافتراضي: مفتوح حتى الإيقاف)}
+                            {--hours= : مدة العرض بالساعات بدل --until}
+                            {--secret : عرض سرّي مخبّى بالخلية (صفحة العروض)، مدته 5 ساعات أو أقل بـ --hours}
                             {--title= : عنوان العرض بالعربي، مثل "عروض الشتاء"}
                             {--title-en= : عنوان العرض بالإنكليزي}';
 
@@ -66,7 +69,7 @@ class ManageOffers extends Command
             $o->discount_type === Offer::PRICE ? number_format($o->discount_value) . ' ل.ج' : rtrim(rtrim(number_format($o->discount_value, 2), '0'), '.') . '%',
             $this->local($o->starts_at),
             $o->ends_at ? $this->local($o->ends_at) : 'مفتوح',
-            $this->status($o),
+            $this->status($o) . ($o->is_secret ? ' 🤫 سرّي' : ''),
             (string) $o->title_ar,
         ])->all());
 
@@ -124,12 +127,29 @@ class ManageOffers extends Command
             }
         }
 
+        $secret = (bool) $this->option('secret');
+        $hours = $this->option('hours') ?? ($secret ? Offer::SECRET_MAX_HOURS : null);
+        if ($hours !== null && (! is_numeric($hours) || $hours <= 0)) {
+            return $this->invalid('المدة بالساعات، مثل --hours=4.');
+        }
+        if ($secret && $hours > Offer::SECRET_MAX_HOURS) {
+            return $this->invalid('العرض السرّي مدته ' . Offer::SECRET_MAX_HOURS . ' ساعات كحد أقصى.');
+        }
+        if ($hours !== null && $this->option('until')) {
+            return $this->invalid($secret ? 'العرض السرّي مدته بالساعات: استخدم --hours بدل --until.' : 'استخدم --hours أو --until، واحد منهما فقط.');
+        }
+
         $tz = config('store.timezone', 'Asia/Damascus');
         try {
-            $startsAt = $this->option('from') ? Carbon::parse($this->option('from'), $tz)->startOfDay()->utc() : now();
-            $endsAt = $this->option('until') ? Carbon::parse($this->option('until'), $tz)->endOfDay()->utc() : null;
+            $from = $this->option('from');
+            $startsAt = $from ? Carbon::parse($from, $tz)->utc() : now();
+            $endsAt = match (true) {
+                $hours !== null                 => $startsAt->copy()->addMinutes((int) round($hours * 60)),
+                (bool) $this->option('until')   => Carbon::parse($this->option('until'), $tz)->endOfDay()->utc(),
+                default                         => null,
+            };
         } catch (\Throwable) {
-            return $this->invalid('صيغة التاريخ: YYYY-MM-DD، مثل 2027-01-31.');
+            return $this->invalid('صيغة التاريخ: YYYY-MM-DD، مثل 2027-01-31 (ومع البداية يمكن إضافة الساعة: "2027-01-31 18:00").');
         }
         if ($endsAt && $endsAt->lte($startsAt)) {
             return $this->invalid('تاريخ النهاية يجب أن يكون بعد البداية.');
@@ -148,6 +168,7 @@ class ManageOffers extends Command
             'starts_at'          => $startsAt,
             'ends_at'            => $endsAt,
             'is_active'          => true,
+            'is_secret'          => $secret,
         ]);
 
         $this->info("✔ أُضيف العرض #{$offer->id}: {$product->name_ar} — " . ($variant ? $variant->weight_label : 'كل الأحجام')

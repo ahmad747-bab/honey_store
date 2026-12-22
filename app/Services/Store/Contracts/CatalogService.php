@@ -28,6 +28,17 @@ interface CatalogService
      */
     public function productsFor(string $categorySlug, ?User $user = null): array;
 
+    /**
+     * العرض السرّي المخبّى بالخلية (صفحة العروض): منتج بنفس شكل productsFor وبسعره بعد الكشف،
+     * أو null إذا لا يوجد أو لا يفيد هذا المستخدم (سعره التجاري أفضل).
+     *
+     * @return ?array{offerId:int, revealed:bool, category:string, product:array}
+     */
+    public function secretOffer(?User $user = null): ?array;
+
+    /** كشف العرض السرّي لهذا الزبون: من الآن يُحسب سعره في كل الموقع وفي الطلب */
+    public function revealSecretOffer(int $offerId): void;
+
     /** @return array{honey:int, hive:int} عدد المنتجات المعروضة في كل فئة */
     public function categoryCounts(): array;
 

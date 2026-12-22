@@ -59,7 +59,7 @@ class PrepareTestDatabase extends Command
         $test->exec(<<<'SQL'
             -- حذف بيانات الزبائن وكل ما يرتبط بها (طلبات، عناوين، دفعات، توصيل، عروض...)
             TRUNCATE TABLE users RESTART IDENTITY CASCADE;
-            TRUNCATE TABLE cache, cache_locks, sessions;
+            TRUNCATE TABLE cache, cache_locks, sessions, offers;
             -- مخزون ثابت ومعروف للاختبارات
             UPDATE product_variants SET stock_quantity = CASE WHEN is_active THEN 100 ELSE 0 END;
         SQL);

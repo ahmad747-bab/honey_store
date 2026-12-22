@@ -49,6 +49,32 @@
 
     <main class="max-w-6xl mx-auto px-4 pt-20 pb-10 space-y-16">
 
+        {{-- شريط العروض: يظهر فقط عند وجود عرض ساري --}}
+        @if ($topOffer)
+            <a href="{{ route('offers') }}" class="of-strip" data-offers-strip>
+                @if ($topOffer['image'])
+                    <img src="{{ $topOffer['image'] }}" alt="">
+                @endif
+                <span class="of-strip-text">
+                    <x-t as="b" :ar="'🔥 خصم ' . $topOffer['offer']['maxPercent'] . '% على ' . $topOffer['nameAr']" :en="'🔥 ' . $topOffer['offer']['maxPercent'] . '% off ' . $topOffer['nameEn']" />
+                    <x-t as="small" :ar="$offerCount > 1 ? 'وعروض تانية ناطرتك' : 'لفترة محدودة'" :en="$offerCount > 1 ? 'and more offers waiting for you' : 'For a limited time'" />
+                </span>
+                @include('partials.offer-countdown', ['endsAt' => $topOffer['endsAt'], 'size' => 'sm'])
+                <x-t as="span" class="of-strip-go" ar="شوف العروض" en="See offers" />
+            </a>
+            <style>
+                .of-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.1rem; padding: .8rem 1rem; border-radius: 1.4rem; background: linear-gradient(135deg, #fff6dc, #ffe6ad); border: 1px solid #f3cf7a;
+                    box-shadow: 0 16px 34px -22px rgba(180, 95, 6, .8); color: #5b2c0a; transition: transform .25s, box-shadow .25s; }
+                .of-strip:hover { transform: translateY(-2px); box-shadow: 0 22px 40px -22px rgba(180, 95, 6, .9); }
+                .of-strip img { width: 58px; height: 58px; border-radius: 1rem; object-fit: cover; }
+                .of-strip-text { flex: 1 1 190px; display: grid; }
+                .of-strip-text b { font-weight: 900; }
+                .of-strip-text small { font-size: 12px; font-weight: 700; color: #92560f; }
+                .of-strip-go { padding: .55rem 1.1rem; border-radius: 999px; font-size: 13px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #b45309, #7c2d12); }
+                @media (max-width: 639px) { .of-strip { justify-content: center; } .of-strip-text { flex-basis: 60%; } }
+            </style>
+        @endif
+
         <!-- ===== أرقام سريعة ===== -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             @foreach ([

@@ -12,6 +12,7 @@
             <p class="font-bold text-honey-300 mb-3" x-text="lang === 'ar' ? 'روابط سريعة' : 'Quick Links'">روابط سريعة</p>
             <div class="grid grid-cols-2 gap-2">
                 <a href="{{ url('/honey-types') }}" class="hover:text-honey-300 transition" x-text="lang === 'ar' ? 'أنواع العسل' : 'Honey Types'"></a>
+                <a href="{{ route('offers') }}" class="hover:text-honey-300 transition" x-text="lang === 'ar' ? 'العروض' : 'Offers'"></a>
                 <a href="{{ url('/bee-products') }}" class="hover:text-honey-300 transition" x-text="lang === 'ar' ? 'منتجات الخلية' : 'Bee Products'"></a>
                 <a href="{{ url('/about') }}" class="hover:text-honey-300 transition" x-text="lang === 'ar' ? 'من نحن' : 'About'"></a>
                 <a href="{{ url('/vision') }}" class="hover:text-honey-300 transition" x-text="lang === 'ar' ? 'رؤيتنا' : 'Vision'"></a>

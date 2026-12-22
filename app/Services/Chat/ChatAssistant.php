@@ -231,6 +231,7 @@ class ChatAssistant
             'profile'   => ['url' => route('account.profile'), 'ar' => '👤 حسابي', 'en' => '👤 My account', 'login' => true, 'words' => ['حسابي', 'معلوماتي', 'بروفايلي', 'my account', 'my profile', 'profile']],
             'honey'     => ['url' => url('/honey-types'), 'ar' => '🍯 أنواع العسل', 'en' => '🍯 Honey types', 'login' => false, 'words' => ['انواع العسل', 'صفحه العسل', 'قسم العسل', 'honey types', 'honey page']],
             'hive'      => ['url' => url('/bee-products'), 'ar' => '🐝 منتجات الخلية', 'en' => '🐝 Hive products', 'login' => false, 'words' => ['منتجات الخليه', 'منتجات النحل', 'bee products', 'hive products']],
+            'offers'    => ['url' => route('offers'), 'ar' => '🔥 صفحة العروض', 'en' => '🔥 Offers page', 'login' => false, 'words' => ['صفحه العروض', 'offers page']],
             'home'      => ['url' => url('/'), 'ar' => '🏠 الرئيسية', 'en' => '🏠 Home', 'login' => false, 'words' => ['الرئيسيه', 'الصفحه الرئيسيه', 'home page', 'homepage', 'home']],
             'about'     => ['url' => url('/about'), 'ar' => 'ℹ️ من نحن', 'en' => 'ℹ️ About us', 'login' => false, 'words' => ['من نحن', 'عنكم', 'about us', 'about']],
             'login'     => ['url' => route('auth.access', ['return' => $return]), 'ar' => '🔑 تسجيل الدخول', 'en' => '🔑 Log in', 'login' => false, 'words' => ['تسجيل الدخول', 'تسجيل دخول', 'سجل دخول', 'سجلني دخول', 'login', 'log in', 'sign in']],
@@ -529,7 +530,13 @@ class ChatAssistant
                 default      => "{$count} عرضاً",
             } . " هلأ 🔥\n")
                 . implode("\n", array_map($line, $shown)),
-            [['type' => 'products', 'items' => $shown]] + ($count > 1 ? [1 => $this->actions([['type' => 'add_all', 'labelAr' => '🛒 أضف الكل للسلة', 'labelEn' => '🛒 Add all to cart']])] : [])
+            [
+                ['type' => 'products', 'items' => $shown],
+                $this->actions(array_filter([
+                    $count > 1 ? ['type' => 'add_all', 'labelAr' => '🛒 أضف الكل للسلة', 'labelEn' => '🛒 Add all to cart'] : null,
+                    $this->navAction('offers', $user, $this->currentPage),
+                ])),
+            ]
         );
     }
 
@@ -1314,7 +1321,7 @@ class ChatAssistant
             . "أعد ردك بصيغة JSON فقط، بدون أي نص خارجه، بهذا الشكل:\n"
             . '{"reply": "نص الرد", "products": [{"slug": "sidr-honey", "grams": 500, "qty": 2}], "quick_replies": ["خيار قصير"], "navigate": null}' . "\n"
             . "products فارغة [] إن لم تذكر منتجاً محدداً (حد أقصى 4). grams و qty قيمتها null إن لم تُذكر. quick_replies حتى 3 خيارات قصيرة يضغطها الزبون كرسالة، أو [].\n"
-            . "navigate: إذا كان مفيداً أن تقترح صفحة، ضع واحداً فقط من: orders, addresses, profile, honey, hive, home, about, login, register, cart, checkout (وإلا null). يظهر للزبون زر، ولا تنقله بنفسك.\n\n"
+            . "navigate: إذا كان مفيداً أن تقترح صفحة، ضع واحداً فقط من: orders, addresses, profile, honey, hive, offers, home, about, login, register, cart, checkout (وإلا null). يظهر للزبون زر، ولا تنقله بنفسك.\n\n"
             . "عن الزبون: {$who}\n"
             . "سلته الحالية: {$cartText}\n"
             . ($this->budget ? "ميزانية الزبون: {$this->budget} ليرة. اقترح عبوات سعر كل منها لا يتجاوز الميزانية، واذكر أنك التزمت بها.\n" : '')

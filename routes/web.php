@@ -29,6 +29,8 @@ Route::get('/lang/{locale}', function (Request $request, string $locale) {
 Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/honey-types', [StoreController::class, 'honeyTypes'])->name('honey-types');
 Route::get('/bee-products', [StoreController::class, 'beeProducts'])->name('bee-products');
+Route::get('/offers', [StoreController::class, 'offers'])->name('offers');
+Route::post('/offers/reveal', [StoreController::class, 'revealSecret'])->middleware('throttle:20,1')->name('offers.reveal');
 
 // المساعد الذكي بصفحة كاملة (نفس محادثة النافذة العائمة)
 Route::get('/assistant', [ChatbotController::class, 'page'])->name('assistant');

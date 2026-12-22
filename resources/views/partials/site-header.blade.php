@@ -9,6 +9,7 @@
         ['url' => url('/'), 'active' => request()->is('/'), 'ar' => 'الرئيسية', 'en' => 'Home'],
         ['url' => url('/honey-types'), 'active' => request()->is('honey-types'), 'ar' => 'أنواع العسل', 'en' => 'Honey Types'],
         ['url' => url('/bee-products'), 'active' => request()->is('bee-products'), 'ar' => 'منتجات الخلية', 'en' => 'Bee Products'],
+        ['url' => route('offers'), 'active' => request()->is('offers'), 'ar' => '🔥 العروض', 'en' => '🔥 Offers', 'wide' => true],
         ['url' => url('/about'), 'active' => request()->is('about', 'vision', 'mission', 'goals', 'why'), 'ar' => 'من نحن', 'en' => 'About'],
         ['url' => route('assistant'), 'active' => request()->is('assistant'), 'ar' => '✨ المساعد الذكي', 'en' => '✨ AI Assistant', 'ai' => true],
     ];
@@ -33,7 +34,7 @@
 
         <nav class="hidden md:flex items-center gap-3 lg:gap-6 text-[13px] lg:text-sm whitespace-nowrap shrink-0">
             @foreach ($navLinks as $link)
-                <a href="{{ $link['url'] }}" class="nav-link {{ $link['active'] ? 'is-active' : '' }} {{ ! empty($link['ai']) ? 'nav-ai' : '' }}"
+                <a href="{{ $link['url'] }}" class="nav-link {{ $link['active'] ? 'is-active' : '' }} {{ ! empty($link['ai']) ? 'nav-ai' : '' }} {{ ! empty($link['wide']) ? 'max-lg:hidden' : '' }}"
                    x-text="lang === 'ar' ? @js($link['ar']) : @js($link['en'])">{{ app()->getLocale() === 'en' ? $link['en'] : $link['ar'] }}</a>
             @endforeach
         </nav>

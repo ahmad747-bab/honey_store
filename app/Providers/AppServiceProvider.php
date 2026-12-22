@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         foreach ($implementations as $contract => $implementation) {
             $this->app->singleton($contract, $implementation);
         }
+        $this->app->singleton(\App\Services\Store\SecretOffers::class);
 
         // رموز التحقق: مخزّنة في الكاش حالياً (نفس أسلوب API HoneyFlow)
         $this->app->singleton(\App\Services\Store\Contracts\VerificationCodes::class, \App\Services\AuthCodeService::class);

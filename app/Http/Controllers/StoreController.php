@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\Store\Contracts\CatalogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -15,14 +17,92 @@ class StoreController extends Controller
     {
     }
 
-    public function home(): View
+    public function home(Request $request): View
     {
         $counts = $this->catalog->categoryCounts();
 
         return view('welcome', [
             'honeyCount' => $counts['honey'],
             'hiveCount'  => $counts['hive'],
+            'topOffer'   => ($offers = $this->withOffers($this->allProducts($request)))->first(),
+            'offerCount' => $offers->count(),
         ]);
+    }
+
+    /** صفحة العروض: المنتجات التي عليها عرض فعلاً لهذا الزبون، مع عدّاد لنهاية كل عرض */
+    public function offers(Request $request): View
+    {
+        $products = $this->allProducts($request);
+
+        return view('offers', [
+            'offers'         => $this->withOffers($products),
+            'secret'         => $this->secretOffer($request),
+            'hasTradePrices' => $products->contains(fn ($p) => collect($p['variants'])->contains('priceSource', 'business')),
+        ]);
+    }
+
+    /** كسر الخلية: يكشف العرض السرّي لهذا الزبون ويرجّع محتواه */
+    public function revealSecret(Request $request): JsonResponse
+    {
+        $secret = $this->secretOffer($request);
+        if (! $secret) {
+            return response()->json(['message' => app()->getLocale() === 'en' ? 'This hidden offer has ended.' : 'هالعرض المخبّى خلص.'], 404);
+        }
+        $this->catalog->revealSecretOffer($secret['offerId']);
+
+        return response()->json([
+            'html'    => view('partials.secret-offer-content', ['product' => $secret['product'], 'bare' => true])->render(),
+            'image'   => $secret['product']['image'],
+            'product' => $secret['product'],
+        ]);
+    }
+
+    /** العرض السرّي بنفس تجهيز بطاقات العروض */
+    private function secretOffer(Request $request): ?array
+    {
+        $secret = $this->catalog->secretOffer($request->user());
+        if (! $secret) {
+            return null;
+        }
+        $secret['product'] = $this->withOfferDetails($secret['product']
+            + ['pageUrl' => url($secret['category'] === CatalogService::HONEY ? '/honey-types' : '/bee-products')]);
+
+        return $secret;
+    }
+
+    private function allProducts(Request $request): Collection
+    {
+        return collect([CatalogService::HONEY => '/honey-types', CatalogService::HIVE_PRODUCTS => '/bee-products'])
+            ->flatMap(fn ($url, $category) => array_map(
+                fn ($product) => $product + ['pageUrl' => url($url)],
+                $this->catalog->productsFor($category, $request->user())
+            ))
+            ->values();
+    }
+
+    /** الأعلى خصماً أولاً، وعند التساوي الأقرب للنهاية. الأحجام: المتوفرة التي عليها عرض، والأكثر توفيراً أولاً */
+    private function withOffers(Collection $products): Collection
+    {
+        return $products
+            ->filter(fn ($p) => $p['offer'] !== null)
+            // العرض السرّي له مكانه الخاص (الخلية)، حتى بعد كشفه
+            ->reject(fn ($p) => collect($p['variants'])->contains('offer.secret', true))
+            ->map(fn ($p) => $this->withOfferDetails($p))
+            ->sort(fn ($a, $b) => [$b['offer']['maxPercent'], $a['endsAt'] ?? '9999'] <=> [$a['offer']['maxPercent'], $b['endsAt'] ?? '9999'])
+            ->values();
+    }
+
+    private function withOfferDetails(array $product): array
+    {
+        $variants = collect($product['variants'])->filter(fn ($v) => $v['offer'] !== null && $v['status'] === 'available')
+            ->sortByDesc(fn ($v) => $v['basePrice'] - $v['price'])->values();
+        $soonest = $variants->filter(fn ($v) => $v['offer']['endsAt'] !== null)->sortBy('offer.endsAt')->first();
+
+        return $product + [
+            'offerVariants' => $variants->all(),
+            'endsAt'        => $soonest['offer']['endsAt'] ?? null,
+            'startsAt'      => $soonest['offer']['startsAt'] ?? null,
+        ];
     }
 
     public function honeyTypes(Request $request): View

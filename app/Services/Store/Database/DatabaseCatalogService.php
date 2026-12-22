@@ -8,12 +8,17 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Store\Contracts\CatalogService;
+use App\Services\Store\SecretOffers;
 
 /**
  * الكتالوج من قاعدة البيانات المحلية (products + product_variants + tier_prices).
  */
 class DatabaseCatalogService implements CatalogService
 {
+    public function __construct(private readonly SecretOffers $secrets)
+    {
+    }
+
     public function productsFor(string $categorySlug, ?User $user = null): array
     {
         $user?->loadMissing('businessProfile');
@@ -69,9 +74,12 @@ class DatabaseCatalogService implements CatalogService
             : null;
 
         return [
+            'id'       => $offer->id,
+            'secret'   => $offer->is_secret,
             'percent'  => $offer->percentOff($basePrice),
             'titleAr'  => $offer->title_ar,
             'titleEn'  => $offer->title_en ?: $offer->title_ar,
+            'startsAt' => $offer->starts_at?->toIso8601String(),
             'endsAt'   => $offer->ends_at?->toIso8601String(),
             'daysLeft' => $daysLeft,
             'endsAr'   => self::endsText($daysLeft, 'ar'),
@@ -127,6 +135,39 @@ class DatabaseCatalogService implements CatalogService
             'endsAr'      => self::endsText($days ? min($days) : null, 'ar'),
             'endsEn'      => self::endsText($days ? min($days) : null, 'en'),
         ];
+    }
+
+    public function secretOffer(?User $user = null): ?array
+    {
+        return $this->secrets->peek(function () use ($user) {
+            if (! Offer::running()->where('is_secret', true)->exists()) {
+                return null;
+            }
+
+            $best = null;
+            foreach ([self::HONEY, self::HIVE_PRODUCTS] as $category) {
+                foreach ($this->productsFor($category, $user) as $product) {
+                    foreach ($product['variants'] as $variant) {
+                        if ($variant['status'] === 'available' && ($variant['offer']['secret'] ?? false)
+                            && $variant['offer']['percent'] > ($best['percent'] ?? 0)) {
+                            $best = ['percent' => $variant['offer']['percent'], 'offerId' => $variant['offer']['id'], 'category' => $category, 'product' => $product];
+                        }
+                    }
+                }
+            }
+
+            return $best ? [
+                'offerId'  => $best['offerId'],
+                'revealed' => in_array($best['offerId'], $this->secrets->revealedIds(), true),
+                'category' => $best['category'],
+                'product'  => $best['product'],
+            ] : null;
+        });
+    }
+
+    public function revealSecretOffer(int $offerId): void
+    {
+        $this->secrets->reveal($offerId);
     }
 
     public function categoryCounts(): array
