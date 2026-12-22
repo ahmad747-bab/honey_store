@@ -215,6 +215,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [pendingProductIds, setPendingProductIds] = useState<string[]>([]);
   const guestPreviewKeyRef = useRef('');
+  const guestPreviewRequestKeyRef = useRef<string | null>(null);
   const pendingProductActionsRef = useRef(createCartActionGate());
   const guestMutationQueueRef = useRef(createSerialQueue());
   const mergeAttemptRef = useRef(createGuestCartMergeGate());
@@ -316,7 +317,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!guestReady || accessToken || !isSessionReady) return;
     const linesKey = guestLinesKey(guestLines);
-    if (guestPreviewKeyRef.current === linesKey) return;
+    if (guestPreviewKeyRef.current === linesKey) {
+      guestPreviewRequestKeyRef.current = null;
+      return;
+    }
+    // This effect reruns on every render; ask the server once per cart content.
+    if (guestPreviewRequestKeyRef.current === linesKey) return;
+    guestPreviewRequestKeyRef.current = linesKey;
     void previewLines(guestLines).catch(() => {
       setSyncNotice('GUEST_CART_REFRESH_FAILED');
     });

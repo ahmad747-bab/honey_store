@@ -43,16 +43,17 @@ export function formatSypAmount(
   const whole = minor / 100n;
   const fraction = minor % 100n;
   const localeTag = locale === "ar" ? "ar-SY" : "en";
+  // Hermes (Android/iOS) cannot format a BigInt, so convert to a number first.
   const wholeLabel = new Intl.NumberFormat(localeTag, {
     maximumFractionDigits: 0,
-  }).format(whole);
+  }).format(Number(whole));
   const numberLabel =
     fraction === 0n
       ? wholeLabel
       : `${wholeLabel}${getDecimalSeparator(localeTag)}${new Intl.NumberFormat(
           localeTag,
           { minimumIntegerDigits: 2, useGrouping: false, maximumFractionDigits: 0 },
-        ).format(fraction)}`;
+        ).format(Number(fraction))}`;
 
   return locale === "ar"
     ? `${numberLabel} ${HONEYFLOW_CURRENCY.symbolAr}`
@@ -62,7 +63,7 @@ export function formatSypAmount(
 function getDecimalSeparator(locale: string): string {
   return (
     new Intl.NumberFormat(locale)
-      .formatToParts(1.1)
-      .find((part) => part.type === "decimal")?.value ?? "."
+      .formatToParts?.(1.1)
+      ?.find((part) => part.type === "decimal")?.value ?? "."
   );
 }
