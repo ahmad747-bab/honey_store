@@ -57,7 +57,7 @@ class ChatFallbackGreetingTest extends TestCase
 
         $need = $this->chat('بدي عسل يقوّي المناعة');
         $this->assertNotEmpty($this->cards($need));
-        $this->assertStringContainsString('مو نصيحة طبية', $need->json('reply'));
+        $this->assertStringNotContainsString('نصيحة طبية', $need->json('reply'));
 
         $order = $this->chat('كيف بطلب، وشو طرق الدفع والتوصيل؟');
         $this->assertStringContainsString('شام كاش', $order->json('reply'));

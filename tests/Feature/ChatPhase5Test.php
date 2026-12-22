@@ -69,7 +69,7 @@ class ChatPhase5Test extends TestCase
         $result = $this->chat('🛡️ المناعة', ['pick' => ['who' => 'family', 'need' => 'immunity', 'budget' => 'high']]);
         $cards = $this->block($result, 'products')['items'];
         $this->assertNotEmpty($cards);
-        $this->assertStringContainsString('مو نصيحة طبية', $result->json('reply'));
+        $this->assertStringNotContainsString('نصيحة طبية', $result->json('reply'));
 
         // اختيار غلط بيرجع للسؤال المناسب بدل ما يتعطل
         $this->postJson('/chatbot/message', ['message' => 'x', 'pick' => ['who' => 'aliens']])->assertStatus(422);

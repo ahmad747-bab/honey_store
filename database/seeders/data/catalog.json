@@ -1826,30 +1826,30 @@
                     "detail_image_url": "images/honey_15_2.jpg",
                     "benefits_ar": [
                         {
-                            "label": "مرضى السكري",
-                            "text": "يحتوي على نسب منخفضة جداً من السكروز، مما يجعله خياراً آمناً (باعتدال) لمرضى السكر."
+                            "label": "قليل السكروز",
+                            "text": "نسبة السكروز فيه منخفضة. مرضى السكري يسألون طبيبهم أولاً."
                         },
                         {
                             "label": "الكبد والمرارة",
                             "text": "ينشط إفراز العصارة الصفراوية ويطهر الكبد."
                         },
                         {
-                            "label": "الأورام",
-                            "text": "غني جداً بمضادات الأكسدة التي تحارب الخلايا السرطانية."
+                            "label": "مضادات الأكسدة",
+                            "text": "غني بمضادات الأكسدة."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Diabetics",
-                            "text": "Contains very low levels of sucrose, making it a safe choice (in moderation) for diabetics."
+                            "label": "Low sucrose",
+                            "text": "Low in sucrose. People with diabetes should ask their doctor first."
                         },
                         {
                             "label": "Liver & Gallbladder",
                             "text": "Stimulates bile secretion and cleanses the liver."
                         },
                         {
-                            "label": "Tumors",
-                            "text": "Very rich in antioxidants that fight cancer cells."
+                            "label": "Antioxidants",
+                            "text": "Rich in antioxidants."
                         }
                     ],
                     "specs_ar": [
@@ -2240,36 +2240,36 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "طاقة ونشاط",
-                            "text": "يُعرف كمصدر طبيعي للطاقة والحيوية."
+                            "label": "نشاط وتركيز",
+                            "text": "يدعم النشاط الذهني والبدني."
                         },
                         {
-                            "label": "المناعة",
-                            "text": "قد يساعد على دعم مناعة الجسم."
+                            "label": "المناعة والحيوية",
+                            "text": "يعزّز المناعة ضمن روتين يومي متوازن."
                         },
                         {
-                            "label": "صحة المرأة",
-                            "text": "يُستخدم لدعم صحة المرأة في سن انقطاع الطمث."
+                            "label": "نضارة وصحة إنجابية",
+                            "text": "يدعم نضارة البشرة والصحة الإنجابية."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Energy & vitality",
-                            "text": "Known as a natural source of energy and vitality."
+                            "label": "Energy & focus",
+                            "text": "Supports mental and physical energy."
                         },
                         {
-                            "label": "Immunity",
-                            "text": "May help support the body's immunity."
+                            "label": "Immunity & vitality",
+                            "text": "Boosts immunity as part of a balanced daily routine."
                         },
                         {
-                            "label": "Women's health",
-                            "text": "Used to support women's health during menopause."
+                            "label": "Glow & reproductive health",
+                            "text": "Supports radiant skin and reproductive health."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "غذاء ملكة النحل — كنز طبيعي غني بالبروتينات وفيتامينات B، وهو سرّ حيوية الملكة."
+                            "text": "إكسير الحيوية: كنز مكثّف من الفيتامينات والمعادن والأحماض الأمينية."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2277,13 +2277,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "غير مناسب للحامل والمرضع والأطفال ومن لديه حساسية من منتجات النحل."
+                            "text": "مو للأطفال أو الحوامل، ولا مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "The queen bee's own food — a natural treasure rich in protein and B vitamins, and the secret of the queen's vitality."
+                            "text": "The elixir of vitality: a concentrated treasure of vitamins, minerals and amino acids."
                         },
                         {
                             "label": "How to use",
@@ -2291,7 +2291,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Not suitable during pregnancy or breastfeeding, for children, or for anyone allergic to bee products."
+                            "text": "Not for children, during pregnancy or with a bee allergy."
                         }
                     ],
                     "sort_order": 1,
@@ -2316,42 +2316,58 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "تغذية غنية",
-                            "text": "غني بالبروتينات والمعادن والفيتامينات."
+                            "label": "طاقة يومية",
+                            "text": "يدعم النشاط والحيوية العامة."
                         },
                         {
-                            "label": "الخصوبة والحيوية",
-                            "text": "يُعرف بدعمه للخصوبة والحيوية عند الرجال."
+                            "label": "الصحة الإنجابية",
+                            "text": "يُعرف بدعمه للخصوبة والتوازن الهرموني."
+                        },
+                        {
+                            "label": "المناعة والهضم",
+                            "text": "يدعم المناعة ويساعد على تحسين الهضم."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Rich nutrition",
-                            "text": "Rich in protein, minerals and vitamins."
+                            "label": "Daily energy",
+                            "text": "Supports energy and overall vitality."
                         },
                         {
-                            "label": "Fertility & vitality",
-                            "text": "Known for supporting fertility and vitality in men."
+                            "label": "Reproductive health",
+                            "text": "Known for supporting fertility and hormonal balance."
+                        },
+                        {
+                            "label": "Immunity & digestion",
+                            "text": "Supports immunity and helps improve digestion."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "حبوب لقاح ذهبية من أزهار النخيل، غنية بالبروتينات والمعادن."
+                            "text": "ذهب النخلة: خلاصة طبيعية غنية بالمعادن والفيتامينات والمركّبات النباتية."
                         },
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ربع ملعقة صغيرة يومياً مع ملعقة عسل أو كوب حليب."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "مو للحوامل، ولا مع حساسية حبوب اللقاح."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "Golden pollen from date palm blossoms, rich in protein and minerals."
+                            "text": "The gold of the palm: a natural extract rich in minerals, vitamins and plant compounds."
                         },
                         {
                             "label": "How to use",
                             "text": "A quarter teaspoon daily with a spoon of honey or a glass of milk."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not during pregnancy or with a pollen allergy."
                         }
                     ],
                     "sort_order": 2,
@@ -2376,36 +2392,36 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "مضاد للبكتيريا",
-                            "text": "يُعرف بخصائصه المضادة للبكتيريا."
+                            "label": "راحة الفم",
+                            "text": "يساعد على تهدئة القلاع وتقرّحات الفم."
                         },
                         {
-                            "label": "الحلق والفم",
-                            "text": "قد يساعد على تهدئة التهابات الحلق والفم."
+                            "label": "اللثة والحلق",
+                            "text": "يدعم صحة اللثة والحلق ونظافة الفم."
                         },
                         {
-                            "label": "الجروح البسيطة",
-                            "text": "يساعد على التئام الجروح البسيطة."
+                            "label": "المناعة",
+                            "text": "يدعم مناعة الجسم اليومية."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Antibacterial",
-                            "text": "Known for its antibacterial properties."
+                            "label": "Mouth comfort",
+                            "text": "Helps soothe thrush and mouth sores."
                         },
                         {
-                            "label": "Throat & mouth",
-                            "text": "May help soothe throat and mouth irritation."
+                            "label": "Gums & throat",
+                            "text": "Supports healthy gums and throat and a clean mouth."
                         },
                         {
-                            "label": "Minor wounds",
-                            "text": "Helps minor wounds heal."
+                            "label": "Immunity",
+                            "text": "Supports the body's everyday immunity."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "درع الخلية الطبيعي: مادة يجمعها النحل من براعم الأشجار ليحمي بيته من الجراثيم."
+                            "text": "درع الخلية الطبيعي بحبات صغيرة سهلة المضغ، غنية بمضادات الأكسدة."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2413,13 +2429,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "لا يُستعمل مع أدوية تمييع الدم أو مع حساسية منتجات النحل."
+                            "text": "مو مع مميّعات الدم أو حساسية النحل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "The hive's natural shield: a resin bees collect from tree buds to protect their home from germs."
+                            "text": "The hive's natural shield in small, easy-to-chew pieces, rich in antioxidants."
                         },
                         {
                             "label": "How to use",
@@ -2427,7 +2443,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Do not use with blood thinners or if allergic to bee products."
+                            "text": "Not with blood thinners or a bee allergy."
                         }
                     ],
                     "sort_order": 3,
@@ -2452,28 +2468,36 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "الحلق والسعال",
-                            "text": "قد يساعد على تهدئة الحلق والسعال."
+                            "label": "تهدئة الحلق",
+                            "text": "خصائصه المهدّئة تريح الحلق."
                         },
                         {
-                            "label": "المناعة",
-                            "text": "يدعم المناعة في فصل الشتاء."
+                            "label": "مضادات الأكسدة",
+                            "text": "غني بها لدعم دفاعات الجسم."
+                        },
+                        {
+                            "label": "المناعة والحيوية",
+                            "text": "رفيق يومي، خصوصاً بالشتاء."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Throat & cough",
-                            "text": "May help soothe the throat and cough."
+                            "label": "Soothes the throat",
+                            "text": "Its calming properties comfort the throat."
                         },
                         {
-                            "label": "Immunity",
-                            "text": "Supports immunity in winter."
+                            "label": "Antioxidants",
+                            "text": "Rich in them to support the body's defenses."
+                        },
+                        {
+                            "label": "Immunity & vitality",
+                            "text": "A daily companion, especially in winter."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "خلاصة العكبر ممزوجة بالعسل الطبيعي، بطعم ألطف وفائدة مضاعفة."
+                            "text": "قوة العكبر بحلاوة العسل: مزيج متوازن بطعم لطيف وسهل التناول."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2481,13 +2505,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "غير مناسب لمن لديه حساسية من منتجات النحل."
+                            "text": "لعمر السنة وفوق، ومو مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "Propolis extract blended with natural honey — gentler taste, double the goodness."
+                            "text": "The power of propolis with the sweetness of honey: a balanced blend with a gentle taste."
                         },
                         {
                             "label": "How to use",
@@ -2495,7 +2519,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Not suitable for anyone allergic to bee products."
+                            "text": "For ages one and up; not with a bee allergy."
                         }
                     ],
                     "sort_order": 4,
@@ -2521,35 +2545,35 @@
                     "benefits_ar": [
                         {
                             "label": "الهضم",
-                            "text": "قد يساعد على تحسين الهضم."
+                            "text": "يساعد على تسهيل الهضم."
                         },
                         {
-                            "label": "مشروب منعش",
-                            "text": "يُحضّر منه مشروب منعش مع الماء والعسل."
+                            "label": "توازن ونشاط",
+                            "text": "يدعم التوازن الغذائي والحيوية اليومية."
                         },
                         {
                             "label": "في المطبخ",
-                            "text": "مثالي للسلطات والتتبيلات."
+                            "text": "مثالي للسلطات والتتبيلات والمشروبات المنعشة."
                         }
                     ],
                     "benefits_en": [
                         {
                             "label": "Digestion",
-                            "text": "May help improve digestion."
+                            "text": "Helps ease digestion."
                         },
                         {
-                            "label": "Refreshing drink",
-                            "text": "Makes a refreshing drink with water and honey."
+                            "label": "Balance & energy",
+                            "text": "Supports a balanced diet and everyday vitality."
                         },
                         {
                             "label": "In the kitchen",
-                            "text": "Perfect for salads and marinades."
+                            "text": "Perfect for salads, marinades and refreshing drinks."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "خل طبيعي ناتج عن تخمير العسل، بطعم لطيف ومنعش."
+                            "text": "عسل تخمّر على مهل: خل طبيعي بأحماض عضوية وإنزيمات وبكتيريا مفيدة."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2557,13 +2581,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "يُفضّل شربه مخففاً حفاظاً على مينا الأسنان."
+                            "text": "أطيب وألطف عالأسنان لما ينشرب مخفّف."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "A natural vinegar made by fermenting honey, with a gentle, refreshing taste."
+                            "text": "Honey fermented slowly: a natural vinegar with organic acids, enzymes and friendly bacteria."
                         },
                         {
                             "label": "How to use",
@@ -2571,7 +2595,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Best drunk diluted to protect tooth enamel."
+                            "text": "Tastier and kinder to your teeth when diluted."
                         }
                     ],
                     "sort_order": 5,
@@ -2597,49 +2621,57 @@
                     "benefits_ar": [
                         {
                             "label": "تغذية متكاملة",
-                            "text": "غني بالبروتين وفيتامينات B والمعادن."
+                            "text": "بروتينات وأحماض أمينية وفيتامينات وإنزيمات."
                         },
                         {
                             "label": "طاقة ونشاط",
-                            "text": "يُعرف بدعمه للطاقة والنشاط."
+                            "text": "يدعم النشاط البدني ويزوّد الجسم بعناصر أساسية."
                         },
                         {
-                            "label": "سهل الهضم",
-                            "text": "أسهل هضماً من حبوب اللقاح العادية."
+                            "label": "الهضم والمناعة",
+                            "text": "يدعم صحة الجهاز الهضمي والمناعة."
                         }
                     ],
                     "benefits_en": [
                         {
                             "label": "Complete nutrition",
-                            "text": "Rich in protein, B vitamins and minerals."
+                            "text": "Proteins, amino acids, vitamins and enzymes."
                         },
                         {
-                            "label": "Energy & vitality",
-                            "text": "Known for supporting energy and vitality."
+                            "label": "Energy & activity",
+                            "text": "Supports physical activity and supplies essential nutrients."
                         },
                         {
-                            "label": "Easy to digest",
-                            "text": "Easier to digest than regular pollen."
+                            "label": "Digestion & immunity",
+                            "text": "Supports digestive health and immunity."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "غذاء النحل الأساسي: حبوب لقاح مخمّرة يخزّنها النحل في الشمع، بطعم حامض خفيف."
+                            "text": "مؤونة النحل الثمينة: حبوب لقاح مخمّرة طبيعياً، بطعم حامض خفيف."
                         },
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ملعقة صغيرة يومياً، لوحده أو مع الزبادي أو العسل، مع البدء بكمية قليلة."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "مو مع حساسية حبوب اللقاح."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "The bees' staple food: fermented pollen stored in the wax, with a light tangy taste."
+                            "text": "The bees' precious pantry: naturally fermented pollen with a light tangy taste."
                         },
                         {
                             "label": "How to use",
                             "text": "One teaspoon daily, on its own or with yogurt or honey — start with a small amount."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not with a pollen allergy."
                         }
                     ],
                     "sort_order": 6,
@@ -2674,42 +2706,58 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "طاقة ونشاط",
-                            "text": "تُعرف بدعمها للطاقة والنشاط."
+                            "label": "طاقة متجددة",
+                            "text": "تدعم النشاط البدني والحيوية العامة."
                         },
                         {
-                            "label": "أوقات التعب",
-                            "text": "مناسبة في أوقات التعب والإرهاق."
+                            "label": "الخصوبة",
+                            "text": "تدعم الخصوبة والتوازن الهرموني."
+                        },
+                        {
+                            "label": "حيوية الزوجين",
+                            "text": "دعم طبيعي متوازن للرفاهية الزوجية."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Energy & vitality",
-                            "text": "Known for supporting energy and vitality."
+                            "label": "Renewed energy",
+                            "text": "Supports physical activity and overall vitality."
                         },
                         {
-                            "label": "Tired days",
-                            "text": "Great for times of fatigue and exhaustion."
+                            "label": "Fertility",
+                            "text": "Supports fertility and hormonal balance."
+                        },
+                        {
+                            "label": "Couples' vitality",
+                            "text": "Balanced natural support for marital well-being."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "خلطة مقوية من العسل الطبيعي مع مكونات طبيعية مختارة."
+                            "text": "تركيبة ملكية للحيوية والطاقة، للرجل والمرأة."
                         },
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ملعقة صغيرة صباحاً على الريق."
+                        },
+                        {
+                            "label": "تنبيه",
+                            "text": "مو للأطفال أو الحوامل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "A strengthening blend of natural honey with selected natural ingredients."
+                            "text": "A royal blend for vitality and energy, for men and women."
                         },
                         {
                             "label": "How to use",
                             "text": "One teaspoon in the morning on an empty stomach."
+                        },
+                        {
+                            "label": "Note",
+                            "text": "Not for children or during pregnancy."
                         }
                     ],
                     "sort_order": 7,
@@ -2734,36 +2782,36 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "السعال والحلق",
-                            "text": "تساعد على تهدئة السعال والحلق."
+                            "label": "الحلق والصدر",
+                            "text": "تساعد على تهدئة الحلق والشعب الهوائية."
                         },
                         {
-                            "label": "راحة الصدر",
-                            "text": "تريح الصدر وتسهّل التنفس."
+                            "label": "تقلّبات الجو",
+                            "text": "تخفّف التهيّج الناتج عن تغيّر الطقس."
                         },
                         {
-                            "label": "فصل الشتاء",
-                            "text": "رفيقك في الشتاء ونزلات البرد."
+                            "label": "المناعة",
+                            "text": "تدعم مناعة الجسم بموسم البرد."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Cough & throat",
-                            "text": "Helps soothe coughs and the throat."
+                            "label": "Throat & chest",
+                            "text": "Helps soothe the throat and airways."
                         },
                         {
-                            "label": "Chest comfort",
-                            "text": "Comforts the chest and eases breathing."
+                            "label": "Weather changes",
+                            "text": "Eases irritation caused by changing weather."
                         },
                         {
-                            "label": "Winter",
-                            "text": "Your companion through winter and colds."
+                            "label": "Immunity",
+                            "text": "Supports the body's immunity in the cold season."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "خلطة عسل بمكونات طبيعية تُعرف بتهدئتها للصدر والحلق."
+                            "text": "نَفَس مرتاح: تركيبة تجمع العكبر مع نخبة من منتجات الخلية."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2771,13 +2819,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "غير مناسبة للأطفال تحت عمر السنة."
+                            "text": "لعمر السنة وفوق، ومو مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "A honey blend with natural ingredients known for soothing the chest and throat."
+                            "text": "Breathe easy: a blend of propolis with a selection of hive products."
                         },
                         {
                             "label": "How to use",
@@ -2785,7 +2833,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Not suitable for children under one year old."
+                            "text": "For ages one and up; not with a bee allergy."
                         }
                     ],
                     "sort_order": 8,
@@ -2810,28 +2858,36 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "طاقة مركّزة",
-                            "text": "وجبة غنية بالطاقة والبروتين والدهون الصحية."
+                            "label": "طاقة مستدامة",
+                            "text": "مناسب للرياضيين ولفطور مغذّي."
                         },
                         {
-                            "label": "للرياضيين",
-                            "text": "مناسب للرياضيين ولفطور مغذّي."
+                            "label": "تغذية غنية",
+                            "text": "دهون صحية وبروتينات وفيتامينات ومعادن."
+                        },
+                        {
+                            "label": "تركيز ومناعة",
+                            "text": "يدعم التركيز وصحة القلب والمناعة."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Concentrated energy",
-                            "text": "A snack rich in energy, protein and healthy fats."
+                            "label": "Lasting energy",
+                            "text": "Great for athletes and a nourishing breakfast."
                         },
                         {
-                            "label": "For athletes",
-                            "text": "Ideal for athletes and a nourishing breakfast."
+                            "label": "Rich nutrition",
+                            "text": "Healthy fats, proteins, vitamins and minerals."
+                        },
+                        {
+                            "label": "Focus & immunity",
+                            "text": "Supports focus, heart health and immunity."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "عسل طبيعي مع مكسرات مشكّلة مقرمشة."
+                            "text": "عسل طبيعي ومكسرات مختارة: قرمشة بتشبع وبتنشّط."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2839,13 +2895,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "غير مناسب لمن لديه حساسية من المكسرات."
+                            "text": "لعمر السنة وفوق، ومو مع حساسية المكسرات."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "Natural honey with crunchy mixed nuts."
+                            "text": "Natural honey and selected nuts: a crunch that fills and energizes."
                         },
                         {
                             "label": "How to use",
@@ -2853,7 +2909,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Not suitable for anyone allergic to nuts."
+                            "text": "For ages one and up; not with a nut allergy."
                         }
                     ],
                     "sort_order": 9,
@@ -2882,34 +2938,34 @@
                 },
                 {
                     "slug": "bee-joint-cream",
-                    "name_ar": "كريم للمفاصل بسم النحل",
-                    "name_en": "Bee Venom Joint Cream",
+                    "name_ar": "كريم آلام المفاصل والأعصاب",
+                    "name_en": "Joints & Nerves Pain Cream",
                     "image_url": "images/bee_products_09_bee_venom_joint_cream.jpg",
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "إحساس دافئ",
-                            "text": "يُعرف بإحساسه الدافئ على المفاصل والعضلات."
+                            "label": "الظهر والمفاصل",
+                            "text": "يساعد على تهدئة الآلام."
                         },
                         {
-                            "label": "راحة بعد التعب",
-                            "text": "قد يساعد على الشعور بالراحة بعد المجهود."
+                            "label": "العضلات",
+                            "text": "يريح التشنّج والتعب بعد المجهود."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Warming feel",
-                            "text": "Known for its warming feel on joints and muscles."
+                            "label": "Back & joints",
+                            "text": "Helps soothe aches."
                         },
                         {
-                            "label": "Comfort after effort",
-                            "text": "May help you feel comfortable after exertion."
+                            "label": "Muscles",
+                            "text": "Relieves cramps and tiredness after effort."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "كريم موضعي بسم النحل للمفاصل والعضلات."
+                            "text": "عسل وخلاصة سم النحل وروح النعناع، بدون عطور مضافة."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2917,13 +2973,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "يُجرّب أول مرة على مساحة صغيرة، ولا يُستعمل مع حساسية النحل أو على الجروح."
+                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل أو عالجروح."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "A topical bee venom cream for joints and muscles."
+                            "text": "Honey, bee venom extract and mint spirit, no added fragrance."
                         },
                         {
                             "label": "How to use",
@@ -2931,7 +2987,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Patch-test first on a small area; do not use if allergic to bees or on wounds."
+                            "text": "Try it on a small area first. Not with a bee allergy or on wounds."
                         }
                     ],
                     "sort_order": 10,
@@ -2951,33 +3007,33 @@
                 {
                     "slug": "bee-beauty-cream",
                     "name_ar": "كريم نضارة وجمال",
-                    "name_en": "Beauty and Glow Cream",
+                    "name_en": "Bright & Beauty Cream",
                     "image_url": "images/bee_products_10_beauty_glow_cream.jpg",
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "ترطيب",
-                            "text": "يرطّب البشرة."
+                            "label": "ترطيب وحيوية",
+                            "text": "يرطّب البشرة وينعشها."
                         },
                         {
-                            "label": "نضارة ونعومة",
-                            "text": "يمنح البشرة نضارة ونعومة."
+                            "label": "تغذية ونضارة",
+                            "text": "يغذّي البشرة لإطلالة نضرة."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Hydration",
-                            "text": "Moisturises the skin."
+                            "label": "Moisture & vitality",
+                            "text": "Moisturizes and refreshes the skin."
                         },
                         {
-                            "label": "Glow & softness",
-                            "text": "Gives the skin a fresh glow and softness."
+                            "label": "Nourishment & glow",
+                            "text": "Nourishes the skin for a radiant look."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "كريم للبشرة بخيرات الخلية، لإطلالة نضرة."
+                            "text": "عسل وخلاصة سم النحل وزيت الخزامى بلمسة وحدة، بدون عطور مضافة."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -2985,13 +3041,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "يُجرّب أول مرة على مساحة صغيرة."
+                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "A skin cream made with the goodness of the hive, for a fresh glow."
+                            "text": "Honey, bee venom extract and lavender oil in one touch, no added fragrance."
                         },
                         {
                             "label": "How to use",
@@ -2999,7 +3055,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Patch-test first on a small area."
+                            "text": "Try it on a small area first. Not with a bee allergy."
                         }
                     ],
                     "sort_order": 11,
@@ -3018,34 +3074,34 @@
                 },
                 {
                     "slug": "bee-skin-cream",
-                    "name_ar": "كريم رعاية البشرة بسم النحل",
-                    "name_en": "Bee Venom Skin Care Cream",
+                    "name_ar": "كريم رعاية البشرة",
+                    "name_en": "Skin Care Cream",
                     "image_url": "images/bee_products_11_bee_venom_skin_care_cream.jpg",
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "تهدئة البشرة",
-                            "text": "قد يساعد على تهدئة البشرة."
+                            "label": "البشرة المعرّضة للحبوب",
+                            "text": "يساعد على العناية بها وتهدئتها."
                         },
                         {
-                            "label": "مضاد للبكتيريا",
-                            "text": "يحتوي مكونات تُعرف بخصائصها المضادة للبكتيريا."
+                            "label": "الجفاف والتشققات",
+                            "text": "يرطّب البشرة الجافة والمتشققة."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Soothing",
-                            "text": "May help soothe the skin."
+                            "label": "Blemish-prone skin",
+                            "text": "Helps care for and calm it."
                         },
                         {
-                            "label": "Antibacterial",
-                            "text": "Contains ingredients known for their antibacterial properties."
+                            "label": "Dry & cracked skin",
+                            "text": "Moisturizes dry and chapped skin."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "كريم لرعاية البشرة بسم النحل."
+                            "text": "عناية من وحي الطبيعة بالعكبر وسم النحل، بدون عطور مضافة."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -3053,13 +3109,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "يُجرّب أول مرة على مساحة صغيرة، ولا يُستعمل مع حساسية النحل."
+                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل أو عالجروح."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "A bee venom skin care cream."
+                            "text": "Nature-inspired care with propolis and bee venom, no added fragrance."
                         },
                         {
                             "label": "How to use",
@@ -3067,7 +3123,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Patch-test first on a small area; do not use if allergic to bees."
+                            "text": "Try it on a small area first. Not with a bee allergy or on wounds."
                         }
                     ],
                     "sort_order": 12,
@@ -3092,28 +3148,36 @@
                     "detail_image_url": null,
                     "benefits_ar": [
                         {
-                            "label": "أنقى شكل للعسل",
-                            "text": "فيه كل خيرات العسل الخام."
+                            "label": "عسل خام أصيل",
+                            "text": "غني بالإنزيمات والفيتامينات ومضادات الأكسدة."
                         },
                         {
-                            "label": "تجربة مميزة",
-                            "text": "طعم ومضغ لا يُنسى."
+                            "label": "الفم واللثة",
+                            "text": "مضغه يساعد على تنظيف الفم ودعم اللثة."
+                        },
+                        {
+                            "label": "طاقة فورية",
+                            "text": "حلاوة طبيعية وتجربة تذوّق فاخرة."
                         }
                     ],
                     "benefits_en": [
                         {
-                            "label": "Purest form of honey",
-                            "text": "All the goodness of raw honey."
+                            "label": "Pure raw honey",
+                            "text": "Rich in enzymes, vitamins and antioxidants."
                         },
                         {
-                            "label": "A special experience",
-                            "text": "An unforgettable taste and chew."
+                            "label": "Mouth & gums",
+                            "text": "Chewing it helps clean the mouth and support the gums."
+                        },
+                        {
+                            "label": "Instant energy",
+                            "text": "Natural sweetness and a luxurious tasting experience."
                         }
                     ],
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "العسل كما يخرج من الخلية: قرص شمع طبيعي مليء بالعسل الخام."
+                            "text": "العسل كما أبدعه النحل: قرص شمع طبيعي مليء بالعسل الخام."
                         },
                         {
                             "label": "طريقة الاستعمال",
@@ -3121,13 +3185,13 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "غير مناسب للأطفال تحت عمر السنة ولمرضى السكري."
+                            "text": "لعمر السنة وفوق، ومرضى السكري يسألون طبيبهم."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "Honey straight from the hive: a natural wax comb full of raw honey."
+                            "text": "Honey just as the bees made it: a natural wax comb filled with raw honey."
                         },
                         {
                             "label": "How to use",
@@ -3135,7 +3199,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Not suitable for children under one or for people with diabetes."
+                            "text": "For ages one and up; with diabetes, ask your doctor."
                         }
                     ],
                     "sort_order": 13,

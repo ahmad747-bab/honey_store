@@ -88,6 +88,30 @@ class ChatAuditTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_mixes_are_found_by_all_their_names_but_not_by_a_common_word(): void
+    {
+        Http::fake();
+        foreach (['شو بيمشي مع خلطة مقوية؟', 'شو بيمشي مع خلطة الحيوية والطاقة؟', 'شو بيمشي مع خلطة تنفسية؟', 'شو بيمشي مع خلطة الدعم التنفسي؟'] as $q) {
+            $this->assertStringContainsString('خلطة', $this->chat($q)->json('reply'), $q);
+        }
+        // "للطاقة" حاجة، مو اسم منتج: المقارنة بتضل بين الاتنين المذكورين
+        $compare = collect($this->chat('أيهما أحسن للطاقة السدر ولا الكينا؟')->json('blocks'))->firstWhere('type', 'compare');
+        $this->assertEqualsCanonicalizing(['sidr-honey', 'eucalyptus-honey'], array_column($compare['items'], 'slug'));
+        Http::assertNothingSent();
+    }
+
+    public function test_diabetes_gets_a_fixed_answer_without_the_ai(): void
+    {
+        Http::fake();
+        foreach (['أنا معي سكري، فيني آكل عسل؟', 'أي عسل بيناسب مرضى السكر؟'] as $q) {
+            $answer = $this->chat($q);
+            $this->assertSame('العسل بيرفع سكر الدم متل باقي السكريات، فالأفضل تسأل طبيبك أول 🌼', $answer->json('reply'), $q);
+            $this->assertSame([], $answer->json('blocks'));
+        }
+        $this->assertStringContainsString('ask your doctor', $this->chat('I am diabetic, which honey is safe?', [], 'en')->json('reply'));
+        Http::assertNothingSent();
+    }
+
     public function test_illness_questions_never_get_products_to_buy(): void
     {
         $this->model(['reply' => 'جواب طويل كفاية من النموذج', 'products' => [['slug' => 'bitter-murrar-honey']]]);
@@ -129,7 +153,7 @@ class ChatAuditTest extends TestCase
     public function test_the_model_is_told_the_language_and_the_health_rules(): void
     {
         $this->model(['reply' => 'ok', 'products' => []]);
-        $this->chat('I have diabetes, can I eat honey?', [], 'en');
+        $this->chat('Is honey good for me every day?', [], 'en');
 
         Http::assertSent(function ($request) {
             $system = $request['messages'][0]['content'];

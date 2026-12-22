@@ -44,6 +44,16 @@ class ChatAssistant
     private const PAIR_WITH_HONEY = ['bee-royal-jelly', 'bee-bread', 'bee-propolis', 'bee-palm-pollen', 'bee-propolis-oil-honey', 'bee-strengthening-mix'];
     private const PAIR_WITH_HIVE = ['sidr-honey', 'mountain-honey', 'thorn-honey', 'black-seed-honey', 'thyme-honey'];
 
+    /** كلمات بأسماء المنتجات ما بتكفي لحالها: "عسل للطاقة" مو طلب لخلطة */
+    private const GENERIC_NAME_WORDS = ['عسل', 'كريم', 'خلطه', 'نحل', 'مع', 'بسم', 'سم', 'طبيعي', 'زيت', 'حيويه', 'طاقه', 'دعم', 'تنفسي',
+        'honey', 'with', 'and', 'bee', 'oil', 'mix', 'vitality', 'energy', 'support', 'respiratory'];
+
+    /** الخلطات بتنعرف بالعبارة كاملة (اسم العلبة أو أسماء تانية بيستعملها الزبون): اسم المنتج → عبارات الزبون */
+    private const NAME_PHRASES = [
+        'خلطة مقوية'  => ['خلطة الحيوية', 'خلطة الطاقة', 'خلطة حيوية', 'خلطة طاقة', 'خلطة مقوية', 'الخلطة المقوية', 'vitality & energy mix', 'vitality mix', 'energy mix', 'strengthening mix'],
+        'خلطة تنفسية' => ['خلطة الدعم', 'خلطة التنفس', 'خلطة تنفس', 'الخلطة التنفسية', 'respiratory support', 'respiratory mix'],
+    ];
+
     /** حاجات شائعة وكلماتها (للبحث في فوائد المنتجات المكتوبة) */
     private const NEEDS = [
         'respiratory' => ['سعال', 'كحه', 'رشح', 'زكام', 'تنفس', 'صدر', 'ربو', 'بلغم', 'حلق', 'cough', 'cold', 'respiratory', 'throat'],
@@ -135,6 +145,9 @@ class ChatAssistant
             return $answer;
         }
         if ($answer = $this->cartIntent($message, $cartView, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->diabetesIntent($message, $en)) {
             return $answer;
         }
         if ($answer = $this->pairIntent($message, $catalog, $en)) {
@@ -599,8 +612,7 @@ class ChatAssistant
 
         return "\n" . (count($match) === count($products)
             ? ($en ? 'The listed benefits of all of them cover what you need, so choose by taste and price.' : 'كلهم فوائدهم المكتوبة بتناسب طلبك، فاختار حسب الطعم والسعر.')
-            : ($en ? "Going by the listed benefits, the better fit is: {$names}." : "حسب الفوائد المكتوبة، الأنسب لطلبك: {$names}."))
-            . ($en ? " This isn't medical advice." : ' هي مو نصيحة طبية.');
+            : ($en ? "Going by the listed benefits, the better fit is: {$names}." : "حسب الفوائد المكتوبة، الأنسب لطلبك: {$names}."));
     }
 
     /** "شو بيمشي مع عسل السدر؟" → مكمّلات من الفئة الأخرى (بعد الإضافة للسلة، بزر) */
@@ -859,9 +871,6 @@ class ChatAssistant
         $lines = [$en ? "Based on your choices ({$summary}), these suit you best 👇" : "حسب اختياراتك ({$summary})، هدول الأنسب إلك 👇"];
         if ($who === 'kids') {
             $lines[] = $en ? '🍼 Reminder: honey is not for babies under one year old.' : '🍼 تذكير: العسل مو للأطفال تحت عمر السنة.';
-        }
-        if ($need !== 'taste') {
-            $lines[] = $en ? "This isn't medical advice." : 'هي مو نصيحة طبية.';
         }
 
         $compare = count($cards) > 1
@@ -1296,7 +1305,7 @@ class ChatAssistant
             . "2. عندما تذكر أو تقترح منتجات محددة، ضعها في products بالـ slug حتى تظهر للزبون بطاقات فيها الأحجام والأسعار وزر الإضافة. لا تكرر جدول الأسعار كاملاً في النص لأن البطاقات تعرضه؛ اذكر السعر الأهم فقط إن لزم.\n"
             . "3. إذا قال الزبون إنه يريد منتجاً (بدي/أعطني/ضيف)، ضعه في products مع grams (الحجم بالغرام إن ذكره: نص كيلو=500، كيلو=1000، ربع كيلو=250) و qty (الكمية إن ذكرها)، وقل له إنه يستطيع الإضافة بالزر. أنت لا تضيف شيئاً بنفسك.\n"
             . "4. إذا كان طلبه عاماً (مثل: بدي عسل منيح)، اسأله سؤالاً واحداً قصيراً عن الغرض، وضع خيارات في quick_replies (مثل: للسعال، للطاقة، هدية، للأكل اليومي).\n"
-            . "5. للتوصية حسب الحاجة استخدم فوائد المنتجات المكتوبة فقط، اقترح 2-3 منتجات مختلفة (إلا إذا كان منتج واحد فقط مناسباً)، وأضف جملة قصيرة أن هذا ليس نصيحة طبية (فقط عند الحديث عن الصحة).\n"
+            . "5. للتوصية حسب الحاجة استخدم فوائد المنتجات المكتوبة فقط، اقترح 2-3 منتجات مختلفة (إلا إذا كان منتج واحد فقط مناسباً)، ولا تكتب عبارات مثل «ليست نصيحة طبية» (مكتوبة أصلاً بالصفحة).\n"
             . "6. لا تقترح حجماً نفدت كميته أو غير متوفر: إذا طلبه الزبون قل أولاً إنه غير متوفر ثم اذكر الأحجام المتوفرة، ولا تقل إنه يستطيع إضافته. للهدية ابدأ بالأفخم الأقرب للميزانية. كن موجزاً ودوداً (جملتان أو ثلاث)، ادخل بالجواب مباشرة بدون «أهلاً بك» أو تحية في كل رد، وبلا علامات **.\n"
             . "7. اكتب بلغة الزبون: العربية افتراضياً، والإنكليزية إن كتب بالإنكليزية. إن كتب العربية بأحرف لاتينية (مثل: shu fi 3asal) فرد بالأحرف العربية. بالعربية اكتب بلهجة سورية بسيطة ومهذبة (مثل: عنا، فيك، بتلاقي، هلق)، لا بالفصحى.\n"
             . "8. الصحة: لا تقل إن منتجاً يعالج أو يشفي أو آمن لمرض. قل «معروف إنه بيساعد» فقط. لمريض السكري: العسل يرفع سكر الدم، فلا تقترح أي منتج (products فارغة) وانصحه أن يسأل طبيبه أولاً. السرطان والأورام والأمراض الخطيرة: لا تذكر أي منتج أو فائدة لها أبداً، وانصحه بطبيبه. الحامل والمرضع ومن عنده حساسية أو مرض مزمن: يسأل طبيبه أولاً. لا عسل أبداً تحت عمر السنة.\n"
@@ -1377,6 +1386,19 @@ class ChatAssistant
         return $this->result($reply !== '' ? $reply : ($cards ? '👇' : $this->clean($content)), $blocks);
     }
 
+    /** سؤال السكري: جواب ثابت من عنا (صياغة النموذج كانت تطلع مكسّرة)، بدون منتجات */
+    private function diabetesIntent(string $message, bool $en): ?array
+    {
+        if (! array_intersect($this->words($message), ['سكري', 'السكري', 'للسكري', 'diabetes', 'diabetic', 'diabetics'])
+            && ! $this->knowledge->containsAny($message, ['مرضى السكر', 'مريض سكر', 'معي سكر', 'عندي سكر', 'مرض السكر'])) {
+            return null;
+        }
+
+        return $this->result($en
+            ? 'Honey raises blood sugar just like other sugars, so it is best to ask your doctor first 🌼'
+            : 'العسل بيرفع سكر الدم متل باقي السكريات، فالأفضل تسأل طبيبك أول 🌼');
+    }
+
     /** سؤال عن مرض أو حالة ما منقترح إلها منتجات (الجواب: اسأل طبيبك) */
     private function isHealthSensitive(string $message): bool
     {
@@ -1446,8 +1468,7 @@ class ChatAssistant
             if ($picks = array_slice($picks, 0, 3)) {
                 return $this->result(
                     ($en ? 'These could suit what you need 👇' : 'هدول ممكن يناسبوا طلبك 👇')
-                    . ($this->budget ? ($en ? " (within your {$this->budget} budget)" : " (ضمن ميزانيتك {$this->budget})") : '')
-                    . ($needSlugs ? ($en ? "\nThis isn't medical advice." : "\nهي مو نصيحة طبية.") : ''),
+                    . ($this->budget ? ($en ? " (within your {$this->budget} budget)" : " (ضمن ميزانيتك {$this->budget})") : ''),
                     [['type' => 'products', 'items' => $picks]]
                 );
             }
@@ -1729,10 +1750,13 @@ class ChatAssistant
     private function nameCoverage(string $text, string $nameAr, ?string $nameEn): float
     {
         $k = $this->knowledge;
-        $generic = ['عسل', 'كريم', 'خلطه', 'نحل', 'مع', 'بسم', 'سم', 'طبيعي', 'زيت', 'honey', 'with', 'and', 'bee', 'oil'];
+        $generic = self::GENERIC_NAME_WORDS;
         $split = fn ($s) => array_map(fn ($w) => $k->stripArticle($w), preg_split('/[\s\p{P}\p{S}]+/u', $k->normalizeArabic($s), -1, PREG_SPLIT_NO_EMPTY) ?: []);
         $words = $split($text);
         $best = 0.0;
+        if ($k->containsAny($text, self::NAME_PHRASES[$nameAr] ?? [])) {
+            return 1.0;
+        }
         // "عسل الكينا (الأوكالبتوس)": اللي بين قوسين اسم تاني لنفس المنتج، فواحد منهم بيكفي
         $names = array_merge(...array_map(fn ($n) => preg_split('/[()]+/u', (string) $n, -1, PREG_SPLIT_NO_EMPTY) ?: [], [$nameAr, $nameEn]));
         foreach ($names as $name) {
@@ -1749,7 +1773,10 @@ class ChatAssistant
     private function mentionsName(string $text, string $nameAr, ?string $nameEn): bool
     {
         $k = $this->knowledge;
-        $generic = ['عسل', 'كريم', 'خلطه', 'نحل', 'مع', 'بسم', 'سم', 'طبيعي', 'زيت', 'honey', 'with', 'and', 'bee', 'oil'];
+        if ($k->containsAny($text, self::NAME_PHRASES[$nameAr] ?? [])) {
+            return true;
+        }
+        $generic = self::GENERIC_NAME_WORDS;
 
         $words = array_map(fn ($w) => $k->stripArticle($w), preg_split('/[\s\p{P}\p{S}]+/u', $k->normalizeArabic($text), -1, PREG_SPLIT_NO_EMPTY) ?: []);
 
