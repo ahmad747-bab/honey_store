@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  * شكل الرد:
  *   ['reply' => string, 'blocks' => list<array>]
  *   blocks: {type: products, items: [card...]} | {type: cart, ...} | {type: order, ...} | {type: compare, items: [...]} | {type: checkout} | {type: cart_set, ...} | {type: actions, items: [action...]}
- *   action: {type: ask|open_cart|checkout|remove_from_cart|add_all|navigate|cancel_order|link, labelAr, labelEn, ...}
+ *   action: {type: ask|open_cart|checkout|remove_from_cart|clear_cart|add_all|navigate|cancel_order|link, labelAr, labelEn, ...}
  */
 class ChatAssistant
 {
@@ -116,10 +116,16 @@ class ChatAssistant
         if ($answer = $this->cancelIntent($user, $message, $page, $en)) {
             return $answer;
         }
+        if ($answer = $this->complaintIntent($user, $message, $history, $cartView, $page, $en)) {
+            return $answer;
+        }
         if ($answer = $this->orderStatusIntent($user, $message, $page, $en)) {
             return $answer;
         }
         if ($answer = $this->handoffIntent($user, $message, $history, $cartView, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->clearCartIntent($message, $cartView, $en)) {
             return $answer;
         }
         if ($answer = $this->qtyIntent($message, $cartView, $catalog, $en)) {
@@ -561,7 +567,7 @@ class ChatAssistant
         $names = implode($en ? ' vs ' : ' و', array_map(fn ($p) => $en ? $p['nameEn'] : $p['nameAr'], $products));
 
         return $this->result(
-            $en ? "Quick comparison: {$names} 👇" : "مقارنة سريعة بين {$names} 👇",
+            ($en ? "Quick comparison: {$names} 👇" : "مقارنة سريعة بين {$names} 👇") . $this->compareNeedLine($message, $products, $en),
             [
                 ['type' => 'compare', 'items' => $items],
                 ['type' => 'products', 'items' => $products],
@@ -570,6 +576,31 @@ class ChatAssistant
                 ]),
             ]
         );
+    }
+
+    /** "أيهما أحسن للمناعة؟" → أي منتج فوائده المكتوبة بتذكر هالحاجة (فاضي إذا ما ذكر حاجة) */
+    private function compareNeedLine(string $message, array $products, bool $en): string
+    {
+        $k = $this->knowledge;
+        $words = array_merge(...array_values(array_filter(self::NEEDS, fn ($w) => $k->containsAny($message, $w))) ?: [[]]);
+        if (! $words) {
+            return '';
+        }
+        $match = array_values(array_filter($products, function ($p) use ($k, $words) {
+            $d = $this->details[$p['slug']] ?? [];
+            $text = implode(' ', array_map(fn ($b) => ($b['label'] ?? '') . ' ' . ($b['text'] ?? ''), array_merge($d['benefitsAr'] ?? [], $d['benefitsEn'] ?? [])));
+
+            return $k->containsAny($text, $words);
+        }));
+        if (! $match) {
+            return '';
+        }
+        $names = implode($en ? ' and ' : ' و', array_map(fn ($p) => $en ? $p['nameEn'] : $p['nameAr'], $match));
+
+        return "\n" . (count($match) === count($products)
+            ? ($en ? 'The listed benefits of all of them cover what you need, so choose by taste and price.' : 'كلهم فوائدهم المكتوبة بتناسب طلبك، فاختار حسب الطعم والسعر.')
+            : ($en ? "Going by the listed benefits, the better fit is: {$names}." : "حسب الفوائد المكتوبة، الأنسب لطلبك: {$names}."))
+            . ($en ? " This isn't medical advice." : ' هي مو نصيحة طبية.');
     }
 
     /** "شو بيمشي مع عسل السدر؟" → مكمّلات من الفئة الأخرى (بعد الإضافة للسلة، بزر) */
@@ -614,6 +645,52 @@ class ChatAssistant
             'رقمكم', 'واتساب', 'whatsapp', 'human', 'real person', 'agent', 'customer service', 'talk to someone', 'contact you'])) {
             return null;
         }
+        $whatsapp = $this->whatsappSummary($user, $history, $cartView, 'بحب احكي مع حدا من فريقكم.');
+        if (! $whatsapp) {
+            return null;
+        }
+
+        return $this->result(
+            $en ? 'Sure! Tap to message our team on WhatsApp — I prepared a summary of our chat and your cart for you:' : 'أكيد! اكبس لتحكي مع فريقنا على واتساب — جهزتلك ملخص محادثتنا وسلتك بالرسالة:',
+            [$this->actions([$whatsapp])]
+        );
+    }
+
+    /** "خدمتكم سيئة" / "طلبي تأخر" → اعتذار + آخر طلب شغّال + واتساب والشكوى مكتوبة جاهزة */
+    private function complaintIntent(?User $user, string $message, array $history, array $cartView, ?string $page, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['شكوى', 'اشتكي', 'خدمتكم سيئة', 'خدمة سيئة', 'خدمتكم زفت', 'تأخرتو', 'تأخرتم', 'طلبي تأخر', 'طلبي متأخر', 'تأخر طلبي', 'تأخر الطلب', 'الطلب تأخر',
+            'ما وصل طلبي', 'ما وصلني', 'طلبي ما وصل', 'لسا ما وصل', 'وصل مكسور', 'وصلني مكسور', 'وصل ناقص', 'وصلني ناقص', 'وصلني غلط',
+            'complaint', 'complain', 'bad service', 'terrible service', 'order is late', 'order late', "hasn't arrived", 'not arrived', 'never arrived', 'arrived broken', 'wrong item'])) {
+            return null;
+        }
+
+        $order = null;
+        if ($user) {
+            try {
+                $orders = collect($this->orders->forUser($user, 20)->items());
+                $number = $this->orderNumberIn($message);
+                $order = $number ? $orders->firstWhere('id', $number) : $orders->first(fn ($o) => $o['status'] !== 'cancelled');
+            } catch (\Throwable $e) {
+                Log::warning('Chatbot: orders unavailable for complaint. ' . $e->getMessage());
+            }
+        }
+        $whatsapp = $this->whatsappSummary($user, [['role' => 'user', 'text' => $message]], ['lines' => []], $order ? "بخصوص طلبي رقم {$order['id']}." : 'بحب حدا من فريقكم يساعدني.');
+
+        return $this->result(
+            ($en ? "I'm really sorry about that 🙏" : 'حقك علينا، منعتذر منك كتير 🙏')
+            . ($order ? ($en ? " This is your order #{$order['id']}." : " هاد طلبك #{$order['id']}.") : '')
+            . ($whatsapp ? ($en ? "\nTap below and our team will follow up with you directly. Your message is ready:" : "\nاكبس تحت وفريقنا بيتابع معك مباشرة، ورسالتك جاهزة:") : ''),
+            [
+                $order ? $this->orderBlock($order) : null,
+                $this->actions(array_filter([$whatsapp, $this->navAction('orders', $user, $page)])),
+            ]
+        );
+    }
+
+    /** زر واتساب برسالة جاهزة: اسم الزبون وآخر أسئلته وسلته (null إذا ما في رقم واتساب) */
+    private function whatsappSummary(?User $user, array $history, array $cartView, string $closing): ?array
+    {
         $phone = config('services.whatsapp.phone');
         if (! $phone) {
             return null;
@@ -631,12 +708,9 @@ class ChatAssistant
             $lines[] = 'سلتي: ' . implode('، ', array_map(fn ($l) => "{$l['qty']} × {$l['nameAr']} ({$l['sizeAr']})", $cartView['lines']))
                 . ' — المجموع ' . number_format($cartView['total']) . ' ل.ج';
         }
-        $lines[] = 'بحب احكي مع حدا من فريقكم.';
+        $lines[] = $closing;
 
-        return $this->result(
-            $en ? 'Sure! Tap to message our team on WhatsApp — I prepared a summary of our chat and your cart for you:' : 'أكيد! اكبس لتحكي مع فريقنا على واتساب — جهزتلك ملخص محادثتنا وسلتك بالرسالة:',
-            [$this->actions([['type' => 'link', 'url' => 'https://wa.me/' . $phone . '?text=' . rawurlencode(implode("\n", $lines)), 'labelAr' => '💬 كمّل على واتساب', 'labelEn' => '💬 Continue on WhatsApp']])]
-        );
+        return ['type' => 'link', 'url' => 'https://wa.me/' . $phone . '?text=' . rawurlencode(implode("\n", $lines)), 'labelAr' => '💬 كمّل على واتساب', 'labelEn' => '💬 Continue on WhatsApp'];
     }
 
     /** "بحدود 10,000" / "ميزانيتي 5 آلاف" / "under 3000" → رقم الميزانية (≥ 100) */
@@ -999,6 +1073,31 @@ class ChatAssistant
 
     // ───────────────────────── السلة ─────────────────────────
 
+    /** "فضّي السلة" / "شيل الكل" → زر واحد بضغطتين بيفرّغ السلة (بالمتصفح) */
+    private function clearCartIntent(string $message, array $cartView, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['فضي السله', 'فضيلي السله', 'فضي سلتي', 'فرغ السله', 'فرغلي السله', 'فرغ سلتي', 'تفريغ السله', 'افرغ السله', 'امسح السله', 'احذف السله', 'امسح سلتي',
+            'شيل الكل', 'احذف الكل', 'امسح الكل', 'شيل كل شي', 'احذف كل شي', 'empty my cart', 'empty the cart', 'clear my cart', 'clear the cart', 'remove everything', 'remove all'])) {
+            return null;
+        }
+        if (! $cartView['lines']) {
+            return $this->result($en ? 'Your cart is already empty 🙂' : 'سلتك أصلاً فاضية 🙂', [$this->actions([
+                $this->ask('🎯 ساعدني اختار', '🎯 Help me choose', 'ساعدني اختار', 'Help me choose'),
+            ])]);
+        }
+
+        return $this->result(
+            $en ? 'This will remove everything in your cart. Tap, then tap again to confirm:' : 'هيك بينشال كل شي بالسلة. اكبس الزر، وبعدين اكبس مرة تانية للتأكيد:',
+            [
+                ['type' => 'cart'] + $cartView,
+                $this->actions([
+                    ['type' => 'clear_cart', 'labelAr' => '🗑️ فضّي السلة', 'labelEn' => '🗑️ Empty the cart'],
+                    ['type' => 'open_cart', 'labelAr' => '🛒 افتح السلة', 'labelEn' => '🛒 Open cart'],
+                ]),
+            ]
+        );
+    }
+
     /** أسئلة السلة تُجاب من القاعدة مباشرة (أسرع، ولا تحتاج الذكاء الاصطناعي) */
     private function cartIntent(string $message, array $cartView, bool $en): ?array
     {
@@ -1126,11 +1225,16 @@ class ChatAssistant
         }
         $messages[] = ['role' => 'user', 'content' => $message];
 
+        $started = microtime(true);
         try {
             $response = Http::withToken($apiKey)
                 ->connectTimeout(8)
                 ->timeout(20)
-                ->retry(2, 400, function ($exception) {
+                ->retry([400, 1500], when: function ($exception) use ($started) {
+                    // Gemini مشغول (503) بيرد بسرعة فمنجرّب كمان؛ أما إذا طوّل فالرد الاحتياطي أحسن من الانتظار
+                    if (microtime(true) - $started > 8) {
+                        return false;
+                    }
                     if ($exception instanceof RequestException && $exception->response) {
                         return in_array($exception->response->status(), [429, 500, 502, 503, 504], true);
                     }
@@ -1192,9 +1296,12 @@ class ChatAssistant
             . "2. عندما تذكر أو تقترح منتجات محددة، ضعها في products بالـ slug حتى تظهر للزبون بطاقات فيها الأحجام والأسعار وزر الإضافة. لا تكرر جدول الأسعار كاملاً في النص لأن البطاقات تعرضه؛ اذكر السعر الأهم فقط إن لزم.\n"
             . "3. إذا قال الزبون إنه يريد منتجاً (بدي/أعطني/ضيف)، ضعه في products مع grams (الحجم بالغرام إن ذكره: نص كيلو=500، كيلو=1000، ربع كيلو=250) و qty (الكمية إن ذكرها)، وقل له إنه يستطيع الإضافة بالزر. أنت لا تضيف شيئاً بنفسك.\n"
             . "4. إذا كان طلبه عاماً (مثل: بدي عسل منيح)، اسأله سؤالاً واحداً قصيراً عن الغرض، وضع خيارات في quick_replies (مثل: للسعال، للطاقة، هدية، للأكل اليومي).\n"
-            . "5. للتوصية حسب الحاجة استخدم فوائد المنتجات المكتوبة فقط، اقترح 2-3 منتجات، وأضف جملة قصيرة أن هذا ليس نصيحة طبية.\n"
-            . "6. لا تقترح حجماً نفدت كميته. كن موجزاً ودوداً، بلا مقدمات طويلة وبلا علامات **.\n"
-            . "7. اكتب بلغة الزبون: العربية افتراضياً، والإنكليزية إن كتب بالإنكليزية" . ($en ? ' (الزبون يكتب بالإنكليزية الآن: reply و quick_replies بالإنكليزية).' : '.') . "\n\n"
+            . "5. للتوصية حسب الحاجة استخدم فوائد المنتجات المكتوبة فقط، اقترح 2-3 منتجات مختلفة (إلا إذا كان منتج واحد فقط مناسباً)، وأضف جملة قصيرة أن هذا ليس نصيحة طبية (فقط عند الحديث عن الصحة).\n"
+            . "6. لا تقترح حجماً نفدت كميته أو غير متوفر: إذا طلبه الزبون قل أولاً إنه غير متوفر ثم اذكر الأحجام المتوفرة، ولا تقل إنه يستطيع إضافته. للهدية ابدأ بالأفخم الأقرب للميزانية. كن موجزاً ودوداً (جملتان أو ثلاث)، ادخل بالجواب مباشرة بدون «أهلاً بك» أو تحية في كل رد، وبلا علامات **.\n"
+            . "7. اكتب بلغة الزبون: العربية افتراضياً، والإنكليزية إن كتب بالإنكليزية. إن كتب العربية بأحرف لاتينية (مثل: shu fi 3asal) فرد بالأحرف العربية. بالعربية اكتب بلهجة سورية بسيطة ومهذبة (مثل: عنا، فيك، بتلاقي، هلق)، لا بالفصحى.\n"
+            . "8. الصحة: لا تقل إن منتجاً يعالج أو يشفي أو آمن لمرض. قل «معروف إنه بيساعد» فقط. لمريض السكري: العسل يرفع سكر الدم، فلا تقترح أي منتج (products فارغة) وانصحه أن يسأل طبيبه أولاً. السرطان والأورام والأمراض الخطيرة: لا تذكر أي منتج أو فائدة لها أبداً، وانصحه بطبيبه. الحامل والمرضع ومن عنده حساسية أو مرض مزمن: يسأل طبيبه أولاً. لا عسل أبداً تحت عمر السنة.\n"
+            . "9. لا تؤكد التوصيل لمدينة محددة، ولا تقل إننا نوصل لكل المحافظات (هذه معلومة غير موجودة): قل إن المتجر يؤكد التوصيل لمنطقته والموعد والرسوم بعد الطلب.\n"
+            . "10. quick_replies أسئلة متابعة مفيدة، ولا تكرر فيها أسماء المنتجات الموجودة في products. لا تقترح سؤالاً لا جواب له في بيانات المتجر.\n\n"
             . "أعد ردك بصيغة JSON فقط، بدون أي نص خارجه، بهذا الشكل:\n"
             . '{"reply": "نص الرد", "products": [{"slug": "sidr-honey", "grams": 500, "qty": 2}], "quick_replies": ["خيار قصير"], "navigate": null}' . "\n"
             . "products فارغة [] إن لم تذكر منتجاً محدداً (حد أقصى 4). grams و qty قيمتها null إن لم تُذكر. quick_replies حتى 3 خيارات قصيرة يضغطها الزبون كرسالة، أو [].\n"
@@ -1204,7 +1311,8 @@ class ChatAssistant
             . ($this->budget ? "ميزانية الزبون: {$this->budget} ليرة. اقترح عبوات سعر كل منها لا يتجاوز الميزانية، واذكر أنك التزمت بها.\n" : '')
             . (($needs = $this->needsHint($message)) ? "منتجات تذكر فوائدها المكتوبة حاجة الزبون (ابدأ بها): {$needs}\n" : '')
             . ($page ? "الصفحة التي يتصفحها: {$page}\n" : '')
-            . "\nبيانات المتجر:\n" . $context;
+            . "\nبيانات المتجر:\n" . $context
+            . ($en ? "\n\nIMPORTANT: the customer is using English now. Write \"reply\" and every item of \"quick_replies\" in English only." : '');
     }
 
     /** رد النموذج (JSON أو نص عادي) → نص + بطاقات من القاعدة */
@@ -1233,7 +1341,13 @@ class ChatAssistant
             );
         }
 
-        if (! $cards) {
+        // سكري، سرطان، حمل، رضيع: جواب بدون بطاقات بيع، مهما اقترح النموذج
+        $sensitive = $this->isHealthSensitive($message);
+        if ($sensitive) {
+            $cards = [];
+        }
+
+        if (! $cards && ! $sensitive) {
             foreach ($this->mentionedCards($message, $catalog) as $card) {
                 $cards[$card['slug']] = $card;
             }
@@ -1248,7 +1362,7 @@ class ChatAssistant
         $quick = array_values(array_filter(array_map(
             fn ($q) => mb_substr(trim((string) $q), 0, 60, 'UTF-8'),
             array_slice((array) ($data['quick_replies'] ?? []), 0, 3)
-        )));
+        ), fn ($q) => $q !== '' && ! $this->repeatsCard($q, $cards)));
         if ($quick) {
             $blocks[] = $this->actions(array_map(fn ($q) => ['type' => 'ask', 'labelAr' => $q, 'labelEn' => $q, 'text' => $q], $quick));
         }
@@ -1258,9 +1372,40 @@ class ChatAssistant
             $blocks[] = $this->actions([$nav]);
         }
 
-        $reply = $this->clean((string) $data['reply']);
+        $reply = $this->withoutGreeting($this->clean((string) $data['reply']));
 
         return $this->result($reply !== '' ? $reply : ($cards ? '👇' : $this->clean($content)), $blocks);
+    }
+
+    /** سؤال عن مرض أو حالة ما منقترح إلها منتجات (الجواب: اسأل طبيبك) */
+    private function isHealthSensitive(string $message): bool
+    {
+        return (bool) array_intersect($this->words($message), ['سكري', 'السكري', 'للسكري', 'سرطان', 'السرطان', 'للسرطان', 'ورم', 'اورام', 'الاورام', 'حامل', 'للحامل', 'حوامل', 'مرضع', 'للمرضع', 'رضيع', 'الرضيع', 'للرضيع',
+                'diabetes', 'diabetic', 'diabetics', 'cancer', 'tumor', 'tumour', 'pregnant', 'pregnancy', 'breastfeeding', 'infant'])
+            || $this->knowledge->containsAny($message, ['مرضى السكر', 'مريض سكر', 'معي سكر', 'عندي سكر', 'مرض السكر']);
+    }
+
+    /** "أهلاً بك! ..." بأول كل رد بتطوّل بلا فايدة (الترحيب إله رده الخاص) */
+    private function withoutGreeting(string $reply): string
+    {
+        $rest = preg_replace('/^(?:أهلاً|أهلا|اهلا|مرحباً|مرحبا)(?:\s+(?:بك|بكِ|فيك|وسهلاً|وسهلا|يا|زميلي))*\s*[!،,.:]+\s*/u', '', $reply) ?? $reply;
+
+        return mb_strlen($rest, 'UTF-8') >= 20 ? $rest : $reply;
+    }
+
+    /** زر مثل "عسل السدر" أو "بدي عسل السدر" وبطاقة السدر أصلاً معروضة فوقه: ما في داعي له */
+    private function repeatsCard(string $quick, array $cards): bool
+    {
+        $words = array_map(fn ($w) => $this->knowledge->stripArticle($w), $this->words($quick));
+        $words = array_diff($words, ['بدي', 'اريد', 'ضيف', 'ضيفلي', 'عسل', 'honey', 'i', 'want', 'add', 'the']);
+        foreach ($cards as $card) {
+            $name = array_map(fn ($w) => $this->knowledge->stripArticle($w), $this->words($card['nameAr'] . ' ' . $card['nameEn']));
+            if ($words && ! array_diff($words, $name)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1273,6 +1418,14 @@ class ChatAssistant
         $user = $this->currentUser;
         $page = $this->currentPage;
 
+        // 0) سكري، سرطان، حمل، رضيع: ما منقترح منتجات
+        if ($this->isHealthSensitive($message)) {
+            return $this->result(
+                $en ? "For this, please ask your doctor before having honey or any hive product. Honey raises blood sugar, and it is never for babies under one year." : 'بهالحالة الأفضل تسأل طبيبك قبل العسل أو أي منتج من الخلية. العسل بيرفع سكر الدم، وممنوع تحت عمر السنة.',
+                [$this->actions(array_filter([$this->whatsappAction()]))]
+            );
+        }
+
         // 1) منتج بالاسم: جواب من معلوماته (فوائد / أطيب طريقة / طريقة الاستعمال) + بطاقته
         if ($cards = $this->mentionedCards($message, $catalog)) {
             return $this->result($this->productFacts($cards, $message, $en), $this->cardsBlock($cards, $message));
@@ -1284,6 +1437,11 @@ class ChatAssistant
             $picks = $needSlugs ? array_values(array_filter(array_map(fn ($s) => $catalog[$s] ?? null, $needSlugs))) : array_values($catalog);
             if ($this->budget) {
                 $picks = array_values(array_filter(array_map(fn ($card) => $this->withinBudget($card, $this->budget), $picks)));
+                if (! $needSlugs) {
+                    // بدون حاجة محددة: الأقرب للميزانية أول (مو أرخص شي بالمتجر)
+                    $price = fn ($card) => collect($card['variants'])->firstWhere('id', $card['preselect']['variantId'])['price'];
+                    usort($picks, fn ($a, $b) => $price($b) <=> $price($a));
+                }
             }
             if ($picks = array_slice($picks, 0, 3)) {
                 return $this->result(
@@ -1575,7 +1733,9 @@ class ChatAssistant
         $split = fn ($s) => array_map(fn ($w) => $k->stripArticle($w), preg_split('/[\s\p{P}\p{S}]+/u', $k->normalizeArabic($s), -1, PREG_SPLIT_NO_EMPTY) ?: []);
         $words = $split($text);
         $best = 0.0;
-        foreach ([$nameAr, (string) $nameEn] as $name) {
+        // "عسل الكينا (الأوكالبتوس)": اللي بين قوسين اسم تاني لنفس المنتج، فواحد منهم بيكفي
+        $names = array_merge(...array_map(fn ($n) => preg_split('/[()]+/u', (string) $n, -1, PREG_SPLIT_NO_EMPTY) ?: [], [$nameAr, $nameEn]));
+        foreach ($names as $name) {
             $tokens = array_values(array_unique(array_filter($split($name), fn ($w) => mb_strlen($w, 'UTF-8') >= 3 && ! in_array($w, $generic, true))));
             if ($tokens) {
                 $best = max($best, count(array_intersect($tokens, $words)) / count($tokens));
@@ -1666,7 +1826,8 @@ class ChatAssistant
 
     private function clean(string $text): string
     {
-        return trim(str_replace('**', '', $text));
+        // "لعلاج السعال" ← "للسعال": ما منوعد بعلاج
+        return trim(preg_replace('/(?<!\p{L})لعلاج ال/u', 'لل', str_replace('**', '', $text)) ?? $text);
     }
 
     private function ask(string $labelAr, string $labelEn, string $textAr, string $textEn): array

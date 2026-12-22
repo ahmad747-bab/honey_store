@@ -1562,7 +1562,7 @@
                 if (action.type === 'expand') b.classList.add('is-primary');
                 b.type = 'button';
                 if (action.type === 'checkout' || action.type === 'add_all') b.classList.add('is-primary');
-                if (action.type === 'remove_from_cart' || action.type === 'cancel_order') b.classList.add('is-danger');
+                if (['remove_from_cart', 'clear_cart', 'cancel_order'].includes(action.type)) b.classList.add('is-danger');
                 if (action.type === 'navigate' || action.type === 'link') b.classList.add('is-nav');
                 // زر نُفّذ سابقاً (إلغاء/حذف) يبقى معطّلاً حتى بعد التنقل بين الصفحات
                 if (action.done) { b.disabled = true; b.textContent = pick(action, 'doneAr', 'doneEn') || b.textContent; }
@@ -1633,6 +1633,17 @@
                 case 'add_all': {
                     const lines = [...blocksWrap.querySelectorAll('.hc-pcard')].map((c) => c._line && c._line()).filter(Boolean);
                     addLines(lines);
+                    break;
+                }
+                case 'clear_cart': {
+                    if (!armed(button)) return;
+                    store?.clear();
+                    button.disabled = true;
+                    button.classList.remove('is-armed');
+                    button.textContent = tr('✓ فضيت السلة', '✓ Cart emptied');
+                    markDone(action, '✓ فضيت السلة', '✓ Cart emptied');
+                    addMessage('bot', tr('🗑️ صارت سلتك فاضية. بتحب ساعدك تختار شي جديد؟', '🗑️ Your cart is empty now. Shall I help you choose something new?'),
+                        { blocks: [{ type: 'actions', items: [{ type: 'ask', labelAr: '🎯 ساعدني اختار', labelEn: '🎯 Help me choose', text: 'ساعدني اختار', textEn: 'Help me choose' }] }] });
                     break;
                 }
                 case 'remove_from_cart': {

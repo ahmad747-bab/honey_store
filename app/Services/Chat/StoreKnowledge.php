@@ -99,6 +99,11 @@ class StoreKnowledge
 
     public function isEnglish(string $message): bool
     {
+        // عربي بأحرف لاتينية ("shu fi 3asal"): مو إنكليزي
+        if (preg_match('/[a-z][23567][a-z]|\b[23567](?!jars?\b|pcs\b|grams?\b|kilos?\b|pieces\b)[a-z]{3,}|\b(?:shu|shou|chou|bde|bdi|baddi|badde|kifak|kifik|3asal|marhaba)\b/i', $message)) {
+            return false;
+        }
+
         $latin = preg_match_all('/[a-zA-Z]/', $message);
         $arabic = preg_match_all('/\p{Arabic}/u', $message);
 
