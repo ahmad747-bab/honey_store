@@ -23,6 +23,7 @@ import {
   getCatalogPricePresentation,
   resolveCatalogImage,
 } from '@/lib/guestHomeCatalog';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
 import {
   GuestBottomNavigation,
   type GuestNavigationTab,
@@ -174,6 +175,7 @@ export function SearchScreenView({
       style={styles.root}
     >
       <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <HoneycombBackground />
       <View
         style={[
           styles.searchHeader,

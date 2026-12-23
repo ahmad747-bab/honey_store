@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { CatalogProduct } from '@workspace/api-client-react';
+import { PressableScale } from '@/components/motion/PressableScale';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { setFlyOrigin } from '@/lib/cart-fly';
+import { usePressScale } from '@/lib/motion';
 import {
   getCatalogPricePresentation,
   resolveCatalogImage,
@@ -26,6 +29,8 @@ export function HoneyProductCard({
   professionalAccess = false,
 }: HoneyProductCardProps) {
   const colors = useOnboardingColors();
+  const press = usePressScale(0.965);
+  const cartButton = useRef<ComponentRef<typeof View>>(null);
   const isArabic = locale === 'ar';
   const localizedName = isArabic ? product.nameAr : product.nameEn;
   const name = localizedName.trim()
@@ -62,14 +67,22 @@ export function HoneyProductCard({
     setImageFailed(false);
   }, [mainImage?.imageRef]);
 
+  const addToCart = () => {
+    cartButton.current?.measureInWindow((x, y, width, height) =>
+      setFlyOrigin({ x: x + width / 2, y: y + height / 2, image: imageFailed ? null : imageSource ?? null }),
+    );
+    onAddToCart();
+  };
+
   return (
-    <View
+    <Animated.View
       style={[
         styles.card,
         {
           backgroundColor: colors.card,
           borderColor: colors.border,
           shadowColor: colors.foreground,
+          transform: [{ scale: press.scale }],
         },
       ]}
       testID={`product-card-${product.id}`}
@@ -78,6 +91,8 @@ export function HoneyProductCard({
         accessibilityRole="button"
         accessibilityLabel={name}
         onPress={onOpen}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
         testID={`product-details-${product.id}`}
       >
         <View style={styles.imageWrap}>
@@ -213,7 +228,8 @@ export function HoneyProductCard({
           { flexDirection: isArabic ? 'row' : 'row-reverse' },
         ]}
       >
-        <Pressable
+        <View collapsable={false} ref={cartButton}>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={
             isArabic ? `أضف ${name} إلى السلة` : `Add ${name} to cart`
@@ -223,7 +239,8 @@ export function HoneyProductCard({
             busy: cartPending,
           }}
           disabled={!product.canPurchase || cartPending}
-          onPress={onAddToCart}
+          onPress={addToCart}
+          pressedScale={0.8}
           style={[
             styles.cartButton,
             {
@@ -243,7 +260,8 @@ export function HoneyProductCard({
               color={colors.card}
             />
           )}
-        </Pressable>
+        </PressableScale>
+        </View>
         <View
           accessible
           accessibilityLabel={pricePresentation.label}
@@ -290,7 +308,7 @@ export function HoneyProductCard({
           ) : null}
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

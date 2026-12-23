@@ -1,7 +1,10 @@
 import { formatSypAmount, useListProducts, type CatalogProduct } from '@workspace/api-client-react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Countdown } from '@/components/Countdown';
+import { PressableScale } from '@/components/motion/PressableScale';
+import { Reveal } from '@/components/motion/Reveal';
 import { useColors } from '@/hooks/useColors';
+import { useLoop } from '@/lib/motion';
 
 /** Current offers with one countdown to the nearest end. Hidden when there are none. */
 export function OffersStrip({
@@ -14,6 +17,7 @@ export function OffersStrip({
   const colors = useColors();
   const isArabic = locale === 'ar';
   const row = isArabic ? 'row-reverse' : 'row';
+  const flame = useLoop(700, { yoyo: true });
   const query = useListProducts(
     { featuredOnly: true, availability: 'available', limit: 24 },
     { query: { staleTime: 60_000, retry: 1 } },
@@ -34,7 +38,22 @@ export function OffersStrip({
     <View style={[styles.panel, { backgroundColor: colors.foreground === '#ffefcc' ? colors.card : '#3a1a06' }]}>
       <View style={[styles.heading, { flexDirection: row }]}>
         <View style={{ flex: 1, alignItems: isArabic ? 'flex-end' : 'flex-start' }}>
-          <Text numberOfLines={1} style={styles.title}>{`🔥 ${title}`}</Text>
+          <View style={{ flexDirection: row, alignItems: 'center', gap: 6 }}>
+            <Animated.Text
+              style={[
+                styles.title,
+                {
+                  transform: [
+                    { scale: flame.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] }) },
+                    { rotate: flame.interpolate({ inputRange: [0, 1], outputRange: ['-5deg', '6deg'] }) },
+                  ],
+                },
+              ]}
+            >
+              🔥
+            </Animated.Text>
+            <Text numberOfLines={1} style={[styles.title, { flexShrink: 1 }]}>{title}</Text>
+          </View>
           <Text style={styles.subtitle}>
             {ends.length > 0
               ? isArabic ? 'أول عرض بينتهي بعد' : 'First offer ends in'
@@ -53,17 +72,14 @@ export function OffersStrip({
         showsHorizontalScrollIndicator={false}
         testID="home-offers"
       >
-        {cards.map((product) => {
+        {cards.map((product, index) => {
           const image = product.images[0]?.imageRef;
           return (
-            <Pressable
+            <Reveal index={2 + (isArabic ? cards.length - 1 - index : index)} key={product.id}>
+            <PressableScale
               accessibilityRole="button"
-              key={product.id}
               onPress={() => onOpen(product)}
-              style={({ pressed }) => [
-                styles.card,
-                { backgroundColor: colors.background, opacity: pressed ? 0.9 : 1 },
-              ]}
+              style={[styles.card, { backgroundColor: colors.background }]}
               testID={`home-offer-${product.id}`}
             >
               {image ? <Image resizeMode="cover" source={{ uri: image }} style={styles.image} /> : null}
@@ -79,7 +95,8 @@ export function OffersStrip({
               <Text numberOfLines={1} style={[styles.price, { color: colors.link }]}>
                 {formatSypAmount(product.retailPrice ?? 0, locale)}
               </Text>
-            </Pressable>
+            </PressableScale>
+            </Reveal>
           );
         })}
       </ScrollView>

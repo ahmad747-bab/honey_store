@@ -29,7 +29,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import CatalogFiltersView from '@/components/CatalogFiltersView';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
+import { Reveal } from '@/components/motion/Reveal';
 import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useCatalogFilters } from '@/hooks/useCatalogFilters';
@@ -660,6 +662,7 @@ export default function ProductListingScreen() {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <StatusBar hidden />
+      <HoneycombBackground />
       <FlatList
         columnWrapperStyle={[
           styles.productRow,
@@ -711,8 +714,8 @@ export default function ProductListingScreen() {
         ListFooterComponent={listFooter}
         ListHeaderComponent={listHeader}
         numColumns={2}
-        renderItem={({ item }) => (
-          <View style={styles.productCell}>
+        renderItem={({ item, index }) => (
+          <Reveal index={index < 8 ? index : index % 2} style={styles.productCell}>
             <HoneyProductCard
               locale={locale}
               onAddToCart={() => void addToCart(item)}
@@ -721,7 +724,7 @@ export default function ProductListingScreen() {
               cartPending={cart.pendingProductIds.includes(item.id)}
               professionalAccess={hasApprovedProfessionalAccess}
             />
-          </View>
+          </Reveal>
         )}
         scrollEnabled={visibleProducts.length > 0 || productsQuery.isLoading}
         showsVerticalScrollIndicator={false}

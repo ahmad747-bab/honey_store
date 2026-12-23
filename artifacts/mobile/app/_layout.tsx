@@ -4,6 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { CartFly } from '@/components/motion/CartFly';
 import { OrderUpdateBanner } from '@/components/OrderUpdateBanner';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { CartProvider } from '@/providers/CartProvider';
@@ -41,13 +42,13 @@ function RootLayoutNav() {
       <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
       <Stack.Screen name="otp-verification" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
-      <Stack.Screen name="home" options={{ headerShown: false }} />
-      <Stack.Screen name="categories" options={{ headerShown: false }} />
-      <Stack.Screen name="product-listing" options={{ headerShown: false }} />
-      <Stack.Screen name="search" options={{ headerShown: false }} />
+      <Stack.Screen name="home" options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen name="categories" options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen name="product-listing" options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="assistant" options={{ headerShown: false }} />
       <Stack.Screen name="scan" options={{ headerShown: false }} />
-      <Stack.Screen name="cart" options={{ headerShown: false }} />
+      <Stack.Screen name="cart" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="order-confirmation" options={{ headerShown: false }} />
       <Stack.Screen name="order-tracking" options={{ headerShown: false }} />
@@ -65,7 +66,7 @@ function RootLayoutNav() {
       <Stack.Screen name="quotation-request" options={{ headerShown: false }} />
       <Stack.Screen name="quotation-details" options={{ headerShown: false }} />
       <Stack.Screen name="payment-success" options={{ headerShown: false }} />
-      <Stack.Screen name="account" options={{ headerShown: false }} />
+      <Stack.Screen name="account" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="delivery-address" options={{ headerShown: false }} />
       <Stack.Screen name="delivery-method" options={{ headerShown: false }} />
       <Stack.Screen name="payment-method" options={{ headerShown: false }} />
@@ -101,6 +102,7 @@ export default function RootLayout() {
                 <KeyboardProvider>
                   <ErrorBoundary>
                     <RootLayoutNav />
+                    <CartFly />
                     <OrderUpdateBanner />
                   </ErrorBoundary>
                 </KeyboardProvider>

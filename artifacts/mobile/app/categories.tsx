@@ -20,6 +20,7 @@ import {
 import type { ProductCategory } from '@workspace/api-client-react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -156,6 +157,7 @@ export default function CategoriesScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar hidden />
+      <HoneycombBackground />
       <ScrollView
         contentContainerStyle={[
           styles.content,

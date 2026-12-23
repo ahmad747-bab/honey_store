@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetAccount, useListAccountNotifications, useLogoutUser } from '@workspace/api-client-react';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { GuestBottomNavigation, type GuestNavigationTab } from '@/components/GuestBottomNavigation';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
@@ -151,6 +152,7 @@ export default function AccountScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <HoneycombBackground />
       {section === 'order' ? (
         <View style={{ flex: 1, paddingTop: topPad + 6 }}>
           {content}

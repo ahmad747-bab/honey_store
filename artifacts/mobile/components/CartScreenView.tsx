@@ -15,6 +15,7 @@ import { formatSypAmount } from '@workspace/api-client-react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
 import {
   GuestBottomNavigation,
   type GuestNavigationTab,
@@ -153,6 +154,7 @@ export function CartScreenView({
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <HoneycombBackground />
       <View
         style={[
           styles.header,

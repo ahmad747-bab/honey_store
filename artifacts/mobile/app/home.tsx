@@ -39,6 +39,7 @@ import type {
   CatalogProduct,
   ProductCategory,
 } from '@workspace/api-client-react';
+import { BannerMotion } from '@/components/home/BannerMotion';
 import { HomeShortcuts } from '@/components/home/HomeShortcuts';
 import { NotificationBell } from '@/components/home/NotificationBell';
 import { OffersStrip } from '@/components/home/OffersStrip';
@@ -46,6 +47,8 @@ import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
+import { PressableScale } from '@/components/motion/PressableScale';
+import { Reveal } from '@/components/motion/Reveal';
 import { ProductDetailView } from '@/components/ProductDetailView';
 import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import {
@@ -622,7 +625,8 @@ export default function GuestHomeScreen() {
         />
       </View>
 
-      <Pressable
+      <Reveal>
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel={localeName(
           'عسل إسراء الملكي، تصفح المنتجات',
@@ -631,24 +635,22 @@ export default function GuestHomeScreen() {
         onPress={() =>
           router.push({ pathname: '/product-listing', params: { lang: locale } })
         }
-        style={({ pressed }) => [
-          styles.promotion,
-          { backgroundColor: colors.foreground, opacity: pressed ? 0.92 : 1 },
-        ]}
+        pressedScale={0.98}
+        style={[styles.promotion, { backgroundColor: colors.foreground }]}
         testID="guest-promotion"
       >
-        <Image
-          accessible={false}
-          resizeMode="cover"
-          source={storeBanner}
-          style={styles.promotionImage}
-        />
-      </Pressable>
+        <BannerMotion source={storeBanner} />
+      </PressableScale>
+      </Reveal>
 
-      <HomeShortcuts locale={locale} signedIn={Boolean(currentUser)} />
-      <OffersStrip locale={locale} onOpen={openProduct} />
+      <Reveal index={1}>
+        <HomeShortcuts locale={locale} signedIn={Boolean(currentUser)} />
+      </Reveal>
+      <Reveal index={2}>
+        <OffersStrip locale={locale} onOpen={openProduct} />
+      </Reveal>
 
-      <View style={styles.categoriesSection}>
+      <Reveal index={3} style={styles.categoriesSection}>
         <View
           style={[
             styles.sectionHeading,
@@ -799,7 +801,7 @@ export default function GuestHomeScreen() {
             {localeName('لا توجد تصنيفات حاليًا.', 'No categories yet.')}
           </Text>
         ) : null}
-      </View>
+      </Reveal>
 
       <View
         style={[
@@ -1049,8 +1051,8 @@ export default function GuestHomeScreen() {
         }}
         ListHeaderComponent={listHeader}
         numColumns={2}
-        renderItem={({ item }) => (
-          <View style={styles.productCell}>
+        renderItem={({ item, index }) => (
+          <Reveal index={index < 6 ? 2 + index : index % 2} style={styles.productCell}>
             <HoneyProductCard
               locale={locale}
               onAddToCart={() => void handleProductCart(item, 1)}
@@ -1059,7 +1061,7 @@ export default function GuestHomeScreen() {
               cartPending={cart.pendingProductIds.includes(item.id)}
               product={item}
             />
-          </View>
+          </Reveal>
         )}
         showsVerticalScrollIndicator={false}
         testID="guest-product-list"
@@ -1783,7 +1785,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     marginTop: 19,
   },
-  promotionImage: { width: '100%', height: '100%' },
   categoriesSection: {
     marginTop: 18,
   },
