@@ -233,7 +233,17 @@ export interface MyOrderPreviewItem {
   quantity: number;
 }
 
+/** The store's own stage for an order, as on the website. */
+export type OrderStage =
+  | 'pending'
+  | 'confirmed'
+  | 'preparing'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
+
 export interface MyOrder {
+  stage: OrderStage;
   id: string;
   reference: string;
   totalSyp: string;
@@ -553,7 +563,20 @@ export const CatalogProductPriceCurrency = {
   SYP: 'SYP',
 } as const;
 
+/** A running offer on this size, with the price before the discount. */
+export interface CatalogProductOffer {
+  percent: number;
+  /** @nullable */
+  titleAr: string | null;
+  /** @nullable */
+  titleEn: string | null;
+  /** @nullable */
+  endsAt: string | null;
+  originalPrice: number;
+}
+
 export interface CatalogProduct {
+  offer?: CatalogProductOffer | null;
   id: string;
   slug: string;
   category: ProductCategorySummary;
@@ -1631,6 +1654,9 @@ export const OrderDetailsCurrencyCode = {
 } as const;
 
 export interface OrderDetails {
+  stage: OrderStage;
+  /** When each stage was reached. */
+  stageTimes: Partial<Record<OrderStage, string>>;
   id: string;
   reference: string;
   status: OrderStatus;
@@ -2770,6 +2796,7 @@ page?: number;
  */
 search?: string;
 status?: OrderStatus;
+stage?: OrderStage;
 };
 
 export type RemoveWishlistItemParams = {

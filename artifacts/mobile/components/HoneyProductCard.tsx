@@ -161,6 +161,11 @@ export function HoneyProductCard({
               </Text>
             </View>
           ) : null}
+          {product.offer && product.availability !== 'unavailable' ? (
+            <View style={styles.offerBadge}>
+              <Text style={styles.offerText}>{`-${product.offer.percent}%`}</Text>
+            </View>
+          ) : null}
         </View>
         <Text
           numberOfLines={1}
@@ -244,6 +249,11 @@ export function HoneyProductCard({
           accessibilityLabel={pricePresentation.label}
           style={styles.priceBlock}
         >
+          {product.offer && pricePresentation.available ? (
+            <Text style={[styles.oldPrice, { color: colors.mutedForeground }]}>
+              {product.offer.originalPrice.toLocaleString('en-US')}
+            </Text>
+          ) : null}
           <Text
             adjustsFontSizeToFit
             minimumFontScale={0.7}
@@ -325,6 +335,28 @@ const styles = StyleSheet.create({
   popularText: {
     fontFamily: 'Cairo_500Medium',
     fontSize: 9,
+  },
+  offerBadge: {
+    position: 'absolute',
+    bottom: 7,
+    left: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 1,
+    borderRadius: 999,
+    backgroundColor: '#b91c1c',
+  },
+  offerText: {
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 11,
+    lineHeight: 18,
+    color: '#ffffff',
+  },
+  oldPrice: {
+    fontFamily: 'Cairo_400Regular',
+    fontSize: 10,
+    lineHeight: 14,
+    textAlign: 'center',
+    textDecorationLine: 'line-through',
   },
   name: {
     fontFamily: 'Cairo_600SemiBold',

@@ -13,7 +13,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Platform,
   Pressable,
@@ -24,6 +23,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Socket } from 'socket.io-client';
+import { ConfirmModal } from '@/components/account/shared';
 import { TrackingMap } from '@/components/tracking/TrackingMap';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { createTrackingSocket } from '@/lib/trackingSocket';
@@ -41,28 +41,28 @@ const copy = {
       live: 'بث مباشر',
       connecting: 'جارٍ الاتصال',
       reconnecting: 'إعادة الاتصال',
-      offline: 'تحديث دوري',
+      offline: 'تحديث تلقائي',
     },
     etaTitle: 'الوقت التقديري للوصول',
-    etaFallback: 'يتم تحديد الوقت حسب مسار التوصيل',
+    etaFallback: 'بيظهر الوقت لما ينطلق المندوب',
     etaDelivered: 'تم تسليم الطلب',
     etaCancelled: 'تم إلغاء الطلب',
     etaMinutes: (minutes: number) => `خلال ${minutes} دقيقة تقريبًا`,
     agentTitle: 'مندوب التوصيل',
     noAgent: 'لم يُعيّن مندوب توصيل بعد',
-    noAgentHint: 'سيظهر اسم المندوب ووسيلة التواصل فور تعيينه من الإدارة.',
+    noAgentHint: 'أول ما نحدد المندوب بيظهر اسمه ورقمه هون.',
     call: 'اتصال',
     stagesTitle: 'مراحل التوصيل',
     stages: [
-      '1. تم استلام الطلب',
-      '2. جارٍ تجهيز الطلب',
-      '3. خرج الطلب للتوصيل',
-      '4. وصل المندوب',
-      '5. تم تسليم الطلب',
+      'تم استلام الطلب',
+      'جارٍ تجهيز الطلب',
+      'خرج الطلب للتوصيل',
+      'وصل المندوب',
+      'تم تسليم الطلب',
     ],
     statusBanner: {
       pending_confirmation: 'تم استلام الطلب • بانتظار التأكيد',
-      assigned: 'تم تعيين مندوب التوصيل',
+      assigned: 'تأكّد طلبك',
       preparing: 'جارٍ تجهيز الطلب',
       out_for_delivery: 'خرج الطلب للتوصيل',
       arrived: 'وصل المندوب إلى العنوان',
@@ -79,7 +79,6 @@ const copy = {
     home: 'العودة للرئيسية',
     cancel: 'إلغاء الطلب',
     cancelPrompt: 'هل تريد إلغاء الطلب وإعادة الكمية إلى المخزون؟',
-    keep: 'الاحتفاظ بالطلب',
     cancelError: 'تعذر إلغاء الطلب.',
     loading: 'جارٍ تحميل بيانات التتبع...',
     missing: 'لم يتم العثور على رقم الطلب.',
@@ -97,28 +96,28 @@ const copy = {
       live: 'Live',
       connecting: 'Connecting',
       reconnecting: 'Reconnecting',
-      offline: 'Polling',
+      offline: 'Auto-updating',
     },
     etaTitle: 'Estimated arrival',
-    etaFallback: 'Determined by delivery route',
+    etaFallback: 'Shown once the courier sets off',
     etaDelivered: 'Order delivered',
     etaCancelled: 'Order cancelled',
     etaMinutes: (minutes: number) => `About ${minutes} min`,
     agentTitle: 'Delivery agent',
     noAgent: 'No delivery agent assigned yet',
-    noAgentHint: 'The assigned agent details will appear here once dispatched.',
+    noAgentHint: 'Their name and number appear here once assigned.',
     call: 'Call',
     stagesTitle: 'Delivery progress',
     stages: [
-      '1. Order received',
-      '2. Preparing order',
-      '3. Out for delivery',
-      '4. Agent arrived',
-      '5. Order delivered',
+      'Order received',
+      'Preparing order',
+      'Out for delivery',
+      'Agent arrived',
+      'Order delivered',
     ],
     statusBanner: {
       pending_confirmation: 'Order received • Awaiting confirmation',
-      assigned: 'Delivery agent assigned',
+      assigned: 'Order confirmed',
       preparing: 'Preparing your order',
       out_for_delivery: 'Out for delivery',
       arrived: 'Delivery agent arrived',
@@ -135,7 +134,6 @@ const copy = {
     home: 'Back to home',
     cancel: 'Cancel order',
     cancelPrompt: 'Cancel this order and restore its reserved stock?',
-    keep: 'Keep order',
     cancelError: 'The order could not be cancelled.',
     loading: 'Loading tracking data...',
     missing: 'An order reference is missing.',
@@ -213,13 +211,20 @@ export default function OrderTrackingScreen() {
   const [liveLocation, setLiveLocation] = useState<DeliveryLocationSnapshot | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const socketRef = useRef<Socket | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelFailed, setCancelFailed] = useState(false);
 
   const trackingQuery = useGetOrderTracking(orderId ?? '', {
     query: {
       enabled: Boolean(validOrderId && authenticated),
       retry: false,
       // Secure polling fallback when Socket.IO is disconnected or reconnecting
-      refetchInterval: connectionState === 'live' ? false : 15_000,
+      refetchInterval: (query) => {
+        if (connectionState === 'live') return false;
+        const latest = query.state.data;
+        if (latest?.orderStatus === 'cancelled' || latest?.orderStatus === 'fulfilled') return false;
+        return latest?.assignment?.trackingActive ? 5_000 : 10_000;
+      },
     },
   });
 
@@ -376,12 +381,7 @@ export default function OrderTrackingScreen() {
 
   const cancelOrder = useCallback(() => {
     if (!orderId || !snapshot) return;
-    Alert.alert(text.cancel, text.cancelPrompt, [
-      { text: text.keep, style: 'cancel' },
-      {
-        text: text.cancel,
-        style: 'destructive',
-        onPress: () => {
+    setCancelFailed(false);
           void cancelMutation
             .mutateAsync({ orderId })
             .then(async () => {
@@ -392,11 +392,9 @@ export default function OrderTrackingScreen() {
                 queryKey: getGetOrderQueryKey(orderId),
               });
             })
-            .catch(() => Alert.alert(text.cancel, text.cancelError));
-        },
-      },
-    ]);
-  }, [cancelMutation, orderId, queryClient, snapshot, text]);
+            .then(() => setConfirmCancel(false))
+            .catch(() => setCancelFailed(true));
+  }, [cancelMutation, orderId, queryClient, snapshot]);
 
   const errorCode =
     trackingQuery.error &&
@@ -585,7 +583,7 @@ export default function OrderTrackingScreen() {
               agentLocation={effectiveLocation}
               destination={snapshot.assignment?.destination ?? null}
               statusBanner={statusBannerText}
-              isLiveConnected={connectionState === 'live'}
+              isLiveConnected={connectionState === 'live' || !trackingQuery.isError}
               trackingActive={Boolean(snapshot.assignment?.trackingActive)}
               isCancelled={isCancelled}
               isDelivered={isDelivered}
@@ -957,12 +955,13 @@ export default function OrderTrackingScreen() {
             ]}
           >
             {snapshot.orderStatus === 'pending_confirmation' &&
-            snapshot.paymentStatus === 'unpaid' ? (
+            // The store accepts a cancellation only until it confirms the order.
+            snapshot.assignment === null ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: cancelMutation.isPending }}
                 disabled={cancelMutation.isPending}
-                onPress={cancelOrder}
+                onPress={() => setConfirmCancel(true)}
                 style={[styles.cancelButton, { borderColor: colors.border }]}
                 testID="order-tracking-cancel"
               >
@@ -988,6 +987,18 @@ export default function OrderTrackingScreen() {
           </View>
         </>
       )}
+      <ConfirmModal
+        visible={confirmCancel}
+        locale={locale}
+        title={text.cancel}
+        body={text.cancelPrompt}
+        confirmLabel={text.cancel}
+        busy={cancelMutation.isPending}
+        error={cancelFailed ? text.cancelError : null}
+        onConfirm={cancelOrder}
+        onCancel={() => setConfirmCancel(false)}
+        testID="order-tracking-cancel-dialog"
+      />
     </View>
   );
 }

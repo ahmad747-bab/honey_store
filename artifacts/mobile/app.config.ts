@@ -41,7 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             },
           }
         : {}),
-      permissions: ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      permissions: ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA"],
     },
     web: {
       favicon: "./assets/images/icon.png",
@@ -50,6 +50,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins: [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          cameraPermission:
+            "Esraa Royal Honey uses the camera only to read the code on a jar.",
+          recordAudioAndroid: false,
+          microphonePermission: false,
+          barcodeScannerEnabled: true,
+        },
+      ],
       [
         "expo-location",
         {

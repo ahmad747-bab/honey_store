@@ -18,7 +18,6 @@ import {
   Text,
   TextInput,
   useColorScheme,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -34,13 +33,15 @@ import {
   useGetWishlist,
   useListProductCategories,
   useListProducts,
-  useLogoutUser,
   useRemoveWishlistItem,
 } from '@workspace/api-client-react';
 import type {
   CatalogProduct,
   ProductCategory,
 } from '@workspace/api-client-react';
+import { HomeShortcuts } from '@/components/home/HomeShortcuts';
+import { NotificationBell } from '@/components/home/NotificationBell';
+import { OffersStrip } from '@/components/home/OffersStrip';
 import { GuestBottomNavigation } from '@/components/GuestBottomNavigation';
 import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { HoneyFlowMark } from '@/components/HoneyFlowMark';
@@ -92,7 +93,6 @@ export default function GuestHomeScreen() {
   }>();
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const isDark = useAppColorScheme() === 'dark';
   const { accessToken, isSessionReady, saveSession } = useAuth();
   const cart = useCart();
@@ -113,7 +113,6 @@ export default function GuestHomeScreen() {
       retry: false,
     },
   });
-  const logoutMutation = useLogoutUser();
   const { locale, setLocale } = useAppPreferences();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -143,14 +142,7 @@ export default function GuestHomeScreen() {
   const direction = isArabic ? 'rtl' : 'ltr';
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const pageInsetLeft = Math.max(
-    20,
-    Math.round(width * (isArabic ? 0.12 : 0.065)),
-  );
-  const pageInsetRight = Math.max(
-    18,
-    Math.round(width * (isArabic ? 0.065 : 0.12)),
-  );
+  const pageInset = 18;
   const primaryBackground = isDark ? colors.primary : colors.foreground;
   const primaryForeground = isDark ? colors.primaryForeground : colors.card;
   const catalogFilterKey = JSON.stringify([
@@ -324,9 +316,6 @@ export default function GuestHomeScreen() {
     });
   };
 
-  const logout = async () => {
-    router.push({ pathname: '/account', params: { action: 'logout' } });
-  };
 
   const closeOverlay = () => {
     setOverlay(null);
@@ -506,11 +495,18 @@ export default function GuestHomeScreen() {
         Platform.OS === 'web' && styles.webHeaderOffset,
       ]}
     >
-      <View style={styles.topBar}>
+      <View
+        style={[
+          styles.topBar,
+          { flexDirection: isArabic ? 'row' : 'row-reverse' },
+        ]}
+      >
+        {currentUser ? (
+          <NotificationBell locale={locale} />
+        ) : (
         <Pressable
           accessibilityRole="button"
-          disabled={logoutMutation.isPending}
-          onPress={currentUser ? logout : navigateToLogin}
+          onPress={navigateToLogin}
           style={[
             styles.loginPill,
             { backgroundColor: colors.secondary, borderColor: colors.border },
@@ -531,14 +527,18 @@ export default function GuestHomeScreen() {
               },
             ]}
           >
-            {currentUser
-              ? localeName('تسجيل الخروج', 'Sign out')
-              : localeName('تسجيل الدخول', 'Sign in')}
+            {localeName('تسجيل الدخول', 'Sign in')}
           </Text>
         </Pressable>
+        )}
 
-        <View style={styles.brandCluster}>
-          <View style={styles.brandText}>
+        <View
+          style={[
+            styles.brandCluster,
+            { flexDirection: isArabic ? 'row' : 'row-reverse' },
+          ]}
+        >
+          <View style={{ alignItems: isArabic ? 'flex-end' : 'flex-start' }}>
             <Text style={[styles.brandName, { color: colors.foreground }]}>
               {localeName('عسل إسراء الملكي', 'Esraa Royal Honey')}
             </Text>
@@ -644,6 +644,9 @@ export default function GuestHomeScreen() {
           style={styles.promotionImage}
         />
       </Pressable>
+
+      <HomeShortcuts locale={locale} signedIn={Boolean(currentUser)} />
+      <OffersStrip locale={locale} onOpen={openProduct} />
 
       <View style={styles.categoriesSection}>
         <View
@@ -908,8 +911,7 @@ export default function GuestHomeScreen() {
           styles.listContent,
           {
             paddingTop: topInset,
-            paddingLeft: pageInsetLeft,
-            paddingRight: pageInsetRight,
+            paddingHorizontal: pageInset,
             paddingBottom: 18,
           },
         ]}
@@ -1554,7 +1556,7 @@ export default function GuestHomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={localeName('العودة', 'Back')}
                 onPress={closeOverlay}
-                style={styles.productDetailBack}
+                style={[styles.productDetailBack, isArabic && { alignSelf: 'flex-end' }]}
                 testID="product-detail-loading-back"
               >
                 <MaterialCommunityIcons
@@ -1589,7 +1591,7 @@ export default function GuestHomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={localeName('العودة', 'Back')}
                 onPress={closeOverlay}
-                style={styles.productDetailBack}
+                style={[styles.productDetailBack, isArabic && { alignSelf: 'flex-end' }]}
                 testID="product-detail-error-back"
               >
                 <MaterialCommunityIcons
@@ -1740,9 +1742,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-  },
-  brandText: {
-    alignItems: 'flex-end',
   },
   brandName: {
     fontFamily: 'ElMessiri_700Bold',

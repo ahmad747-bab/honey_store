@@ -168,13 +168,13 @@ export function TrackingMap({
                       ? 'لم يبدأ المندوب مشاركة موقعه بعد'
                       : 'The delivery agent has not started sharing location yet'
                     : isArabic
-                      ? 'بانتظار أول إحداثيات حقيقية من جهاز المندوب'
-                      : 'Waiting for the first verified GPS update from the agent'}
+                      ? 'بانتظار موقع المندوب'
+                      : 'Waiting for the courier’s location'}
           </Text>
           <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
             {isArabic
-              ? 'تظهر الخريطة التفاعلية تلقائيًا فور وصول موقع فعلي موثّق من المندوب.'
-              : 'The interactive map displays automatically as soon as verified coordinates arrive.'}
+              ? 'أول ما ينطلق المندوب بتشوفه على الخريطة هون.'
+              : 'Once the courier sets off you will see them on the map here.'}
           </Text>
         </View>
       )}

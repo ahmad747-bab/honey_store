@@ -17,7 +17,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -30,6 +29,7 @@ import {
   DeliveryBottomNavigation,
   openDeliveryDetails,
 } from '@/components/delivery/DeliveryDashboardComponents';
+import { HorizontalRow } from '@/components/HorizontalRow';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -438,7 +438,7 @@ export default function DeliveryHistoryScreen() {
           autoCapitalize="characters"
           autoCorrect={false}
           onChangeText={setSearchText}
-          placeholder={isArabic ? 'ابحث برقم الطلب (مثال: HF-2026-1041)' : 'Search order reference'}
+          placeholder={isArabic ? 'ابحث برقم الطلب (مثال: 62)' : 'Search order reference'}
           placeholderTextColor={colors.mutedForeground}
           returnKeyType="search"
           style={[
@@ -464,13 +464,9 @@ export default function DeliveryHistoryScreen() {
         ) : null}
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.filters,
-          { flexDirection: isArabic ? 'row-reverse' : 'row' },
-        ]}
+      <HorizontalRow
+        rtl={isArabic}
+        contentContainerStyle={styles.filters}
       >
         {([
           { id: 'all', label: isArabic ? 'الكل' : 'All', count: statistics?.total ?? 0 },
@@ -486,7 +482,7 @@ export default function DeliveryHistoryScreen() {
             onPress={() => setFilter(option.id)}
           />
         ))}
-      </ScrollView>
+      </HorizontalRow>
 
       <View style={[styles.resultsRow, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
         <Text style={[styles.resultsText, { color: colors.mutedForeground }]}>

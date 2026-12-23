@@ -84,18 +84,14 @@ export function ProfileHome({
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />
         ) : null}
-        {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
-          <MenuRow locale={locale} icon="file-document-edit-outline" label={d.t('طلب عرض سعر', 'Request a quotation')} onPress={() => router.push({ pathname: '/quotation-request', params: { lang: locale } } as never)} testID="profile-row-quotation-request" />
-        ) : null}
-        {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
-          <MenuRow locale={locale} icon="file-document-check-outline" label={d.t('عروض الأسعار', 'Quotations')} onPress={() => router.push({ pathname: '/quotation-details', params: { lang: locale } } as never)} testID="profile-row-quotation-details" />
-        ) : null}
         {u.accountType === 'delivery_agent' ? (
           <MenuRow locale={locale} icon="truck-delivery-outline" label={d.t('مهام التوصيل ومشاركة الموقع', 'Delivery tasks & live location')} onPress={() => router.push({ pathname: '/delivery-agent', params: { lang: locale } } as never)} testID="profile-row-delivery-agent" />
         ) : null}
         <MenuRow locale={locale} icon="map-marker-outline" label={d.t('عناوين التوصيل', 'Delivery addresses')} onPress={() => onOpen('addresses')} testID="profile-row-addresses" last />
       </Card>
       <Card>
+        <MenuRow locale={locale} icon="chat-processing-outline" label={d.t('اسأل المساعد', 'Ask the assistant')} onPress={() => router.push('/assistant' as never)} testID="profile-row-assistant" />
+        <MenuRow locale={locale} icon="qrcode-scan" label={d.t('امسح عبوة', 'Scan a jar')} onPress={() => router.push('/scan' as never)} testID="profile-row-scan" />
         <MenuRow locale={locale} icon="bell-outline" label={d.t('الإشعارات', 'Notifications')} value={unreadCount > 0 ? String(unreadCount) : undefined} onPress={() => onOpen('notifications')} testID="profile-row-notifications" />
         <MenuRow locale={locale} icon="web" label={d.t('اللغة', 'Language')} value={d.t('العربية', 'English')} onPress={() => onOpen('language')} testID="profile-row-language" />
         <MenuRow locale={locale} icon="cog-outline" label={d.t('الإعدادات', 'Settings')} onPress={() => onOpen('settings')} testID="profile-row-settings" />

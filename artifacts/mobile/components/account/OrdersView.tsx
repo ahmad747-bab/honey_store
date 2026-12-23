@@ -9,8 +9,10 @@ import {
   type ListMyOrdersParams,
   type MyOrder,
   type OrderDetails,
-  type OrderStatus,
+  type OrderStage,
 } from '@workspace/api-client-react';
+import { HorizontalRow } from '@/components/HorizontalRow';
+import { orderStageLabel, orderStages } from '@/lib/order-stage';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
 import { CartActionError, useCart } from '@/providers/CartProvider';
@@ -19,41 +21,27 @@ import {
   Button, Card, EmptyState, ErrorState, LoadingState, Notice, SectionHeader, errorMessage, formatDate, formatSyp, s, useDir, type Locale,
 } from './shared';
 
-const statusLabels: Record<string, [string, string]> = {
-  pending_confirmation: ['بانتظار التأكيد', 'Awaiting confirmation'],
-  cancelled: ['ملغى', 'Cancelled'],
-  fulfilled: ['مكتمل', 'Fulfilled'],
-  unpaid: ['غير مدفوع', 'Unpaid'],
-  paid: ['مدفوع', 'Paid'],
-  failed: ['فشل الدفع', 'Payment failed'],
-  refunded: ['مسترد', 'Refunded'],
-};
-const label = (k: string, ar: boolean) => (statusLabels[k] ? statusLabels[k][ar ? 0 : 1] : k);
 
 type OrderFilter = 'all' | 'processing' | 'delivery' | 'completed';
 
-const orderFilters: Array<{ id: OrderFilter; ar: string; en: string; status?: OrderStatus }> = [
+const orderFilters: Array<{ id: OrderFilter; ar: string; en: string; params?: Pick<ListMyOrdersParams, 'stage' | 'status'> }> = [
   { id: 'all', ar: 'الكل', en: 'All' },
-  { id: 'processing', ar: 'قيد المعالجة', en: 'Processing', status: 'pending_confirmation' },
-  { id: 'delivery', ar: 'قيد التوصيل', en: 'In delivery' },
-  { id: 'completed', ar: 'مكتمل', en: 'Completed', status: 'fulfilled' },
+  { id: 'processing', ar: 'قيد المعالجة', en: 'In progress', params: { status: 'pending_confirmation' } },
+  { id: 'delivery', ar: 'قيد التوصيل', en: 'On the way', params: { stage: 'out_for_delivery' } },
+  { id: 'completed', ar: 'مكتمل', en: 'Completed', params: { status: 'fulfilled' } },
 ];
 
-function StatusBadge({ status, locale }: { status: OrderStatus; locale: Locale }) {
+function StatusBadge({ stage, locale }: { stage: OrderStage; locale: Locale }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
-  const isPending = status === 'pending_confirmation';
-  const isFulfilled = status === 'fulfilled';
-  const color = isPending ? c.accentForeground : isFulfilled ? c.successForeground : c.secondaryForeground;
-  const backgroundColor = isPending ? c.accent : isFulfilled ? c.success : c.secondary;
+  const done = stage === 'delivered';
+  const cancelled = stage === 'cancelled';
+  const color = done ? c.successForeground : cancelled ? c.secondaryForeground : c.accentForeground;
+  const backgroundColor = done ? c.success : cancelled ? c.secondary : c.accent;
   return (
     <View style={{ backgroundColor, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}>
       <Text style={{ fontFamily: 'Cairo_600SemiBold', fontSize: 11, color, writingDirection: d.writingDirection }}>
-        {status === 'pending_confirmation'
-          ? d.t('قيد المعالجة', 'Processing')
-          : status === 'fulfilled'
-            ? d.t('مكتمل', 'Completed')
-            : d.t('ملغى', 'Cancelled')}
+        {orderStageLabel(stage, locale)}
       </Text>
     </View>
   );
@@ -98,7 +86,7 @@ function OrderCard({ order, locale, onOpenOrder }: { order: MyOrder; locale: Loc
             {formatDate(order.createdAt, locale)} · {d.t(`${order.itemCount} منتجات`, `${order.itemCount} ${order.itemCount === 1 ? 'item' : 'items'}`)}
           </Text>
         </View>
-        <StatusBadge status={order.status} locale={locale} />
+        <StatusBadge stage={order.stage} locale={locale} />
       </View>
       <View style={[orderStyles.rule, { backgroundColor: c.border }]} />
       <View style={[orderStyles.orderBottom, { flexDirection: d.row }]}>
@@ -176,12 +164,12 @@ export function OrdersView({
   const params: ListMyOrdersParams = {
     page,
     ...(search ? { search } : {}),
-    ...(selectedFilter?.status ? { status: selectedFilter.status } : {}),
+    ...selectedFilter?.params,
   };
   const q = useListMyOrders(params, {
     query: { enabled, queryKey: getListMyOrdersQueryKey(params), retry: false },
   });
-  const hasCriteria = Boolean(search || selectedFilter?.status);
+  const hasCriteria = Boolean(search || selectedFilter?.params);
   const orders = q.data?.orders ?? [];
 
   return (
@@ -232,27 +220,22 @@ export function OrdersView({
         ) : null}
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[orderStyles.filterList, { flexDirection: d.row }]}
+      <HorizontalRow
+        rtl={d.isRtl}
+        contentContainerStyle={orderStyles.filterList}
         accessibilityLabel={d.t('تصفية الطلبات حسب الحالة', 'Filter orders by status')}
         testID="orders-filters"
       >
         {orderFilters.map((item) => {
           const selected = filter === item.id;
-          const unavailable = item.id === 'delivery';
           return (
             <Pressable
               key={item.id}
               accessibilityRole="button"
-              accessibilityState={{ selected, disabled: unavailable }}
-              accessibilityLabel={unavailable
-                ? d.t('قيد التوصيل، غير متاح لأن حالة التوصيل غير متتبعة بعد', 'In delivery, unavailable because delivery status is not tracked yet')
-                : d.t(item.ar, item.en)}
-              disabled={unavailable}
+              accessibilityState={{ selected }}
+              accessibilityLabel={d.t(item.ar, item.en)}
               onPress={() => {
-                if (!unavailable && filter !== item.id) {
+                if (filter !== item.id) {
                   setFilter(item.id);
                   onPage(1);
                 }
@@ -262,7 +245,6 @@ export function OrdersView({
                 {
                   backgroundColor: selected ? c.foreground : c.card,
                   borderColor: selected ? c.foreground : c.border,
-                  opacity: unavailable ? 0.55 : 1,
                 },
               ]}
               testID={`orders-filter-${item.id}`}
@@ -271,7 +253,7 @@ export function OrdersView({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </HorizontalRow>
 
       {q.isFetching && q.data ? (
         <View style={[orderStyles.fetchingHint, { flexDirection: d.row }]}>
@@ -280,9 +262,7 @@ export function OrdersView({
         </View>
       ) : null}
 
-      {filter === 'delivery' ? (
-        <Notice locale={locale} text={d.t('حالة قيد التوصيل غير متتبعة في النظام بعد.', 'In-delivery status is not tracked by the system yet.')} />
-      ) : null}
+      {null}
 
       {q.isLoading ? <LoadingState /> : q.isError ? (
         <ErrorState locale={locale} message={errorMessage(q.error, d.t('تعذر تحميل الطلبات.', 'Could not load orders.'))} onRetry={() => q.refetch()} />
@@ -384,11 +364,12 @@ function ProductRow({ locale, item, index }: { locale: Locale; item: OrderDetail
   );
 }
 
-function orderStatusCopy(status: OrderDetails['status'], locale: Locale) {
-  const ar = locale === 'ar';
-  if (status === 'fulfilled') return ar ? 'مكتمل' : 'Fulfilled';
-  if (status === 'cancelled') return ar ? 'ملغى' : 'Cancelled';
-  return ar ? 'بانتظار التأكيد' : 'Awaiting confirmation';
+function formatStageTime(value: string, locale: Locale): string {
+  try {
+    return new Date(value).toLocaleString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
 }
 
 function formatOrderDateTime(value: string, locale: Locale): string {
@@ -418,33 +399,51 @@ function paymentStatusCopy(status: OrderDetails['paymentStatus'], locale: Locale
   return values[status];
 }
 
-function OrderProgress({ status, locale }: { status: OrderDetails['status']; locale: Locale }) {
+function OrderProgress({ order, locale }: { order: OrderDetails; locale: Locale }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
-  const cancelled = status === 'cancelled';
-  const fulfilled = status === 'fulfilled';
-  const stages = [
-    d.t('تم التسجيل', 'Recorded'),
-    fulfilled ? d.t('مكتمل', 'Fulfilled') : cancelled ? d.t('ملغى', 'Cancelled') : d.t('بانتظار التأكيد', 'Awaiting confirmation'),
-  ];
+  if (order.stage === 'cancelled') return null;
+  const reached = orderStages.findIndex((stage) => stage.id === order.stage);
   return (
-    <View accessibilityLabel={d.t(`حالة الطلب: ${orderStatusCopy(status, locale)}`, `Order status: ${orderStatusCopy(status, locale)}`)} style={{ gap: 9 }} testID="order-progress">
-      <View style={[detailStyles.progressBars, { flexDirection: d.row }]}>
-        <View style={[detailStyles.progressBar, { backgroundColor: cancelled ? c.destructive : c.primary }]} />
-        <View style={[detailStyles.progressBar, { backgroundColor: fulfilled ? c.success : cancelled ? c.destructive : c.border }]} />
-      </View>
-      <View style={[detailStyles.progressLabels, { flexDirection: d.row }]}>
-        {stages.map((stage, index) => (
-          <Text key={stage} style={[detailStyles.progressLabel, { color: cancelled ? c.destructive : (index === 0 || fulfilled) ? c.foreground : c.mutedForeground, textAlign: index === 0 ? d.textAlign : (d.isArabic ? 'left' : 'right'), flex: 1 }]}>{stage}</Text>
-        ))}
-      </View>
-      <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign, fontSize: 11 }]}>
-        {cancelled
-          ? d.t('تم تسجيل إلغاء الطلب.', 'The order is recorded as cancelled.')
-          : fulfilled
-            ? d.t('تم تسجيل اكتمال الطلب.', 'The order is recorded as fulfilled.')
-            : d.t('هذا هو آخر وضع مسجل؛ لا توجد مراحل تجهيز أو توصيل مؤكدة.', 'This is the latest recorded state; no preparation or delivery stages are confirmed.')}
-      </Text>
+    <View
+      accessible
+      accessibilityLabel={d.t(`حالة الطلب: ${orderStageLabel(order.stage, 'ar')}`, `Order status: ${orderStageLabel(order.stage, 'en')}`)}
+      style={{ flexDirection: d.row }}
+      testID="order-progress"
+    >
+      {orderStages.map((stage, index) => {
+        const on = index <= reached;
+        const time = order.stageTimes[stage.id];
+        return (
+          <View key={stage.id} style={detailStyles.stage}>
+            {index > 0 ? (
+              <View
+                style={[
+                  detailStyles.stageLine,
+                  d.isRtl ? { left: '50%' } : { right: '50%' },
+                  { backgroundColor: on ? c.primary : c.border },
+                ]}
+              />
+            ) : null}
+            <View
+              style={[
+                detailStyles.stageDot,
+                {
+                  backgroundColor: on ? c.primary : c.card,
+                  borderColor: on ? c.primary : c.border,
+                  transform: [{ scale: index === reached ? 1.15 : 1 }],
+                },
+              ]}
+            >
+              <MaterialCommunityIcons name={stage.icon} size={16} color={on ? c.primaryForeground : c.mutedForeground} />
+            </View>
+            <Text style={[detailStyles.stageLabel, { color: on ? c.foreground : c.mutedForeground, fontFamily: index === reached ? 'Cairo_700Bold' : 'Cairo_500Medium' }]}>
+              {d.isArabic ? stage.ar : stage.en}
+            </Text>
+            {time ? <Text style={[detailStyles.stageTime, { color: c.mutedForeground }]}>{formatStageTime(time, locale)}</Text> : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -561,11 +560,11 @@ export function OrderDetailView({
                   <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign, fontSize: 11 }]}>{formatOrderDateTime(order.createdAt, locale)}</Text>
                 </View>
                 <View style={[detailStyles.statusPill, { backgroundColor: order.status === 'cancelled' ? c.secondary : order.status === 'fulfilled' ? c.success : c.accent }]}>
-                  <Text style={[detailStyles.statusText, { color: order.status === 'cancelled' ? c.destructive : order.status === 'fulfilled' ? c.successForeground : c.accentForeground }]}>{orderStatusCopy(order.status, locale)}</Text>
+                  <Text style={[detailStyles.statusText, { color: order.status === 'cancelled' ? c.destructive : order.status === 'fulfilled' ? c.successForeground : c.accentForeground }]}>{orderStageLabel(order.stage, locale)}</Text>
                 </View>
               </View>
               <View style={[detailStyles.separator, { backgroundColor: c.border }]} />
-              <OrderProgress status={order.status} locale={locale} />
+              <OrderProgress order={order} locale={locale} />
             </Card>
 
             <Card style={detailStyles.sectionCard}>
@@ -642,6 +641,11 @@ export function OrderDetailView({
 }
 
 const detailStyles = StyleSheet.create({
+  stage: { flex: 1, alignItems: 'center', gap: 3 },
+  stageLine: { position: 'absolute', top: 15, width: '100%', height: 3 },
+  stageDot: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  stageLabel: { fontSize: 10, lineHeight: 17, marginTop: 3, textAlign: 'center' },
+  stageTime: { fontFamily: 'Cairo_400Regular', fontSize: 8, lineHeight: 12, textAlign: 'center' },
   content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 18, gap: 12 },
   refresh: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   summaryCard: { padding: 16, gap: 13, borderRadius: 20 },

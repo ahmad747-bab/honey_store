@@ -21,18 +21,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getApiOrigin } from '@/lib/apiOrigin';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
-
-function getApiBaseUrl(): string {
-  const configured =
-    process.env.EXPO_PUBLIC_API_URL?.trim() ||
-    (process.env.EXPO_PUBLIC_DOMAIN
-      ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-      : '');
-  return configured.replace(/\/$/, '');
-}
 
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
 
@@ -204,11 +196,13 @@ export default function PharmacistLicenseUploadScreen() {
       }
 
       const response = await fetch(
-        `${getApiBaseUrl()}/api/account/pharmacist-license`,
+        `${getApiOrigin()}/api/account/pharmacist-license`,
         {
           method: 'POST',
           headers: {
+            Accept: 'application/json',
             Authorization: `Bearer ${accessToken}`,
+            'ngrok-skip-browser-warning': '1',
           },
           body: formData,
         },

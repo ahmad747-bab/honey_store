@@ -101,7 +101,8 @@ export function formatSyp(value: string, locale: Locale) {
   const formatted = Number.isFinite(n)
     ? n.toLocaleString(locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US', { maximumFractionDigits: 2 })
     : value;
-  return locale === 'ar' ? `${formatted} ليرة جديدة` : `${formatted} new SYP`;
+  // The mark keeps the number before the currency inside left-to-right rows.
+  return locale === 'ar' ? `\u200F${formatted} ليرة جديدة` : `${formatted} new SYP`;
 }
 
 export function SectionHeader({
@@ -111,24 +112,22 @@ export function SectionHeader({
   const d = useDir(locale);
   return (
     <View style={[s.header, { borderBottomColor: c.border, flexDirection: d.row }]}>
-      <Text accessibilityRole="header" style={[s.headerTitle, { color: c.foreground, writingDirection: d.writingDirection, textAlign: d.textAlign }]}>
+      {onBack ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={d.t('رجوع', 'Back')}
+          hitSlop={8}
+          onPress={onBack}
+          style={[s.backBtn, { borderColor: c.border, backgroundColor: c.card }]}
+          testID="account-back"
+        >
+          <MaterialCommunityIcons name={d.isRtl ? 'arrow-right' : 'arrow-left'} size={18} color={c.foreground} />
+        </Pressable>
+      ) : null}
+      <Text accessibilityRole="header" style={[s.headerTitle, { flex: 1 }, { color: c.foreground, writingDirection: d.writingDirection, textAlign: d.textAlign }]}>
         {title}
       </Text>
-      <View style={{ flexDirection: d.row, alignItems: 'center', gap: 10 }}>
-        {action}
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={d.t('رجوع', 'Back')}
-            hitSlop={8}
-            onPress={onBack}
-            style={[s.backBtn, { borderColor: c.border, backgroundColor: c.card }]}
-            testID="account-back"
-          >
-          <MaterialCommunityIcons name={d.isRtl ? 'arrow-right' : 'arrow-left'} size={18} color={c.foreground} />
-          </Pressable>
-        ) : null}
-      </View>
+      {action}
     </View>
   );
 }

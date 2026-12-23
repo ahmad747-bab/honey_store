@@ -61,10 +61,6 @@ const accountOptions: AccountOption[] = [
   },
 ];
 
-// Merchants and pharmacists register on the website, where their request is reviewed.
-const availableAccountOptions = accountOptions.filter(
-  (option) => option.id === 'customer',
-);
 
 function getRegistrationErrorField(error: unknown): string | null {
   if (!error || typeof error !== 'object' || !('data' in error)) return null;
@@ -216,7 +212,7 @@ export default function AccountTypeScreen() {
   const registrationInFlight = useRef(false);
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const cardWidth = Math.min(Math.max(width * 0.74, 280), 420, width - 40);
+  const cardWidth = Math.min(width - 40, 460);
   const buttonBottom = Math.max(bottomInset, 12) + 12;
   const [selectedType, setSelectedType] =
     useState<AccountType>('customer');
@@ -402,7 +398,7 @@ export default function AccountTypeScreen() {
             accessibilityRole="radiogroup"
             style={[styles.options, { width: cardWidth }]}
           >
-            {availableAccountOptions.map((option) => (
+            {accountOptions.map((option) => (
               <AccountOptionCard
                 key={option.id}
                 option={option}
@@ -536,7 +532,6 @@ const styles = StyleSheet.create({
     lineHeight: 35,
   },
   subtitle: {
-    maxWidth: 420,
     fontFamily: 'Cairo_400Regular',
     fontSize: 13,
     lineHeight: 20,

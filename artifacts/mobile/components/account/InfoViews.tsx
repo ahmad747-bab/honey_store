@@ -8,7 +8,7 @@ import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { Button, Card, MenuRow, Notice, SectionHeader, s, useDir, type AccountSection, type Locale } from './shared';
 
 const faq: Array<{ qAr: string; qEn: string; aAr: string; aEn: string; link?: AccountSection }> = [
-  { qAr: 'كيف أتابع طلبي؟', qEn: 'How do I follow my order?', aAr: 'افتح "طلباتي" لرؤية حالة كل طلب وحالة الدفع وتفاصيله.', aEn: 'Open "My orders" to see each order status, payment status and details.', link: 'orders' },
+  { qAr: 'كيف أتابع طلبي؟', qEn: 'How do I follow my order?', aAr: 'افتح "طلباتي" واختر الطلب، بتشوف مراحله خطوة بخطوة، ولما ينطلق المندوب بتتبعه على الخريطة.', aEn: 'Open "My orders" and pick the order to see every stage. Once the courier sets off you can follow them on the map.', link: 'orders' },
   { qAr: 'كيف أدفع؟', qEn: 'How do I pay?', aAr: 'ستظهر طرق الدفع المتاحة عند إتمام الطلب. راجع الطريقة المعروضة قبل التأكيد.', aEn: 'Available payment methods appear at checkout. Review the displayed method before confirming.' },
   { qAr: 'كيف أعدّل عنوان التوصيل؟', qEn: 'How do I edit a delivery address?', aAr: 'من "عناوين التوصيل" يمكنك الإضافة والتعديل والحذف وتعيين عنوان افتراضي.', aEn: 'From "Delivery addresses" you can add, edit, delete and set a default.', link: 'addresses' },
   { qAr: 'متى تظهر الأسعار المهنية؟', qEn: 'When do professional prices appear?', aAr: 'تظهر للحسابات المهنية بعد اعتمادها من الإدارة فقط.', aEn: 'Only after a professional account is approved by administrators.' },
@@ -47,8 +47,8 @@ export function HelpView({ locale, onBack, onOpen }: { locale: Locale; onBack: (
         <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('التواصل مع الدعم', 'Contact support')}</Text>
         <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>
           {d.t(
-            'يمكنك إرسال استفسار عبر النموذج؛ ستظهر لك حالة إشعار بريد الدعم بعد الإرسال.',
-            'Submit an inquiry using the form; it will show whether the support email notification was sent.',
+            'اكتبلنا سؤالك من النموذج، أو راسلنا على واتساب ومنرد عليك.',
+            'Send us your question with the form, or message us on WhatsApp.',
           )}
         </Text>
         <Button

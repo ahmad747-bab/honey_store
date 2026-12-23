@@ -1,17 +1,11 @@
 import { io, type Socket } from 'socket.io-client';
 
-export function resolveApiOrigin(): string | null {
-  const configured =
-    process.env.EXPO_PUBLIC_API_URL?.trim() ||
-    (process.env.EXPO_PUBLIC_DOMAIN
-      ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-      : '');
-  if (!configured) return null;
-  return configured.replace(/\/api\/?$/, '').replace(/\/+$/, '');
-}
-
+/**
+ * Optional live channel. The store server is asked every few seconds instead, so nothing
+ * connects here unless EXPO_PUBLIC_SOCKET_URL points to a Socket.IO server.
+ */
 export function createTrackingSocket(accessToken: string): Socket | null {
-  const origin = resolveApiOrigin();
+  const origin = process.env.EXPO_PUBLIC_SOCKET_URL?.trim();
   if (!origin || !accessToken) return null;
 
   return io(origin, {

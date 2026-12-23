@@ -25,6 +25,7 @@ import {
   type DeliveryHistoryFilter,
 } from '@/components/delivery/DeliveryDashboardComponents';
 import { HoneyFlowMark } from '@/components/HoneyFlowMark';
+import { HorizontalRow } from '@/components/HorizontalRow';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -307,29 +308,6 @@ export default function DeliveryDashboardScreen() {
           </View>
         </View>
 
-        <View
-          style={[
-            styles.availabilityCard,
-            {
-              backgroundColor: colors.secondary,
-              borderColor: colors.border,
-              flexDirection: isArabic ? 'row-reverse' : 'row',
-            },
-          ]}
-        >
-          <MaterialCommunityIcons name="information-outline" size={20} color={colors.accentForeground} />
-          <View style={styles.availabilityCopy}>
-            <Text style={[styles.availabilityTitle, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
-              {isArabic ? 'إدارة التوفر غير متاحة بعد' : 'Availability controls are not available yet'}
-            </Text>
-            <Text style={[styles.availabilityText, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
-              {isArabic
-                ? 'لا يوفّر النظام حاليًا حفظ حالة متاح أو غير متاح. تعيين الطلبات يتم عبر الإدارة.'
-                : 'The system does not currently save an available/unavailable status. Orders are assigned by an administrator.'}
-            </Text>
-          </View>
-        </View>
-
         <View style={[styles.sectionHeading, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
             {isArabic ? 'ملخص الطلبات' : 'Order summary'}
@@ -393,10 +371,9 @@ export default function DeliveryDashboardScreen() {
           </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.filters, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}
+        <HorizontalRow
+          rtl={isArabic}
+          contentContainerStyle={styles.filters}
         >
           {filters.map((item) => (
             <StatusFilter
@@ -407,7 +384,7 @@ export default function DeliveryDashboardScreen() {
               testID={`delivery-filter-${item.id}`}
             />
           ))}
-        </ScrollView>
+        </HorizontalRow>
 
         <Text style={[styles.modelNote, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
           {isArabic

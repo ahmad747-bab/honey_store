@@ -17,6 +17,7 @@ import type {
   ProductCategory,
 } from '@workspace/api-client-react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HorizontalRow } from '@/components/HorizontalRow';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import {
   getCatalogPricePresentation,
@@ -329,13 +330,9 @@ export function SearchScreenView({
                 </Text>
               </Pressable>
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[
-                styles.chipRow,
-                { flexDirection: isArabic ? 'row-reverse' : 'row' },
-              ]}
+            <HorizontalRow
+              rtl={isArabic}
+              contentContainerStyle={styles.chipRow}
               testID="honey-search-recents"
             >
               {recentSearchItems.map((item) => (
@@ -385,7 +382,7 @@ export function SearchScreenView({
                   </Pressable>
                 </View>
               ))}
-            </ScrollView>
+            </HorizontalRow>
           </View>
         ) : null}
 

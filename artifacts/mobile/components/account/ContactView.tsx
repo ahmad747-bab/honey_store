@@ -44,7 +44,7 @@ type FieldKey = 'fullName' | 'email' | 'inquiryType' | 'orderReference' | 'subje
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ORDER_REF_PATTERN = /^#?HF-[A-Za-z0-9-]{4,28}$/;
+const ORDER_REF_PATTERN = /^#?\d{1,9}$/;
 
 function createIdempotencyKey(): string {
   const partA = Date.now().toString(36);
@@ -95,7 +95,8 @@ function ChannelCard({
   const d = useDir(locale);
   const enabled = Boolean(channel?.enabled && channel?.contact);
   const subtitle = enabled
-    ? [channel?.description, channel?.contact].filter(Boolean).join(' · ')
+    // The isolate marks keep the "+" in front of the number inside Arabic text.
+    ? [channel?.description, channel?.contact && `\u2066${channel.contact}\u2069`].filter(Boolean).join(' · ')
     : channel?.description || fallbackSubtitle;
 
   return (
@@ -285,8 +286,8 @@ export function ContactView({
 
     if (trimmedOrder && !ORDER_REF_PATTERN.test(trimmedOrder)) {
       errors.orderReference = d.t(
-        'صيغة رقم الطلب غير صحيحة (مثال: HF-2026-1048).',
-        'Invalid order reference format (example: HF-2026-1048).',
+        'صيغة رقم الطلب غير صحيحة (مثال: 62).',
+        'Invalid order reference format (example: 62).',
       );
     }
 
@@ -472,8 +473,8 @@ export function ContactView({
           locale={locale}
           title={d.t('واتساب', 'WhatsApp')}
           fallbackSubtitle={d.t(
-            'رقم الواتساب المعتمد (قابل للتهيئة من لوحة الإدارة)',
-            'Official WhatsApp number (configurable from admin panel)',
+            'رقم الواتساب المعتمد',
+            'Official WhatsApp number',
           )}
           channel={channels?.whatsapp}
           icon="message-text-outline"
@@ -483,12 +484,13 @@ export function ContactView({
           testID="contact-channel-whatsapp"
         />
 
+        {channels?.email?.enabled ? (
         <ChannelCard
           locale={locale}
           title={d.t('البريد الإلكتروني', 'Email')}
           fallbackSubtitle={d.t(
-            'بريد الدعم الرسمي (قابل للتهيئة من لوحة الإدارة)',
-            'Official support email (configurable from admin panel)',
+            'بريد الدعم الرسمي',
+            'Official support email',
           )}
           channel={channels?.email}
           icon="email-outline"
@@ -497,13 +499,14 @@ export function ContactView({
           onPress={() => void handleChannelPress('email', channels?.email)}
           testID="contact-channel-email"
         />
+        ) : null}
 
         <ChannelCard
           locale={locale}
           title={d.t('الاتصال الهاتفي', 'Phone call')}
           fallbackSubtitle={d.t(
-            'رقم خدمة العملاء (قابل للتهيئة من لوحة الإدارة)',
-            'Customer service phone (configurable from admin panel)',
+            'رقم خدمة العملاء',
+            'Customer service phone',
           )}
           channel={channels?.phone}
           icon="phone-outline"
@@ -697,7 +700,7 @@ export function ContactView({
                   setOrderReference(value);
                   clearFieldError('orderReference');
                 }}
-                placeholder={d.t('مثال: HF-2026-1048', 'Example: HF-2026-1048')}
+                placeholder={d.t('مثال: 62', 'Example: 62')}
                 placeholderTextColor={c.mutedForeground}
                 autoCapitalize="characters"
                 autoCorrect={false}

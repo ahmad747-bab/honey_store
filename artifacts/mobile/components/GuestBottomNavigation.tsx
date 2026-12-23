@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AssistantIcon } from '@/components/AssistantIcon';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 
@@ -74,13 +76,34 @@ export function GuestBottomNavigation({
         },
       ]}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const active = tab.id === activeTab;
         return (
+          <Fragment key={tab.id}>
+          {index === 2 ? (
+            <Pressable
+              accessibilityLabel={isArabic ? 'اسأل المساعد' : 'Ask the assistant'}
+              accessibilityRole="button"
+              onPress={() => router.push('/assistant' as never)}
+              style={styles.tabButton}
+              testID="guest-tab-assistant"
+            >
+              <View
+                style={[
+                  styles.assistant,
+                  { backgroundColor: '#e2920c', borderColor: colors.card },
+                ]}
+              >
+                <AssistantIcon onGold size={31} />
+              </View>
+              <Text style={[styles.tabLabel, { color: colors.link, writingDirection: isArabic ? 'rtl' : 'ltr' }]}>
+                {isArabic ? 'المساعد' : 'Assistant'}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            key={tab.id}
             onPress={() => tab.id === 'account'
               ? router.push({ pathname: '/account' })
               : onNavigate(tab.id)}
@@ -104,6 +127,7 @@ export function GuestBottomNavigation({
               {isArabic ? tab.labelAr : tab.labelEn}
             </Text>
           </Pressable>
+          </Fragment>
         );
       })}
     </View>
@@ -115,6 +139,15 @@ const styles = StyleSheet.create({
     minHeight: 50,
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 6,
+  },
+  assistant: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 3,
+    marginTop: -18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabButton: {
     flex: 1,

@@ -12,6 +12,7 @@ import {
   type VerificationDelivery,
   type VerificationPurpose,
 } from '@workspace/api-client-react';
+import { getApiOrigin } from '@/lib/apiOrigin';
 
 const SESSION_STORAGE_KEY = 'honeyflow.session.access-token';
 
@@ -41,27 +42,6 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-// Esraa Royal Honey server (Laravel). EXPO_PUBLIC_API_URL still overrides it.
-const STORE_SERVER_URL = 'https://chuck-rind-golf.ngrok-free.dev/app';
-
-function getApiOrigin(): string | null {
-  const explicitApiUrl =
-    process.env.EXPO_PUBLIC_API_URL?.trim() || STORE_SERVER_URL;
-  if (explicitApiUrl) {
-    return explicitApiUrl.replace(/\/api\/?$/, '').replace(/\/+$/, '');
-  }
-
-  // Replit routes /api paths to the API service on the Expo hostname.
-  // Keep browser preview requests same-origin to avoid its cross-origin fetch path.
-  if (Platform.OS === 'web') return null;
-
-  const configured = process.env.EXPO_PUBLIC_DOMAIN
-    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-    : '';
-  if (!configured) return null;
-  return configured.replace(/\/api\/?$/, '').replace(/\/+$/, '');
-}
 
 async function readStoredAccessToken(): Promise<string | null> {
   if (Platform.OS === 'web') {

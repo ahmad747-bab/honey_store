@@ -13,12 +13,14 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { CatalogProduct } from '@workspace/api-client-react';
+import { HorizontalRow } from '@/components/HorizontalRow';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getCatalogPricePresentation,
   resolveCatalogImage,
 } from '@/lib/guestHomeCatalog';
+import { Countdown } from '@/components/Countdown';
 import { HoneyProductCard } from '@/components/HoneyProductCard';
 
 type Locale = 'ar' | 'en';
@@ -121,6 +123,7 @@ export function ProductDetailView({
       }),
     [product.images],
   );
+  const benefits = (isArabic ? product.benefitsAr : product.benefitsEn) ?? [];
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -316,13 +319,9 @@ export function ProductDetailView({
             </View>
 
             {orderedImages.length > 1 ? (
-              <ScrollView
-                contentContainerStyle={[
-                  styles.thumbnailRow,
-                  { flexDirection: isArabic ? 'row-reverse' : 'row' },
-                ]}
-                horizontal
-                showsHorizontalScrollIndicator={false}
+              <HorizontalRow
+                rtl={isArabic}
+                contentContainerStyle={styles.thumbnailRow}
                 testID="product-detail-thumbnails"
               >
                 {orderedImages.map((image) => {
@@ -359,7 +358,7 @@ export function ProductDetailView({
                     </Pressable>
                   );
                 })}
-              </ScrollView>
+              </HorizontalRow>
             ) : null}
 
             <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -399,13 +398,9 @@ export function ProductDetailView({
                   >
                     {copy.sizes}
                   </Text>
-                  <ScrollView
-                    contentContainerStyle={[
-                      styles.variantRow,
-                      { flexDirection: isArabic ? 'row-reverse' : 'row' },
-                    ]}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
+                  <HorizontalRow
+                    rtl={isArabic}
+                    contentContainerStyle={styles.variantRow}
                   >
                     {visibleFamilyVariants.map((variant) => {
                       const selected = variant.id === product.id;
@@ -464,7 +459,7 @@ export function ProductDetailView({
                         </Pressable>
                       );
                     })}
-                  </ScrollView>
+                  </HorizontalRow>
                 </View>
               ) : null}
               <View style={[styles.summaryMeta, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
@@ -492,6 +487,31 @@ export function ProductDetailView({
                   </Text>
                 ) : null}
               </View>
+              {product.offer ? (
+                <View
+                  style={[
+                    styles.offer,
+                    {
+                      backgroundColor: colors.secondary,
+                      flexDirection: isArabic ? 'row-reverse' : 'row',
+                    },
+                  ]}
+                  testID="product-detail-offer"
+                >
+                  <View style={{ flex: 1, alignItems: isArabic ? 'flex-end' : 'flex-start' }}>
+                    <Text style={[styles.offerTitle, { color: colors.secondaryForeground, writingDirection: direction }]}>
+                      {isArabic ? `🔥 خصم ${product.offer.percent}%` : `🔥 ${product.offer.percent}% off`}
+                    </Text>
+                    <Text style={[styles.metaText, { color: colors.mutedForeground, writingDirection: direction }]}>
+                      {isArabic ? 'بدل ' : 'was '}
+                      <Text style={{ textDecorationLine: 'line-through' }}>
+                        {product.offer.originalPrice.toLocaleString('en-US')}
+                      </Text>
+                    </Text>
+                  </View>
+                  <Countdown endsAt={product.offer.endsAt} locale={locale} />
+                </View>
+              ) : null}
               {professionalPending && !professionalAccess ? (
                 <Text
                   style={[
@@ -506,7 +526,33 @@ export function ProductDetailView({
               ) : null}
             </View>
 
-            {description ? (
+            {benefits.length > 0 ? (
+              <View style={[styles.descriptionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: direction, textAlign: isArabic ? 'right' : 'left' }]}>
+                  {isArabic ? 'فوائده' : 'Benefits'}
+                </Text>
+                {benefits.map((benefit) => (
+                  <View
+                    key={`${benefit.label}-${benefit.text}`}
+                    style={[styles.benefit, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}
+                  >
+                    <View style={[styles.benefitIcon, { backgroundColor: colors.secondary }]}>
+                      <MaterialCommunityIcons name="hexagon-slice-6" size={15} color={colors.link} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      {benefit.label ? (
+                        <Text style={[styles.benefitLabel, { color: colors.foreground, writingDirection: direction, textAlign: isArabic ? 'right' : 'left' }]}>
+                          {benefit.label}
+                        </Text>
+                      ) : null}
+                      <Text style={[styles.description, { color: colors.mutedForeground, writingDirection: direction, textAlign: isArabic ? 'right' : 'left' }]}>
+                        {benefit.text}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : description ? (
               <View style={[styles.descriptionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Text style={[styles.sectionTitle, { color: colors.foreground, writingDirection: direction, textAlign: isArabic ? 'right' : 'left' }]}>
                   {isArabic ? 'وصف المنتج' : 'About this product'}
@@ -525,10 +571,9 @@ export function ProductDetailView({
                 {relatedLoading ? (
                   <View style={[styles.relatedLoading, { backgroundColor: colors.secondary }]} />
                 ) : (
-                <ScrollView
+                <HorizontalRow
+                  rtl={isArabic}
                   contentContainerStyle={styles.relatedRow}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
                   testID="product-detail-related"
                 >
                   {relatedProducts.map((related) => (
@@ -543,7 +588,7 @@ export function ProductDetailView({
                       />
                     </View>
                   ))}
-                </ScrollView>
+                </HorizontalRow>
                 )}
               </View>
             ) : null}
@@ -669,6 +714,11 @@ export function ProductDetailView({
 }
 
 const styles = StyleSheet.create({
+  offer: { alignItems: 'center', gap: 10, borderRadius: 16, padding: 11, marginTop: 12 },
+  offerTitle: { fontFamily: 'Cairo_700Bold', fontSize: 15, lineHeight: 24 },
+  benefit: { gap: 11, marginTop: 11 },
+  benefitIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  benefitLabel: { fontFamily: 'Cairo_700Bold', fontSize: 13, lineHeight: 22 },
   root: { flex: 1, minHeight: 0 },
   scrollView: { flex: 1, minHeight: 0 },
   header: {

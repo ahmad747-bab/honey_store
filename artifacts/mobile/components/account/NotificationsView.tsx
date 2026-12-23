@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -26,6 +25,7 @@ import {
   type ListAccountNotificationsParams,
   type AccountData,
 } from '@workspace/api-client-react';
+import { HorizontalRow } from '@/components/HorizontalRow';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import {
   Card, EmptyState, ErrorState, Notice, SectionHeader, errorMessage, s, useDir, type Locale,
@@ -48,21 +48,28 @@ function notificationDate(value: Date | string, locale: Locale) {
   if (Number.isNaN(date.getTime())) return locale === 'ar' ? 'التاريخ غير متاح' : 'Date unavailable';
   const language = locale === 'ar' ? 'ar-SY-u-nu-latn' : 'en-US';
   return new Intl.DateTimeFormat(language, {
-    dateStyle: 'short',
-    timeStyle: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(date);
 }
 
 function notificationIcon(item: AccountNotification) {
   if (item.category === 'delivery') return 'truck-delivery-outline' as const;
   if (item.category === 'account') return 'shield-check-outline' as const;
-  if (item.category === 'offers') return 'file-document-outline' as const;
+  if (item.type === 'reorder_reminder') return 'bee' as const;
+  if (item.category === 'offers') return 'fire' as const;
   return 'archive-outline' as const;
 }
 
 function navigateToNotification(item: AccountNotification, locale: Locale, accountType: string) {
+  if (item.category === 'offers' && item.type !== 'reorder_reminder') {
+    router.push({ pathname: '/home', params: { lang: locale } });
+    return;
+  }
   if (!item.relatedEntityId) return;
-  if (item.category === 'orders') {
+  if (item.category === 'orders' || item.type === 'reorder_reminder') {
     router.push({
       pathname: '/account',
       params: { section: 'order', orderId: item.relatedEntityId, lang: locale },
@@ -80,9 +87,6 @@ function navigateToNotification(item: AccountNotification, locale: Locale, accou
   if (item.category === 'account') {
     router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never);
     return;
-  }
-  if (item.category === 'offers') {
-    router.push({ pathname: '/quotation-details', params: { id: item.relatedEntityId, lang: locale } } as never);
   }
 }
 
@@ -112,8 +116,9 @@ export function PreferenceToggles({ locale, account }: { locale: Locale; account
     <Card style={{ padding: 16, gap: 4 }}>
       <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('تفضيلات الإشعارات', 'Notification preferences')}</Text>
       {row('inAppNotifications', d.t('إشعارات داخل التطبيق', 'In-app notifications'))}
-      {row('emailNotifications', d.t('إشعارات البريد الإلكتروني', 'Email notifications'))}
-      <Notice locale={locale} text={d.t('هذه المفاتيح تحفظ تفضيلك فقط. إرسال الإشعارات الفورية والبريدية غير مُفعّل حاليًا.', 'These switches only save your preference. Push and email delivery are not configured yet.')} />
+      <Text style={[s.hint, { color: c.mutedForeground, textAlign: d.textAlign }]}>
+        {d.t('منخبرك أول ما تتغير حالة طلبك، طول ما التطبيق مفتوح.', 'We tell you as soon as your order moves forward, while the app is open.')}
+      </Text>
       {error ? <Notice locale={locale} tone="error" text={error} /> : null}
     </Card>
   );
@@ -248,8 +253,8 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
         icon="bell-sleep-outline"
         title={emptyTitle}
         body={d.t(
-          'ستظهر هنا التحديثات الحقيقية المتعلقة بحسابك وطلباتك.',
-          'Real updates about your account and orders will appear here.',
+          'كل جديد عن طلباتك والعروض بيوصلك لهون.',
+          'News about your orders and offers arrives here.',
         )}
       />
     );
@@ -263,7 +268,7 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
         const isUnread = !item.readAt;
         return (
           <Pressable
-            accessibilityRole="button"
+            accessibilityRole="link"
             accessibilityLabel={`${d.isArabic ? item.titleAr : item.titleEn}. ${d.t('عرض التفاصيل', 'Open details')}`}
             onPress={() => void openNotification(item)}
             style={[
@@ -314,7 +319,7 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
                   style={[
                     s.hint,
                     notificationStyles.dateText,
-                    { color: c.mutedForeground, textAlign: d.textAlign },
+                    { color: c.mutedForeground, textAlign: d.textAlign, writingDirection: d.writingDirection },
                   ]}
                 >
                   {notificationDate(item.createdAt, locale)}
@@ -384,10 +389,9 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
               </Pressable>
             ) : null}
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator
-            contentContainerStyle={[notificationStyles.categoryTabs, { flexDirection: d.row }]}
+          <HorizontalRow
+            rtl={d.isRtl}
+            contentContainerStyle={notificationStyles.categoryTabs}
             testID="notification-categories"
           >
             {notificationCategories.map((item) => {
@@ -413,7 +417,7 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </HorizontalRow>
           <View style={[notificationStyles.resultRow, { flexDirection: d.row }]}>
             <Text style={[s.hint, { color: c.mutedForeground }]}>
               {d.isArabic ? `${items.length} من ${totalCount} إشعارات` : `${items.length} of ${totalCount} notifications`}

@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { TileMap } from './TileMap';
 import type { TrackingMapProps } from './TrackingMap';
 
 export function TrackingMap({
@@ -62,27 +63,20 @@ export function TrackingMap({
       </View>
 
       <View style={styles.body}>
+        {agentLocation ? (
+          <TileMap courier={agentLocation} destination={destination} />
+        ) : (
         <View style={[styles.iconCircle, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <MaterialCommunityIcons
-            name={agentLocation ? 'map-marker-check-outline' : 'map-marker-radius-outline'}
+            name="map-marker-radius-outline"
             size={28}
             color={isCancelled ? colors.destructive : colors.primary}
           />
         </View>
+        )}
 
         {agentLocation ? (
           <>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              {isArabic ? 'إحداثيات المندوب المسجلة' : 'Verified agent coordinates'}
-            </Text>
-            <Text selectable style={[styles.coords, { color: colors.foreground }]}>
-              {agentLocation.latitude.toFixed(5)}, {agentLocation.longitude.toFixed(5)}
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {isArabic
-                ? 'الخريطة التفاعلية الأصلية متوفرة في تطبيق الهاتف (Android / iOS).'
-                : 'The native interactive map runs on Android and iOS builds.'}
-            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={openExternalMap}
@@ -91,7 +85,7 @@ export function TrackingMap({
             >
               <MaterialCommunityIcons name="open-in-new" size={14} color={colors.card} />
               <Text style={[styles.mapLinkText, { color: colors.card }]}>
-                {isArabic ? 'فتح الموقع في خرائط Google' : 'Open coordinates in Google Maps'}
+                {isArabic ? 'افتح بخرائط Google' : 'Open in Google Maps'}
               </Text>
             </Pressable>
           </>
@@ -115,13 +109,13 @@ export function TrackingMap({
                         ? 'لم يبدأ المندوب مشاركة موقعه بعد'
                         : 'The delivery agent has not started sharing location yet'
                       : isArabic
-                        ? 'بانتظار أول موقع حقيقي من المندوب'
-                        : 'Waiting for the first verified location from the agent'}
+                        ? 'بانتظار موقع المندوب'
+                        : 'Waiting for the courier’s location'}
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
               {isArabic
-                ? 'لا نعرض أي موقع افتراضي؛ ستظهر الإحداثيات والخريطة فور إرسال موقع فعلي.'
-                : 'No simulated location is shown; coordinates appear only when a verified GPS update arrives.'}
+                ? 'أول ما ينطلق المندوب بتشوفه على الخريطة هون.'
+                : 'Once the courier sets off you will see them on the map here.'}
             </Text>
           </>
         )}
@@ -163,8 +157,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingHorizontal: 10,
-    paddingBottom: 6,
+    paddingBottom: 2,
   },
   iconCircle: {
     width: 50,

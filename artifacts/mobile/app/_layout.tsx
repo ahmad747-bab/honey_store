@@ -4,6 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { OrderUpdateBanner } from '@/components/OrderUpdateBanner';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { CartProvider } from '@/providers/CartProvider';
 import { AppPreferencesProvider, useAppPreferences } from '@/providers/AppPreferencesProvider';
@@ -26,9 +27,11 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   const { layoutDirection } = useAppPreferences();
+  // Every screen mirrors its own rows for Arabic (row-reverse), so the base must stay
+  // left-to-right: an RTL base would flip those rows a second time.
   const colors = useOnboardingColors();
   return (
-    <Stack screenOptions={{ headerShown: false, animation: layoutDirection === 'rtl' ? 'slide_from_left' : 'slide_from_right', contentStyle: { backgroundColor: colors.background, direction: layoutDirection } }}>
+    <Stack screenOptions={{ headerShown: false, animation: layoutDirection === 'rtl' ? 'slide_from_left' : 'slide_from_right', contentStyle: { backgroundColor: colors.background, direction: 'ltr' } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -42,6 +45,8 @@ function RootLayoutNav() {
       <Stack.Screen name="categories" options={{ headerShown: false }} />
       <Stack.Screen name="product-listing" options={{ headerShown: false }} />
       <Stack.Screen name="search" options={{ headerShown: false }} />
+      <Stack.Screen name="assistant" options={{ headerShown: false }} />
+      <Stack.Screen name="scan" options={{ headerShown: false }} />
       <Stack.Screen name="cart" options={{ headerShown: false }} />
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="order-confirmation" options={{ headerShown: false }} />
@@ -96,6 +101,7 @@ export default function RootLayout() {
                 <KeyboardProvider>
                   <ErrorBoundary>
                     <RootLayoutNav />
+                    <OrderUpdateBanner />
                   </ErrorBoundary>
                 </KeyboardProvider>
               </GestureHandlerRootView>
