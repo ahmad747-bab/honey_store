@@ -64,8 +64,13 @@ class HoneyFlowAppTest extends TestCase
         $this->assertStringContainsString('المستلم: أم أحمد 0911222333', $address['details']);
         $this->sample('DeliveryAddress', $this->patchJson("/app/api/addresses/{$address['id']}", ['area' => 'كفرسوسة'])->assertOk()
             ->assertJsonPath('street', 'شارع الجلاء')->json());
+        // The map location is optional: it can be set, stays when another field changes, and can be removed.
+        $this->patchJson("/app/api/addresses/{$address['id']}", ['latitude' => 33.51, 'longitude' => 36.29])->assertOk()->assertJsonPath('latitude', 33.51);
+        $this->patchJson("/app/api/addresses/{$address['id']}", ['area' => 'كفرسوسة'])->assertOk()->assertJsonPath('latitude', 33.51);
+        $this->patchJson("/app/api/addresses/{$address['id']}", ['latitude' => null, 'longitude' => null])->assertOk()->assertJsonPath('latitude', null);
         $this->sample('DeliveryAddressList', $this->getJson('/app/api/addresses')->assertOk()->json());
-        $this->sample('CheckoutSummary', $this->getJson('/app/api/checkout')->assertOk()->assertJsonPath('checkoutAvailable', true)->json());
+        $this->sample('CheckoutSummary', $this->getJson('/app/api/checkout')->assertOk()->assertJsonPath('checkoutAvailable', true)
+            ->assertJsonPath('deliveryMethods.0.feeSyp', null)->assertJsonPath('cart.items.0.originalPriceSyp', null)->json());
 
         $body = ['addressId' => $address['id'], 'deliveryMethodCode' => 'store_delivery', 'paymentMethodCode' => 'cash_on_delivery', 'idempotencyKey' => 'k-1'];
         $order = $this->sample('OrderDetails', $this->postJson('/app/api/orders', $body)->assertCreated()->json());
@@ -146,6 +151,8 @@ class HoneyFlowAppTest extends TestCase
         $this->assertArrayNotHasKey('professionalPrice', $guest);
         $this->assertSame(20, $guest['offer']['percent']);
         $this->assertStringNotContainsString('خصم', $guest['descriptionAr']);
+        $line = $this->postJson('/app/api/cart/preview', ['items' => [['productId' => $guest['id'], 'quantity' => 2]]])->assertOk()->json('items.0');
+        $this->assertEquals([$variant->base_price, $price], [$line['originalPriceSyp'], $line['unitPriceSyp']]);
 
         $this->sample('ProductCategoriesResult', $this->getJson('/app/api/categories')->assertOk()->json());
         $this->sample('ProductFilterOptionsResult', $this->getJson('/app/api/filter-options')->assertOk()->json());
@@ -201,6 +208,11 @@ class HoneyFlowAppTest extends TestCase
         $stock = $this->variant('HONEY-05-500')->stock_quantity;
         $this->postJson('/app/api/cart/items', ['productId' => AppId::encode($this->variant('HONEY-05-500')->id), 'quantity' => $stock + 1])
             ->assertStatus(409)->assertJsonPath('code', 'INSUFFICIENT_STOCK');
+        $liked = [AppId::encode($this->variant('HONEY-05-500')->id), AppId::encode($this->variant('HONEY-06-500')->id)];
+        foreach ($liked as $id) {
+            $this->postJson('/app/api/wishlist/items', ['productId' => $id])->assertOk();
+        }
+        $this->assertSame(array_reverse($liked), $this->getJson('/app/api/wishlist')->json('products.*.id'));
         foreach (['WishlistResult' => '/wishlist', 'AccountNotifications' => '/account/notifications', 'RecentSearchesResult' => '/search/recent'] as $schema => $path) {
             $this->sample($schema, $this->getJson('/app/api' . $path)->assertOk()->json());
         }

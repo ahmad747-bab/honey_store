@@ -2,11 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\Offer;
+use App\Models\OrderStatusEvent;
+use App\Services\MobileApp\AppPush;
+use App\Services\MobileApp\AppQuickLogin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -52,11 +59,28 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureRateLimiting();
+        $this->sendAppNotices();
+        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid) => $isValid && $token->name !== AppQuickLogin::NAME);
 
         // خلف نفق (ngrok/cloudflared) أو بروكسي: نثق بترويسات X-Forwarded-* فقط إذا حُدّد TRUSTED_PROXIES في .env
         if ($proxies = env('TRUSTED_PROXIES')) {
             \Illuminate\Http\Middleware\TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
+    }
+
+    /**
+     * إشعارات التطبيق وهو مغلق: بعد حفظ التغيير وبعد تجهيز الرد.
+     */
+    private function sendAppNotices(): void
+    {
+        OrderStatusEvent::created(fn (OrderStatusEvent $event) => DB::afterCommit(
+            fn () => defer(fn () => app(AppPush::class)->orderChanged($event->id)),
+        ));
+        Offer::created(function (Offer $offer) {
+            if ($offer->is_secret) {
+                DB::afterCommit(fn () => defer(fn () => app(AppPush::class)->royalOffer($offer->id)));
+            }
+        });
     }
 
     /**

@@ -54,6 +54,9 @@ class AppPassword
         if (! $this->auth->resetPassword($email, $password)) {
             throw new AppError('RESET_TOKEN_EXPIRED', 410);
         }
+        if ($user = User::whereRaw('lower(email) = ?', [mb_strtolower($email)])->first()) {
+            AppQuickLogin::forgetAll($user);
+        }
     }
 
     public function change(User $user, string $current, string $new): void
@@ -62,6 +65,7 @@ class AppPassword
         if (! $this->accounts->changePassword($user, $current, $new)) {
             throw new AppError('INVALID_CREDENTIALS', 400, __('كلمة المرور الحالية غير صحيحة.'));
         }
+        AppQuickLogin::forgetAll($user);
     }
 
     private function validate(string $password): void

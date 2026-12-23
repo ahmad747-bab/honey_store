@@ -5,8 +5,10 @@ use App\Http\Controllers\MobileApp\AssistantController;
 use App\Http\Controllers\MobileApp\BusinessController;
 use App\Http\Controllers\MobileApp\CatalogController;
 use App\Http\Controllers\MobileApp\CourierController;
+use App\Http\Controllers\MobileApp\DeviceController;
 use App\Http\Controllers\MobileApp\ExtrasController;
 use App\Http\Controllers\MobileApp\NotificationController;
+use App\Http\Controllers\MobileApp\PerksController;
 use App\Http\Controllers\MobileApp\ShopController;
 use App\Http\Controllers\MobileApp\SupportController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,12 @@ Route::middleware('throttle:20,1')->group(function () {
     Route::post('/auth/password-reset/complete', [AccountController::class, 'completePasswordReset']);
 });
 
+// العرض الملكي بهزّ الموبايل، ومفتاح الإشعارات، والدخول بالبصمة
+Route::get('/royal-offer', [PerksController::class, 'royal']);
+Route::post('/royal-offer/reveal', [PerksController::class, 'reveal'])->middleware('throttle:20,1');
+Route::get('/devices/push-key', [DeviceController::class, 'pushKey']);
+Route::post('/auth/quick-login', [DeviceController::class, 'quickLogin'])->middleware('throttle:20,1');
+
 Route::get('/categories', [CatalogController::class, 'categories']);
 Route::get('/filter-options', [CatalogController::class, 'filterOptions']);
 Route::get('/products', [CatalogController::class, 'index']);
@@ -44,6 +52,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AccountController::class, 'me']);
     Route::post('/auth/logout', [AccountController::class, 'logout']);
     Route::post('/auth/password/change', [AccountController::class, 'changePassword'])->middleware('throttle:10,1');
+    Route::post('/auth/quick-login/enable', [DeviceController::class, 'enableQuickLogin']);
+    Route::post('/auth/quick-login/disable', [DeviceController::class, 'disableQuickLogin']);
+    Route::post('/devices', [DeviceController::class, 'register']);
+    Route::post('/devices/forget', [DeviceController::class, 'forget']);
+
+    Route::get('/hive', [PerksController::class, 'hive']);
+    Route::get('/jars', [PerksController::class, 'jars']);
+    Route::post('/jars', [PerksController::class, 'addJar']);
+    Route::patch('/jars/{jarId}', [PerksController::class, 'updateJar']);
+    Route::delete('/jars/{jarId}', [PerksController::class, 'removeJar']);
+
     Route::get('/account', [AccountController::class, 'account']);
     Route::patch('/account', [AccountController::class, 'updateAccount']);
     Route::get('/account/professional-application', [BusinessController::class, 'application']);

@@ -146,6 +146,12 @@
                                 <p class="font-bold text-honey-800 whitespace-nowrap">{{ $money($item['subtotal']) }}</p>
                             </li>
                         @endforeach
+                        @if($order['discount'] > 0)
+                            <li class="flex items-center justify-between p-3 sm:p-4 text-sm font-bold text-emerald-700">
+                                <span>👑 <x-t ar="خصم خليتي من التطبيق" en="Honeycomb reward from the app" /></span>
+                                <span dir="ltr">−{{ $money($order['discount']) }}</span>
+                            </li>
+                        @endif
                         <li class="flex items-center justify-between p-3 sm:p-4 bg-honey-50/60 rounded-b-2xl">
                             <span class="font-bold text-honey-900"><x-t ar="المجموع" en="Total" /></span>
                             <span class="font-display text-xl font-bold honey-text-dark">

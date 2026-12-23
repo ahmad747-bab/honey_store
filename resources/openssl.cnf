@@ -1,0 +1,4 @@
+# Minimal file for openssl_pkey_new() on Windows (App\Services\MobileApp\WebPush)
+[req]
+distinguished_name = dn
+[dn]

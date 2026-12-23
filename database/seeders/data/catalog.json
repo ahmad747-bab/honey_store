@@ -629,7 +629,7 @@
                             "weight_label": "٢٥٠ غرام",
                             "weight_label_en": "250 g",
                             "weight_grams": 250,
-                            "price": 2500,
+                            "price": 1100,
                             "image_url": "images/honey_5_4.jpg",
                             "is_active": true,
                             "sort_order": 2
@@ -639,7 +639,7 @@
                             "weight_label": "٥٠٠ غرام",
                             "weight_label_en": "500 g",
                             "weight_grams": 500,
-                            "price": 5000,
+                            "price": 2100,
                             "image_url": "images/honey_5_5.jpg",
                             "is_active": true,
                             "sort_order": 3
@@ -649,7 +649,7 @@
                             "weight_label": "١٠٠٠ غرام (كيلو)",
                             "weight_label_en": "1 kg",
                             "weight_grams": 1000,
-                            "price": 9500,
+                            "price": 4000,
                             "image_url": "images/honey_5_6.jpg",
                             "is_active": true,
                             "sort_order": 4
@@ -1801,7 +1801,7 @@
                             "weight_label": "٥٠٠ غرام",
                             "weight_label_en": "500 g",
                             "weight_grams": 500,
-                            "price": 2200,
+                            "price": 1900,
                             "image_url": "images/honey_14_5.jpg",
                             "is_active": true,
                             "sort_order": 3
@@ -2197,7 +2197,7 @@
                             "weight_label": "٢٥٠ غرام",
                             "weight_label_en": "250 g",
                             "weight_grams": 250,
-                            "price": 1450,
+                            "price": 950,
                             "image_url": "images/honey_17_4.jpg",
                             "is_active": true,
                             "sort_order": 2
@@ -2207,7 +2207,7 @@
                             "weight_label": "٥٠٠ غرام",
                             "weight_label_en": "500 g",
                             "weight_grams": 500,
-                            "price": 2800,
+                            "price": 1800,
                             "image_url": "images/honey_17_5.jpg",
                             "is_active": true,
                             "sort_order": 3
@@ -2217,7 +2217,7 @@
                             "weight_label": "١٠٠٠ غرام (كيلو)",
                             "weight_label_en": "1 kg",
                             "weight_grams": 1000,
-                            "price": 5450,
+                            "price": 3500,
                             "image_url": "images/honey_17_6.jpg",
                             "is_active": true,
                             "sort_order": 4

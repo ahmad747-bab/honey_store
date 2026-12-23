@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class AppCart
 {
-    public function __construct(private readonly AppCatalog $catalog)
+    public function __construct(private readonly AppCatalog $catalog, private readonly AppHive $hive)
     {
     }
 
@@ -100,6 +100,8 @@ class AppCart
                 'imageRef'      => $view['images'][0]['imageRef'] ?? null,
                 'quantity'      => $line['qty'],
                 'unitPriceSyp'  => AppId::money($item['price']),
+                // السعر قبل العرض، ليحسب التطبيق "كم وفّرت"
+                'originalPriceSyp' => isset($view['offer']['originalPrice']) ? AppId::money($view['offer']['originalPrice']) : null,
                 'lineTotalSyp'  => AppId::money($item['price'] * $line['qty']),
                 'priceChanged'  => $changed,
                 'canIncrease'   => $item['available'] && $line['qty'] < $item['stock'],
@@ -107,14 +109,19 @@ class AppCart
             ];
         }
 
+        // مكافأة "خليتي" الجاهزة تُحسب لحالها على الطلب القادم
+        $reward = $entries === [] ? null : $this->hive->ready($user);
+        $discount = $reward?->discountOn($total) ?? 0.0;
+
         return [
             'items'             => $entries,
             'itemCount'         => array_sum(array_column($entries, 'quantity')),
             'currencyCode'      => 'SYP',
             'subtotalSyp'       => AppId::money($total),
-            'discountSyp'       => AppId::money(0),
+            'discountSyp'       => AppId::money($discount),
+            'hiveReward'        => $reward ? ['id' => AppId::encode($reward->id), 'percent' => $reward->percent] : null,
             'deliveryFeeSyp'    => null,
-            'totalSyp'          => AppId::money($total),
+            'totalSyp'          => AppId::money($total - $discount),
             'checkoutAvailable' => $user !== null && $entries !== [] && array_merge(...array_column($entries, 'issueCodes')) === [],
         ];
     }

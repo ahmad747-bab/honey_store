@@ -42,12 +42,12 @@ class OrderPlacementTest extends TestCase
 
         $this->assertSame($user->id, $order->user_id);
         $this->assertSame(5, $order->total_items);
-        $this->assertEquals(2 * 5000 + 3 * 980, (float) $order->total_price);
+        $this->assertEquals(2 * 2100 + 3 * 980, (float) $order->total_price);
         $this->assertCount(2, $order->items);
         $this->assertSame('pending', $order->order_status);
         $this->assertSame('sham_cash', $order->payment->payment_method);
         $this->assertSame('pending', $order->payment->status);
-        $this->assertEquals(12940, (float) $order->payment->amount);
+        $this->assertEquals(7140, (float) $order->payment->amount);
         $this->assertSame('pending_assignment', $order->delivery->delivery_status);
         $this->assertSame('دمشق', $order->address->city);
         $this->assertTrue($order->address->is_default);
@@ -146,9 +146,9 @@ class OrderPlacementTest extends TestCase
         $pending = $this->placeOrder($this->makeBusiness('pharmacist', 'pending'), ['HONEY-05-500' => 1]);
         $merchant = $this->placeOrder($this->makeBusiness('merchant', 'approved'), ['HONEY-05-500' => 1]);
 
-        $this->assertEquals(4500, (float) $approved->total_price);   // صيدلي معتمد: خصم 10%
-        $this->assertEquals(5000, (float) $pending->total_price);    // بانتظار الاعتماد: سعر الأفراد
-        $this->assertEquals(4250, (float) $merchant->total_price);   // تاجر معتمد: خصم 15%
+        $this->assertEquals(1890, (float) $approved->total_price);   // صيدلي معتمد: خصم 10%
+        $this->assertEquals(2100, (float) $pending->total_price);    // بانتظار الاعتماد: سعر الأفراد
+        $this->assertEquals(1785, (float) $merchant->total_price);   // تاجر معتمد: خصم 15%
     }
 
     public function test_non_json_order_redirects_to_whatsapp(): void

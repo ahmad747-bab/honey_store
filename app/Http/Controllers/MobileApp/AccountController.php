@@ -139,7 +139,7 @@ class AccountController extends Controller
             'preferences'                        => ['sometimes', 'array'],
             'preferences.inAppNotifications'     => ['required_with:preferences', 'boolean'],
             'preferences.emailNotifications'     => ['required_with:preferences', 'boolean'],
-            'preferences.notificationCategories' => ['required_with:preferences', 'array:orders,delivery,account'],
+            'preferences.notificationCategories' => ['required_with:preferences', 'array:orders,delivery,account,offers'],
             'preferences.notificationCategories.*' => ['boolean'],
             'appPreferences'                     => ['sometimes', 'array'],
             'appPreferences.locale'              => ['required_with:appPreferences', 'in:ar,en'],

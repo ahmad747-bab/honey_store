@@ -20,6 +20,7 @@ class Order extends Model
         'quote_id',
         'total_items',
         'total_price',
+        'discount_amount',
         'payment_method',
         'order_status',
     ];
@@ -29,6 +30,7 @@ class Order extends Model
         return [
             'total_items' => 'integer',
             'total_price' => 'decimal:2',
+            'discount_amount' => 'float',
             'created_at'  => 'datetime',
         ];
     }

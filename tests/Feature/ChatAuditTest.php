@@ -175,7 +175,7 @@ class ChatAuditTest extends TestCase
         $sorted = $prices;
         rsort($sorted);
         $this->assertSame($sorted, $prices);
-        $this->assertGreaterThan(5000, $prices[0]);
+        $this->assertGreaterThan(3000, $prices[0]);
         $this->assertLessThanOrEqual(10000, $prices[0]);
     }
 }

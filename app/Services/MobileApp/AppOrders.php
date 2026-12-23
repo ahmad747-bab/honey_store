@@ -36,7 +36,7 @@ class AppOrders
             'deliveryMethods'         => [self::DELIVERY + [
                 'descriptionAr'     => 'رسوم التوصيل بيخبرك فيها المتجر وقت تأكيد الطلب.',
                 'descriptionEn'     => 'The store confirms the delivery fee with you.',
-                'feeSyp'            => AppId::money(0),
+                'feeSyp'            => null, // المتجر يحددها لاحقاً، وليست مجانية
                 'estimatedTotalSyp' => $cart['totalSyp'],
                 'currencyCode'      => 'SYP',
                 'kind'              => 'standard_city',
@@ -89,6 +89,7 @@ class AppOrders
                 $order = $this->orders->place($user, [
                     'address_id'     => $addressId,
                     'payment_method' => $paymentMethod,
+                    'hive_reward_id' => AppId::decode($cart['hiveReward']['id'] ?? null) ?: null,
                     'items'          => array_map(fn ($item) => [
                         'product_variant_id' => AppId::decode($item['productId']),
                         'quantity'           => $item['quantity'],
@@ -160,13 +161,13 @@ class AppOrders
             'pickupLocation'          => null,
             'address'                 => collect($this->account->addressView($user, $o['address']))->except(['latitude', 'longitude', 'isDefault'])->all(),
             'itemCount'               => $o['totalItems'],
-            'subtotalSyp'             => AppId::money($o['totalPrice']),
+            'subtotalSyp'             => AppId::money($o['totalPrice'] + $o['discount']),
             'deliveryFeeSyp'          => AppId::money(0),
             'deliveryDistanceKm'      => null,
             'deliveryDistanceMethod'  => null,
             'deliveryPricingMode'     => null,
             'deliveryPricingRevision' => null,
-            'discountSyp'             => AppId::money(0),
+            'discountSyp'             => AppId::money($o['discount']),
             'totalSyp'                => AppId::money($o['totalPrice']),
             'currencyCode'            => 'SYP',
             'items'                   => array_map(fn ($i) => [

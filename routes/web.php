@@ -112,3 +112,10 @@ Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])
 Route::post('/chatbot/voice', [ChatbotController::class, 'voice'])
     ->middleware('throttle:chatbot-voice')
     ->name('chatbot.voice');
+
+// التطبيق كصفحة: من المتصفح، ومن الشاشة الرئيسية على الآيفون. يُبنى من مشروع التطبيق إلى public/m
+Route::get('/m/{path?}', function () {
+    abort_unless(is_file($page = public_path('m/index.html')), 404);
+
+    return response()->file($page, ['Cache-Control' => 'no-cache']);
+})->where('path', '[^.]*')->withoutMiddleware('web')->name('app.web');

@@ -71,7 +71,7 @@ class AppAccount
     {
         return $this->saved($user)['preferences'] ?? [
             'inAppNotifications' => true, 'emailNotifications' => false,
-            'notificationCategories' => ['orders' => true, 'delivery' => true, 'account' => true],
+            'notificationCategories' => ['orders' => true, 'delivery' => true, 'account' => true, 'offers' => true],
         ];
     }
 
@@ -141,8 +141,8 @@ class AppAccount
             'area'           => $data['area'] ?? $old['area'] ?? null,
             'street_address' => $data['street'] ?? $old['street'] ?? null,
             'details'        => $this->details($user, $data, $old),
-            'latitude'       => $data['latitude'] ?? $old['lat'] ?? null,
-            'longitude'      => $data['longitude'] ?? $old['lng'] ?? null,
+            'latitude'       => array_key_exists('latitude', $data) ? $data['latitude'] : ($old['lat'] ?? null),
+            'longitude'      => array_key_exists('longitude', $data) ? $data['longitude'] : ($old['lng'] ?? null),
             'is_default'     => (bool) ($data['isDefault'] ?? false),
         ];
 

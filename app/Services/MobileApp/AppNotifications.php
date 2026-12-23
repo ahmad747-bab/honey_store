@@ -3,6 +3,7 @@
 namespace App\Services\MobileApp;
 
 use App\Models\BusinessProfile;
+use App\Models\HoneyJar;
 use App\Models\Offer;
 use App\Models\OrderStatusEvent;
 use App\Models\User;
@@ -20,6 +21,8 @@ class AppNotifications
     private const BUSINESS = 2_000_000_000;
     private const REORDER = 3_000_000_000;
     private const ARRIVED = 4_000_000_000;
+    private const HIVE = 5_000_000_000;
+    private const JAR = 6_000_000_000;
     private const REORDER_DAYS = 30;
 
     private const ORDER_TEXTS = [
@@ -31,8 +34,12 @@ class AppNotifications
         'cancelled'        => ['orders', 'تم إلغاء الطلب', 'Your order was cancelled', 'إذا كان بالغلط، اطلبه من جديد أو تواصل معنا.', 'If this was a mistake, order again or contact us.'],
     ];
 
-    public function __construct(private readonly AppAccount $account, private readonly AppCourier $courier)
-    {
+    public function __construct(
+        private readonly AppAccount $account,
+        private readonly AppCourier $courier,
+        private readonly AppHive $hive,
+        private readonly AppJars $jars,
+    ) {
     }
 
     public function list(User $user, ?string $category, ?string $cursor, int $limit): array
@@ -74,7 +81,7 @@ class AppNotifications
         $prefs = $this->account->preferences($user)['notificationCategories'];
         $state = $this->state($user);
 
-        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->offers($user), ...$this->business($user), ...$this->reorder($user)])
+        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->offers($user), ...$this->business($user), ...$this->hiveReady($user), ...$this->jarsLow($user), ...$this->reorder($user)])
             ->filter(fn ($n) => ($prefs[$n['category']] ?? true) && ! isset($state['hidden'][$n['id']]))
             ->sortByDesc('createdAt')
             ->take(100)
@@ -132,7 +139,29 @@ class AppNotifications
             'صارت أسعارك الخاصة ظاهرة على كل المنتجات.', 'Your trade prices now show on every product.', $profile->approved_at ?? $profile->created_at ?? $user->created_at, 'account', AppId::encode($user->id))];
     }
 
-    /** بعد شهر من آخر طلب وصل: تذكير لطيف بإعادة الطلب */
+    private function hiveReady(User $user): array
+    {
+        $reward = $this->hive->ready($user);
+
+        return $reward === null ? [] : [$this->item(self::HIVE + $reward->id, 'offers', 'hive_ready', 'اكتملت خليتك 👑', 'Your honeycomb is full 👑',
+            "كسبت خصم {$reward->percent}% على طلبك الجاي من التطبيق.", "You earned {$reward->percent}% off your next order in the app.", $reward->created_at, null, null)];
+    }
+
+    /** "خزانتي": مرطبان بقي منه القليل */
+    private function jarsLow(User $user): array
+    {
+        return $this->jars->of($user)->filter(fn (HoneyJar $jar) => $jar->isLow() && $jar->variant?->product)->map(function (HoneyJar $jar) {
+            $product = $jar->variant->product;
+            $days = $jar->daysLeft();
+            $arabicDays = match (true) { $days === 1 => 'يوم واحد', $days === 2 => 'يومين', $days <= 10 => "{$days} أيام", default => "{$days} يوم" };
+
+            return $this->item(self::JAR + $jar->id, 'offers', 'jar_low', "{$product->name_ar} قرّب يخلص 🍯", 'Running low: ' . ($product->name_en ?: $product->name_ar) . ' 🍯',
+                $days > 0 ? "الباقي بمرطبانك بيكفّي {$arabicDays} تقريباً. بدك نجهّز لك غيره؟" : 'حسب تقديرنا خلص المرطبان. بدك نجهّز لك غيره؟',
+                $days > 0 ? "About {$days} " . ($days === 1 ? 'day' : 'days') . ' left. Shall we prepare another one?' : 'By our estimate it is finished. Shall we prepare another one?', $jar->lowSince(), null, null);
+        })->values()->all();
+    }
+
+    /** بعد شهر من آخر طلب وصل: تذكير لطيف بإعادة الطلب (من عنده خزانة تكفيه تنبيهاتها) */
     private function reorder(User $user): array
     {
         $last = OrderStatusEvent::query()->join('orders', 'orders.id', '=', 'order_status_events.order_id')
@@ -140,7 +169,7 @@ class AppNotifications
             ->latest('order_status_events.id')->first(['order_status_events.order_id', 'order_status_events.created_at']);
         $due = $last?->created_at->copy()->addDays(self::REORDER_DAYS);
         $orderedSince = $last && $user->orders()->where('id', '>', $last->order_id)->exists();
-        if (! $last || $orderedSince || $due->isFuture()) {
+        if (! $last || $orderedSince || $due->isFuture() || $this->jars->of($user)->isNotEmpty()) {
             return [];
         }
 

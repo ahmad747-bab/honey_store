@@ -101,6 +101,7 @@ class AppCourier
         if ($status === 'arrived') {
             $d->update(['delivery_status' => 'arrived']);
             $this->track($d, ['arrivedAt' => now()->toIso8601ZuluString()]);
+            defer(fn () => app(AppPush::class)->courierArrived($d->order_id, $d->order->user));
         } else {
             $this->orders->setStatus($d->order_id, $status, 'courier');
         }

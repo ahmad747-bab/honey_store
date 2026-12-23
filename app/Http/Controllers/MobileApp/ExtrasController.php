@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\MobileApp;
 
 use App\Http\Controllers\Controller;
+use App\Services\MobileApp\AppCatalog;
 use App\Services\MobileApp\AppError;
 use App\Services\MobileApp\AppId;
 use Illuminate\Http\JsonResponse;
@@ -13,9 +14,15 @@ use Illuminate\Support\Facades\Cache;
 /** المفضلة وآخر عمليات البحث (تُحفظ في الكاش لكل مستخدم) */
 class ExtrasController extends Controller
 {
-    public function wishlist(Request $request): JsonResponse
+    public function wishlist(Request $request, AppCatalog $catalog): JsonResponse
     {
-        return response()->json(['productIds' => $this->wished($request)]);
+        $ids = $this->wished($request);
+        $products = $catalog->all($request->user())->pluck('view')->keyBy('id');
+
+        return response()->json([
+            'productIds' => $ids,
+            'products'   => collect($ids)->reverse()->map(fn ($id) => $products[$id] ?? null)->filter()->values(),
+        ]);
     }
 
     public function wish(Request $request): JsonResponse

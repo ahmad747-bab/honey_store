@@ -4,6 +4,7 @@ namespace App\Services\Store\Database;
 
 use App\Models\Address;
 use App\Models\Delivery;
+use App\Models\HiveReward;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusEvent;
@@ -90,15 +91,22 @@ class DatabaseOrderService implements OrderService
                 $lines[] = compact('variant', 'qty', 'unitPrice', 'subtotal');
             }
 
+            // مكافأة "خليتي" من التطبيق: خصم على المجموع يُستعمل مرة واحدة
+            $reward = empty($data['hive_reward_id']) ? null
+                : HiveReward::where('user_id', $user->id)->whereNull('order_id')->lockForUpdate()->find($data['hive_reward_id']);
+            $discount = $reward?->discountOn($totalPrice) ?? 0.0;
+
             $order = Order::create([
                 'user_id'        => $user->id,
                 'address_id'     => $address->id,
                 'quote_id'       => $quoteId,
                 'total_items'    => $totalItems,
-                'total_price'    => round($totalPrice, 2),
+                'total_price'    => round($totalPrice - $discount, 2),
+                'discount_amount' => $discount,
                 'payment_method' => $paymentMethod,
                 'order_status'   => 'pending',
             ]);
+            $reward?->update(['order_id' => $order->id]);
 
             foreach ($lines as $line) {
                 OrderItem::create([
@@ -180,6 +188,7 @@ class DatabaseOrderService implements OrderService
             'createdAt'      => $order->created_at,
             'totalItems'     => (int) $order->total_items,
             'totalPrice'     => (float) $order->total_price,
+            'discount'       => (float) $order->discount_amount,
             'paymentMethod'  => $order->payment_method,
             'paymentStatus'  => $order->payment?->status,
             'deliveryStatus' => $order->delivery?->delivery_status,
@@ -226,6 +235,7 @@ class DatabaseOrderService implements OrderService
             }
 
             $order->update(['order_status' => 'cancelled']);
+            $this->returnReward($order);
             OrderStatusEvent::create(['order_id' => $order->id, 'status' => 'cancelled', 'note' => 'customer']);
             $order->payment()->where('status', 'pending')->update(['status' => 'failed']);
             $order->delivery()->where('delivery_status', 'pending_assignment')->update([
@@ -269,6 +279,7 @@ class DatabaseOrderService implements OrderService
                     $order->payment()->where('status', 'pending')->where('payment_method', 'cash_on_delivery')->update(['status' => 'paid']);
                 })(),
                 'cancelled' => (function () use ($order) {
+                    $this->returnReward($order);
                     foreach ($order->items->sortBy('product_variant_id') as $item) {
                         ProductVariant::whereKey($item->product_variant_id)->lockForUpdate()->increment('stock_quantity', $item->quantity);
                     }
@@ -280,6 +291,12 @@ class DatabaseOrderService implements OrderService
 
             return self::STATUS_UPDATED;
         });
+    }
+
+    /** طلب ملغى: مكافأة الخلية ترجع للزبون */
+    private function returnReward(Order $order): void
+    {
+        HiveReward::where('order_id', $order->id)->update(['order_id' => null]);
     }
 
     /**
@@ -362,6 +379,9 @@ class DatabaseOrderService implements OrderService
 
         $text[] = '--------------------';
         $text[] = "عدد القطع: {$order->total_items}";
+        if ($order->discount_amount > 0) {
+            $text[] = 'خصم خليتي: -' . number_format($order->discount_amount) . " {$currency}";
+        }
         $text[] = 'الإجمالي: ' . number_format((float) $order->total_price) . " {$currency}";
 
         return 'https://wa.me/' . config('services.whatsapp.phone') . '?text=' . rawurlencode(implode("\n", $text));

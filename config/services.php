@@ -66,4 +66,11 @@ return [
         'phone' => env('WHATSAPP_PHONE', '963947751463'),
     ],
 
+    // إشعارات المتصفح والآيفون (php artisan store:push keys)
+    'web_push' => [
+        'public'  => env('WEB_PUSH_PUBLIC_KEY'),
+        'private' => env('WEB_PUSH_PRIVATE_KEY'),
+        // عنوان المتجر جوّا التوقيع. لازم https: آبل ترفض http و localhost
+        'subject' => env('WEB_PUSH_SUBJECT') ?: (str_starts_with((string) env('APP_URL'), 'https://') ? env('APP_URL') : 'https://esraa-honey.example.com'),
+    ],
 ];

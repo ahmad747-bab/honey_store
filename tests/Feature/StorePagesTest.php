@@ -32,7 +32,7 @@ class StorePagesTest extends TestCase
             ->assertOk()
             ->assertSee('عسل السدر')
             ->assertSee('عسل الأشواك')
-            ->assertSee('5,000 ليرة جديدة')       // عسل السدر 500 غ
+            ->assertSee('2,100 ليرة جديدة')       // عسل السدر 500 غ
             ->assertSee('غير متوفر حالياً');       // عسل السدر 30 غ غير متوفر
     }
 
@@ -58,10 +58,10 @@ class StorePagesTest extends TestCase
     public function test_approved_pharmacist_sees_discounted_price_and_pending_does_not(): void
     {
         $this->actingAs($this->makeBusiness('pharmacist', 'approved'))
-            ->get('/honey-types')->assertSee('4,500 ليرة جديدة');   // 5000 - 10%
+            ->get('/honey-types')->assertSee('1,890 ليرة جديدة');   // 2100 - 10%
 
         $this->actingAs($this->makeBusiness('pharmacist', 'pending'))
-            ->get('/honey-types')->assertDontSee('4,500 ليرة جديدة');
+            ->get('/honey-types')->assertDontSee('1,890 ليرة جديدة');
     }
 
     public function test_catalog_service_shape_is_ready_for_the_views(): void
@@ -75,7 +75,7 @@ class StorePagesTest extends TestCase
         $this->assertCount(4, $sidr['variants']);
 
         $v500 = collect($sidr['variants'])->firstWhere('labelEn', '500 g');
-        $this->assertSame(5000.0, $v500['price']);
+        $this->assertSame(2100.0, $v500['price']);
         $this->assertSame('available', $v500['status']);
         $this->assertSame(100, $v500['stock']);
 
