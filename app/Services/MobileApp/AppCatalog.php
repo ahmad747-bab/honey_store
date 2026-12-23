@@ -129,12 +129,13 @@ class AppCatalog
             'slug'          => $product['slug'] . '--' . $variant['id'],
             'category'      => $category,
             'family'        => ['slug' => $product['slug'], 'nameAr' => $product['nameAr'], 'nameEn' => $product['nameEn']],
-            'sizeLabelAr'   => $variant['labelAr'],
+            // أرقام الأحجام بنفس شكل أرقام الأسعار في التطبيق
+            'sizeLabelAr'   => AppId::digits($variant['labelAr']),
             'sizeLabelEn'   => $variant['labelEn'],
             'nameAr'        => $product['nameAr'],
             'nameEn'        => $product['nameEn'],
-            'descriptionAr' => $this->description($product, $variant, 'Ar'),
-            'descriptionEn' => $this->description($product, $variant, 'En'),
+            'descriptionAr' => $this->description($product, 'Ar'),
+            'descriptionEn' => $this->description($product, 'En'),
             'benefitsAr'    => $this->content($product['benefitsAr']),
             'benefitsEn'    => $this->content($product['benefitsEn']),
             'specsAr'       => $this->content($product['specsAr']),
@@ -147,6 +148,14 @@ class AppCatalog
             // الزبون العادي يرى سعره بعد العرض. الصيدلي/التاجر المعتمد: سعره في professionalPrice
             'retailPrice'   => $trade ? (float) $variant['basePrice'] : (float) $variant['price'],
             ...($trade ? ['professionalPrice' => (float) $variant['price']] : []),
+            // العرض كبيانات (عد تنازلي وسعر قديم)، وليس فقط كنص في الوصف
+            'offer'         => $variant['offer'] === null || $trade ? null : [
+                'percent'       => (int) $variant['offer']['percent'],
+                'titleAr'       => $variant['offer']['titleAr'] ?: null,
+                'titleEn'       => $variant['offer']['titleEn'] ?: null,
+                'endsAt'        => $variant['offer']['endsAt'],
+                'originalPrice' => (float) $variant['basePrice'],
+            ],
             'priceCurrency' => 'SYP',
             'availability'  => $variant['status'] === 'available' ? 'available' : 'unavailable',
             'canPurchase'   => $variant['status'] === 'available',
@@ -163,17 +172,10 @@ class AppCatalog
         ];
     }
 
-    /** التطبيق لا يملك مكاناً للعرض، فنكتبه أول الوصف ثم الفوائد */
-    private function description(array $product, array $variant, string $lang): string
+    /** سطرا الوصف في بطاقة المنتج: فوائده (العرض له حقله الخاص) */
+    private function description(array $product, string $lang): string
     {
         $lines = [];
-        if ($offer = $variant['offer']) {
-            $base = number_format($variant['basePrice']);
-            $title = $offer["title{$lang}"];
-            // بطاقة التطبيق تعرض أول سطرين فقط: الخصم أولاً ثم اسم العرض ومدته
-            $lines[] = $lang === 'Ar' ? "🔥 خصم {$offer['percent']}% بدل {$base}" : "🔥 {$offer['percent']}% off, was {$base}";
-            $lines[] = trim(($title ? "{$title}. " : '') . $offer["ends{$lang}"]);
-        }
         foreach ($product["benefits{$lang}"] as $benefit) {
             $lines[] = trim(($benefit['label'] !== '' ? $benefit['label'] . ': ' : '') . $benefit['text']);
         }

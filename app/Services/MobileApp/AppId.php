@@ -19,4 +19,10 @@ final class AppId
     {
         return number_format($amount, 2, '.', '');
     }
+
+    /** التطبيق يعرض كل الأرقام بشكل واحد (1000 وليس ١٠٠٠) */
+    public static function digits(string $text): string
+    {
+        return strtr($text, array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩'), range(0, 9)));
+    }
 }

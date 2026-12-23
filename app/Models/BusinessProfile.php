@@ -17,6 +17,7 @@ class BusinessProfile extends Model
         'business_type',
         'business_name',
         'license_document_url',
+        'application',
         'approval_status',
         'approved_by',
         'approved_at',
@@ -26,6 +27,7 @@ class BusinessProfile extends Model
     {
         return [
             'approved_at' => 'datetime',
+            'application' => 'array', // تفاصيل طلب التطبيق وبيانات ملف الرخصة
             'created_at'  => 'datetime',
         ];
     }

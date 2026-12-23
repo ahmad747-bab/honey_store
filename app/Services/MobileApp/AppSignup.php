@@ -23,7 +23,7 @@ class AppSignup
     {
     }
 
-    /** @param array{fullName:string, email:string, phone:string, password:string} $data الهاتف بصيغة 09xxxxxxxx */
+    /** @param array{accountType:string, fullName:string, email:string, phone:string, password:string} $data الهاتف بصيغة 09xxxxxxxx */
     public function register(array $data): User
     {
         [$first, $last] = array_pad(preg_split('/\s+/u', trim($data['fullName']), 2), 2, '');
@@ -35,6 +35,8 @@ class AppSignup
                 'email'      => $this->email($data['email']),
                 'phone'      => $data['phone'],
                 'password'   => $data['password'],
+                // التاجر والصيدلي: الحساب ينتظر الموافقة، وباقي بياناته من شاشة "التسجيل المهني"
+                ...($data['accountType'] === 'customer' ? [] : ['account_category' => 'business', 'business_role' => $data['accountType'], 'business_name' => '']),
             ]);
         } catch (ValidationException) {
             throw new AppError('EMAIL_ALREADY_REGISTERED', 409);
@@ -51,7 +53,13 @@ class AppSignup
         if (! Cache::has($this->key($email))) {
             return null;
         }
-        $issued = $this->codes->issue($email, self::PURPOSE, self::DIGITS);
+
+        return $this->delivery($email, $this->codes->issue($email, self::PURPOSE, self::DIGITS));
+    }
+
+    /** بيانات إرسال الرمز بالشكل الذي تعرضه شاشة الرمز في التطبيق */
+    public function delivery(string $email, array $issued): array
+    {
         [$name, $domain] = explode('@', $email, 2);
 
         return [
@@ -68,16 +76,22 @@ class AppSignup
         $email = $this->email($email);
         $user = User::find(Cache::get($this->key($email))) ?? throw new AppError('VERIFICATION_CODE_EXPIRED', 410);
 
-        match ($this->codes->verify($email, self::PURPOSE, $code)) {
+        $this->check($this->codes->verify($email, self::PURPOSE, $code));
+        Cache::forget($this->key($email));
+        $this->auth->markEmailVerified($user);
+
+        return $user;
+    }
+
+    /** نتيجة التحقق من الرمز كخطأ يفهمه التطبيق */
+    public function check(string $result): void
+    {
+        match ($result) {
             VerificationCodes::OK       => null,
             VerificationCodes::INVALID  => throw new AppError('INVALID_VERIFICATION_CODE', 400),
             VerificationCodes::TOO_MANY => throw new AppError('VERIFICATION_ATTEMPTS_EXCEEDED', 410),
             default                     => throw new AppError('VERIFICATION_CODE_EXPIRED', 410),
         };
-        Cache::forget($this->key($email));
-        $this->auth->markEmailVerified($user);
-
-        return $user;
     }
 
     private function email(string $email): string

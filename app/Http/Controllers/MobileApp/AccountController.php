@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\MobileApp\AppAccount;
 use App\Services\MobileApp\AppError;
 use App\Services\MobileApp\AppId;
+use App\Services\MobileApp\AppPassword;
 use App\Services\MobileApp\AppSignup;
 use App\Services\Store\Contracts\AccountService;
 use App\Services\Store\Contracts\AuthService;
@@ -37,12 +38,12 @@ class AccountController extends Controller
 
     public function register(Request $request, AppSignup $signup): JsonResponse
     {
-        // الصيدلي والتاجر يسجّلون من الموقع (طلبهم يحتاج موافقة)
-        if ($request->input('accountType') !== 'customer') {
+        $type = $request->input('accountType');
+        if (! in_array($type, ['customer', 'merchant', 'pharmacist'], true)) {
             throw new AppError('FORBIDDEN', 403);
         }
 
-        $data = ['phone' => $this->account->local((string) $request->input('phone'))] + $request->only('fullName', 'email', 'password');
+        $data = ['accountType' => $type, 'phone' => $this->account->local((string) $request->input('phone'))] + $request->only('fullName', 'email', 'password');
         $check = Validator::make($data, [
             'fullName' => ['required', 'string', 'min:2', 'max:160'],
             'email'    => ['required', 'string', 'email', 'max:150'],
@@ -63,17 +64,23 @@ class AccountController extends Controller
         return response()->json(['user' => $this->account->publicUser($user), 'verification' => $signup->sendCode($user->email)], 201);
     }
 
-    public function resendCode(Request $request, AppSignup $signup): JsonResponse
+    public function resendCode(Request $request, AppSignup $signup, AppPassword $password): JsonResponse
     {
-        $sent = $request->input('purpose') === 'registration' ? $signup->sendCode((string) $request->input('contact')) : null;
+        $contact = (string) $request->input('contact');
+        $sent = $request->input('purpose') === 'registration' ? $signup->sendCode($contact) : $password->sendCode($contact);
 
         return response()->json(['message' => __('إذا كان هناك تسجيل بانتظار التأكيد فقد أُرسل رمز جديد.'), 'verification' => $sent], 202);
     }
 
-    public function verifyCode(Request $request, AppSignup $signup): JsonResponse
+    public function verifyCode(Request $request, AppSignup $signup, AppPassword $password): JsonResponse
     {
-        if ($request->input('purpose') !== 'registration') {
-            throw new AppError('INVALID_VERIFICATION_CODE', 400);
+        if ($request->input('purpose') === 'password_reset') {
+            return response()->json([
+                'purpose'    => 'password_reset',
+                'user'       => null,
+                'session'    => null,
+                'resetToken' => $password->confirm((string) $request->input('contact'), (string) $request->input('code')),
+            ]);
         }
         $user = $signup->confirm((string) $request->input('contact'), (string) $request->input('code'));
 
@@ -97,22 +104,51 @@ class AccountController extends Controller
         return response()->json(['user' => $this->account->publicUser($request->user())]);
     }
 
+    public function requestPasswordReset(Request $request, AppPassword $password): JsonResponse
+    {
+        return response()->json([
+            'message'      => __('إذا كان الحساب موجوداً فقد أُرسل رمز الاستعادة.'),
+            'verification' => $password->sendCode((string) $request->input('contact')),
+        ], 202);
+    }
+
+    public function completePasswordReset(Request $request, AppPassword $password): JsonResponse
+    {
+        $password->complete((string) $request->input('resetToken'), (string) $request->input('password'));
+
+        return response()->json(['success' => true, 'message' => __('تم تغيير كلمة المرور.')]);
+    }
+
+    public function changePassword(Request $request, AppPassword $password): JsonResponse
+    {
+        $password->change($request->user(), (string) $request->input('currentPassword'), (string) $request->input('newPassword'));
+
+        return response()->json(['success' => true, 'message' => __('تم تغيير كلمة المرور.')]);
+    }
+
     public function account(Request $request): JsonResponse
     {
-        $address = $this->account->addresses($request->user())[0] ?? null;
+        return response()->json($this->account->data($request->user()));
+    }
 
-        return response()->json([
-            'user'           => $this->account->publicUser($request->user()),
-            'address'        => $address ? implode(' - ', [$address['cityAr'], $address['area'], $address['street']]) : null,
-            'preferences'    => [
-                'inAppNotifications' => true, 'emailNotifications' => false,
-                'notificationCategories' => ['orders' => true, 'delivery' => true, 'account' => true],
-            ],
-            'appPreferences' => [
-                'locale' => app()->getLocale() === 'en' ? 'en' : 'ar', 'theme' => 'system',
-                'automaticDirection' => true, 'layoutDirection' => app()->getLocale() === 'en' ? 'ltr' : 'rtl',
-            ],
+    public function updateAccount(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'fullName'                           => ['sometimes', 'string', 'min:2', 'max:160'],
+            'phone'                              => ['sometimes', 'string', 'max:25'],
+            'preferences'                        => ['sometimes', 'array'],
+            'preferences.inAppNotifications'     => ['required_with:preferences', 'boolean'],
+            'preferences.emailNotifications'     => ['required_with:preferences', 'boolean'],
+            'preferences.notificationCategories' => ['required_with:preferences', 'array:orders,delivery,account'],
+            'preferences.notificationCategories.*' => ['boolean'],
+            'appPreferences'                     => ['sometimes', 'array'],
+            'appPreferences.locale'              => ['required_with:appPreferences', 'in:ar,en'],
+            'appPreferences.theme'               => ['required_with:appPreferences', 'in:system,light,dark'],
+            'appPreferences.automaticDirection'  => ['required_with:appPreferences', 'boolean'],
+            'appPreferences.layoutDirection'     => ['required_with:appPreferences', 'in:rtl,ltr'],
         ]);
+
+        return response()->json($this->account->update($request->user(), $data));
     }
 
     public function addresses(Request $request): JsonResponse

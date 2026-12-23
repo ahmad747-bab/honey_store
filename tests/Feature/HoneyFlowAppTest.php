@@ -128,7 +128,7 @@ class HoneyFlowAppTest extends TestCase
         foreach (['INVALID_FULL_NAME' => ['fullName' => 'ز'], 'INVALID_EMAIL' => ['email' => 'x'], 'INVALID_PHONE' => ['phone' => '+4915112345678'], 'INVALID_PASSWORD' => ['password' => '123']] as $expected => $bad) {
             $this->postJson('/app/api/auth/register', $bad + $form)->assertStatus(400)->assertJsonPath('code', $expected);
         }
-        $this->postJson('/app/api/auth/register', ['accountType' => 'pharmacist'] + $form)->assertForbidden();
+        $this->postJson('/app/api/auth/register', ['accountType' => 'admin'] + $form)->assertForbidden();
         $this->assertFalse(User::where('email', 'new-app@test.local')->exists());
         $this->postJson('/app/api/auth/register', $form)->assertCreated()->assertJsonPath('user.fullName', 'زبون');
     }
@@ -144,7 +144,8 @@ class HoneyFlowAppTest extends TestCase
         $guest = $this->sample('ProductDetailResult', $this->getJson($url)->assertOk()->json())['product'];
         $this->assertEquals($price, $guest['retailPrice']);
         $this->assertArrayNotHasKey('professionalPrice', $guest);
-        $this->assertStringContainsString('خصم 20%', $guest['descriptionAr']);
+        $this->assertSame(20, $guest['offer']['percent']);
+        $this->assertStringNotContainsString('خصم', $guest['descriptionAr']);
 
         $this->sample('ProductCategoriesResult', $this->getJson('/app/api/categories')->assertOk()->json());
         $this->sample('ProductFilterOptionsResult', $this->getJson('/app/api/filter-options')->assertOk()->json());

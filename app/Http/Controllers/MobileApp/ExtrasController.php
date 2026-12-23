@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
-/** أشياء تطلبها الشاشات المربوطة وليست جزءاً من الربط: ردود بسيطة حتى لا تظهر أخطاء */
+/** المفضلة وآخر عمليات البحث (تُحفظ في الكاش لكل مستخدم) */
 class ExtrasController extends Controller
 {
     public function wishlist(Request $request): JsonResponse
@@ -30,29 +30,50 @@ class ExtrasController extends Controller
         return $this->saveWishes($request, array_diff($this->wished($request), [$id]));
     }
 
-    public function notifications(): JsonResponse
+    public function recentSearches(Request $request): JsonResponse
     {
-        return response()->json(['notifications' => [], 'unreadCount' => 0, 'totalCount' => 0, 'nextCursor' => null]);
-    }
-
-    public function recentSearches(): JsonResponse
-    {
-        return response()->json(['items' => []]);
+        return response()->json(['items' => $this->searches($request)]);
     }
 
     public function saveRecentSearch(Request $request): JsonResponse
     {
-        return response()->json(['item' => ['id' => AppId::encode(1), 'query' => (string) $request->input('query'), 'searchedAt' => now()->toIso8601ZuluString()]], 201);
+        $query = mb_substr(trim((string) $request->input('query')), 0, 100);
+        $item = ['id' => AppId::encode(random_int(1, PHP_INT_MAX >> 16)), 'query' => $query, 'searchedAt' => now()->toIso8601ZuluString()];
+        if ($query !== '') {
+            $others = array_filter($this->searches($request), fn ($s) => mb_strtolower($s['query']) !== mb_strtolower($query));
+            $this->saveSearches($request, [$item, ...$others]);
+        }
+
+        return response()->json(['item' => $item], 201);
     }
 
-    public function done(): Response
+    public function forgetRecentSearch(Request $request, string $id): Response
     {
+        $this->saveSearches($request, array_filter($this->searches($request), fn ($s) => $s['id'] !== $id));
+
+        return response()->noContent();
+    }
+
+    public function clearRecentSearches(Request $request): Response
+    {
+        $this->saveSearches($request, []);
+
         return response()->noContent();
     }
 
     public function notLinked(): never
     {
         throw new AppError('ENDPOINT_NOT_FOUND', 404);
+    }
+
+    private function searches(Request $request): array
+    {
+        return Cache::get("mobile-app-searches:{$request->user()->id}", []);
+    }
+
+    private function saveSearches(Request $request, array $items): void
+    {
+        Cache::put("mobile-app-searches:{$request->user()->id}", array_slice(array_values($items), 0, 10), now()->addDays(90));
     }
 
     private function wished(Request $request): array

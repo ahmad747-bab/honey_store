@@ -89,7 +89,7 @@ class ShopController extends Controller
     public function orders(Request $request): JsonResponse
     {
         return response()->json($this->orders->list(
-            $request->user(), max(1, (int) $request->query('page', '1')), $request->query('status'), (string) $request->query('search', ''),
+            $request->user(), max(1, (int) $request->query('page', '1')), $request->query('status'), (string) $request->query('search', ''), $request->query('stage'),
         ));
     }
 

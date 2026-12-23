@@ -1,9 +1,14 @@
 <?php
 
 use App\Http\Controllers\MobileApp\AccountController;
+use App\Http\Controllers\MobileApp\AssistantController;
+use App\Http\Controllers\MobileApp\BusinessController;
 use App\Http\Controllers\MobileApp\CatalogController;
+use App\Http\Controllers\MobileApp\CourierController;
 use App\Http\Controllers\MobileApp\ExtrasController;
+use App\Http\Controllers\MobileApp\NotificationController;
 use App\Http\Controllers\MobileApp\ShopController;
+use App\Http\Controllers\MobileApp\SupportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | نفس روابط وشكل بيانات سيرفر التطبيق الأصلي (lib/api-spec/openapi.yaml)، لكن من بيانات الموقع.
 | في التطبيق: EXPO_PUBLIC_API_URL = <رابط الموقع>/app
-| المربوط: الدخول وإنشاء حساب زبون، المنتجات، السلة والطلب، طلباتي والتتبع. الباقي يرجع ENDPOINT_NOT_FOUND.
+| المربوط: كل شاشات الزبون والمندوب. الإدارة من لوحة الموقع، وطلبات عروض الأسعار غير مستعملة: ترجع ENDPOINT_NOT_FOUND.
 */
 
 Route::post('/auth/login', [AccountController::class, 'login'])->middleware('throttle:api-login');
@@ -20,6 +25,8 @@ Route::middleware('throttle:20,1')->group(function () {
     Route::post('/auth/register', [AccountController::class, 'register']);
     Route::post('/auth/verification/resend', [AccountController::class, 'resendCode']);
     Route::post('/auth/verification/verify', [AccountController::class, 'verifyCode']);
+    Route::post('/auth/password-reset/request', [AccountController::class, 'requestPasswordReset']);
+    Route::post('/auth/password-reset/complete', [AccountController::class, 'completePasswordReset']);
 });
 
 Route::get('/categories', [CatalogController::class, 'categories']);
@@ -28,11 +35,21 @@ Route::get('/products', [CatalogController::class, 'index']);
 Route::get('/products/{slug}', [CatalogController::class, 'show']);
 Route::get('/product-families/{slug}', [CatalogController::class, 'family']);
 Route::post('/cart/preview', [ShopController::class, 'preview']);
+Route::get('/support/contact-channels', [SupportController::class, 'channels']);
+Route::post('/support/messages', [SupportController::class, 'store'])->middleware('throttle:10,1');
+// 🐝 مساعد المتجر داخل التطبيق: نفس ChatAssistant، والزائر يقدر يسأل بدون حساب
+Route::post('/assistant/message', [AssistantController::class, 'message'])->middleware('throttle:40,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AccountController::class, 'me']);
     Route::post('/auth/logout', [AccountController::class, 'logout']);
+    Route::post('/auth/password/change', [AccountController::class, 'changePassword'])->middleware('throttle:10,1');
     Route::get('/account', [AccountController::class, 'account']);
+    Route::patch('/account', [AccountController::class, 'updateAccount']);
+    Route::get('/account/professional-application', [BusinessController::class, 'application']);
+    Route::post('/account/professional-application', [BusinessController::class, 'submit']);
+    Route::get('/account/pharmacist-license', [BusinessController::class, 'license']);
+    Route::post('/account/pharmacist-license', [BusinessController::class, 'uploadLicense']);
 
     Route::get('/addresses', [AccountController::class, 'addresses']);
     Route::post('/addresses', [AccountController::class, 'storeAddress']);
@@ -55,11 +72,25 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/wishlist', [ExtrasController::class, 'wishlist']);
     Route::post('/wishlist/items', [ExtrasController::class, 'wish']);
     Route::delete('/wishlist/items', [ExtrasController::class, 'unwish']);
-    Route::get('/account/notifications', [ExtrasController::class, 'notifications']);
-    Route::post('/account/notifications/read-all', [ExtrasController::class, 'done']);
+    Route::get('/account/notifications', [NotificationController::class, 'index']);
+    Route::post('/account/notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::patch('/account/notifications/{notificationId}', [NotificationController::class, 'read']);
+    Route::delete('/account/notifications/{notificationId}', [NotificationController::class, 'destroy']);
+
+    Route::prefix('delivery')->controller(CourierController::class)->group(function () {
+        Route::get('/assignments', 'assignments');
+        Route::get('/orders/{orderId}', 'order');
+        Route::get('/history', 'history');
+        Route::patch('/assignments/{assignmentId}/status', 'status');
+        Route::post('/assignments/{assignmentId}/tracking/start', 'start');
+        Route::post('/assignments/{assignmentId}/tracking/end', 'end');
+        Route::post('/assignments/{assignmentId}/location', 'location');
+    });
+
     Route::get('/search/recent', [ExtrasController::class, 'recentSearches']);
     Route::post('/search/recent', [ExtrasController::class, 'saveRecentSearch']);
-    Route::delete('/search/recent', [ExtrasController::class, 'done']);
+    Route::delete('/search/recent', [ExtrasController::class, 'clearRecentSearches']);
+    Route::delete('/search/recent/{id}', [ExtrasController::class, 'forgetRecentSearch']);
 });
 
 Route::any('/{any}', [ExtrasController::class, 'notLinked'])->where('any', '.*');

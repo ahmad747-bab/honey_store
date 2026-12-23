@@ -4,6 +4,7 @@ namespace App\Services\MobileApp;
 
 use App\Models\User;
 use App\Services\Store\Contracts\AccountService;
+use Illuminate\Support\Facades\Cache;
 
 /** الحساب والعناوين بشكل تطبيق HoneyFlow */
 class AppAccount
@@ -24,7 +25,7 @@ class AppAccount
             'phone'              => $this->phone($user),
             'city'               => (string) ($this->accounts->addresses($user)[0]['cityAr'] ?? ''),
             'accountType'        => match ($business['type'] ?? null) {
-                null         => 'customer',
+                null         => $user->role === 'courier' ? 'delivery_agent' : 'customer',
                 'pharmacist' => 'pharmacist',
                 default      => 'merchant',
             },
@@ -49,6 +50,54 @@ class AppAccount
             'tokenType'   => 'Bearer',
             'expiresAt'   => now()->addYear()->toIso8601ZuluString(),
         ];
+    }
+
+    public function data(User $user): array
+    {
+        $address = $this->addresses($user)[0] ?? null;
+
+        return [
+            'user'           => $this->publicUser($user),
+            'address'        => $address ? implode(' - ', [$address['cityAr'], $address['area'], $address['street']]) : null,
+            'preferences'    => $this->preferences($user),
+            'appPreferences' => $this->saved($user)['appPreferences'] ?? [
+                'locale' => app()->getLocale() === 'en' ? 'en' : 'ar', 'theme' => 'system',
+                'automaticDirection' => true, 'layoutDirection' => app()->getLocale() === 'en' ? 'ltr' : 'rtl',
+            ],
+        ];
+    }
+
+    public function preferences(User $user): array
+    {
+        return $this->saved($user)['preferences'] ?? [
+            'inAppNotifications' => true, 'emailNotifications' => false,
+            'notificationCategories' => ['orders' => true, 'delivery' => true, 'account' => true],
+        ];
+    }
+
+    /** تعديل الاسم والهاتف (في حساب الموقع نفسه) وإعدادات التطبيق */
+    public function update(User $user, array $data): array
+    {
+        if (isset($data['fullName']) || isset($data['phone'])) {
+            $phone = isset($data['phone']) ? $this->local($data['phone']) : (string) $user->phone;
+            if (isset($data['phone']) && ! preg_match('/^09\d{8}$/', $phone)) {
+                throw new AppError('INVALID_PHONE', 400);
+            }
+            [$first, $last] = array_pad(preg_split('/\s+/u', trim($data['fullName'] ?? $user->full_name), 2), 2, '');
+            $this->accounts->updateProfile($user, ['first_name' => mb_substr($first, 0, 100), 'last_name' => mb_substr($last, 0, 100), 'phone' => $phone]);
+        }
+
+        $settings = array_intersect_key($data, array_flip(['preferences', 'appPreferences']));
+        if ($settings !== []) {
+            Cache::forever("mobile-app-settings:{$user->id}", $settings + $this->saved($user));
+        }
+
+        return $this->data($user->refresh());
+    }
+
+    private function saved(User $user): array
+    {
+        return Cache::get("mobile-app-settings:{$user->id}", []);
     }
 
     public function addresses(User $user): array

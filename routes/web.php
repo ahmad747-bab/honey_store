@@ -29,6 +29,9 @@ Route::get('/lang/{locale}', function (Request $request, string $locale) {
 Route::get('/', [StoreController::class, 'home'])->name('home');
 Route::get('/honey-types', [StoreController::class, 'honeyTypes'])->name('honey-types');
 Route::get('/bee-products', [StoreController::class, 'beeProducts'])->name('bee-products');
+// كود QR على ملصق العبوة: يفتح بطاقة المنتج بالموقع، والتطبيق يقرأ نفس الرابط
+Route::get('/p/{slug}', [StoreController::class, 'scanned'])->where('slug', '[a-z0-9-]+')->name('product.scan');
+Route::get('/qr-labels', [StoreController::class, 'labels'])->name('qr-labels');
 Route::get('/offers', [StoreController::class, 'offers'])->name('offers');
 Route::post('/offers/reveal', [StoreController::class, 'revealSecret'])->middleware('throttle:20,1')->name('offers.reveal');
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Store\Contracts\CatalogService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -40,6 +41,20 @@ class StoreController extends Controller
             'secret'         => $this->secretOffer($request),
             'hasTradePrices' => $products->contains(fn ($p) => collect($p['variants'])->contains('priceSource', 'business')),
         ]);
+    }
+
+    /** مسح كود العبوة: يفتح بطاقة المنتج نفسها */
+    public function scanned(Request $request, string $slug): RedirectResponse
+    {
+        $product = $this->allProducts($request)->firstWhere('slug', $slug) ?? abort(404);
+
+        return redirect()->to($product['pageUrl']);
+    }
+
+    /** ملصقات جاهزة للطباعة: كود لكل منتج */
+    public function labels(Request $request): View
+    {
+        return view('qr-labels', ['products' => $this->allProducts($request)]);
     }
 
     /** كسر الخلية: يكشف العرض السرّي لهذا الزبون ويرجّع محتواه */

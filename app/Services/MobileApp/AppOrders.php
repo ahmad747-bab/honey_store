@@ -16,6 +16,7 @@ class AppOrders
         private readonly OrderService $orders,
         private readonly AppCart $cart,
         private readonly AppAccount $account,
+        private readonly AppCourier $courier,
     ) {
     }
 
@@ -105,11 +106,12 @@ class AppOrders
     }
 
     /** قائمة "طلباتي": 10 بكل صفحة، مع بحث برقم الطلب أو اسم المنتج */
-    public function list(User $user, int $page, ?string $status, string $search): array
+    public function list(User $user, int $page, ?string $status, string $search, ?string $stage = null): array
     {
         $search = mb_strtolower(trim($search, " \t\n#"));
         $orders = collect($this->orders->recent($user, 200))
             ->when($status, fn ($c) => $c->filter(fn ($o) => $this->status($o['status']) === $status))
+            ->when($stage, fn ($c) => $c->where('status', $stage))
             ->when($search !== '', fn ($c) => $c->filter(fn ($o) => str_contains((string) $o['id'], $search)
                 || collect($o['items'])->contains(fn ($i) => str_contains(mb_strtolower($i['nameAr'] . ' ' . $i['nameEn']), $search))));
 
@@ -121,6 +123,7 @@ class AppOrders
                 'currencyCode'  => 'SYP',
                 'createdAt'     => $o['createdAt']->toIso8601ZuluString(),
                 'status'        => $this->status($o['status']),
+                'stage'         => $o['status'],
                 'paymentStatus' => $this->paymentStatus($o['paymentStatus']),
                 'itemCount'     => $o['totalItems'],
                 'previewItems'  => array_map(fn ($i) => [
@@ -140,6 +143,8 @@ class AppOrders
             'id'                      => AppId::encode($o['id']),
             'reference'               => '#' . $o['id'],
             'status'                  => $this->status($o['status']),
+            'stage'                   => $o['status'],
+            'stageTimes'              => (object) array_map(fn ($at) => $at->toIso8601ZuluString(), array_filter($o['events']) + ['pending' => $o['createdAt']]),
             'paymentStatus'           => $this->paymentStatus($o['paymentStatus']),
             'paymentConfirmedAt'      => $o['paymentStatus'] === 'paid' ? ($o['events']['delivered'] ?? null)?->toIso8601ZuluString() : null,
             'paymentMethodCode'       => $o['paymentMethod'],
@@ -193,6 +198,7 @@ class AppOrders
         $o = $this->find($user, $orderId);
         $stage = ['confirmed' => 'assigned', 'preparing' => 'preparing', 'out_for_delivery' => 'out_for_delivery', 'delivered' => 'delivered', 'cancelled' => 'cancelled'][$o['status']] ?? null;
         $address = $o['address'];
+        $courier = in_array($o['status'], ['delivered', 'cancelled'], true) ? null : $this->courier->forOrder($orderId);
 
         return [
             'orderId'                  => AppId::encode($o['id']),
@@ -205,19 +211,19 @@ class AppOrders
             'deliveryEstimatedMaxDays' => null,
             'assignment'               => $stage === null ? null : [
                 'id'                => AppId::encode($o['id']),
-                'status'            => $stage,
-                'trackingActive'    => false,
-                'trackingStartedAt' => null,
-                'trackingEndedAt'   => null,
-                'agentName'         => app()->getLocale() === 'en' ? 'Esraa Royal Honey delivery' : 'توصيل عسل إسراء الملكي',
-                'agentPhone'        => null,
+                'status'            => $courier['stage'] ?? $stage,
+                'trackingActive'    => $courier['active'] ?? false,
+                'trackingStartedAt' => $courier['startedAt'] ?? null,
+                'trackingEndedAt'   => $courier['endedAt'] ?? null,
+                'agentName'         => $courier['name'] ?? (app()->getLocale() === 'en' ? 'Esraa Royal Honey delivery' : 'توصيل عسل إسراء الملكي'),
+                'agentPhone'        => $courier['phone'] ?? null,
                 'destination'       => $address['lat'] !== null ? ['latitude' => (float) $address['lat'], 'longitude' => (float) $address['lng']] : null,
                 'updatedAt'         => ($o['events'][$o['status']] ?? $o['createdAt'])->toIso8601ZuluString(),
             ],
-            'latestLocation'           => null,
+            'latestLocation'           => ($courier['active'] ?? false) ? $courier['location'] : null,
             'realtimeChannel'          => 'order:' . $o['id'],
-            'etaAvailable'             => false,
-            'etaMinutes'               => null,
+            'etaAvailable'             => ($courier['minutes'] ?? null) !== null,
+            'etaMinutes'               => $courier['minutes'] ?? null,
             'serverTime'               => now()->toIso8601ZuluString(),
         ];
     }
@@ -239,6 +245,6 @@ class AppOrders
 
     private function itemName(array $item, string $lang): string
     {
-        return trim(($item["name{$lang}"] ?: $item['nameAr']) . ' ' . ($item["size{$lang}"] ?: $item['sizeAr']));
+        return AppId::digits(trim(($item["name{$lang}"] ?: $item['nameAr']) . ' ' . ($item["size{$lang}"] ?: $item['sizeAr'])));
     }
 }

@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Services\MobileApp;
+
+use App\Models\BusinessProfile;
+use App\Models\Offer;
+use App\Models\OrderStatusEvent;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * إشعارات التطبيق تُقرأ من أحداث المتجر نفسها (حالات الطلب، الموافقة على الحساب، العروض)،
+ * فلا يلزم إرسالها من مكان آخر. نحفظ لكل مستخدم فقط ما قرأه وما حذفه.
+ */
+class AppNotifications
+{
+    private const OFFER = 1_000_000_000;
+    private const BUSINESS = 2_000_000_000;
+    private const REORDER = 3_000_000_000;
+    private const ARRIVED = 4_000_000_000;
+    private const REORDER_DAYS = 30;
+
+    private const ORDER_TEXTS = [
+        'pending'          => ['orders', 'استلمنا طلبك', 'We received your order', 'رح نراجعه ونأكّده بأقرب وقت.', 'We will review and confirm it soon.'],
+        'confirmed'        => ['orders', 'تأكّد طلبك ✅', 'Your order is confirmed ✅', 'طلبك مؤكَّد وصار بالدور للتجهيز.', 'It is confirmed and next in line to be prepared.'],
+        'preparing'        => ['orders', 'عم نجهّز طلبك 🍯', 'We are preparing your order 🍯', 'فريقنا عم يغلّف العبوات هلأ.', 'Our team is packing your jars now.'],
+        'out_for_delivery' => ['delivery', 'طلبك بالطريق 🚚', 'Your order is on the way 🚚', 'المندوب طلع باتجاهك، افتح التتبع لتشوفه.', 'The courier is heading to you. Open tracking to follow.'],
+        'delivered'        => ['delivery', 'وصل طلبك 🎉', 'Your order has arrived 🎉', 'صحة وعافية! شكراً لاختيارك عسل إسراء الملكي.', 'Enjoy! Thank you for choosing Esraa Royal Honey.'],
+        'cancelled'        => ['orders', 'تم إلغاء الطلب', 'Your order was cancelled', 'إذا كان بالغلط، اطلبه من جديد أو تواصل معنا.', 'If this was a mistake, order again or contact us.'],
+    ];
+
+    public function __construct(private readonly AppAccount $account, private readonly AppCourier $courier)
+    {
+    }
+
+    public function list(User $user, ?string $category, ?string $cursor, int $limit): array
+    {
+        $all = $this->all($user);
+        $shown = $all->when($category, fn ($c) => $c->where('category', $category))->values();
+        $from = max(0, (int) $cursor);
+
+        return [
+            'notifications' => $shown->slice($from, $limit)->values()->all(),
+            'unreadCount'   => $all->whereNull('readAt')->count(),
+            'totalCount'    => $shown->count(),
+            'nextCursor'    => $shown->count() > $from + $limit ? (string) ($from + $limit) : null,
+        ];
+    }
+
+    public function markRead(User $user, string $id): void
+    {
+        $this->mark($user, $id, 'read');
+    }
+
+    public function hide(User $user, string $id): void
+    {
+        $this->mark($user, $id, 'hidden');
+    }
+
+    public function readAll(User $user): void
+    {
+        $state = $this->state($user);
+        foreach ($this->all($user)->whereNull('readAt') as $item) {
+            $state['read'][$item['id']] = now()->toIso8601ZuluString();
+        }
+        $this->save($user, $state);
+    }
+
+    /** @return Collection<int, array> الأحدث أولاً */
+    private function all(User $user): Collection
+    {
+        $prefs = $this->account->preferences($user)['notificationCategories'];
+        $state = $this->state($user);
+
+        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->offers($user), ...$this->business($user), ...$this->reorder($user)])
+            ->filter(fn ($n) => ($prefs[$n['category']] ?? true) && ! isset($state['hidden'][$n['id']]))
+            ->sortByDesc('createdAt')
+            ->take(100)
+            ->map(fn ($n) => ['readAt' => $state['read'][$n['id']] ?? null] + $n)
+            ->values();
+    }
+
+    private function orders(User $user): array
+    {
+        return OrderStatusEvent::query()
+            ->join('orders', 'orders.id', '=', 'order_status_events.order_id')
+            ->where('orders.user_id', $user->id)
+            ->latest('order_status_events.id')->limit(100)
+            ->get(['order_status_events.id', 'order_status_events.order_id', 'order_status_events.status', 'order_status_events.created_at'])
+            ->filter(fn ($event) => isset(self::ORDER_TEXTS[$event->status]))
+            ->map(function ($event) {
+                [$category, $titleAr, $titleEn, $bodyAr, $bodyEn] = self::ORDER_TEXTS[$event->status];
+
+                return $this->item($event->id, $category, 'order_' . $event->status, $titleAr, $titleEn,
+                    "الطلب #{$event->order_id}: {$bodyAr}", "Order #{$event->order_id}: {$bodyEn}", $event->created_at, 'order', AppId::encode($event->order_id));
+            })->all();
+    }
+
+    /** "وصل المندوب" حالة عند التوصيل، وليست من مراحل الطلب المسجّلة */
+    private function arrived(User $user): array
+    {
+        return $this->courier->arrivals($user)->map(fn (string $at, int $orderId) => $this->item(self::ARRIVED + $orderId, 'delivery', 'courier_arrived', 'المندوب وصل لعندك 📍', 'Your courier is here 📍',
+            "الطلب #{$orderId}: المندوب عند العنوان.", "Order #{$orderId}: the courier is at your address.", $at, 'order', AppId::encode($orderId)))->values()->all();
+    }
+
+    /** العروض الحالية العلنية فقط: العرض السرّي يبقى سراً */
+    private function offers(User $user): array
+    {
+        return Offer::running()->with('product')->where('is_secret', false)
+            ->latest('id')->limit(10)->get()
+            ->filter(fn (Offer $offer) => $offer->product !== null)
+            ->map(function (Offer $offer) use ($user) {
+                $value = (float) $offer->discount_value;
+                $off = $offer->discount_type === 'percent' ? $value + 0 . '%' : number_format($value);
+                $at = max(Carbon::parse($offer->starts_at ?? $offer->created_at), $user->created_at);
+
+                return $this->item(self::OFFER + $offer->id, 'offers', 'offer', "🔥 خصم {$off} على {$offer->product->name_ar}", "🔥 {$off} off " . ($offer->product->name_en ?: $offer->product->name_ar),
+                    $offer->title_ar ?: 'عرض لفترة محدودة.', $offer->title_en ?: 'A limited-time offer.', $at, null, null);
+            })->all();
+    }
+
+    private function business(User $user): array
+    {
+        $profile = BusinessProfile::where('user_id', $user->id)->first();
+        if (! $profile?->isApproved()) {
+            return [];
+        }
+
+        return [$this->item(self::BUSINESS + $profile->id, 'account', 'business_approved', 'تم اعتماد حسابك التجاري 🎉', 'Your business account is approved 🎉',
+            'صارت أسعارك الخاصة ظاهرة على كل المنتجات.', 'Your trade prices now show on every product.', $profile->approved_at ?? $profile->created_at ?? $user->created_at, 'account', AppId::encode($user->id))];
+    }
+
+    /** بعد شهر من آخر طلب وصل: تذكير لطيف بإعادة الطلب */
+    private function reorder(User $user): array
+    {
+        $last = OrderStatusEvent::query()->join('orders', 'orders.id', '=', 'order_status_events.order_id')
+            ->where('orders.user_id', $user->id)->where('order_status_events.status', 'delivered')
+            ->latest('order_status_events.id')->first(['order_status_events.order_id', 'order_status_events.created_at']);
+        $due = $last?->created_at->copy()->addDays(self::REORDER_DAYS);
+        $orderedSince = $last && $user->orders()->where('id', '>', $last->order_id)->exists();
+        if (! $last || $orderedSince || $due->isFuture()) {
+            return [];
+        }
+
+        return [$this->item(self::REORDER + $last->order_id, 'offers', 'reorder_reminder', 'خلص العسل؟ 🍯', 'Running out of honey? 🍯',
+            "مرّ شهر على طلبك #{$last->order_id}. فيك ترجّعه للسلة بكبسة.", "It has been a month since order #{$last->order_id}. Add it back in one tap.", $due, 'order', AppId::encode($last->order_id))];
+    }
+
+    private function item(int $id, string $category, string $type, string $titleAr, string $titleEn, string $bodyAr, string $bodyEn, mixed $at, ?string $entity, ?string $entityId): array
+    {
+        return [
+            'id' => AppId::encode($id), 'category' => $category, 'type' => $type,
+            'titleAr' => $titleAr, 'titleEn' => $titleEn, 'bodyAr' => $bodyAr, 'bodyEn' => $bodyEn,
+            'relatedEntityType' => $entity, 'relatedEntityId' => $entityId,
+            'createdAt' => Carbon::parse($at)->toIso8601ZuluString(),
+        ];
+    }
+
+    private function mark(User $user, string $id, string $as): void
+    {
+        if (! $this->all($user)->contains('id', $id)) {
+            throw new AppError('NOTIFICATION_NOT_FOUND', 404);
+        }
+        $state = $this->state($user);
+        $state[$as][$id] = now()->toIso8601ZuluString();
+        $this->save($user, $state);
+    }
+
+    private function state(User $user): array
+    {
+        return Cache::get("mobile-app-notifications:{$user->id}", []) + ['read' => [], 'hidden' => []];
+    }
+
+    private function save(User $user, array $state): void
+    {
+        Cache::forever("mobile-app-notifications:{$user->id}", $state);
+    }
+}
