@@ -221,7 +221,7 @@ export function OrdersView({
       </View>
 
       <HorizontalRow
-        rtl={d.isRtl}
+        rtl={d.isArabic}
         contentContainerStyle={orderStyles.filterList}
         accessibilityLabel={d.t('تصفية الطلبات حسب الحالة', 'Filter orders by status')}
         testID="orders-filters"
@@ -420,7 +420,7 @@ function OrderProgress({ order, locale }: { order: OrderDetails; locale: Locale 
               <View
                 style={[
                   detailStyles.stageLine,
-                  d.isRtl ? { left: '50%' } : { right: '50%' },
+                  d.isArabic ? { left: '50%' } : { right: '50%' },
                   { backgroundColor: on ? c.primary : c.border },
                 ]}
               />

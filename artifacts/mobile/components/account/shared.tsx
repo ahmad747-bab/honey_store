@@ -11,7 +11,6 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 
 export type Locale = 'ar' | 'en';
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -40,16 +39,13 @@ export const ACCOUNT_SECTIONS: AccountSection[] = [
 
 export function useDir(locale: Locale) {
   const isArabic = locale === 'ar';
-  const { automaticDirection, layoutDirection } = useAppPreferences();
-  const isRtl = automaticDirection ? isArabic : layoutDirection === 'rtl';
   return {
     isArabic,
-    isRtl,
-    row: (isRtl ? 'row-reverse' : 'row') as 'row-reverse' | 'row',
+    row: (isArabic ? 'row-reverse' : 'row') as 'row-reverse' | 'row',
     writingDirection: (isArabic ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
-    textAlign: (isRtl ? 'right' : 'left') as 'right' | 'left',
+    textAlign: (isArabic ? 'right' : 'left') as 'right' | 'left',
     t: (ar: string, en: string) => (isArabic ? ar : en),
-    chevron: (isRtl ? 'chevron-left' : 'chevron-right') as IconName,
+    chevron: (isArabic ? 'chevron-left' : 'chevron-right') as IconName,
   };
 }
 
@@ -121,7 +117,7 @@ export function SectionHeader({
           style={[s.backBtn, { borderColor: c.border, backgroundColor: c.card }]}
           testID="account-back"
         >
-          <MaterialCommunityIcons name={d.isRtl ? 'arrow-right' : 'arrow-left'} size={18} color={c.foreground} />
+          <MaterialCommunityIcons name={d.isArabic ? 'arrow-right' : 'arrow-left'} size={18} color={c.foreground} />
         </Pressable>
       ) : null}
       <Text accessibilityRole="header" style={[s.headerTitle, { flex: 1 }, { color: c.foreground, writingDirection: d.writingDirection, textAlign: d.textAlign }]}>

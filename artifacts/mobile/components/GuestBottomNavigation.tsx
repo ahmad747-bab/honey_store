@@ -7,7 +7,6 @@ import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, V
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { AssistantIcon } from '@/components/AssistantIcon';
 import { nativeDriver, useLoop, usePressScale } from '@/lib/motion';
-import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCart } from '@/providers/CartProvider';
 
 export type GuestNavigationTab = 'home' | 'categories' | 'cart' | 'account';
@@ -190,14 +189,12 @@ function AssistantTab({ arabic }: { arabic: boolean }) {
 
 export function GuestBottomNavigation({ activeTab, locale, bottomInset, onNavigate }: GuestBottomNavigationProps) {
   const arabic = locale === 'ar';
-  const { automaticDirection, layoutDirection } = useAppPreferences();
-  const rtl = automaticDirection ? arabic : layoutDirection === 'rtl';
   const { itemCount } = useCart();
   const focused = useIsFocused();
   const window = useWindowDimensions();
   const [width, setWidth] = useState(window.width);
   const id = `bar${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const [mark] = useState(() => new Animated.Value(slotOf(lastTab, rtl)));
+  const [mark] = useState(() => new Animated.Value(slotOf(lastTab, arabic)));
   const inset = Math.max(bottomInset, 8);
   const height = DOME + BAR + inset;
   const slot = width / slots.length;
@@ -205,10 +202,10 @@ export function GuestBottomNavigation({ activeTab, locale, bottomInset, onNaviga
 
   useEffect(() => {
     if (!focused) return;
-    mark.setValue(slotOf(lastTab, rtl));
+    mark.setValue(slotOf(lastTab, arabic));
     lastTab = activeTab;
-    Animated.spring(mark, { toValue: slotOf(activeTab, rtl), speed: 11, bounciness: 9, useNativeDriver: nativeDriver }).start();
-  }, [activeTab, focused, mark, rtl]);
+    Animated.spring(mark, { toValue: slotOf(activeTab, arabic), speed: 11, bounciness: 9, useNativeDriver: nativeDriver }).start();
+  }, [activeTab, focused, mark, arabic]);
 
   const renderTab = (tab: Tab) => (
     <TabButton
@@ -246,7 +243,7 @@ export function GuestBottomNavigation({ activeTab, locale, bottomInset, onNaviga
       >
         <LinearGradient colors={['#ffdc7a', '#f2a516']} style={styles.markFill} />
       </Animated.View>
-      <View pointerEvents="box-none" style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+      <View pointerEvents="box-none" style={[styles.row, { flexDirection: arabic ? 'row-reverse' : 'row' }]}>
         {tabs.slice(0, 2).map(renderTab)}
         <AssistantTab arabic={arabic} />
         {tabs.slice(2).map(renderTab)}

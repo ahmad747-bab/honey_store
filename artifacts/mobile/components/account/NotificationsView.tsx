@@ -397,7 +397,7 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
             ) : null}
           </View>
           <HorizontalRow
-            rtl={d.isRtl}
+            rtl={d.isArabic}
             contentContainerStyle={notificationStyles.categoryTabs}
             testID="notification-categories"
           >

@@ -12,8 +12,7 @@ const SIZE = 62;
 /** The added product flies in an arc from its card to the cart button. */
 export function CartFly() {
   const { itemCount } = useCart();
-  const { automaticDirection, layoutDirection, locale } = useAppPreferences();
-  const rtl = automaticDirection ? locale === 'ar' : layoutDirection === 'rtl';
+  const rtl = useAppPreferences().locale === 'ar';
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();

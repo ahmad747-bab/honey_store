@@ -265,12 +265,7 @@ export function SettingsView({
 }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
-  const {
-    theme,
-    setTheme,
-    automaticDirection,
-    setAutomaticDirection,
-  } = useAppPreferences();
+  const { theme, setTheme } = useAppPreferences();
   const resolvedScheme = useAppColorScheme();
   const [error, setError] = useState<string | null>(null);
   const currentTheme = theme === 'system' ? (resolvedScheme === 'dark' ? 'dark' : 'light') : theme;
@@ -282,14 +277,6 @@ export function SettingsView({
       await setTheme(value);
     } catch (e) {
       setError(errorMessage(e, d.t('تعذر حفظ المظهر.', 'Could not save the appearance.')));
-    }
-  };
-  const saveDirection = async (value: boolean) => {
-    setError(null);
-    try {
-      await setAutomaticDirection(value);
-    } catch (e) {
-      setError(errorMessage(e, d.t('تعذر حفظ اتجاه الواجهة.', 'Could not save interface direction.')));
     }
   };
 
@@ -323,7 +310,7 @@ export function SettingsView({
             onPress={() => onOpen('language')}
             testID="settings-language"
           />
-          <View style={{ flexDirection: d.row, alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 68, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: c.border }}>
+          <View style={{ flexDirection: d.row, alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 68, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: d.row, alignItems: 'center', gap: 12, flex: 1 }}>
               <View style={{ width: 38, height: 38, borderRadius: 20, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }}>
                 <MaterialCommunityIcons name="palette-outline" size={19} color={c.foreground} />
@@ -337,25 +324,6 @@ export function SettingsView({
               <ThemeSegment label={d.t('فاتح', 'Light')} selected={currentTheme === 'light'} onPress={() => void saveTheme('light')} testID="theme-light" />
               <ThemeSegment label={d.t('داكن', 'Dark')} selected={currentTheme === 'dark'} onPress={() => void saveTheme('dark')} testID="theme-dark" />
             </View>
-          </View>
-          <View style={{ flexDirection: d.row, alignItems: 'center', gap: 12, minHeight: 68, paddingHorizontal: 16 }}>
-            <View style={{ width: 38, height: 38, borderRadius: 20, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }}>
-              <MaterialCommunityIcons name="format-text-rotation-none" size={19} color={c.foreground} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.body, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('اتجاه الواجهة تلقائيًا', 'Automatic interface direction')}</Text>
-              <Text style={[s.hint, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.t('التبديل بين RTL و LTR مع تغيير اللغة', 'Switch between RTL and LTR when language changes')}</Text>
-            </View>
-            <Switch
-              accessibilityRole="switch"
-              accessibilityLabel={d.t('اتجاه الواجهة تلقائيًا', 'Automatic interface direction')}
-              accessibilityState={{ checked: automaticDirection }}
-              value={automaticDirection}
-              onValueChange={(value) => void saveDirection(value)}
-              trackColor={{ false: c.border, true: c.accent }}
-              thumbColor={automaticDirection ? c.primary : undefined}
-              testID="settings-automatic-direction"
-            />
           </View>
         </Card>
         {error ? <Notice locale={locale} tone="error" text={error} /> : null}
