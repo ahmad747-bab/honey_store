@@ -17,10 +17,11 @@ import type {
   DeliveryAddress,
   UpdateDeliveryAddressRequest,
 } from '@workspace/api-client-react';
-import { SYRIAN_CITIES } from '@workspace/api-client-react';
+import { SYRIAN_CITIES, useGetAccount } from '@workspace/api-client-react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useAuth } from '@/providers/AuthProvider';
 
 type AddressFormValue = CreateDeliveryAddressRequest | UpdateDeliveryAddressRequest;
 
@@ -43,6 +44,7 @@ const labels = {
     close: 'إغلاق',
     recipient: 'اسم المستلم',
     phone: 'رقم الجوال',
+    fromAccount: 'معبّى من حسابك. غيّره إذا الطلب لشخص تاني.',
     city: 'المدينة',
     chooseCity: 'اختر المدينة',
     label: 'نوع العنوان',
@@ -75,6 +77,7 @@ const labels = {
     close: 'Close',
     recipient: 'Recipient name',
     phone: 'Phone number',
+    fromAccount: 'Filled in from your account. Change it if the order is for someone else.',
     city: 'City',
     chooseCity: 'Choose a city',
     label: 'Address type',
@@ -111,6 +114,9 @@ function normalizeSyrianPhone(value: string): string | null {
   return /^\+9639\d{8}$/.test(normalized) ? normalized : null;
 }
 
+/** "+963912345678" as people write it: "0912345678". */
+const localPhone = (phone: string) => phone.replace(/^\+963/, '0');
+
 export function CheckoutAddressFormModal({
   visible,
   inline = false,
@@ -126,6 +132,10 @@ export function CheckoutAddressFormModal({
   const insets = useSafeAreaInsets();
   const isArabic = locale === 'ar';
   const text = labels[locale];
+  const { accessToken } = useAuth();
+  const owner = useGetAccount({ query: { enabled: visible && Boolean(accessToken), retry: false } }).data?.user;
+  const ownerName = owner?.fullName ?? '';
+  const ownerPhone = localPhone(owner?.phone ?? '');
   const [recipientName, setRecipientName] = useState('');
   const [phone, setPhone] = useState('');
   const [addressLabel, setAddressLabel] = useState<string | null>(null);
@@ -144,7 +154,7 @@ export function CheckoutAddressFormModal({
   useEffect(() => {
     if (!visible) return;
     setRecipientName(address?.recipientName ?? '');
-    setPhone(address?.phone ?? '');
+    setPhone(localPhone(address?.phone ?? ''));
     setAddressLabel(address?.addressLabel ?? null);
     setCityCode(address?.cityCode ?? null);
     setArea(address?.area ?? '');
@@ -157,6 +167,13 @@ export function CheckoutAddressFormModal({
     setShowCities(false);
     setLocalError(null);
   }, [address, visible]);
+
+  // A new address starts with the account's own name and number; what was typed meanwhile stays.
+  useEffect(() => {
+    if (!visible || address) return;
+    setRecipientName((current) => current || ownerName);
+    setPhone((current) => current || ownerPhone);
+  }, [address, ownerName, ownerPhone, visible]);
 
   const selectedCity = SYRIAN_CITIES.find((city) => city.code === cityCode);
   const direction = isArabic ? 'row-reverse' : 'row';
@@ -327,6 +344,16 @@ export function CheckoutAddressFormModal({
         phone: true,
         testID: 'delivery-address-phone',
       })}
+      {!address && ownerName !== '' && recipientName === ownerName && phone === ownerPhone ? (
+        <Text
+          style={[
+            styles.ownerHint,
+            { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left', writingDirection: inputDirection },
+          ]}
+        >
+          {text.fromAccount}
+        </Text>
+      ) : null}
       <View style={styles.field}>
         <Text style={[styles.fieldLabel, { color: colors.foreground, writingDirection: inputDirection }]}>
           {text.city}
@@ -605,6 +632,7 @@ const styles = StyleSheet.create({
   labelOptions: { gap: 8 },
   labelOption: { minHeight: 38, flex: 1, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   labelOptionText: { fontFamily: 'Cairo_500Medium', fontSize: 12 },
+  ownerHint: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 18, marginTop: -6 },
   fieldLabel: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
   input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 13, paddingHorizontal: 13, fontFamily: 'Cairo_400Regular', fontSize: 14 },
   cityButton: { minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: 13, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 13 },
