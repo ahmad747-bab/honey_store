@@ -927,6 +927,8 @@ export interface CartAddResult {
 
 export interface WishlistResult {
   productIds: string[];
+  /** The same products with their current price and stock, newest first. */
+  products: CatalogProduct[];
 }
 
 export interface AddWishlistItemRequest {

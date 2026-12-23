@@ -506,7 +506,18 @@ export default function GuestHomeScreen() {
         ]}
       >
         {currentUser ? (
-          <NotificationBell locale={locale} />
+          <View style={styles.topActions}>
+            <NotificationBell locale={locale} />
+            <Pressable
+              accessibilityLabel={localeName('المفضلة', 'Favourites')}
+              accessibilityRole="button"
+              onPress={() => router.push('/favorites' as never)}
+              style={[styles.heart, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="home-favorites"
+            >
+              <MaterialCommunityIcons color={colors.foreground} name="heart-outline" size={20} />
+            </Pressable>
+          </View>
         ) : (
         <Pressable
           accessibilityRole="button"
@@ -1724,6 +1735,8 @@ const styles = StyleSheet.create({
   webHeaderOffset: {
     marginTop: -60,
   },
+  topActions: { flexDirection: 'row', gap: 8 },
+  heart: { width: 42, height: 42, borderRadius: 21, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   topBar: {
     minHeight: 50,
     flexDirection: 'row',

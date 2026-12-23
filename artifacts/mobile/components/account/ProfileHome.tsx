@@ -63,6 +63,7 @@ export function ProfileHome({
       <Card>
         <MenuRow locale={locale} icon="card-account-details-outline" label={d.t('بياناتي الشخصية', 'Personal details')} onPress={() => onOpen('personal')} testID="profile-row-personal" />
         <MenuRow locale={locale} icon="receipt-text-outline" label={d.t('طلباتي', 'My orders')} onPress={() => onOpen('orders')} testID="profile-row-orders" />
+        <MenuRow locale={locale} icon="heart-outline" label={d.t('المفضلة', 'Favourites')} onPress={() => router.push('/favorites' as never)} testID="profile-row-favorites" />
         {u.accountType === 'customer' ? (
           <MenuRow locale={locale} icon="hexagon-multiple-outline" label={d.t('خليتي', 'My hive')} onPress={() => router.push('/hive' as never)} testID="profile-row-hive" />
         ) : null}

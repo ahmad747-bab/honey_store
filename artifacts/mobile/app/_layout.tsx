@@ -53,6 +53,7 @@ function RootLayoutNav() {
       <Stack.Screen name="royal" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
       <Stack.Screen name="hive" options={{ headerShown: false }} />
       <Stack.Screen name="cabinet" options={{ headerShown: false }} />
+      <Stack.Screen name="favorites" options={{ headerShown: false }} />
       <Stack.Screen name="cart" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="order-confirmation" options={{ headerShown: false }} />
