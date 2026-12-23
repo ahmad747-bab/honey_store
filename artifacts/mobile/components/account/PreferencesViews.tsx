@@ -318,7 +318,7 @@ export function SettingsView({
             onPress={() => onOpen('language')}
             testID="settings-language"
           />
-          <View style={{ flexDirection: d.row, alignItems: 'center', justifyContent: 'space-between', minHeight: 68, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: c.border }}>
+          <View style={{ flexDirection: d.row, alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 68, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: c.border }}>
             <View style={{ flexDirection: d.row, alignItems: 'center', gap: 12, flex: 1 }}>
               <View style={{ width: 38, height: 38, borderRadius: 20, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }}>
                 <MaterialCommunityIcons name="palette-outline" size={19} color={c.foreground} />

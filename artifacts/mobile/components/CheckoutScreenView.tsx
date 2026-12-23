@@ -738,7 +738,7 @@ export function CheckoutScreenView({
                         ]}
                       >
                         {item.weight !== null && item.weight > 0
-                          ? `${item.weight} ${item.weightUnit}`
+                          ? `${item.weight} ${isArabic ? (item.weightUnit === 'kg' ? 'كجم' : 'جم') : item.weightUnit}`
                           : ''}{' '}
                         ·{' '}
                         {text.quantity}: {item.quantity}

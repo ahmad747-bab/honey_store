@@ -328,7 +328,7 @@ export function ConfirmModal({
 }
 
 export const s = StyleSheet.create({
-  header: { minHeight: 58, alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: 18 },
+  header: { minHeight: 58, gap: 12, alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: 18 },
   headerTitle: { flex: 1, fontFamily: 'ElMessiri_700Bold', fontSize: 21 },
   backBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 22, overflow: 'hidden' },

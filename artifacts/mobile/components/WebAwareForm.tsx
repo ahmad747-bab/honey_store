@@ -27,8 +27,13 @@ export function WebAwareForm({
     void onSubmit();
   };
   const nativeStyle = StyleSheet.flatten(style);
+  // A plain <form> does not know React Native's horizontal/vertical shorthands.
   const formStyle = {
     ...(nativeStyle ?? {}),
+    boxSizing: 'border-box',
+    paddingInline: nativeStyle?.paddingHorizontal,
+    paddingBlock: nativeStyle?.paddingVertical,
+    borderStyle: nativeStyle?.borderWidth ? 'solid' : undefined,
     display: 'flex',
     flexDirection: 'column',
   } as React.CSSProperties;
