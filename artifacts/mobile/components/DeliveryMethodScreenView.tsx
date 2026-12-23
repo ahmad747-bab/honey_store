@@ -40,7 +40,7 @@ const copy = {
     reasons: {
       ADDRESS_REQUIRED: 'أضف عنوان توصيل للمتابعة.',
       NO_DELIVERY_PRICING: 'لم يضبط المسؤول تسعير التوصيل بعد.',
-      ADDRESS_COORDINATES_REQUIRED: 'أضف إحداثيات عنوان التوصيل لحساب الرسوم.',
+      ADDRESS_COORDINATES_REQUIRED: 'افتح عنوانك واضغط «حدّد موقعي على الخريطة» لنحسب رسوم التوصيل.',
       DISTANCE_OUT_OF_RANGE: 'عنوان التوصيل خارج أقصى مسافة متاحة.',
       ZONE_NOT_COVERED: 'عنوان التوصيل خارج مناطق التغطية المحددة.',
       SERVICE_NOT_VERIFIED: 'لم يتم التحقق من هذه الخدمة بعد.',
@@ -73,7 +73,7 @@ const copy = {
     reasons: {
       ADDRESS_REQUIRED: 'Add a delivery address to continue.',
       NO_DELIVERY_PRICING: 'An administrator has not configured delivery pricing yet.',
-      ADDRESS_COORDINATES_REQUIRED: 'Add delivery address coordinates to calculate the fee.',
+      ADDRESS_COORDINATES_REQUIRED: 'Open your address and set your location on the map so we can calculate the fee.',
       DISTANCE_OUT_OF_RANGE: 'The delivery address is beyond the available range.',
       ZONE_NOT_COVERED: 'The delivery address is outside the configured coverage zones.',
       SERVICE_NOT_VERIFIED: 'This service has not been verified yet.',

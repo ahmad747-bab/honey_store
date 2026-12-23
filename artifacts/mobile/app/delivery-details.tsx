@@ -497,7 +497,7 @@ export default function DeliveryDetailsScreen() {
             <Text style={[styles.mapHint, { color: colors.mutedForeground }]}>
               {hasCoordinates
                 ? isArabic ? 'بيانات الموقع المسجلة' : 'Recorded location data'
-                : isArabic ? 'لا توجد إحداثيات محفوظة' : 'No saved coordinates'}
+                : isArabic ? 'ما في موقع محدد على الخريطة' : 'No location set on the map'}
             </Text>
           </View>
           <Text style={[styles.addressTitle, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
