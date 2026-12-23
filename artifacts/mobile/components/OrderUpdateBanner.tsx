@@ -27,6 +27,7 @@ export function OrderUpdateBanner() {
   const isArabic = locale === 'ar';
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const pathRef = useRef(pathname);
   const queryClient = useQueryClient();
   const account = useGetAccount({ query: { enabled, retry: false, staleTime: 60_000 } });
   const wanted = account.data?.preferences.inAppNotifications !== false;
@@ -37,6 +38,10 @@ export function OrderUpdateBanner() {
   const lastSeen = useRef<{ token: string | null; id: string | null } | null>(null);
   const [shown, setShown] = useState<AccountNotification | null>(null);
   const [slide] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
 
   useEffect(() => {
     if (!enabled) {
@@ -56,7 +61,8 @@ export function OrderUpdateBanner() {
       void queryClient.invalidateQueries({ queryKey: getGetOrderQueryKey(latest.relatedEntityId) });
       void queryClient.invalidateQueries({ queryKey: getGetOrderTrackingQueryKey(latest.relatedEntityId) });
     }
-    if (!wanted) return;
+    // The page shown after sending an order already says the store received it.
+    if (!wanted || (latest.type === 'order_pending' && pathRef.current === '/order-confirmation')) return;
     setShown(latest);
     if (Platform.OS !== 'web') {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

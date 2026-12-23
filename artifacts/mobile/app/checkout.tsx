@@ -20,6 +20,7 @@ import { CheckoutAddressFormModal } from '@/components/CheckoutAddressFormModal'
 import { CheckoutScreenView } from '@/components/CheckoutScreenView';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
+import { cartActionMessage, isCartActionInProgress, logCartActionFailure } from '@/lib/cart-errors';
 
 function apiErrorMessage(error: unknown, locale: 'ar' | 'en') {
   if (error && typeof error === 'object' && 'data' in error) {
@@ -299,10 +300,12 @@ export default function CheckoutScreen() {
       void invalidateCheckout();
       router.replace({
         pathname: '/order-confirmation',
-        params: { lang: locale, orderId: result.id },
+        params: { lang: locale, orderId: result.id, fresh: '1' },
       });
     } catch (error) {
       setSubmitError(apiErrorMessage(error, locale));
+      // Stock or price may have changed meanwhile: show it on the product itself.
+      void invalidateCheckout();
     }
   }, [
     acceptPriceChanges,
@@ -323,13 +326,6 @@ export default function CheckoutScreen() {
         lang: locale,
         returnTo: 'checkout',
       },
-    });
-  }, [locale]);
-
-  const handleManageAddresses = useCallback(() => {
-    router.push({
-      pathname: '/delivery-address',
-      params: { lang: locale },
     });
   }, [locale]);
 
@@ -354,30 +350,19 @@ export default function CheckoutScreen() {
     selectedPickupLocationId,
   ]);
 
-  const handleEditPayment = useCallback(() => {
-    router.push({
-      pathname: '/payment-method',
-      params: {
-        lang: locale,
-        ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
-        ...(selectedDeliveryCode
-          ? { deliveryMethodCode: selectedDeliveryCode }
-          : {}),
-        ...(selectedPickupLocationId
-          ? { pickupLocationId: selectedPickupLocationId }
-          : {}),
-        ...(selectedPaymentCode
-          ? { paymentMethodCode: selectedPaymentCode }
-          : {}),
-      },
-    });
-  }, [
-    locale,
-    selectedAddressId,
-    selectedDeliveryCode,
-    selectedPaymentCode,
-    selectedPickupLocationId,
-  ]);
+  const changeItem = useCallback(
+    async (change: () => Promise<void>) => {
+      setSubmitError(null);
+      try {
+        await change();
+      } catch (error) {
+        if (isCartActionInProgress(error)) return;
+        logCartActionFailure(error, 'checkout-change-item');
+        setSubmitError(cartActionMessage(error, locale));
+      }
+    },
+    [locale],
+  );
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -398,22 +383,34 @@ export default function CheckoutScreen() {
         authenticated={isAuthenticated}
         error={isAuthenticated ? queryError : null}
         guestCart={cart.cart}
+        isDone={createOrderMutation.isSuccess}
         isLoading={
           !isSessionReady ||
           (isAuthenticated ? checkoutQuery.isLoading : cart.isLoading)
         }
         isSubmitting={createOrderMutation.isPending}
-        locale={locale}
         onAcceptPriceChanges={setAcceptPriceChanges}
         onAddAddress={() => openAddressForm(null)}
         onBack={goBack}
-        onChangeAddress={handleManageAddresses}
         onConfirm={() => void confirmOrder()}
         onEditAddress={(address) => openAddressForm(address)}
         onEditDelivery={handleEditDelivery}
-        onEditPayment={handleEditPayment}
+        onQuantity={(productId, quantity) =>
+          void changeItem(() => cart.setQuantity(productId, quantity, acceptPriceChanges))
+        }
+        onRemove={(productId) => void changeItem(() => cart.removeProduct(productId))}
         onRetry={() => void checkoutQuery.refetch()}
+        onSelectAddress={(id) => {
+          setSubmitError(null);
+          setSelectedAddressId(id);
+        }}
+        onSelectPayment={(code) => {
+          setSubmitError(null);
+          setSelectedPaymentCode(code);
+        }}
+        onShop={() => router.replace({ pathname: '/home', params: { lang: locale } })}
         onSignIn={handleSignIn}
+        pendingProductIds={cart.pendingProductIds}
         selectedAddressId={selectedAddressId}
         selectedDeliveryCode={selectedDeliveryCode}
         selectedPickupLocationId={selectedPickupLocationId}

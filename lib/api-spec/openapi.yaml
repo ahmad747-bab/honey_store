@@ -3535,6 +3535,9 @@ components:
           $ref: "#/components/schemas/ProductAvailability"
         unitPriceSyp:
           type: [string, "null"]
+        originalPriceSyp:
+          type: [string, "null"]
+          description: Price of one before the running offer; null when there is no offer.
         lineTotalSyp:
           type: [string, "null"]
         priceChanged:

@@ -832,6 +832,11 @@ export interface CartEntry {
   availability: ProductAvailability;
   /** @nullable */
   unitPriceSyp: string | null;
+  /**
+     * Price of one before the running offer; null when there is no offer.
+     * @nullable
+     */
+  originalPriceSyp?: string | null;
   /** @nullable */
   lineTotalSyp: string | null;
   priceChanged: boolean;

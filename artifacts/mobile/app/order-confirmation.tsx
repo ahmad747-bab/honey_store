@@ -19,15 +19,19 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HexBadge } from '@/components/checkout/CheckoutKit';
+import { HoneycombBackground } from '@/components/HoneycombBackground';
+import { Confetti } from '@/components/motion/Confetti';
+import { Reveal } from '@/components/motion/Reveal';
 import { PushCard } from '@/components/PushCard';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 
 const copy = {
   ar: {
-    title: 'تم تأكيد طلبك بنجاح',
+    title: 'وصلنا طلبك!',
     description:
-      'شكراً لاختيارك عسل إسراء الملكي. تم تسجيل طلبك وإرساله إلى فريق التجهيز، وسنوافيك بتحديثات التوصيل أولاً بأول.',
+      'شكرًا لاختيارك عسل إسراء الملكي. المتجر بيراجع طلبك، وبيتواصل معك ليأكّد التوصيل ورسومه.',
     cancelledDescription: 'تم إلغاء هذا الطلب، ولا يتوفر له موعد توصيل.',
     orderReference: 'رقم مرجع الطلب',
     orderDate: 'تاريخ الطلب',
@@ -41,7 +45,7 @@ const copy = {
     estimate: 'التسليم المتوقع',
     estimateDays: (min: number, max: number) =>
       min === max ? `خلال ${min} ${min === 1 ? 'يوم' : 'أيام'}` : `خلال ${min}–${max} أيام`,
-    estimatePending: 'سيتم تحديد موعد التسليم عند تحديث حالة الطلب.',
+    estimatePending: 'بيبيّن الوقت بصفحة التتبع لما ينطلق المندوب.',
     unpaid: 'غير مدفوع',
     paid: 'مدفوع',
     failed: 'تعذّر الدفع',
@@ -59,9 +63,9 @@ const copy = {
     notFound: 'هذا الطلب غير موجود أو لا تملك صلاحية عرضه.',
   },
   en: {
-    title: 'Your order is confirmed',
+    title: 'We got your order!',
     description:
-      'Thank you for choosing Esraa Royal Honey. Your order has been recorded and sent to the preparation team. We will share delivery updates as they become available.',
+      'Thank you for choosing Esraa Royal Honey. The store reviews your order and contacts you to confirm the delivery and its fee.',
     cancelledDescription: 'This order was cancelled, so it has no delivery estimate.',
     orderReference: 'Order reference',
     orderDate: 'Order date',
@@ -75,7 +79,7 @@ const copy = {
     estimate: 'Estimated delivery',
     estimateDays: (min: number, max: number) =>
       min === max ? `Within ${min} ${min === 1 ? 'day' : 'days'}` : `Within ${min}–${max} days`,
-    estimatePending: 'A delivery date will be set after the order status is updated.',
+    estimatePending: 'The time shows on the tracking page once the courier leaves.',
     unpaid: 'Unpaid',
     paid: 'Paid',
     failed: 'Payment failed',
@@ -125,7 +129,7 @@ function formatOrderDateTime(value: string, locale: 'ar' | 'en') {
 }
 
 export default function OrderConfirmationScreen() {
-  const params = useLocalSearchParams<{ lang?: string; orderId?: string | string[] }>();
+  const params = useLocalSearchParams<{ lang?: string; orderId?: string | string[]; fresh?: string | string[] }>();
   const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const text = copy[locale];
@@ -142,7 +146,9 @@ export default function OrderConfirmationScreen() {
   const order = orderQuery.data;
   const direction = isArabic ? 'row-reverse' : 'row';
   const textDirection = isArabic ? 'rtl' : 'ltr';
-  const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
+  const topInset = Math.max(insets.top, 14);
+  // The checkout page says when the order was sent just now; an old one opened again gets no confetti.
+  const fresh = firstParam(params.fresh) === '1' && order?.status !== 'cancelled';
   const bottomInset = Platform.OS === 'web' ? Math.max(insets.bottom, 34) : Math.max(insets.bottom, 8);
 
   const goHome = useCallback(() => {
@@ -213,6 +219,7 @@ export default function OrderConfirmationScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <HoneycombBackground />
       {!isSessionReady || (authenticated && orderQuery.isLoading) ? (
         <View style={styles.stateWrap} accessibilityRole="progressbar">
           <View style={[styles.loadingIcon, { backgroundColor: colors.secondary }]}>
@@ -285,48 +292,19 @@ export default function OrderConfirmationScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.hero, { paddingTop: topInset + 8 }]}>
-            <View
-              accessible
-              accessibilityLabel={
-                order.status === 'cancelled'
-                  ? isArabic
-                    ? 'تم إلغاء الطلب'
-                    : 'Order cancelled'
-                  : isArabic
-                    ? 'تم التأكيد'
-                    : 'Confirmed'
-              }
-              style={[
-                styles.successBadge,
-                {
-                  backgroundColor:
-                    order.status === 'cancelled' ? colors.muted : colors.success,
-                  shadowColor:
-                    order.status === 'cancelled'
-                      ? colors.destructive
-                      : colors.successForeground,
-                },
-              ]}
-            >
+            {fresh ? <Confetti /> : null}
+            <Reveal style={styles.successBadge}>
               <View
-                style={[
-                  styles.successInner,
-                  {
-                    backgroundColor:
-                      order.status === 'cancelled'
-                        ? colors.destructive
-                        : colors.successForeground,
-                    borderColor: colors.background,
-                  },
-                ]}
+                accessible
+                accessibilityLabel={
+                  order.status === 'cancelled'
+                    ? isArabic ? 'تم إلغاء الطلب' : 'Order cancelled'
+                    : isArabic ? 'وصل الطلب' : 'Order received'
+                }
               >
-                <MaterialCommunityIcons
-                  name={order.status === 'cancelled' ? 'close' : 'check'}
-                  size={42}
-                  color={colors.card}
-                />
+                <HexBadge filled={order.status !== 'cancelled'} icon={order.status === 'cancelled' ? 'close' : 'check-bold'} size={112} />
               </View>
-            </View>
+            </Reveal>
             <Text
               accessibilityRole="header"
               style={[styles.successTitle, { color: colors.foreground, writingDirection: textDirection }]}
@@ -335,9 +313,7 @@ export default function OrderConfirmationScreen() {
                 ? isArabic
                   ? 'تم إلغاء الطلب'
                   : 'Order cancelled'
-                : isArabic
-                  ? text.title
-                  : 'Your order is confirmed'}
+                : text.title}
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground, writingDirection: textDirection }]}>
               {order.status === 'cancelled'
@@ -402,7 +378,7 @@ export default function OrderConfirmationScreen() {
           </View>
 
           {order.status !== 'cancelled' ? (
-            <View style={[styles.estimateCard, { backgroundColor: colors.secondary }]}>
+            <View style={[styles.estimateCard, { backgroundColor: colors.secondary, flexDirection: direction }]}>
               <View style={[styles.estimateIcon, { backgroundColor: colors.card }]}>
                 <MaterialCommunityIcons name="calendar-clock-outline" size={20} color={colors.primary} />
               </View>
@@ -519,27 +495,8 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   hero: { alignItems: 'center', paddingHorizontal: 7, paddingBottom: 2 },
-  successBadge: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 4,
-  },
-  successInner: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  successTitle: { fontFamily: 'Cairo_700Bold', fontSize: 22, lineHeight: 34, textAlign: 'center' },
+  successBadge: { marginBottom: 10 },
+  successTitle: { fontFamily: 'ElMessiri_700Bold', fontSize: 26, lineHeight: 40, textAlign: 'center' },
   description: {
     maxWidth: 330,
     marginTop: 5,
@@ -558,15 +515,15 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   infoRowSeparator: { borderBottomWidth: StyleSheet.hairlineWidth },
-  infoLabel: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 18 },
+  infoLabel: { fontFamily: 'Cairo_400Regular', fontSize: 13, lineHeight: 21 },
   infoValueGroup: { flex: 1, alignItems: 'flex-start', gap: 1 },
-  infoValue: { fontFamily: 'Cairo_600SemiBold', fontSize: 12, lineHeight: 19 },
-  infoSubValue: { fontFamily: 'Cairo_400Regular', fontSize: 10, lineHeight: 16 },
+  infoValue: { fontFamily: 'Cairo_600SemiBold', fontSize: 13.5, lineHeight: 22 },
+  infoSubValue: { fontFamily: 'Cairo_400Regular', fontSize: 12, lineHeight: 19 },
   estimateCard: { minHeight: 76, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   estimateIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   estimateCopy: { flex: 1, gap: 2 },
-  estimateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 12, lineHeight: 19 },
-  estimateText: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 18 },
+  estimateTitle: { fontFamily: 'Cairo_700Bold', fontSize: 13.5, lineHeight: 22 },
+  estimateText: { fontFamily: 'Cairo_400Regular', fontSize: 12.5, lineHeight: 20 },
   actions: { gap: 10, marginTop: 1 },
   trackButton: { minHeight: 53, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   trackButtonText: { fontFamily: 'Cairo_700Bold', fontSize: 14 },
