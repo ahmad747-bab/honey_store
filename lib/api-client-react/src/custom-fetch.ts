@@ -8,6 +8,9 @@ export type BodyType<T> = T;
 
 export type AuthTokenGetter = () => Promise<string | null> | string | null;
 
+/** Headers added to every request, e.g. the name of this phone. */
+export type RequestHeadersGetter = () => Promise<Record<string, string>>;
+
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
@@ -17,6 +20,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _requestHeadersGetter: RequestHeadersGetter | null = null;
 let _fetchDiagnosticsEnabled = false;
 
 /**
@@ -43,6 +47,10 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+export function setRequestHeadersGetter(getter: RequestHeadersGetter | null): void {
+  _requestHeadersGetter = getter;
 }
 
 export function setFetchDiagnosticsEnabled(enabled: boolean): void {
@@ -443,6 +451,9 @@ export async function customFetch<T = unknown>(
     );
     // Skips the ngrok warning page, which would come back instead of JSON.
     headers.set("ngrok-skip-browser-warning", "1");
+    for (const [name, value] of Object.entries((await _requestHeadersGetter?.()) ?? {})) {
+      if (!headers.has(name)) headers.set(name, value);
+    }
 
     if (
       typeof init.body === "string" &&

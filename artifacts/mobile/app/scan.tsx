@@ -26,7 +26,9 @@ import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
 import { Countdown } from '@/components/Countdown';
 import { useColors } from '@/hooks/useColors';
 import { cartActionMessage, cartAddSuccessMessage, cartFeedbackKind } from '@/lib/cart-errors';
+import { useCabinetChange } from '@/lib/perks';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
+import { useAuth } from '@/providers/AuthProvider';
 import { useCart } from '@/providers/CartProvider';
 
 /** The label on every jar holds a link to the store: https://…/p/{product}. */
@@ -70,7 +72,9 @@ function ScanFrame() {
 
 export default function ScanScreen() {
   // `code` opens a product directly, e.g. from a link.
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  // `for=cabinet`: the person came to put a jar on the shelf, not to buy one.
+  const { code, for: purpose } = useLocalSearchParams<{ code?: string; for?: string }>();
+  const forCabinet = purpose === 'cabinet';
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
@@ -80,6 +84,8 @@ export default function ScanScreen() {
   const row = isArabic ? 'row-reverse' : 'row';
   const align = isArabic ? 'right' : 'left';
   const cart = useCart();
+  const { accessToken } = useAuth();
+  const cabinet = useCabinetChange();
   const toast = useCartFeedback();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -129,6 +135,25 @@ export default function ScanScreen() {
     } finally {
       setAdding(false);
     }
+  };
+
+  const keep = () => {
+    if (!product) return;
+    if (!accessToken) {
+      router.push({ pathname: '/login', params: { lang: locale } });
+      return;
+    }
+    cabinet.mutate(
+      { add: product.id },
+      {
+        onSuccess: () => {
+          if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          if (forCabinet && router.canGoBack()) router.back();
+          else router.replace('/cabinet' as never);
+        },
+        onError: () => toast.showCartFeedback(t('ما قدرنا نضيفه لخزانتك. جرّب مرة ثانية.', 'Could not add it to your cabinet. Please try again.'), 'error'),
+      },
+    );
   };
 
   const showResult = Boolean(slug) || foreign;
@@ -266,13 +291,33 @@ export default function ScanScreen() {
 
                 <Pressable
                   accessibilityRole="button"
+                  disabled={cabinet.isPending}
+                  onPress={keep}
+                  style={[
+                    styles.main,
+                    { flexDirection: row, borderWidth: 1.5, borderColor: colors.primary, opacity: cabinet.isPending ? 0.5 : 1 },
+                    { backgroundColor: forCabinet ? colors.primary : colors.secondary },
+                  ]}
+                  testID="scan-cabinet"
+                >
+                  <MaterialCommunityIcons name="cupboard-outline" size={19} color={forCabinet ? colors.primaryForeground : colors.foreground} />
+                  <Text style={[styles.mainText, { color: forCabinet ? colors.primaryForeground : colors.foreground }]}>
+                    {t('عندي منه، ضيفه لخزانتي', 'I have it: add to my cabinet')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
                   disabled={!product.canPurchase || adding}
                   onPress={() => void add()}
-                  style={[styles.main, { backgroundColor: colors.primary, flexDirection: row, opacity: !product.canPurchase || adding ? 0.5 : 1 }]}
+                  style={[
+                    styles.main,
+                    { marginTop: 10, flexDirection: row, opacity: !product.canPurchase || adding ? 0.5 : 1 },
+                    forCabinet ? { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border } : { backgroundColor: colors.primary },
+                  ]}
                   testID="scan-add"
                 >
-                  <MaterialCommunityIcons name="cart-plus" size={19} color={colors.primaryForeground} />
-                  <Text style={[styles.mainText, { color: colors.primaryForeground }]}>
+                  <MaterialCommunityIcons name="cart-plus" size={19} color={forCabinet ? colors.foreground : colors.primaryForeground} />
+                  <Text style={[styles.mainText, { color: forCabinet ? colors.foreground : colors.primaryForeground }]}>
                     {product.canPurchase ? t('أضف للسلة', 'Add to cart') : t('غير متوفر حاليًا', 'Currently unavailable')}
                   </Text>
                 </Pressable>

@@ -3,9 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BiometricLock } from '@/components/BiometricLock';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { CartFly } from '@/components/motion/CartFly';
 import { OrderUpdateBanner } from '@/components/OrderUpdateBanner';
+import { PushListener } from '@/components/PushListener';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { CartProvider } from '@/providers/CartProvider';
 import { AppPreferencesProvider, useAppPreferences } from '@/providers/AppPreferencesProvider';
@@ -48,6 +50,9 @@ function RootLayoutNav() {
       <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="assistant" options={{ headerShown: false }} />
       <Stack.Screen name="scan" options={{ headerShown: false }} />
+      <Stack.Screen name="royal" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="hive" options={{ headerShown: false }} />
+      <Stack.Screen name="cabinet" options={{ headerShown: false }} />
       <Stack.Screen name="cart" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="checkout" options={{ headerShown: false }} />
       <Stack.Screen name="order-confirmation" options={{ headerShown: false }} />
@@ -101,9 +106,12 @@ export default function RootLayout() {
               <GestureHandlerRootView>
                 <KeyboardProvider>
                   <ErrorBoundary>
-                    <RootLayoutNav />
-                    <CartFly />
-                    <OrderUpdateBanner />
+                    <BiometricLock>
+                      <RootLayoutNav />
+                      <CartFly />
+                      <OrderUpdateBanner />
+                      <PushListener />
+                    </BiometricLock>
                   </ErrorBoundary>
                 </KeyboardProvider>
               </GestureHandlerRootView>

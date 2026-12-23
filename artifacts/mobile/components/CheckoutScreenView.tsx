@@ -865,7 +865,11 @@ export function CheckoutScreenView({
                       { color: colors.mutedForeground, writingDirection: textDirection },
                     ]}
                   >
-                    {text.discount}
+                    {cart?.hiveReward
+                      ? isArabic
+                        ? `👑 مكافأة خليتي ${cart.hiveReward.percent}%`
+                        : `👑 My hive reward ${cart.hiveReward.percent}%`
+                      : text.discount}
                   </Text>
                   <Text
                     style={[
@@ -873,7 +877,7 @@ export function CheckoutScreenView({
                       { color: colors.foreground, writingDirection: textDirection },
                     ]}
                   >
-                    {amountOrPending(discountValue)}
+                    {`−${amountOrPending(discountValue)}`}
                   </Text>
                 </View>
               ) : null}

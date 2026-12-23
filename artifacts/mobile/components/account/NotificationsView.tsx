@@ -26,11 +26,13 @@ import {
   type AccountData,
 } from '@workspace/api-client-react';
 import { HorizontalRow } from '@/components/HorizontalRow';
+import { PushCard } from '@/components/PushCard';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import {
   Card, EmptyState, ErrorState, Notice, SectionHeader, errorMessage, s, useDir, type Locale,
 } from './shared';
 import { createTrackingSocket } from '@/lib/trackingSocket';
+import { perkScreen } from '@/lib/perkNotice';
 import { useAuth } from '@/providers/AuthProvider';
 
 type NotificationCategory = NonNullable<ListAccountNotificationsParams['category']>;
@@ -64,6 +66,11 @@ function notificationIcon(item: AccountNotification) {
 }
 
 function navigateToNotification(item: AccountNotification, locale: Locale, accountType: string) {
+  const perk = perkScreen(item.type);
+  if (perk) {
+    router.push(perk as never);
+    return;
+  }
   if (item.category === 'offers' && item.type !== 'reorder_reminder') {
     router.push({ pathname: '/home', params: { lang: locale } });
     return;
@@ -117,7 +124,7 @@ export function PreferenceToggles({ locale, account }: { locale: Locale; account
       <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('تفضيلات الإشعارات', 'Notification preferences')}</Text>
       {row('inAppNotifications', d.t('إشعارات داخل التطبيق', 'In-app notifications'))}
       <Text style={[s.hint, { color: c.mutedForeground, textAlign: d.textAlign }]}>
-        {d.t('منخبرك أول ما تتغير حالة طلبك، طول ما التطبيق مفتوح.', 'We tell you as soon as your order moves forward, while the app is open.')}
+        {d.t('شريط صغير بينزل من فوق أول ما تتغير حالة طلبك وإنت فاتح التطبيق.', 'A small banner slides down when your order moves forward while the app is open.')}
       </Text>
       {error ? <Notice locale={locale} tone="error" text={error} /> : null}
     </Card>
@@ -456,6 +463,7 @@ export function NotificationsView({ locale, enabled, account, onBack }: { locale
               </Text>
             </Pressable>
           ) : null}
+          <PushCard always reason={d.t('منخبرك وين صار طلبك، حتى والتطبيق مسكّر.', 'We tell you where your order is, even while the app is closed.')} />
           <PreferenceToggles locale={locale} account={account} />
         </View>
       }

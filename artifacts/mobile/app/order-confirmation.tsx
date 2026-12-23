@@ -19,6 +19,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PushCard } from '@/components/PushCard';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -352,7 +353,7 @@ export default function OrderConfirmationScreen() {
             <View style={styles.infoGrid}>
               <InfoRow
                 label={text.orderReference}
-                value={`#${order.reference}`}
+                value={order.reference}
                 colors={colors}
                 rowDirection={direction}
                 direction={textDirection}
@@ -416,6 +417,10 @@ export default function OrderConfirmationScreen() {
                 </Text>
               </View>
             </View>
+          ) : null}
+
+          {order.status !== 'cancelled' ? (
+            <PushCard reason={isArabic ? 'منخبرك أول ما يتجهّز طلبك ويطلع المندوب.' : 'Know when your order is ready and the courier leaves.'} />
           ) : null}
 
           <View style={styles.actions}>

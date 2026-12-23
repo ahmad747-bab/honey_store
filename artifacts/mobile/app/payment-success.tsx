@@ -274,7 +274,7 @@ export default function PaymentSuccessScreen() {
 
           <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <InfoRow label={text.orderAmount} value={formatSypAmount(order.totalSyp, locale)} colors={colors} />
-            <InfoRow label={text.orderReference} value={`#${order.reference}`} colors={colors} />
+            <InfoRow label={text.orderReference} value={order.reference} colors={colors} />
             <InfoRow
               label={text.paymentMethod}
               value={isArabic ? order.paymentMethodNameAr : order.paymentMethodNameEn}

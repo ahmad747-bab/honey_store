@@ -64,6 +64,10 @@ export function ProfileHome({
         <MenuRow locale={locale} icon="card-account-details-outline" label={d.t('بياناتي الشخصية', 'Personal details')} onPress={() => onOpen('personal')} testID="profile-row-personal" />
         <MenuRow locale={locale} icon="receipt-text-outline" label={d.t('طلباتي', 'My orders')} onPress={() => onOpen('orders')} testID="profile-row-orders" />
         {u.accountType === 'customer' ? (
+          <MenuRow locale={locale} icon="hexagon-multiple-outline" label={d.t('خليتي', 'My hive')} onPress={() => router.push('/hive' as never)} testID="profile-row-hive" />
+        ) : null}
+        <MenuRow locale={locale} icon="cupboard-outline" label={d.t('خزانتي', 'My cabinet')} onPress={() => router.push('/cabinet' as never)} testID="profile-row-cabinet" />
+        {u.accountType === 'customer' ? (
           <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('التسجيل المهني (تاجر / صيدلي)', 'Professional registration')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-registration" />
         ) : null}
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (

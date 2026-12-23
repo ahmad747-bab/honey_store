@@ -9,8 +9,10 @@ import {
   useUpdateAccount,
   type AccountData,
 } from '@workspace/api-client-react';
+import { PushCard } from '@/components/PushCard';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppColorScheme, useAppPreferences } from '@/providers/AppPreferencesProvider';
+import { QuickLoginSetting } from './QuickLoginSetting';
 import {
   Button,
   Card,
@@ -140,11 +142,13 @@ function NotificationCategorySettings({
   const queryClient = useQueryClient();
   const update = useUpdateAccount();
   const [error, setError] = useState<string | null>(null);
-  const rows: Array<{ key: NotificationCategoryKey; label: string; icon: 'shopping-outline' | 'truck-outline' | 'account-cog-outline' }> = [
+  const rows: Array<{ key: NotificationCategoryKey; label: string; icon: 'shopping-outline' | 'truck-outline' | 'account-cog-outline' | 'fire' }> = [
     { key: 'orders', label: d.t('إشعارات الطلبات', 'Order notifications'), icon: 'shopping-outline' },
     { key: 'delivery', label: d.t('إشعارات التوصيل', 'Delivery notifications'), icon: 'truck-outline' },
     { key: 'account', label: d.t('إشعارات الحساب', 'Account notifications'), icon: 'account-cog-outline' },
+    { key: 'offers', label: d.t('العروض والتذكيرات', 'Offers and reminders'), icon: 'fire' },
   ];
+  const isOn = (key: NotificationCategoryKey) => account.preferences.notificationCategories[key] !== false;
   const toggle = async (key: NotificationCategoryKey, enabled: boolean) => {
     setError(null);
     try {
@@ -169,6 +173,7 @@ function NotificationCategorySettings({
       <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign, paddingHorizontal: 4 }]}>
         {d.t('الإشعارات', 'Notifications')}
       </Text>
+      <PushCard always reason={d.t('منخبرك وين صار طلبك، حتى والتطبيق مسكّر.', 'We tell you where your order is, even while the app is closed.')} />
       <Card>
         {rows.map((row, index) => (
           <View
@@ -192,12 +197,12 @@ function NotificationCategorySettings({
             <Switch
               accessibilityLabel={row.label}
               accessibilityRole="switch"
-              accessibilityState={{ checked: account.preferences.notificationCategories[row.key], disabled: update.isPending }}
+              accessibilityState={{ checked: isOn(row.key), disabled: update.isPending }}
               disabled={update.isPending}
-              value={account.preferences.notificationCategories[row.key]}
+              value={isOn(row.key)}
               onValueChange={(enabled) => void toggle(row.key, enabled)}
               trackColor={{ false: c.border, true: c.accent }}
-              thumbColor={account.preferences.notificationCategories[row.key] ? c.primary : undefined}
+              thumbColor={isOn(row.key) ? c.primary : undefined}
               testID={`settings-notification-${row.key}`}
             />
           </View>
@@ -374,6 +379,7 @@ export function SettingsView({
         <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign, paddingHorizontal: 4 }]}>
           {d.t('الخصوصية والأمان', 'Privacy & security')}
         </Text>
+        {account ? <QuickLoginSetting locale={locale} /> : null}
         <Card>
           <MenuRow locale={locale} icon="shield-outline" label={d.t('الخصوصية', 'Privacy')} onPress={() => onOpen('privacy-center')} testID="settings-privacy" />
           {account ? <MenuRow locale={locale} icon="shield-check-outline" label={d.t('أمان الحساب', 'Account security')} onPress={() => onOpen('security')} testID="settings-security" /> : null}

@@ -8,6 +8,7 @@ import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { GuestBottomNavigation, type GuestNavigationTab } from '@/components/GuestBottomNavigation';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { forgetPush } from '@/lib/push';
 import { useAuth } from '@/providers/AuthProvider';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { AddressesView } from '@/components/account/AddressesView';
@@ -67,6 +68,7 @@ export default function AccountScreen() {
 
   const doLogout = async () => {
     setLogoutError(null);
+    await forgetPush().catch(() => undefined);
     try {
       await logout.mutateAsync();
     } catch (e) {

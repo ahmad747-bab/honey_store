@@ -9,6 +9,7 @@ export interface NotificationCategoryPreferences {
   orders: boolean;
   delivery: boolean;
   account: boolean;
+  offers?: boolean;
 }
 
 export interface AccountPreferences {
@@ -853,6 +854,11 @@ export interface CartResult {
   /** @nullable */
   subtotalSyp: string | null;
   discountSyp: string;
+  /**
+   * The full honeycomb that gives this discount
+   * @nullable
+   */
+  hiveReward?: { id: string; percent: number } | null;
   /** @nullable */
   deliveryFeeSyp: string | null;
   /** @nullable */

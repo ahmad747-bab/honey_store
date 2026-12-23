@@ -7,12 +7,14 @@ import {
   setAuthTokenGetter,
   setBaseUrl,
   setFetchDiagnosticsEnabled,
+  setRequestHeadersGetter,
   type RegistrationRequest,
   type VerificationChannel,
   type VerificationDelivery,
   type VerificationPurpose,
 } from '@workspace/api-client-react';
 import { getApiOrigin } from '@/lib/apiOrigin';
+import { deviceId } from '@/lib/device';
 
 const SESSION_STORAGE_KEY = 'honeyflow.session.access-token';
 
@@ -62,6 +64,7 @@ async function writeStoredAccessToken(token: string | null): Promise<void> {
 
 setBaseUrl(getApiOrigin());
 setAuthTokenGetter(readStoredAccessToken);
+setRequestHeadersGetter(async () => ({ 'X-App-Device': await deviceId() }));
 setFetchDiagnosticsEnabled(__DEV__);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

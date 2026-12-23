@@ -504,6 +504,16 @@ export function CartScreenView({
                 </Text>
               </View>
             ) : null}
+            {cart.hiveReward && verifiedCurrency ? (
+              <View style={[styles.summaryRow, { flexDirection: direction }]} testID="cart-hive-reward">
+                <Text style={[styles.summaryLabel, { color: colors.link, writingDirection: isArabic ? 'rtl' : 'ltr' }]}>
+                  {isArabic ? `👑 مكافأة خليتي ${cart.hiveReward.percent}%` : `👑 My hive reward ${cart.hiveReward.percent}%`}
+                </Text>
+                <Text style={[styles.summaryAmount, { color: colors.link, writingDirection: isArabic ? 'rtl' : 'ltr' }]}>
+                  {`−${formatSypAmount(cart.discountSyp, locale)}`}
+                </Text>
+              </View>
+            ) : null}
             <View style={[styles.summaryRow, { flexDirection: direction }]}>
               <Text
                 style={[

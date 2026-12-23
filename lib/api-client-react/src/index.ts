@@ -5,6 +5,7 @@ export {
   setBaseUrl,
   setAuthTokenGetter,
   setFetchDiagnosticsEnabled,
+  setRequestHeadersGetter,
 } from "./custom-fetch";
 export type { AuthTokenGetter } from "./custom-fetch";
 export {

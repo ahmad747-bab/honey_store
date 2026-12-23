@@ -40,6 +40,7 @@ import type {
   ProductCategory,
 } from '@workspace/api-client-react';
 import { BannerMotion } from '@/components/home/BannerMotion';
+import { HomePerks } from '@/components/home/HomePerks';
 import { HomeShortcuts } from '@/components/home/HomeShortcuts';
 import { NotificationBell } from '@/components/home/NotificationBell';
 import { OffersStrip } from '@/components/home/OffersStrip';
@@ -647,10 +648,13 @@ export default function GuestHomeScreen() {
         <HomeShortcuts locale={locale} signedIn={Boolean(currentUser)} />
       </Reveal>
       <Reveal index={2}>
+        <HomePerks />
+      </Reveal>
+      <Reveal index={3}>
         <OffersStrip locale={locale} onOpen={openProduct} />
       </Reveal>
 
-      <Reveal index={3} style={styles.categoriesSection}>
+      <Reveal index={4} style={styles.categoriesSection}>
         <View
           style={[
             styles.sectionHeading,

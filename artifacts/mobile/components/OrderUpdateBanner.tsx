@@ -13,6 +13,7 @@ import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { perkScreen } from '@/lib/perkNotice';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -49,6 +50,8 @@ export function OrderUpdateBanner() {
     lastSeen.current = { token: accessToken, id: latest.id };
     if (!known || known === latest.id || latest.readAt) return;
     void queryClient.invalidateQueries({ queryKey: getListMyOrdersQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: ['/api/hive'] });
+    void queryClient.invalidateQueries({ queryKey: ['/api/jars'] });
     if (latest.relatedEntityId) {
       void queryClient.invalidateQueries({ queryKey: getGetOrderQueryKey(latest.relatedEntityId) });
       void queryClient.invalidateQueries({ queryKey: getGetOrderTrackingQueryKey(latest.relatedEntityId) });
@@ -73,7 +76,10 @@ export function OrderUpdateBanner() {
   const open = () => {
     setShown(null);
     const orderId = shown.relatedEntityType === 'order' ? shown.relatedEntityId : null;
-    if (!orderId) {
+    const perk = perkScreen(shown.type);
+    if (perk) {
+      router.push(perk as never);
+    } else if (!orderId) {
       router.push({ pathname: '/account', params: { section: 'notifications' } } as never);
     } else if (pathname !== '/order-tracking') {
       router.push({ pathname: '/order-tracking', params: { orderId, lang: locale } });

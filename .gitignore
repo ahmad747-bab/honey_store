@@ -6,6 +6,8 @@ tmp
 out-tsc
 *.tsbuildinfo
 artifacts/mobile/static-build/
+artifacts/mobile/web-app-build/
+artifacts/mobile/google-services.json
 .expo
 .expo-shared
 .next

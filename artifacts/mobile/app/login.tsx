@@ -16,7 +16,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-import { useLoginUser } from '@workspace/api-client-react';
+import { useLoginUser, type SessionResult } from '@workspace/api-client-react';
+import { QuickLoginButton } from '@/components/account/QuickLoginButton';
+import { offerQuickLogin } from '@/lib/offerQuickLogin';
 import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
 import { WebAwareForm } from '@/components/WebAwareForm';
@@ -55,6 +57,64 @@ export default function LoginScreen() {
     });
   };
 
+  const openSession = async (result: SessionResult) => {
+    await saveSession(result.session.accessToken);
+    clearAuthFlow();
+    router.replace({
+      pathname:
+        returnTo === 'account'
+          ? '/account'
+        : returnTo === 'order-confirmation' && orderId
+          ? '/order-confirmation'
+          : returnTo === 'order-tracking' && orderId
+            ? '/order-tracking'
+          : returnTo === 'payment-success' && orderId
+            ? '/payment-success'
+          : returnTo === 'checkout'
+          ? '/checkout'
+          : returnTo === 'delivery-address'
+            ? '/delivery-address'
+          : returnTo === 'delivery-dashboard'
+            ? '/delivery-dashboard'
+          : returnTo === 'delivery-history'
+            ? '/delivery-history'
+          : returnTo === 'delivery-details' && orderId
+            ? '/delivery-details'
+          : returnTo === 'professional-registration'
+            ? '/professional-registration'
+          : returnTo === 'account-verification-status'
+            ? '/account-verification-status'
+          : returnTo === 'admin-professional-applications'
+            ? '/admin-professional-applications'
+          : returnTo === 'admin-product-families'
+            ? '/admin-product-families'
+          : returnTo === 'quotation-request'
+            ? '/quotation-request'
+          : returnTo === 'quotation-details'
+            ? '/quotation-details'
+            : '/home',
+      params: {
+        lang: isArabic ? 'ar' : 'en',
+        ...(orderId &&
+        (returnTo === 'order-confirmation' ||
+          returnTo === 'order-tracking' ||
+          returnTo === 'payment-success' ||
+          returnTo === 'delivery-details')
+          ? { orderId }
+          : {}),
+      },
+    });
+  };
+
+  const showError = (error: unknown) =>
+    setFeedback(
+      getAuthErrorMessage(
+        error,
+        isArabic,
+        isArabic ? 'تعذر تسجيل الدخول. حاول مجددًا.' : 'Sign in failed. Try again.',
+      ),
+    );
+
   const handleLogin = async () => {
     const trimmedContact = contact.trim();
     if (!trimmedContact || !password) {
@@ -81,60 +141,10 @@ export default function LoginScreen() {
       const result = await loginMutation.mutateAsync({
         data: { identifier: trimmedContact, password },
       });
-      await saveSession(result.session.accessToken);
-      clearAuthFlow();
-      router.replace({
-        pathname:
-          returnTo === 'account'
-            ? '/account'
-          : returnTo === 'order-confirmation' && orderId
-            ? '/order-confirmation'
-            : returnTo === 'order-tracking' && orderId
-              ? '/order-tracking'
-            : returnTo === 'payment-success' && orderId
-              ? '/payment-success'
-            : returnTo === 'checkout'
-            ? '/checkout'
-            : returnTo === 'delivery-address'
-              ? '/delivery-address'
-            : returnTo === 'delivery-dashboard'
-              ? '/delivery-dashboard'
-            : returnTo === 'delivery-history'
-              ? '/delivery-history'
-            : returnTo === 'delivery-details' && orderId
-              ? '/delivery-details'
-            : returnTo === 'professional-registration'
-              ? '/professional-registration'
-            : returnTo === 'account-verification-status'
-              ? '/account-verification-status'
-            : returnTo === 'admin-professional-applications'
-              ? '/admin-professional-applications'
-            : returnTo === 'admin-product-families'
-              ? '/admin-product-families'
-            : returnTo === 'quotation-request'
-              ? '/quotation-request'
-            : returnTo === 'quotation-details'
-              ? '/quotation-details'
-              : '/home',
-        params: {
-          lang: isArabic ? 'ar' : 'en',
-          ...(orderId &&
-          (returnTo === 'order-confirmation' ||
-            returnTo === 'order-tracking' ||
-            returnTo === 'payment-success' ||
-            returnTo === 'delivery-details')
-            ? { orderId }
-            : {}),
-        },
-      });
+      await openSession(result);
+      void offerQuickLogin(isArabic ? 'ar' : 'en');
     } catch (error) {
-      setFeedback(
-        getAuthErrorMessage(
-          error,
-          isArabic,
-          isArabic ? 'تعذر تسجيل الدخول. حاول مجددًا.' : 'Sign in failed. Try again.',
-        ),
-      );
+      showError(error);
     }
   };
 
@@ -440,6 +450,7 @@ export default function LoginScreen() {
                     : 'Sign in'}
               </Text>
             </Pressable>
+            <QuickLoginButton onError={showError} onSession={openSession} />
 
             {feedback ? (
               <Text
