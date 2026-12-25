@@ -63,6 +63,12 @@ function RootLayoutNav() {
       <Stack.Screen name="delivery-history" options={{ headerShown: false }} />
       <Stack.Screen name="delivery-details" options={{ headerShown: false }} />
       <Stack.Screen name="professional-registration" options={{ headerShown: false }} />
+      <Stack.Screen name="admin" options={{ headerShown: false }} />
+      <Stack.Screen name="admin-orders" options={{ headerShown: false }} />
+      <Stack.Screen name="admin-products" options={{ headerShown: false }} />
+      <Stack.Screen name="admin-business" options={{ headerShown: false }} />
+      <Stack.Screen name="admin-offers" options={{ headerShown: false }} />
+      <Stack.Screen name="admin-messages" options={{ headerShown: false }} />
       <Stack.Screen name="admin-professional-applications" options={{ headerShown: false }} />
       <Stack.Screen name="admin-delivery-pricing" options={{ headerShown: false }} />
       <Stack.Screen name="admin-product-families" options={{ headerShown: false }} />

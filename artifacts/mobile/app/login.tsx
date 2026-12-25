@@ -92,7 +92,9 @@ export default function LoginScreen() {
             ? '/quotation-request'
           : returnTo === 'quotation-details'
             ? '/quotation-details'
-            : '/home',
+            : result.user.accountType === 'admin'
+              ? ('/admin' as '/home')
+              : '/home',
       params: {
         lang: isArabic ? 'ar' : 'en',
         ...(orderId &&

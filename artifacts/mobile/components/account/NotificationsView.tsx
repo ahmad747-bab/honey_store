@@ -59,6 +59,7 @@ function notificationDate(value: Date | string, locale: Locale) {
 
 function notificationIcon(item: AccountNotification) {
   if (item.category === 'delivery') return 'truck-delivery-outline' as const;
+  if (item.type === 'support_reply') return 'message-reply-text-outline' as const;
   if (item.category === 'account') return 'shield-check-outline' as const;
   if (item.type === 'reorder_reminder') return 'bee' as const;
   if (item.category === 'offers') return 'fire' as const;
@@ -75,6 +76,8 @@ function navigateToNotification(item: AccountNotification, locale: Locale, accou
     router.push({ pathname: '/home', params: { lang: locale } });
     return;
   }
+  // The store's answer is the notification itself.
+  if (item.type === 'support_reply') return;
   if (!item.relatedEntityId) return;
   if (item.category === 'orders' || item.type === 'reorder_reminder') {
     router.push({

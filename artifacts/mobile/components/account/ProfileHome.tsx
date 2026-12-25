@@ -75,16 +75,7 @@ export function ProfileHome({
           <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('بيانات التسجيل المهني', 'Professional application details')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-application" />
         ) : null}
         {u.accountType === 'admin' ? (
-          <MenuRow locale={locale} icon="clipboard-check-outline" label={d.t('مراجعة الطلبات المهنية', 'Review professional applications')} onPress={() => router.push({ pathname: '/admin-professional-applications', params: { lang: locale } } as never)} testID="profile-row-admin-professional-applications" />
-        ) : null}
-        {u.accountType === 'admin' ? (
-          <MenuRow locale={locale} icon="map-marker-distance" label={d.t('إعداد تسعير التوصيل', 'Configure delivery pricing')} onPress={() => router.push({ pathname: '/admin-delivery-pricing', params: { lang: locale } } as never)} testID="profile-row-admin-delivery-pricing" />
-        ) : null}
-        {u.accountType === 'admin' && u.status === 'active' ? (
-          <MenuRow locale={locale} icon="layers-outline" label={d.t('عائلات المنتجات والأحجام', 'Product families & sizes')} onPress={() => router.push({ pathname: '/admin-product-families', params: { lang: locale } } as never)} testID="profile-row-admin-product-families" />
-        ) : null}
-        {u.accountType === 'admin' ? (
-          <MenuRow locale={locale} icon="cash-check" label={d.t('تأكيد استلام المدفوعات', 'Confirm payment receipts')} onPress={() => router.push({ pathname: '/admin-payment-confirmation', params: { lang: locale } } as never)} testID="profile-row-admin-payment-confirmation" />
+          <MenuRow locale={locale} icon="view-dashboard-outline" label={d.t('لوحة الإدارة', 'Admin dashboard')} onPress={() => router.push('/admin' as never)} testID="profile-row-admin" />
         ) : null}
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
           <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />

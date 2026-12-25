@@ -112,11 +112,13 @@ export function TrackingMap({
                         ? 'بانتظار موقع المندوب'
                         : 'Waiting for the courier’s location'}
             </Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {isArabic
-                ? 'أول ما ينطلق المندوب بتشوفه على الخريطة هون.'
-                : 'Once the courier sets off you will see them on the map here.'}
-            </Text>
+            {isDelivered || isCancelled ? null : (
+              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+                {isArabic
+                  ? 'أول ما ينطلق المندوب بتشوفه على الخريطة هون.'
+                  : 'Once the courier sets off you will see them on the map here.'}
+              </Text>
+            )}
           </>
         )}
       </View>
