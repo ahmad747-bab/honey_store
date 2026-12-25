@@ -99,6 +99,17 @@ class Offer extends Model
         return $basePrice > 0 ? (int) round(100 * (1 - $this->priceFrom($basePrice) / $basePrice)) : 0;
     }
 
+    /** نوع العرض كما يظهر للأدمن: royal | season | timed | permanent */
+    public function kind(): string
+    {
+        return match (true) {
+            $this->is_secret          => 'royal',
+            $this->title_ar !== null  => 'season',
+            $this->ends_at !== null   => 'timed',
+            default                   => 'permanent',
+        };
+    }
+
     public function isRunning(): bool
     {
         return $this->is_active

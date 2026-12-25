@@ -27,6 +27,11 @@
     "يرجى إدخال بريد إلكتروني صحيح.": "Please enter a valid email address.",
     "يرجى اختيار نوع النشاط التجاري.": "Please choose your business type.",
     "يرجى إدخال اسم النشاط أو الصيدلية.": "Please enter the business or pharmacy name.",
+    "يرجى إدخال رقم السجل التجاري.": "Please enter the commercial register number.",
+    "رقم السجل التجاري قصير جداً.": "The commercial register number is too short.",
+    "يرجى إدخال رقم القيد في نقابة الصيادلة.": "Please enter the pharmacists syndicate number.",
+    "رقم القيد في النقابة قصير جداً.": "The syndicate number is too short.",
+    "يرجى كتابة نوع النشاط.": "Please describe the activity.",
     "كلمة المرور مطلوبة.": "Password is required.",
     "المنزل": "Home",
     "تم إنشاء الحساب وتسجيل الدخول بنجاح.": "Your account was created and you are signed in.",
@@ -55,5 +60,9 @@
     "يرجى تسجيل الدخول أولاً.": "Please log in first.",
     "تم تسجيل الخروج.": "Logged out.",
     "لا يمكن إلغاء هذا الطلب لأنه لم يعد قيد المراجعة. تواصل معنا عبر واتساب.": "This order can no longer be cancelled. Please contact us on WhatsApp.",
-    "تم إلغاء الطلب #:id.": "Order #:id was cancelled."
+    "تم إلغاء الطلب #:id.": "Order #:id was cancelled.",
+    "الرقم الرسمي مطلوب لمراجعة حسابك.": "The official number is required to review your account.",
+    "ارفع الرخصة كملف PDF أو صورة JPG أو PNG.": "Upload the license as a PDF, JPG or PNG file.",
+    "حجم الملف أكبر من 10 ميغابايت.": "The file is larger than 10 MB.",
+    "ما اكتمل رفع الملف. جرّب مرة ثانية بملف أصغر.": "The upload did not finish. Try again with a smaller file."
 }

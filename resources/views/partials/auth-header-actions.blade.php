@@ -164,6 +164,14 @@
                     @endif
                 </div>
 
+                @if (Auth::user()->isAdmin())
+                    <a href="{{ route('admin.home') }}"
+                       class="flex items-center gap-2 px-4 py-2.5 text-sm font-extrabold text-honey-900 bg-honey-100 hover:bg-honey-200 transition">
+                        <span class="text-base leading-none">👑</span>
+                        <span x-text="lang === 'ar' ? 'لوحة الإدارة' : 'Admin dashboard'">{{ app()->getLocale() === 'en' ? 'Admin dashboard' : 'لوحة الإدارة' }}</span>
+                    </a>
+                @endif
+
                 @foreach ([
                     ['account.profile', '👤', 'حسابي', 'My account'],
                     ['account.orders', '📦', 'طلباتي', 'My orders'],

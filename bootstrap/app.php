@@ -29,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ApiLocale::class,
         ]);
 
+        $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class]);
+
         // لا يوجد route باسم login؛ صفحة الدخول هي auth.access
         $middleware->redirectGuestsTo(fn () => route('auth.access'));
         $middleware->redirectUsersTo('/');

@@ -40,7 +40,7 @@ class ServiceLayerTest extends TestCase
 
     public function test_store_controllers_do_not_touch_models_directly(): void
     {
-        foreach (['StoreController', 'OrderController', 'AccountController', 'AuthTierController', 'AuthCodeController', 'ChatbotController'] as $controller) {
+        foreach (['StoreController', 'OrderController', 'AccountController', 'AuthTierController', 'AuthCodeController', 'ChatbotController', 'Admin/HomeController', 'Admin/OrdersController', 'Admin/BusinessController', 'Admin/ProductsController', 'Admin/SuppliersController', 'Admin/OffersController', 'Admin/CouriersController', 'Admin/MessagesController', 'Admin/LiveController'] as $controller) {
             $source = file_get_contents(app_path("Http/Controllers/{$controller}.php"));
             $this->assertStringNotContainsString('use App\\Models\\', $source, "{$controller} يجب أن يعتمد على طبقة الخدمات فقط");
         }

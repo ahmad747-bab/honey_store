@@ -18,6 +18,9 @@ class OrderItem extends Model
         'quantity',
         'unit_price',
         'subtotal',
+        'unit_cost',
+        'cost_estimated',
+        'offer_id',
     ];
 
     protected function casts(): array
@@ -26,6 +29,8 @@ class OrderItem extends Model
             'quantity'   => 'integer',
             'unit_price' => 'decimal:2',
             'subtotal'   => 'decimal:2',
+            'unit_cost'  => 'decimal:2',
+            'cost_estimated' => 'boolean',
         ];
     }
 

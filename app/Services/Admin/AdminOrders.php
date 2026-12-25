@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderStatusEvent;
+use App\Models\User;
+use App\Services\MobileApp\AppCourier;
+use App\Services\Store\Contracts\OrderService;
+use App\Support\Arabic;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * طلبات المتجر من جهة الأدمن: القائمة والبحث، تفاصيل الطلب، نقله للخطوة التالية، والعمل الجماعي.
+ * الطلب يمشي خطوة خطوة (NEXT)، وتغيير الحالة نفسه (المخزون، التتبع، الإشعار) في OrderService.
+ * كل عملية تتحقق من الحالة التي كان يراها الأدمن: لو تغيّر الطلب قبلها بلحظة تُرفض برسالة واضحة.
+ */
+class AdminOrders
+{
+    /** أسماء الحالات من جهة المتجر: [حالة طلب واحد، اسم المرحلة للجمع] */
+    public const STATUSES = [
+        'pending'          => ['بانتظار التأكيد', 'جديدة'],
+        'confirmed'        => ['مؤكَّد', 'مؤكَّدة'],
+        'preparing'        => ['قيد التجهيز', 'عم تتجهّز'],
+        'out_for_delivery' => ['مع المندوب', 'عالطريق'],
+        'delivered'        => ['تم التوصيل', 'وصلت اليوم'],
+        'cancelled'        => ['ملغى', 'ملغاة'],
+    ];
+
+    public const NEXT = ['pending' => 'confirmed', 'confirmed' => 'preparing', 'preparing' => 'out_for_delivery', 'out_for_delivery' => 'delivered'];
+
+    /** العمل الجماعي: الإجراء ← الحالة التي ينطبق عليها */
+    public const BULK = ['confirm' => 'pending', 'prepare' => 'confirmed', 'handover' => 'preparing'];
+
+    public const CANCEL_REASONS = ['الزبون ما عم يرد', 'الزبون غيّر رأيه', 'المنتج مو متوفر', 'العنوان غلط أو خارج التوصيل', 'طلب مكرر أو تجربة'];
+
+    private const RELATIONS = ['user.businessProfile', 'address', 'payment', 'delivery.courier', 'events'];
+
+    public function __construct(private readonly OrderService $orders, private readonly AppCourier $couriers)
+    {
+    }
+
+    // ===== القراءة =====
+
+    /** @param string $filter all أو حالة أو late (متأخرة) أو unpaid (دفعات شام كاش ناطرة) */
+    public function page(string $filter = 'all', string $search = '', int $perPage = 20): LengthAwarePaginator
+    {
+        $query = Order::with(self::RELATIONS);
+        match (true) {
+            isset(self::STATUSES[$filter]) => $query->where('order_status', $filter),
+            $filter === 'late'             => $this->late($query),
+            $filter === 'unpaid'           => $this->unpaid($query),
+            default                        => null,
+        };
+
+        return $this->search($query, $search)->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate($perPage)->withQueryString()->through(fn (Order $order) => $this->row($order));
+    }
+
+    /** @return array<string, int> عدد الطلبات لكل تصنيف في القائمة */
+    public function counts(): array
+    {
+        $by = Order::groupBy('order_status')->selectRaw('order_status, COUNT(*) AS n')->pluck('n', 'order_status');
+
+        return ['all' => (int) $by->sum()]
+            + collect(self::STATUSES)->map(fn ($label, $status) => (int) ($by[$status] ?? 0))->all()
+            + ['late' => $this->late(Order::query())->count(), 'unpaid' => $this->unpaid(Order::query())->count()];
+    }
+
+    /** آخر الطلبات للصفحة الرئيسية */
+    public function latest(int $limit): array
+    {
+        return Order::with(self::RELATIONS)->orderByDesc('created_at')->orderByDesc('id')->limit($limit)->get()
+            ->map(fn (Order $order) => $this->row($order))->all();
+    }
+
+    /** الطلبات الجديدة بعد رقم معيّن (للتحديث الحي) */
+    public function newerThan(int $id, int $limit = 3): array
+    {
+        $new = Order::where('id', '>', $id)->where('order_status', 'pending');
+
+        return [
+            'count'  => (clone $new)->count(),
+            'orders' => $new->with(self::RELATIONS)->orderByDesc('id')->limit($limit)->get()->map(fn (Order $order) => $this->row($order))->all(),
+        ];
+    }
+
+    /** معاينة "أكّد كل المنتظرين": الجاهز للتأكيد، وما يُترك جانباً لأن دفعته لم تصل */
+    public function waiting(): array
+    {
+        [$aside, $ready] = Order::with(self::RELATIONS)->where('order_status', 'pending')->orderBy('id')->get()
+            ->map(fn (Order $order) => $this->row($order))
+            ->partition(fn (array $row) => $row['payment'] === 'waiting');
+
+        return ['ready' => $ready->values()->all(), 'aside' => $aside->values()->all(), 'total' => $ready->sum('total')];
+    }
+
+    /** @return list<array{id:int, name:string, open:int}> المندوبون وعدد طلباتهم المفتوحة، الأقل حملاً أولاً */
+    public function couriers(): array
+    {
+        return User::where('role', 'courier')->where('is_active', true)
+            ->selectSub(DB::table('deliveries')->join('orders', 'orders.id', '=', 'deliveries.order_id')->whereColumn('deliveries.courier_id', 'users.id')
+                ->whereNotIn('orders.order_status', ['delivered', 'cancelled'])->selectRaw('COUNT(*)'), 'open_orders')
+            ->addSelect(['id', 'first_name', 'last_name'])->orderBy('open_orders')->orderBy('id')->get()
+            ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->full_name, 'open' => (int) $u->open_orders])->all();
+    }
+
+    public function find(int $id): ?array
+    {
+        $order = Order::with([...self::RELATIONS, 'items.variant.product'])->find($id);
+        if (! $order) {
+            return null;
+        }
+        $user = $order->user;
+        $address = $order->address;
+        $phone = (string) $user?->phone;
+        $flow = array_keys(array_diff_key(self::STATUSES, ['cancelled' => 0]));
+        $at = array_search($order->order_status, $flow, true);
+        $times = $order->events->mapWithKeys(fn (OrderStatusEvent $e) => [$e->status => Arabic::time($e->created_at)]);
+
+        return $this->row($order) + [
+            'next'     => self::NEXT[$order->order_status] ?? null,
+            'open'     => isset(self::NEXT[$order->order_status]),
+            'steps'    => array_map(fn ($status, $i) => [
+                'label' => ['جديد', 'تأكّد', 'تجهّز', 'طلع', 'وصل'][$i],
+                'done'  => $at !== false && $i <= $at,
+                'time'  => $at !== false && $i <= $at ? ($times[$status] ?? null) : null,
+            ], $flow, array_keys($flow)),
+            'phone'    => $phone,
+            'whatsapp' => Arabic::whatsapp($phone, "مرحبا {$user?->first_name}، معك متجر عسل إسراء الملكي بخصوص طلبك #{$order->id}"),
+
+            'nth'      => $user ? Order::where('user_id', $user->id)->where('id', '<=', $order->id)->count() : 1,
+            'address'  => implode('، ', array_filter([$address?->city, $address?->area, $address?->street_address])),
+            'details'  => $address?->details,
+            'map'      => $address?->latitude !== null && $address?->longitude !== null
+                ? "https://www.google.com/maps/search/?api=1&query={$address->latitude},{$address->longitude}" : null,
+            'notes'    => $order->order_status === 'cancelled' ? null : $order->delivery?->delivery_notes,
+            'method'   => config("store.payment_methods.{$order->payment_method}.ar", $order->payment_method),
+            'courierId' => $order->delivery?->courier_id,
+            'discount' => (float) $order->discount_amount,
+            'lines'    => $order->items->map(fn (OrderItem $item) => [
+                'name'  => $item->variant?->product?->name_ar ?? 'منتج محذوف',
+                'size'  => (string) $item->variant?->weight_label,
+                'qty'   => (int) $item->quantity,
+                'sum'   => (float) $item->subtotal,
+                'image' => ($image = $item->variant?->image_url ?: $item->variant?->product?->image_url) ? asset($image) : null,
+            ])->all(),
+            'events'   => $order->events->map(fn (OrderStatusEvent $e) => [
+                'label' => $e->status === 'pending' ? 'وصل الطلب' : (self::STATUSES[$e->status][0] ?? $e->status),
+                'by'    => match (true) {
+                    $e->status === 'pending' || $e->note === 'customer' => 'الزبون',
+                    $e->note === 'courier'                              => 'المندوب',
+                    default                                             => 'المتجر',
+                },
+                'reason' => str_starts_with((string) $e->note, 'store: ') ? mb_substr($e->note, 7) : null,
+                'time'   => Arabic::time($e->created_at),
+            ])->all(),
+        ];
+    }
+
+    /** سطر الطلب كما يظهر في القوائم */
+    private function row(Order $order): array
+    {
+        $since = $order->events->where('status', $order->order_status)->last()?->created_at ?? $order->created_at;
+        $lateAfter = config("store.late_after_hours.{$order->order_status}");
+        $profile = $order->user?->businessProfile;
+
+        return [
+            'id'      => $order->id,
+            'name'    => $order->user?->full_name ?: 'زبون محذوف',
+            'type'    => $profile?->isApproved() ? $profile->typeLabel() : null,
+            'city'    => $order->address?->city ?: '—',
+            'when'    => Arabic::ago($order->created_at),
+            'pieces'  => (int) $order->total_items,
+            'total'   => (float) $order->total_price,
+            'status'  => $order->order_status,
+            'label'   => self::STATUSES[$order->order_status][0] ?? $order->order_status,
+            'late'    => $lateAfter !== null && $since?->lt(now()->subHours($lateAfter)),
+            // cash = عند الاستلام، waiting = تحويل لم يصل بعد
+            'payment' => match (true) {
+                in_array($order->payment?->status, ['paid', 'refunded', 'failed'], true) => $order->payment->status,
+                $order->payment_method === 'cash_on_delivery'                            => 'cash',
+                default                                                                  => 'waiting',
+            },
+            'courier' => $order->delivery?->courier?->full_name,
+            'arrived' => $order->order_status === 'out_for_delivery' && $order->delivery?->delivery_status === 'arrived',
+        ];
+    }
+
+    private function search(Builder $query, string $search): Builder
+    {
+        $search = trim(Arabic::digits($search), " #\t");
+        if ($search === '') {
+            return $query;
+        }
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+
+        return $query->where(fn (Builder $q) => $q
+            ->when(ctype_digit($search) && strlen($search) < 10, fn ($q) => $q->orWhere('orders.id', (int) $search))
+            ->orWhereHas('user', fn ($u) => $u->whereRaw("(first_name || ' ' || last_name) ILIKE ?", [$like])
+                ->when(ctype_digit($search) && strlen($search) >= 4, fn ($u) => $u->orWhere('phone', 'like', $like))));
+    }
+
+    /** بقي في مرحلته أكثر من المهلة (store.late_after_hours) */
+    private function late(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            foreach (config('store.late_after_hours') as $status => $hours) {
+                $q->orWhere(fn (Builder $q) => $q->where('order_status', $status)->whereRaw(
+                    'COALESCE((SELECT MAX(e.created_at) FROM order_status_events e WHERE e.order_id = orders.id AND e.status = orders.order_status), orders.created_at) < ?',
+                    [now()->subHours($hours)],
+                ));
+            }
+        });
+    }
+
+    private function unpaid(Builder $query): Builder
+    {
+        return $query->where('order_status', '<>', 'cancelled')->where('payment_method', '<>', 'cash_on_delivery')
+            ->whereHas('payment', fn ($q) => $q->where('status', 'pending'));
+    }
+
+    // ===== التغيير =====
+
+    /** نقل الطلب للخطوة التالية. @return string رسالة النجاح */
+    public function advance(int $id, string $from, User $admin, ?int $courierId = null, bool $paid = false): string
+    {
+        return $this->locked($id, $from, function (Order $order) use ($admin, $courierId, $paid) {
+            $next = self::NEXT[$order->order_status] ?? $this->refuse("الطلب #{$order->id} خالص، ما في خطوة بعدها.");
+
+            if ($next === 'out_for_delivery' && ($courierId ?? $order->delivery?->courier_id) === null) {
+                $this->refuse('اختار المندوب أول.');
+            }
+            if ($courierId !== null && $courierId !== $order->delivery?->courier_id) {
+                $this->give($order, $courierId, $admin);
+            }
+            if ($paid) {
+                $this->receive($order, $admin);
+            }
+            $this->orders->setStatus($order->id, $next);
+
+            return match ($next) {
+                'confirmed'        => "تأكّد الطلب #{$order->id}.",
+                'preparing'        => "الطلب #{$order->id} صار قيد التجهيز.",
+                'out_for_delivery' => "الطلب #{$order->id} طلع مع " . $order->delivery()->with('courier')->first()?->courier?->full_name . '.',
+                'delivered'        => "تسلّم الطلب #{$order->id}.",
+            };
+        });
+    }
+
+    /** تعيين مندوب أو تبديله، بدون تغيير مرحلة الطلب */
+    public function assign(int $id, int $courierId, User $admin): string
+    {
+        return $this->locked($id, null, function (Order $order) use ($courierId, $admin) {
+            if (! in_array($order->order_status, ['confirmed', 'preparing', 'out_for_delivery'], true)) {
+                $this->refuse("الطلب #{$order->id} حالته «" . self::STATUSES[$order->order_status][0] . '»، ما بيتعيّنله مندوب هلأ.');
+            }
+
+            return "الطلب #{$order->id} صار مع " . $this->give($order, $courierId, $admin)->full_name . '.';
+        });
+    }
+
+    /** تأكيد وصول دفعة (شام كاش). الدفع عند الاستلام يتأكد وحده عند التسليم */
+    public function confirmPayment(int $id, User $admin): string
+    {
+        return $this->locked($id, null, function (Order $order) use ($admin) {
+            $this->receive($order, $admin);
+
+            return "تسجّلت دفعة الطلب #{$order->id}.";
+        });
+    }
+
+    /** إلغاء مع سبب: الكميات ترجع للمخزون، والدفعة الواصلة تُسجَّل مستردة */
+    public function cancel(int $id, string $from, string $reason): string
+    {
+        return $this->locked($id, $from, function (Order $order) use ($reason) {
+            if (! isset(self::NEXT[$order->order_status])) {
+                $this->refuse("الطلب #{$order->id} خالص، ما بينلغى.");
+            }
+            $this->orders->setStatus($order->id, 'cancelled', 'store: ' . $reason);
+            $refunded = $order->payment()->where('status', 'paid')->update(['status' => 'refunded']);
+
+            return "انلغى الطلب #{$order->id} ورجعت الكمية للمخزون" . ($refunded ? '، وتسجّلت الدفعة مستردة.' : '.');
+        });
+    }
+
+    /**
+     * نفس الخطوة لعدة طلبات. ما لا ينطبق عليه الشرط يُترك مع سببه ولا يوقف الباقي.
+     *
+     * @param  list<int>  $ids
+     * @return array{done:list<int>, skipped:array<int, string>}
+     */
+    public function bulk(array $ids, string $action, User $admin, ?int $courierId = null): array
+    {
+        $result = ['done' => [], 'skipped' => []];
+        $unpaid = $action === 'confirm' ? $this->unpaid(Order::whereKey($ids))->pluck('id')->flip() : collect();
+
+        foreach (collect($ids)->unique()->sort() as $id) {
+            if (isset($unpaid[$id])) {
+                $result['skipped'][$id] = "#{$id} دفعته ما تأكدت";
+                continue;
+            }
+            try {
+                $this->advance($id, self::BULK[$action], $admin, $courierId);
+                $result['done'][] = $id;
+            } catch (ValidationException $e) {
+                $result['skipped'][$id] = rtrim($e->validator->errors()->first(), '.');
+            }
+        }
+
+        return $result;
+    }
+
+    /** يقفل الطلب ويتأكد أن حالته ما زالت كما رآها الأدمن */
+    private function locked(int $id, ?string $from, \Closure $change): string
+    {
+        return DB::transaction(function () use ($id, $from, $change) {
+            $order = Order::whereKey($id)->lockForUpdate()->first() ?? $this->refuse("ما في طلب برقم #{$id}.");
+            if ($from !== null && $order->order_status !== $from) {
+                $this->refuse("الطلب #{$id} تغيّر قبل لحظة، وحالته هلأ «" . self::STATUSES[$order->order_status][0] . '».');
+            }
+
+            return $change($order);
+        });
+    }
+
+    private function give(Order $order, int $courierId, User $admin): User
+    {
+        $courier = User::where('role', 'courier')->where('is_active', true)->find($courierId) ?? $this->refuse('هالمندوب مو موجود أو حسابه موقوف.');
+        $this->couriers->assign($order->id, $courier, $admin->id);
+        $order->unsetRelation('delivery');
+
+        return $courier;
+    }
+
+    private function receive(Order $order, User $admin): void
+    {
+        if ($order->payment_method === 'cash_on_delivery') {
+            $this->refuse("الطلب #{$order->id} دفعه عند الاستلام، وبيتأكد لحاله وقت التسليم.");
+        }
+        $updated = $order->order_status === 'cancelled' ? 0
+            : $order->payment()->where('status', 'pending')->update(['status' => 'paid', 'paid_at' => now(), 'collected_by' => $admin->id]);
+        if (! $updated) {
+            $this->refuse("ما في دفعة ناطرة تأكيد للطلب #{$order->id}.");
+        }
+    }
+
+    private function refuse(string $message): never
+    {
+        throw ValidationException::withMessages(['order' => $message]);
+    }
+}

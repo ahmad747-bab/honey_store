@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
-/** طلب حساب تاجر أو صيدلي من التطبيق، مع رفع الرخصة. الموافقة من المتجر: store:business */
+/** طلب حساب تاجر أو صيدلي من التطبيق، مع رفع الرخصة. القرار من لوحة الإدارة: Admin\AdminBusiness */
 class AppBusiness
 {
     public const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -45,8 +45,8 @@ class AppBusiness
                 'approvalStatus'  => $profile->approval_status,
                 'submittedAt'     => $details['submittedAt'],
                 'reviewedAt'      => $profile->approval_status === 'pending' ? null : $profile->approved_at?->toIso8601ZuluString(),
-                'reviewNotes'     => null,
-                'reviewHistory'   => [],
+                'reviewNotes'     => $profile->review_note,
+                'reviewHistory'   => $this->history($profile),
             ],
             'nextStep'    => match (true) {
                 $profile === null || $details === null                                  => 'none',
@@ -67,15 +67,13 @@ class AppBusiness
             $values = [
                 'business_type'   => $data['accountType'],
                 'business_name'   => $data['businessName'],
-                'approval_status' => 'pending',
-                'approved_at'     => null,
                 'application'     => [
                     ...($profile?->application ?? []),
                     ...array_intersect_key($data, array_flip(['fullName', 'email', 'phone', 'city', 'detailedAddress', 'additionalInfo'])),
                     'submittedAt' => now()->toIso8601ZuluString(),
                 ],
             ];
-            $profile ? $profile->update($values) : BusinessProfile::create(['user_id' => $user->id] + $values);
+            ($profile ?? new BusinessProfile(['user_id' => $user->id]))->fill($values)->backToReview()->save();
 
             $tier = CustomerTier::where('slug', $data['accountType'])->value('id');
             $user->forceFill(['role' => 'business_customer'] + ($tier ? ['tier_id' => $tier] : []))->save();
@@ -98,7 +96,7 @@ class AppBusiness
                 'mimeType'         => $file['mime'],
                 'fileSizeBytes'    => $file['size'],
                 'reviewStatus'     => ['approved' => 'approved', 'rejected' => 'rejected'][$profile->approval_status] ?? 'submitted',
-                'reviewNotes'      => null,
+                'reviewNotes'      => $profile->review_note,
                 'reviewedAt'       => $profile->approval_status === 'pending' ? null : $profile->approved_at?->toIso8601ZuluString(),
                 'submittedAt'      => $file['submittedAt'],
             ],
@@ -127,14 +125,7 @@ class AppBusiness
             throw new AppError('FILE_TOO_LARGE', 413, __('حجم الملف أكبر من 10 ميغابايت.'));
         }
 
-        $profile->update([
-            'license_document_url' => $file->store('licenses', 'local'),
-            'approval_status'      => 'pending',
-            'application'          => [...($profile->application ?? []), 'license' => [
-                'name' => mb_substr($file->getClientOriginalName(), 0, 200), 'mime' => $file->getMimeType(), 'size' => $file->getSize(),
-                'submittedAt' => now()->toIso8601ZuluString(),
-            ]],
-        ]);
+        $profile->attachLicense($file)->backToReview()->save();
 
         return $this->license($user->unsetRelation('businessProfile'));
     }
@@ -149,6 +140,15 @@ class AppBusiness
     private function profile(User $user): ?BusinessProfile
     {
         return BusinessProfile::where('user_id', $user->id)->first();
+    }
+
+    /** قرارات المتجر كما يعرضها التطبيق (الأحدث أولاً). ردود صاحب الحساب لا تدخل */
+    private function history(BusinessProfile $profile): array
+    {
+        $as = ['approved' => 'approved', 'rejected' => 'rejected', 'withdrawn' => 'rejected', 'info' => 'pending'];
+
+        return collect($profile->reviews ?? [])->filter(fn (array $r) => isset($as[$r['decision']]))->reverse()
+            ->map(fn (array $r) => ['decision' => $as[$r['decision']], 'reviewNotes' => (string) $r['note'], 'reviewedAt' => $r['at']])->values()->all();
     }
 
     private function type(BusinessProfile $profile): string

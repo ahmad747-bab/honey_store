@@ -23,6 +23,12 @@ return [
     // توقيت المتجر لقراءة تواريخ العروض ("حتى 2027-01-31" = نهاية اليوم بتوقيت دمشق)
     'timezone' => env('STORE_TIMEZONE', 'Asia/Damascus'),
 
+    // كلفة القطعة قبل أول توريد مسجّل = هذه النسبة من سعرها (تظهر كـ"كلفة تقديرية")
+    'estimated_cost_ratio' => 0.70,
+
+    // كمية "قرّب يخلص" في لوحة الإدارة
+    'low_stock' => 5,
+
     'business_types' => [
         'pharmacist'     => ['ar' => 'صيدلي', 'en' => 'Pharmacist'],
         'merchant'       => ['ar' => 'تاجر', 'en' => 'Merchant'],
@@ -85,6 +91,9 @@ return [
         'delivered'        => ['ar' => 'تم التوصيل', 'en' => 'Delivered', 'step' => 5],
         'cancelled'        => ['ar' => 'ملغى', 'en' => 'Cancelled', 'step' => 0],
     ],
+
+    // لوحة الإدارة: كم ساعة يبقى الطلب في مرحلته قبل أن يُعتبر متأخراً
+    'late_after_hours' => ['pending' => 3, 'confirmed' => 24, 'preparing' => 24, 'out_for_delivery' => 6],
 
     // المحافظات السورية (قائمة المدينة + مركز الخريطة؛ نفس رموز تطبيق HoneyFlow)
     'cities' => [

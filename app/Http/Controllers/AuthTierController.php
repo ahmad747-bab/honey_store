@@ -64,6 +64,13 @@ class AuthTierController extends Controller
             return redirect()->route('verification.notice');
         }
 
+        // الأدمن يصل مباشرة إلى لوحة الإدارة، إلا إذا كان طالباً صفحة محددة
+        if ($user->isAdmin() && in_array($request->session()->get('url.intended'), [null, url('/')], true)) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('admin.home');
+        }
+
         return redirect()->intended('/')->with('status', __('تم تسجيل الدخول بنجاح.'));
     }
 
@@ -74,6 +81,9 @@ class AuthTierController extends Controller
         $addressRules['address_area'][0] = 'required_with:address_city_code';
         $addressRules['address_street_address'][0] = 'required_with:address_city_code';
 
+        // النموذج يرسل حقول كل الأنواع معاً (المخفية أيضاً)، فالمطلوب هو حقل النوع المختار فقط
+        $needs = fn (string $role) => Rule::requiredIf($request->input('account_category') === 'business' && $request->input('business_role') === $role);
+
         $validated = $request->validate(array_merge([
             'first_name'       => ['required', 'string', 'max:100'],
             'last_name'        => ['required', 'string', 'max:100'],
@@ -83,6 +93,10 @@ class AuthTierController extends Controller
             'account_category' => ['required', Rule::in(['customer', 'business'])],
             'business_role'    => ['nullable', 'required_if:account_category,business', Rule::in(['merchant', 'pharmacist', 'other_business'])],
             'business_name'    => ['nullable', 'required_if:account_category,business', 'string', 'max:150'],
+            'commercial_register'  => ['nullable', $needs('merchant'), 'string', 'min:3', 'max:60'],
+            'syndicate_id'         => ['nullable', $needs('pharmacist'), 'string', 'min:3', 'max:60'],
+            'other_activity'       => ['nullable', $needs('other_business'), 'string', 'max:150'],
+            'other_reference_code' => ['nullable', 'string', 'max:60'],
             'password'         => ['required', 'string', 'min:8', 'confirmed'],
         ], $addressRules), array_merge([
             'first_name.required'       => __('الاسم الأول مطلوب.'),
@@ -93,6 +107,11 @@ class AuthTierController extends Controller
             'phone.regex'               => __('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09.'),
             'business_role.required_if' => __('يرجى اختيار نوع النشاط التجاري.'),
             'business_name.required_if' => __('يرجى إدخال اسم النشاط أو الصيدلية.'),
+            'commercial_register.required' => __('يرجى إدخال رقم السجل التجاري.'),
+            'commercial_register.min'      => __('رقم السجل التجاري قصير جداً.'),
+            'syndicate_id.required'        => __('يرجى إدخال رقم القيد في نقابة الصيادلة.'),
+            'syndicate_id.min'             => __('رقم القيد في النقابة قصير جداً.'),
+            'other_activity.required'      => __('يرجى كتابة نوع النشاط.'),
             'password.required'         => __('كلمة المرور مطلوبة.'),
             'password.min'              => __('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'),
             'password.confirmed'        => __('تأكيد كلمة المرور غير متطابق.'),

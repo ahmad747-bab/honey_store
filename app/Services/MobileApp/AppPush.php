@@ -4,6 +4,7 @@ namespace App\Services\MobileApp;
 
 use App\Models\AppDevice;
 use App\Models\Offer;
+use App\Models\Order;
 use App\Models\OrderStatusEvent;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
@@ -52,6 +53,9 @@ class AppPush
     public function orderChanged(int $eventId): void
     {
         $event = OrderStatusEvent::with('order.user')->find($eventId);
+        if ($event?->status === 'pending' && $event->order) {
+            $this->newOrder($event->order);
+        }
         $customer = $event?->order?->user;
         // الزبون نفسه أنشأ الطلب أو ألغاه الآن والتطبيق بيده: لا داعي لإشعار
         if (! $customer || $event->status === 'pending' || $event->note === 'customer') {
@@ -63,9 +67,34 @@ class AppPush
         }
     }
 
+    /** طلب جديد: يرن موبايل كل أدمن مفعّل للإشعارات */
+    private function newOrder(Order $order): void
+    {
+        $devices = AppDevice::whereHas('user', fn ($q) => $q->where('role', 'admin')->where('is_active', true))->get();
+        $total = number_format((float) $order->total_price);
+        $this->send($devices, [
+            'id'      => 'admin-order-' . $order->id, 'type' => 'admin_new_order', 'relatedEntityType' => null, 'relatedEntityId' => (string) $order->id,
+            'titleAr' => "طلب جديد #{$order->id} 🐝", 'titleEn' => "New order #{$order->id} 🐝",
+            'bodyAr'  => implode('، ', array_filter([$order->user?->full_name, $order->address?->city, "{$total} ليرة"])), 'bodyEn' => implode(', ', array_filter([$order->user?->full_name, "{$total} SYP"])),
+        ]);
+    }
+
     public function courierArrived(int $orderId, User $customer): void
     {
         $this->sendNewest($customer, 'courier_arrived', AppId::encode($orderId));
+    }
+
+    /** قرار المتجر بخصوص الحساب التجاري */
+    public function businessReviewed(User $user): void
+    {
+        foreach (['business_approved', 'business_info', 'business_rejected'] as $type) {
+            $this->sendNewest($user, $type);
+        }
+    }
+
+    public function supportReplied(User $user): void
+    {
+        $this->sendNewest($user, 'support_reply');
     }
 
     /** عرض ملكي جديد: لكل من يقدر يستعمله ولم يوقف إشعارات العروض، بدون كشف المنتج */
@@ -194,6 +223,7 @@ class AppPush
             $item['type'] === 'royal_offer'        => '/royal',
             $item['type'] === 'hive_ready'         => '/hive',
             $item['type'] === 'jar_low'            => '/cabinet',
+            $item['type'] === 'admin_new_order'    => "/admin-orders?order={$item['relatedEntityId']}",
             $item['relatedEntityType'] === 'order' => "/order-tracking?orderId={$item['relatedEntityId']}",
             default                                => '/home',
         };

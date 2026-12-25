@@ -12,9 +12,11 @@
     [$typeAr, $typeEn] = $account['businessType'] ? ($typeLabels[$account['businessType']] ?? ['حساب تجاري', 'Business']) : ['زبون فردي', 'Individual customer'];
     $approval = $account['approvalStatus'];
     $approvalUi = [
-        'pending'  => ['بانتظار اعتماد الإدارة', 'Pending admin approval', 'bg-amber-100 text-amber-900'],
+        'pending'  => $account['business']['needsReply'] ?? false
+            ? ['محتاجين معلومة منك', 'We need more details', 'bg-sky-100 text-sky-900']
+            : ['بانتظار اعتماد الإدارة', 'Pending admin approval', 'bg-amber-100 text-amber-900'],
         'approved' => ['معتمد — أسعار خاصة مفعّلة', 'Approved — special prices active', 'bg-emerald-100 text-emerald-800'],
-        'rejected' => ['لم يُعتمد — تواصل معنا', 'Not approved — contact us', 'bg-red-100 text-red-800'],
+        'rejected' => ['لم يُعتمد', 'Not approved', 'bg-red-100 text-red-800'],
     ][$approval] ?? null;
     $pwErrors = $errors->getBag('password');
 @endphp
@@ -45,6 +47,10 @@
             <p class="mt-1 text-xs font-bold text-honey-600 group-hover:text-honey-800 transition"><x-t ar="إدارة العناوين ←" en="Manage addresses →" /></p>
         </a>
     </div>
+
+    @if ($account['business'] && $approval !== 'approved')
+        @include('account.partials.business-file', ['file' => $account['business'], 'type' => $account['businessType'], 'rejected' => $approval === 'rejected'])
+    @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {{-- المعلومات الشخصية --}}

@@ -3,6 +3,7 @@
 namespace App\Services\Store\Contracts;
 
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 
 /**
  * "حسابي": المعلومات الشخصية وكلمة المرور والعناوين.
@@ -16,7 +17,8 @@ interface AccountService
 
     /**
      * @return array{firstName:string, lastName:string, fullName:string, email:string, phone:string, memberSince:?string,
-     *               businessType:?string, businessName:?string, approvalStatus:?string, ordersCount:int, addressesCount:int}
+     *               businessType:?string, businessName:?string, approvalStatus:?string,
+     *               business:?array{referenceNumber:?string, hasLicense:bool, needsReply:bool, note:?string}, ordersCount:int, addressesCount:int}
      */
     public function summary(User $user): array;
 
@@ -25,9 +27,19 @@ interface AccountService
      * خفيفة عمداً: بلا عدّ للطلبات أو العناوين. null للزبون الفردي.
      * discountPercent = نسبة الحسم الافتراضية لنوع النشاط (حتى لو لم يُعتمد بعد، لعرضها كوعد).
      *
-     * @return array{type:string, name:?string, status:string, discountPercent:int}|null
+     * needsReply = المتجر طلب معلومة وينتظر رد صاحب الحساب، و note = رسالة المتجر (الطلب أو سبب الرفض).
+     *
+     * @return array{type:string, name:?string, status:string, discountPercent:int, needsReply:bool, note:?string}|null
      */
     public function businessStatus(User $user): ?array;
+
+    /**
+     * صاحب الحساب التجاري يكمّل ملفه أو يرد على المتجر، فيرجع الملف للمراجعة.
+     * false إذا لم يكن له ملف تجاري، أو كان معتمداً.
+     *
+     * @param array{reference_number:string, message?:?string} $data
+     */
+    public function completeBusinessFile(User $user, array $data, ?UploadedFile $license): bool;
 
     /** @param array{first_name:string, last_name:string, phone:string} $data */
     public function updateProfile(User $user, array $data): void;

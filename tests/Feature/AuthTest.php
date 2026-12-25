@@ -42,12 +42,34 @@ class AuthTest extends TestCase
     {
         $this->post('/access/register', $this->registration([
             'account_category' => 'business', 'business_role' => 'pharmacist', 'business_name' => 'صيدلية الشفاء',
+            'syndicate_id' => ' PH-2026-4410 ', 'commercial_register' => 'CR-98765',   // حقل مخفي بقي فيه رقم من اختيار سابق
         ]))->assertRedirect('/');
 
         $user = User::where('email', 'new-user@test.local')->sole();
         $this->assertSame('business_customer', $user->role);
         $this->assertSame(CustomerTier::where('slug', 'pharmacist')->value('id'), $user->tier_id);
-        $this->assertSame('pending', BusinessProfile::where('user_id', $user->id)->value('approval_status'));
+        $profile = BusinessProfile::where('user_id', $user->id)->sole();
+        $this->assertSame(['pending', 'PH-2026-4410', null], [$profile->approval_status, $profile->reference_number, $profile->activity]);
+    }
+
+    public function test_business_registration_needs_its_official_number(): void
+    {
+        $business = fn (array $data) => $this->registration(['account_category' => 'business', 'business_name' => 'نشاط'] + $data);
+
+        $this->post('/access/register', $business(['business_role' => 'pharmacist']))->assertSessionHasErrors('syndicate_id')->assertSessionDoesntHaveErrors('commercial_register');
+        $this->post('/access/register', $business(['business_role' => 'merchant', 'commercial_register' => '1']))->assertSessionHasErrors('commercial_register');
+        $this->post('/access/register', $business(['business_role' => 'other_business']))->assertSessionHasErrors('other_activity');
+        $this->assertSame(0, User::count());
+
+        $this->post('/access/register', $business(['business_role' => 'other_business', 'other_activity' => 'عطار', 'other_reference_code' => 'A-7']))->assertRedirect('/');
+        $this->assertSame(['A-7', 'عطار'], array_values(BusinessProfile::sole()->only(['reference_number', 'activity'])));
+    }
+
+    /** زبون عادي: النموذج يرسل business_role الافتراضي (تاجر) مع الحقول المخفية فارغة */
+    public function test_customer_is_not_asked_for_business_numbers(): void
+    {
+        $this->post('/access/register', $this->registration(['business_role' => 'merchant', 'commercial_register' => '', 'syndicate_id' => '', 'business_name' => '']))->assertRedirect('/');
+        $this->assertSame(0, BusinessProfile::count());
     }
 
     public function test_registration_validation_and_duplicate_email(): void

@@ -53,6 +53,11 @@ trait StoreFixtures
         return $user->fresh();
     }
 
+    protected function makeAdmin(): User
+    {
+        return $this->makeCustomer(['role' => 'admin', 'first_name' => 'مدير']);
+    }
+
     protected function variant(string $sku): ProductVariant
     {
         return ProductVariant::where('sku', $sku)->firstOrFail();

@@ -20,6 +20,7 @@ class Payment extends Model
         'gateway_name',
         'transaction_ref',
         'collected_by',
+        'settlement_id',
         'paid_at',
     ];
 

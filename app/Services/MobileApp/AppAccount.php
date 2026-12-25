@@ -25,7 +25,7 @@ class AppAccount
             'phone'              => $this->phone($user),
             'city'               => (string) ($this->accounts->addresses($user)[0]['cityAr'] ?? ''),
             'accountType'        => match ($business['type'] ?? null) {
-                null         => $user->role === 'courier' ? 'delivery_agent' : 'customer',
+                null         => ['courier' => 'delivery_agent', 'admin' => 'admin'][$user->role] ?? 'customer',
                 'pharmacist' => 'pharmacist',
                 default      => 'merchant',
             },

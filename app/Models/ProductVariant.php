@@ -20,6 +20,7 @@ class ProductVariant extends Model
         'weight_grams',
         'sku',
         'base_price',
+        'cost_price',
         'stock_quantity',
         'image_url',
         'is_active',
@@ -30,10 +31,22 @@ class ProductVariant extends Model
     {
         return [
             'base_price'     => 'decimal:2',
+            'cost_price'     => 'decimal:2',
             'stock_quantity' => 'integer',
             'weight_grams'   => 'integer',
             'is_active'      => 'boolean',
         ];
+    }
+
+    /** كلفة القطعة على المتجر. تقديرية (نسبة من السعر) إلى أن تصل أول بضاعة أو يكتبها الأدمن */
+    public function cost(): float
+    {
+        return $this->costIsEstimated() ? round((float) $this->base_price * config('store.estimated_cost_ratio'), 2) : (float) $this->cost_price;
+    }
+
+    public function costIsEstimated(): bool
+    {
+        return $this->cost_price === null;
     }
 
     /**
@@ -126,6 +139,12 @@ class ProductVariant extends Model
             ->filter(fn (Offer $offer) => $offer->appliesTo($this) && $offer->isRunning())
             ->sortBy(fn (Offer $offer) => $offer->priceFrom($basePrice))
             ->first();
+    }
+
+    /** سعر العبوة لحساب تجاري معتمد، بلا العروض */
+    public function tradePriceFor(User $user): float
+    {
+        return min((float) $this->base_price, $this->businessPrice($user, 1) ?? (float) $this->base_price);
     }
 
     /** السعر التجاري للحساب المعتمد (null لغيره) */

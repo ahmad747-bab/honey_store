@@ -16,6 +16,9 @@ use Illuminate\Validation\ValidationException;
  */
 class DatabaseAuthService implements AuthService
 {
+    /** الحقل الذي يحمل الرقم الرسمي لكل نوع حساب */
+    private const REFERENCE_FIELDS = ['pharmacist' => 'syndicate_id', 'merchant' => 'commercial_register', 'other_business' => 'other_reference_code'];
+
     public function verifyCredentials(string $email, string $password): ?User
     {
         $user = $this->findByEmail($email);
@@ -66,6 +69,8 @@ class DatabaseAuthService implements AuthService
                     'user_id'              => $user->id,
                     'business_type'        => $businessRole,
                     'business_name'        => $data['business_name'],
+                    'reference_number'     => $data[self::REFERENCE_FIELDS[$businessRole]] ?? null,
+                    'activity'             => $businessRole === 'other_business' ? ($data['other_activity'] ?? null) : null,
                     'license_document_url' => null,
                     'approval_status'      => 'pending',
                 ]);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\UploadedFile;
 
 class BusinessProfile extends Model
 {
@@ -16,11 +17,16 @@ class BusinessProfile extends Model
         'user_id',
         'business_type',
         'business_name',
+        'reference_number',   // رقم قيد النقابة للصيدلي، السجل التجاري للتاجر، أو أي مرجع للنشاط الآخر
+        'activity',
         'license_document_url',
         'application',
         'approval_status',
         'approved_by',
         'approved_at',
+        'review_note',
+        'info_requested_at',
+        'reviews',
     ];
 
     protected function casts(): array
@@ -28,6 +34,8 @@ class BusinessProfile extends Model
         return [
             'approved_at' => 'datetime',
             'application' => 'array', // تفاصيل طلب التطبيق وبيانات ملف الرخصة
+            'info_requested_at' => 'datetime',
+            'reviews' => 'array',     // سجل القرارات والردود
             'created_at'  => 'datetime',
         ];
     }
@@ -40,6 +48,44 @@ class BusinessProfile extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /** المتجر طلب معلومات وينتظر رد صاحب الحساب */
+    public function needsReply(): bool
+    {
+        return $this->approval_status === 'pending' && $this->info_requested_at !== null;
+    }
+
+    /** يضيف سطراً لسجل المراجعة. $decision: approved | rejected | withdrawn | info | reply */
+    public function logReview(string $decision, ?string $note, ?User $by = null): static
+    {
+        $this->reviews = [...($this->reviews ?? []), ['decision' => $decision, 'note' => $note, 'by' => $by?->id, 'at' => now()->toIso8601ZuluString()]];
+
+        return $this;
+    }
+
+    /** صاحب الحساب عدّل ملفه أو رد: يرجع الملف لقائمة انتظار القرار */
+    public function backToReview(): static
+    {
+        return $this->fill(['approval_status' => 'pending', 'approved_at' => null, 'approved_by' => null, 'info_requested_at' => null, 'review_note' => null]);
+    }
+
+    /** يحفظ ملف الرخصة في مجلد خاص (storage/app/private/licenses) لا يفتحه رابط عام */
+    public function attachLicense(UploadedFile $file): static
+    {
+        return $this->fill([
+            'license_document_url' => $file->store('licenses', 'local'),
+            'application'          => [...($this->application ?? []), 'license' => [
+                'name' => mb_substr($file->getClientOriginalName(), 0, 200), 'mime' => $file->getMimeType(), 'size' => $file->getSize(),
+                'submittedAt' => now()->toIso8601ZuluString(),
+            ]],
+        ]);
+    }
+
+    /** اسم الرقم الرسمي حسب نوع الحساب */
+    public function referenceLabel(): string
+    {
+        return ['pharmacist' => 'رقم القيد بالنقابة', 'merchant' => 'رقم السجل التجاري'][$this->business_type] ?? 'رقم الترخيص أو المرجع';
     }
 
     public function isApproved(): bool

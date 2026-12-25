@@ -6,6 +6,7 @@ use App\Models\BusinessProfile;
 use App\Models\HoneyJar;
 use App\Models\Offer;
 use App\Models\OrderStatusEvent;
+use App\Models\SupportMessage;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ class AppNotifications
     private const ARRIVED = 4_000_000_000;
     private const HIVE = 5_000_000_000;
     private const JAR = 6_000_000_000;
+    private const SUPPORT = 7_000_000_000;
     private const REORDER_DAYS = 30;
 
     private const ORDER_TEXTS = [
@@ -81,7 +83,7 @@ class AppNotifications
         $prefs = $this->account->preferences($user)['notificationCategories'];
         $state = $this->state($user);
 
-        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->offers($user), ...$this->business($user), ...$this->hiveReady($user), ...$this->jarsLow($user), ...$this->reorder($user)])
+        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->offers($user), ...$this->business($user), ...$this->support($user), ...$this->hiveReady($user), ...$this->jarsLow($user), ...$this->reorder($user)])
             ->filter(fn ($n) => ($prefs[$n['category']] ?? true) && ! isset($state['hidden'][$n['id']]))
             ->sortByDesc('createdAt')
             ->take(100)
@@ -128,15 +130,34 @@ class AppNotifications
             })->all();
     }
 
+    /** رد المتجر على رسالة من "تواصل معنا". كل رد جديد إشعار جديد غير مقروء */
+    private function support(User $user): array
+    {
+        return SupportMessage::where('user_id', $user->id)->whereNotNull('reply')->latest('replied_at')->limit(10)->get()
+            ->map(fn (SupportMessage $m) => $this->item(self::SUPPORT + $m->replied_at->timestamp % 1000 * 1_000_000 + $m->id, 'account', 'support_reply', "رد المتجر على «{$m->subject}» 💬", "The store replied to “{$m->subject}” 💬",
+                $m->reply, $m->reply, $m->replied_at, 'account', AppId::encode($user->id)))->all();
+    }
+
     private function business(User $user): array
     {
         $profile = BusinessProfile::where('user_id', $user->id)->first();
-        if (! $profile?->isApproved()) {
+        [$type, $titleAr, $titleEn, $bodyAr, $bodyEn, $at] = match (true) {
+            $profile === null                          => null,
+            $profile->isApproved()                     => ['business_approved', 'تم اعتماد حسابك التجاري 🎉', 'Your business account is approved 🎉',
+                'صارت أسعارك الخاصة ظاهرة على كل المنتجات.', 'Your trade prices now show on every product.', $profile->approved_at],
+            $profile->needsReply()                     => ['business_info', 'محتاجين معلومة منك لحسابك التجاري', 'We need more details for your business account',
+                (string) $profile->review_note, (string) $profile->review_note, $profile->info_requested_at],
+            $profile->approval_status === 'rejected'   => ['business_rejected', 'ما تم اعتماد حسابك التجاري', 'Your business account was not approved',
+                $profile->review_note ?: 'تواصل معنا لنعرف التفاصيل.', $profile->review_note ?: 'Contact us for the details.', $profile->approved_at],
+            default                                    => null,
+        } ?? array_fill(0, 6, null);
+        if ($type === null) {
             return [];
         }
 
-        return [$this->item(self::BUSINESS + $profile->id, 'account', 'business_approved', 'تم اعتماد حسابك التجاري 🎉', 'Your business account is approved 🎉',
-            'صارت أسعارك الخاصة ظاهرة على كل المنتجات.', 'Your trade prices now show on every product.', $profile->approved_at ?? $profile->created_at ?? $user->created_at, 'account', AppId::encode($user->id))];
+        // كل قرار جديد = إشعار جديد غير مقروء
+        return [$this->item(self::BUSINESS + count($profile->reviews ?? []) * 1_000_000 + $profile->id, 'account', $type, $titleAr, $titleEn, $bodyAr, $bodyEn,
+            $at ?? $profile->created_at ?? $user->created_at, 'account', AppId::encode($user->id))];
     }
 
     private function hiveReady(User $user): array

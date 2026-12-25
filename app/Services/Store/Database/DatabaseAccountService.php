@@ -3,8 +3,10 @@
 namespace App\Services\Store\Database;
 
 use App\Models\Address;
+use App\Models\BusinessProfile;
 use App\Models\User;
 use App\Services\Store\Contracts\AccountService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -30,6 +32,10 @@ class DatabaseAccountService implements AccountService
             'businessType'   => $profile?->business_type,
             'businessName'   => $profile?->business_name,
             'approvalStatus' => $profile?->approval_status,
+            'business'       => $profile ? [
+                'referenceNumber' => $profile->reference_number, 'hasLicense' => $profile->license_document_url !== null,
+                'needsReply' => $profile->needsReply(), 'note' => $profile->review_note,
+            ] : null,
             'ordersCount'    => $user->orders()->count(),
             'addressesCount' => $user->addresses()->count(),
         ];
@@ -49,7 +55,27 @@ class DatabaseAccountService implements AccountService
             'name'            => $profile->business_name,
             'status'          => (string) ($profile->approval_status ?: 'pending'),
             'discountPercent' => (int) round(100 * (float) config('store.business_discounts.' . $profile->business_type, 0)),
+            'needsReply'      => $profile->needsReply(),
+            'note'            => $profile->review_note,
         ];
+    }
+
+    public function completeBusinessFile(User $user, array $data, ?UploadedFile $license): bool
+    {
+        return DB::transaction(function () use ($user, $data, $license) {
+            $profile = BusinessProfile::where('user_id', $user->id)->lockForUpdate()->first();
+            if (! $profile || $profile->isApproved()) {
+                return false;
+            }
+            $profile->backToReview()->fill(['reference_number' => trim($data['reference_number'])]);
+            if ($license) {
+                $profile->attachLicense($license);
+            }
+            $profile->logReview('reply', trim((string) ($data['message'] ?? '')) ?: null, $user)->save();
+            $user->unsetRelation('businessProfile');
+
+            return true;
+        });
     }
 
     public function updateProfile(User $user, array $data): void

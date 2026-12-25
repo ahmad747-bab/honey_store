@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands;
 
-use App\Models\CustomerTier;
 use App\Models\User;
+use App\Services\Admin\AdminCouriers;
 use App\Services\MobileApp\AppCourier;
 use Illuminate\Console\Command;
 
 /**
- * المندوبون (حتى تُبنى لوحة الإدارة):
+ * المندوبون من سطر الأوامر (ونفس الشيء من لوحة الإدارة):
  *
  *   php artisan store:courier                                          ← عرض المندوبين
  *   php artisan store:courier someone@mail.com --name="..." --phone=09… ← حساب مندوب جديد (يُطلب منك كتابة كلمة المرور)
@@ -45,10 +45,9 @@ class ManageCouriers extends Command
 
             return self::FAILURE;
         }
-        [$first, $last] = array_pad(explode(' ', (string) ($this->option('name') ?: 'مندوب التوصيل'), 2), 2, '');
-        User::create([
-            'tier_id' => CustomerTier::orderBy('id')->value('id'), 'first_name' => $first, 'last_name' => $last, 'email' => mb_strtolower($email),
-            'phone' => $this->option('phone'), 'password' => $this->option('password') ?: $this->secret('كلمة المرور'), 'role' => 'courier', 'is_active' => true,
+        app(AdminCouriers::class)->create([
+            'name' => $this->option('name') ?: 'مندوب التوصيل', 'phone' => $this->option('phone'), 'email' => $email,
+            'password' => $this->option('password') ?: $this->secret('كلمة المرور'),
         ]);
         $this->info("✔ أُنشئ حساب المندوب {$email}");
 

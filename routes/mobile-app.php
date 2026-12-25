@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\MobileApp\AccountController;
+use App\Http\Controllers\MobileApp\AdminController;
 use App\Http\Controllers\MobileApp\AssistantController;
 use App\Http\Controllers\MobileApp\BusinessController;
 use App\Http\Controllers\MobileApp\CatalogController;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | نفس روابط وشكل بيانات سيرفر التطبيق الأصلي (lib/api-spec/openapi.yaml)، لكن من بيانات الموقع.
 | في التطبيق: EXPO_PUBLIC_API_URL = <رابط الموقع>/app
-| المربوط: كل شاشات الزبون والمندوب. الإدارة من لوحة الموقع، وطلبات عروض الأسعار غير مستعملة: ترجع ENDPOINT_NOT_FOUND.
+| المربوط: كل شاشات الزبون والمندوب، وقسم الأدمن (المهام اليومية، والباقي من لوحة الموقع). طلبات عروض الأسعار غير مستعملة: ترجع ENDPOINT_NOT_FOUND.
 */
 
 Route::post('/auth/login', [AccountController::class, 'login'])->middleware('throttle:api-login');
@@ -106,10 +107,40 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/assignments/{assignmentId}/location', 'location');
     });
 
+    // قسم الأدمن: لحساب الأدمن فقط
+    Route::prefix('admin')->middleware('admin')->controller(AdminController::class)->whereNumber('id')->group(function () {
+        Route::get('/home', 'home');
+        Route::get('/orders', 'orders');
+        Route::get('/orders/waiting', 'waiting');
+        Route::post('/orders/confirm-all', 'confirmAll');
+        Route::get('/orders/{id}', 'order');
+        Route::post('/orders/{id}/advance', 'advance');
+        Route::post('/orders/{id}/courier', 'courier');
+        Route::post('/orders/{id}/payment', 'payment');
+        Route::post('/orders/{id}/cancel', 'cancel');
+        Route::get('/business', 'businesses');
+        Route::get('/business/{id}', 'business');
+        Route::post('/business/{id}/decide', 'decide');
+        Route::get('/products', 'products');
+        Route::get('/products/{id}', 'product');
+        Route::post('/products/{id}/sizes', 'sizes');
+        Route::post('/products/{id}/show', 'show');
+        Route::get('/offers', 'offers');
+        Route::get('/offers/{id}', 'offer');
+        Route::post('/offers/{id}/stop', 'stopOffer');
+        Route::post('/offers/{id}/restart', 'restartOffer');
+        Route::get('/messages', 'messages');
+        Route::get('/messages/{id}', 'message');
+        Route::post('/messages/{id}/reply', 'reply');
+        Route::post('/messages/{id}/mark', 'mark');
+    });
+
     Route::get('/search/recent', [ExtrasController::class, 'recentSearches']);
     Route::post('/search/recent', [ExtrasController::class, 'saveRecentSearch']);
     Route::delete('/search/recent', [ExtrasController::class, 'clearRecentSearches']);
     Route::delete('/search/recent/{id}', [ExtrasController::class, 'forgetRecentSearch']);
 });
+
+Route::get('/admin/license/{id}', [AdminController::class, 'license'])->whereNumber('id')->middleware('signed')->name('app.admin.license');
 
 Route::any('/{any}', [ExtrasController::class, 'notLinked'])->where('any', '.*');

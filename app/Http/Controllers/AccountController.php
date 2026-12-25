@@ -45,6 +45,25 @@ class AccountController extends Controller
         return back()->with('flash', ['ar' => 'تم حفظ معلوماتك الشخصية.', 'en' => 'Your personal details were saved.']);
     }
 
+    /** ملف الحساب التجاري: الرقم الرسمي والرخصة، ورد على رسالة المتجر */
+    public function updateBusiness(Request $request)
+    {
+        $data = $request->validateWithBag('business', [
+            'reference_number' => ['required', 'string', 'max:60'],
+            'license'          => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'message'          => ['nullable', 'string', 'max:500'],
+        ], [
+            'reference_number.required' => __('الرقم الرسمي مطلوب لمراجعة حسابك.'),
+            'license.mimes'             => __('ارفع الرخصة كملف PDF أو صورة JPG أو PNG.'),
+            'license.max'               => __('حجم الملف أكبر من 10 ميغابايت.'),
+            'license.uploaded'          => __('ما اكتمل رفع الملف. جرّب مرة ثانية بملف أصغر.'),
+        ]);
+
+        abort_unless($this->account->completeBusinessFile($request->user(), $data, $request->file('license')), 404);
+
+        return redirect()->to(route('account.profile') . '#business')->with('flash', ['ar' => 'وصلتنا معلوماتك، ورح نراجعها ونرد عليك.', 'en' => 'We received your details and will review them.']);
+    }
+
     public function updatePassword(Request $request)
     {
         $data = $request->validateWithBag('password', [

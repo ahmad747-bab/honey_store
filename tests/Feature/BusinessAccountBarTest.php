@@ -142,7 +142,7 @@ class BusinessAccountBarTest extends TestCase
 
         $this->assertNull($service->businessStatus($this->makeCustomer()));
         $this->assertSame(
-            ['type' => 'merchant', 'name' => 'نشاط تجربة', 'status' => 'approved', 'discountPercent' => 15],
+            ['type' => 'merchant', 'name' => 'نشاط تجربة', 'status' => 'approved', 'discountPercent' => 15, 'needsReply' => false, 'note' => null],
             $service->businessStatus($this->makeBusiness('merchant', 'approved')),
         );
     }

@@ -1,6 +1,15 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\BusinessController;
+use App\Http\Controllers\Admin\CouriersController;
+use App\Http\Controllers\Admin\HomeController;
+use App\Http\Controllers\Admin\LiveController;
+use App\Http\Controllers\Admin\MessagesController;
+use App\Http\Controllers\Admin\OffersController;
+use App\Http\Controllers\Admin\OrdersController;
+use App\Http\Controllers\Admin\ProductsController;
+use App\Http\Controllers\Admin\SuppliersController;
 use App\Http\Controllers\AuthCodeController;
 use App\Http\Controllers\AuthTierController;
 use App\Http\Controllers\ChatbotController;
@@ -90,6 +99,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/addresses/{address}/default', [AccountController::class, 'makeDefaultAddress'])->whereNumber('address')->name('addresses.default');
         Route::delete('/addresses/{address}', [AccountController::class, 'destroyAddress'])->whereNumber('address')->name('addresses.destroy');
 
+        Route::post('/business', [AccountController::class, 'updateBusiness'])->middleware('throttle:10,1')->name('business.update');
         Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
         Route::post('/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
             ->middleware('throttle:orders')
@@ -101,6 +111,82 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders', [OrderController::class, 'store'])
         ->middleware('throttle:orders')
         ->name('orders.store');
+});
+
+// لوحة الإدارة: لحساب الأدمن فقط
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('/live', LiveController::class)->name('live');   // التحديث الحي والرنّة
+
+    Route::controller(OrdersController::class)->prefix('orders')->group(function () {
+        Route::get('/', 'index')->name('orders');
+        Route::get('/waiting', 'waiting')->name('orders.waiting');
+        Route::post('/bulk', 'bulk')->name('orders.bulk');
+        Route::post('/{order}/advance', 'advance')->whereNumber('order')->name('orders.advance');
+        Route::post('/{order}/courier', 'courier')->whereNumber('order')->name('orders.courier');
+        Route::post('/{order}/payment', 'payment')->whereNumber('order')->name('orders.payment');
+        Route::post('/{order}/cancel', 'cancel')->whereNumber('order')->name('orders.cancel');
+    });
+
+    Route::controller(ProductsController::class)->prefix('products')->group(function () {
+        Route::get('/', 'index')->name('products');
+        Route::get('/new', 'form')->name('products.new');
+        Route::post('/new', 'save')->name('products.create');
+        Route::get('/refill', 'refillForm')->name('products.refill');
+        Route::post('/refill', 'refill')->name('products.refill.save');
+        Route::get('/prices', 'prices')->name('products.prices');
+        Route::post('/prices', 'changePrices')->name('products.prices.save');
+        Route::get('/{product}/edit', 'form')->whereNumber('product')->name('products.edit');
+        Route::post('/{product}/edit', 'save')->whereNumber('product')->name('products.update');
+        Route::post('/{product}/sizes', 'sizes')->whereNumber('product')->name('products.sizes');
+        Route::post('/{product}/size', 'addSize')->whereNumber('product')->name('products.size');
+        Route::post('/{product}/show', 'show')->whereNumber('product')->name('products.show');
+    });
+
+    Route::controller(OffersController::class)->prefix('offers')->group(function () {
+        Route::get('/', 'index')->name('offers');
+        Route::get('/new', 'create')->name('offers.create');
+        Route::get('/preview', 'preview')->name('offers.preview');
+        Route::post('/new', 'store')->name('offers.store');
+        Route::post('/{offer}/stop', 'stop')->whereNumber('offer')->name('offers.stop');
+        Route::post('/{offer}/restart', 'restart')->whereNumber('offer')->name('offers.restart');
+        Route::post('/{offer}/until', 'moveEnd')->whereNumber('offer')->name('offers.until');
+    });
+
+    Route::controller(CouriersController::class)->prefix('couriers')->group(function () {
+        Route::get('/', 'index')->name('couriers');
+        Route::post('/', 'save')->name('couriers.save');
+        Route::get('/areas', 'areas')->name('couriers.areas');
+        Route::post('/areas', 'give')->name('couriers.give');
+        Route::post('/{courier}', 'update')->whereNumber('courier')->name('couriers.update');
+        Route::post('/{courier}/cash', 'settle')->whereNumber('courier')->name('couriers.settle');
+    });
+
+    Route::controller(MessagesController::class)->prefix('messages')->group(function () {
+        Route::get('/', 'index')->name('messages');
+        Route::post('/{message}/reply', 'reply')->whereNumber('message')->name('messages.reply');
+        Route::post('/{message}/mark', 'mark')->whereNumber('message')->name('messages.mark');
+    });
+
+    Route::controller(SuppliersController::class)->prefix('suppliers')->group(function () {
+        Route::get('/', 'index')->name('suppliers');
+        Route::get('/list', 'list')->name('suppliers.list');
+        Route::post('/list', 'save')->name('suppliers.save');
+        Route::post('/list/{supplier}', 'save')->whereNumber('supplier')->name('suppliers.update');
+        Route::post('/list/{supplier}/price', 'price')->whereNumber('supplier')->name('suppliers.price');
+        Route::post('/list/{supplier}/prices', 'prices')->whereNumber('supplier')->name('suppliers.prices');
+        Route::get('/order', 'create')->name('suppliers.create');
+        Route::post('/order', 'store')->name('suppliers.store');
+        Route::post('/{supply}/answer', 'answer')->whereNumber('supply')->name('suppliers.answer');
+        Route::post('/{supply}/receive', 'receive')->whereNumber('supply')->name('suppliers.receive');
+        Route::post('/{supply}/cancel', 'cancel')->whereNumber('supply')->name('suppliers.cancel');
+    });
+
+    Route::controller(BusinessController::class)->prefix('business')->group(function () {
+        Route::get('/', 'index')->name('business');
+        Route::get('/{account}/license', 'license')->whereNumber('account')->name('business.license');
+        Route::post('/{account}/decide', 'decide')->whereNumber('account')->name('business.decide');
+    });
 });
 
 // مسار الشات بوت

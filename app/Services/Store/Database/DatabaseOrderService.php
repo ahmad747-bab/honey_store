@@ -83,12 +83,12 @@ class DatabaseOrderService implements OrderService
             $totalPrice = 0.0;
             foreach ($quantities as $variantId => $qty) {
                 $variant = $variants[$variantId];
-                $unitPrice = $variant->priceFor($user, $qty);
+                ['price' => $unitPrice, 'offer' => $offer] = $variant->pricing($user, $qty);
                 $subtotal = round($unitPrice * $qty, 2);
 
                 $totalItems += $qty;
                 $totalPrice += $subtotal;
-                $lines[] = compact('variant', 'qty', 'unitPrice', 'subtotal');
+                $lines[] = compact('variant', 'qty', 'unitPrice', 'subtotal', 'offer');
             }
 
             // مكافأة "خليتي" من التطبيق: خصم على المجموع يُستعمل مرة واحدة
@@ -115,6 +115,9 @@ class DatabaseOrderService implements OrderService
                     'quantity'           => $line['qty'],
                     'unit_price'         => $line['unitPrice'],
                     'subtotal'           => $line['subtotal'],
+                    'unit_cost'          => $line['variant']->cost(),   // كلفة وقت البيع، لحساب الربح
+                    'cost_estimated'     => $line['variant']->costIsEstimated(),
+                    'offer_id'           => $line['offer']?->id,
                 ]);
                 $line['variant']->decrement('stock_quantity', $line['qty']);
             }
@@ -275,8 +278,9 @@ class DatabaseOrderService implements OrderService
                 ]),
                 'delivered' => (function () use ($order) {
                     $order->delivery()->update(['delivery_status' => 'delivered', 'delivered_at' => now()]);
-                    // الدفع عند الاستلام: يُعتبر مدفوعاً عند التسليم
-                    $order->payment()->where('status', 'pending')->where('payment_method', 'cash_on_delivery')->update(['status' => 'paid']);
+                    // الدفع عند الاستلام: يُعتبر مدفوعاً عند التسليم، والكاش صار مع المندوب
+                    $order->payment()->where('status', 'pending')->where('payment_method', 'cash_on_delivery')
+                        ->update(['status' => 'paid', 'paid_at' => now(), 'collected_by' => $order->delivery()->value('courier_id')]);
                 })(),
                 'cancelled' => (function () use ($order) {
                     $this->returnReward($order);

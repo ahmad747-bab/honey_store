@@ -14,7 +14,8 @@
             $pct = $biz['discountPercent'];
             $waPhone = config('services.whatsapp.phone');
 
-            $ui = match ($biz['status']) {
+            $state = $biz['needsReply'] ? 'info' : $biz['status'];
+            $ui = match ($state) {
                 'approved' => [
                     'class' => 'biz-bar--approved',
                     'icon'  => '💼',
@@ -28,8 +29,14 @@
                 'rejected' => [
                     'class' => 'biz-bar--rejected',
                     'icon'  => '⚠️',
-                    'ar'    => 'لم يُعتمد حسابك التجاري بعد — تواصل معنا لتفعيله.',
-                    'en'    => 'Your business account has not been approved yet — contact us to activate it.',
+                    'ar'    => $biz['note'] ? "لم يُعتمد حسابك التجاري: {$biz['note']}" : 'لم يُعتمد حسابك التجاري بعد — تواصل معنا لتفعيله.',
+                    'en'    => $biz['note'] ? "Your business account was not approved: {$biz['note']}" : 'Your business account has not been approved yet — contact us to activate it.',
+                ],
+                'info' => [
+                    'class' => 'biz-bar--pending',
+                    'icon'  => '✉️',
+                    'ar'    => "محتاجين معلومة منك لنعتمد حسابك: {$biz['note']}",
+                    'en'    => "We need more details to approve your account: {$biz['note']}",
                 ],
                 default => [
                     'class' => 'biz-bar--pending',
@@ -42,7 +49,7 @@
                         : "Your business account ({$typeLabel['en']}) is under review — your trade prices activate once approved.",
                 ],
             };
-            $dismissKey = 'bizbar:' . $biz['status'];
+            $dismissKey = 'bizbar:' . $state . ($biz['note'] ? ':' . substr(md5($biz['note']), 0, 6) : '');
         @endphp
 
         <div x-data="{ shown: sessionStorage.getItem(@js($dismissKey)) !== '1' }"
@@ -57,11 +64,13 @@
                 <p class="flex-1 min-w-0 text-[12.5px] sm:text-sm font-bold leading-snug"
                    x-text="lang === 'ar' ? @js($ui['ar']) : @js($ui['en'])">{{ app()->getLocale() === 'en' ? $ui['en'] : $ui['ar'] }}</p>
 
-                @if ($biz['status'] === 'rejected' && $waPhone)
+                @if (in_array($state, ['info', 'rejected'], true) && ! request()->routeIs('account.profile'))
+                    <a href="{{ route('account.profile') }}#business" class="biz-bar-action shrink-0" x-text="lang === 'ar' ? 'كمّل ملفك' : 'Complete it'">{{ app()->getLocale() === 'en' ? 'Complete it' : 'كمّل ملفك' }}</a>
+                @elseif ($biz['status'] === 'rejected' && $waPhone)
                     <a href="https://wa.me/{{ $waPhone }}" target="_blank" rel="noopener"
                        class="biz-bar-action shrink-0"
                        x-text="lang === 'ar' ? 'واتساب' : 'WhatsApp'">{{ app()->getLocale() === 'en' ? 'WhatsApp' : 'واتساب' }}</a>
-                @elseif ($biz['status'] !== 'approved')
+                @elseif ($biz['status'] !== 'approved' && ! request()->routeIs('account.profile'))
                     <a href="{{ route('account.profile') }}"
                        class="biz-bar-action shrink-0 hidden sm:inline-flex"
                        x-text="lang === 'ar' ? 'حسابي' : 'My account'">{{ app()->getLocale() === 'en' ? 'My account' : 'حسابي' }}</a>
