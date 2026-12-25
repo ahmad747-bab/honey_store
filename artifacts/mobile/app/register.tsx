@@ -22,6 +22,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useSignedInGoesHome } from '@/hooks/useSignedInGoesHome';
 import { useAuth } from '@/providers/AuthProvider';
 import { WebAwareForm } from '@/components/WebAwareForm';
 import { normalizeRegistrationPhone } from '@/lib/registration-validation';
@@ -73,6 +74,7 @@ export default function RegisterScreen() {
   const { width } = useWindowDimensions();
   const isDark = useAppColorScheme() === 'dark';
   const { registrationDraft, setRegistrationDraft } = useAuth();
+  useSignedInGoesHome();
   const phoneInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const emailInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordInputRef = useRef<ComponentRef<typeof TextInput>>(null);

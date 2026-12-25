@@ -258,6 +258,9 @@ export default function ProfessionalRegistrationScreen() {
     }
   };
 
+  const shopWithMyAccount = () =>
+    router.replace({ pathname: '/home', params: { lang: locale } } as never);
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <View
@@ -274,7 +277,9 @@ export default function ProfessionalRegistrationScreen() {
           accessibilityRole="button"
           accessibilityLabel={isArabic ? 'رجوع' : 'Back'}
           onPress={() =>
-            router.canGoBack()
+            accountQuery.data?.user.businessFileNeeded
+              ? shopWithMyAccount()
+              : router.canGoBack()
               ? router.back()
               : router.replace({ pathname: '/account', params: { lang: locale } } as never)
           }
@@ -844,6 +849,26 @@ export default function ProfessionalRegistrationScreen() {
                 </>
               )}
             </Pressable>
+
+            {accountQuery.data?.user.businessFileNeeded ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={shopWithMyAccount}
+                  style={[styles.outlineButton, { borderColor: colors.border }]}
+                  testID="pro-reg-later"
+                >
+                  <Text style={[styles.outlineLabel, { color: colors.foreground }]}>
+                    {isArabic ? 'كمّل بحسابي هلأ، وبعبّي الطلب بعدين' : 'Continue with my account, finish this later'}
+                  </Text>
+                </Pressable>
+                <Text style={[styles.stateBody, { color: colors.mutedForeground, textAlign: 'center' }]}>
+                  {isArabic
+                    ? 'حسابك جاهز وفيك تطلب بالأسعار العادية لحتى يتوثّق.'
+                    : 'Your account is ready. You can order at regular prices until it is verified.'}
+                </Text>
+              </>
+            ) : null}
           </View>
         </KeyboardAwareScrollViewCompat>
       )}

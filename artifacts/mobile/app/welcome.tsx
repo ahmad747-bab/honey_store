@@ -16,6 +16,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useSignedInGoesHome } from '@/hooks/useSignedInGoesHome';
 
 type ActionVariant = 'primary' | 'secondary' | 'guest';
 
@@ -78,6 +79,7 @@ function WelcomeActionButton({
 }
 
 export default function WelcomeScreen() {
+  useSignedInGoesHome();
   const isArabic = useAppPreferences().locale === 'ar';
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
@@ -134,7 +136,7 @@ export default function WelcomeScreen() {
                   : 'Esraa Royal Honey products'
               }
               resizeMode="cover"
-              source={require('../assets/images/store-banner.jpg')}
+              source={require('../assets/images/welcome-honeys.jpg')}
               style={[
                 styles.heroImage,
                 {

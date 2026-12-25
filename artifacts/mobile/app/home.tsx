@@ -1198,6 +1198,22 @@ export default function GuestHomeScreen() {
                     </Pressable>
                   ))}
                 </View>
+                {currentUser ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setOverlay(null);
+                      router.push({ pathname: '/account', params: { lang: locale } } as never);
+                    }}
+                    style={[styles.modalAction, { backgroundColor: primaryBackground }]}
+                    testID="home-menu-account"
+                  >
+                    <Text style={[styles.modalActionLabel, { color: primaryForeground }]}>
+                      {localeName('حسابي', 'My account')}
+                    </Text>
+                  </Pressable>
+                ) : (
+                <>
                 <Pressable
                   accessibilityRole="button"
                   onPress={navigateToRegister}
@@ -1234,6 +1250,8 @@ export default function GuestHomeScreen() {
                     {localeName('تسجيل الدخول', 'Sign in')}
                   </Text>
                 </Pressable>
+                </>
+                )}
               </>
             ) : overlay === 'professional' ? (
               <>

@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { useSignedInGoesHome } from '@/hooks/useSignedInGoesHome';
 import { useLoginUser, type SessionResult } from '@workspace/api-client-react';
 import { QuickLoginButton } from '@/components/account/QuickLoginButton';
 import { offerQuickLogin } from '@/lib/offerQuickLogin';
@@ -37,6 +38,7 @@ export default function LoginScreen() {
   const { width } = useWindowDimensions();
   const isDark = useAppColorScheme() === 'dark';
   const { saveSession, clearAuthFlow } = useAuth();
+  useSignedInGoesHome(!returnTo);
   const loginMutation = useLoginUser();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;

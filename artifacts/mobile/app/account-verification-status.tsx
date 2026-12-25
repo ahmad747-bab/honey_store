@@ -144,6 +144,7 @@ export default function AccountVerificationStatusScreen() {
           ))}
         </View>
         {stage === 'pending' ? button(t(['عدّل بيانات الطلب', 'Edit my request']), () => go('/professional-registration', { edit: '1' }), 'status-edit', true) : null}
+        {stage !== 'approved' ? button(t(['كمّل التسوق بحسابي', 'Keep shopping with my account']), () => router.replace({ pathname: '/home', params: { lang: locale } } as never), 'status-home', true) : null}
 
         {app.reviewHistory.length > 1 ? (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
