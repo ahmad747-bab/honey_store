@@ -195,6 +195,7 @@ class DatabaseOrderService implements OrderService
             'paymentMethod'  => $order->payment_method,
             'paymentStatus'  => $order->payment?->status,
             'deliveryStatus' => $order->delivery?->delivery_status,
+            'trackToken'     => $order->delivery?->track_token,
             'canCancel'      => $order->order_status === 'pending',
             'address'        => $order->address ? $this->addressView($order->address) : null,
             'deliveryNotes'  => $order->delivery?->delivery_notes,

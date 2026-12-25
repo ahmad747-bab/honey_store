@@ -121,7 +121,14 @@ class AppCourier
         if (! in_array($this->stage($d), ['out_for_delivery', 'arrived'], true)) {
             throw new AppError('TRACKING_NOT_ALLOWED', 409, __('ابدأ التوصيل أولاً ثم شارك موقعك.'));
         }
+        // المندوب يتوجه لزبون واحد: البقية لا يرون موقعه وهو رايح لغيرهم
+        foreach ($this->own($courier)->whereKeyNot($d->id)->whereHas('order', fn ($q) => $q->where('order_status', 'out_for_delivery'))->get() as $other) {
+            if ($this->tracking($other)['active']) {
+                $this->track($other, ['active' => false, 'endedAt' => now()->toIso8601ZuluString(), 'location' => null]);
+            }
+        }
         $this->track($d, ['active' => true, 'startedAt' => now()->toIso8601ZuluString(), 'endedAt' => null]);
+        $this->moved();
 
         return $this->item($d);
     }
@@ -130,6 +137,7 @@ class AppCourier
     {
         $d = $this->mine($courier, $assignmentId);
         $this->track($d, ['active' => false, 'endedAt' => now()->toIso8601ZuluString()]);
+        $this->moved();
 
         return $this->item($d);
     }
@@ -137,7 +145,8 @@ class AppCourier
     public function saveLocation(User $courier, int $assignmentId, float $latitude, float $longitude, ?float $accuracy): array
     {
         $d = $this->mine($courier, $assignmentId);
-        if (! $this->tracking($d)['active']) {
+        // المتجر سلّم الطلب أو ألغاه والمندوب ما زال يشارك موقعه: يتوقف
+        if (! $this->tracking($d)['active'] || ! in_array($this->stage($d), ['out_for_delivery', 'arrived'], true)) {
             throw new AppError('TRACKING_NOT_ACTIVE');
         }
         $this->track($d, ['location' => ['latitude' => $latitude, 'longitude' => $longitude, 'accuracy' => $accuracy, 'recordedAt' => now()->toIso8601ZuluString()]]);
@@ -173,6 +182,23 @@ class AppCourier
         return Delivery::where('delivery_status', 'arrived')
             ->whereHas('order', fn ($q) => $q->where('user_id', $customer->id)->where('order_status', 'out_for_delivery'))
             ->get()->mapWithKeys(fn (Delivery $d) => [$d->order_id => $this->tracking($d)['arrivedAt'] ?? now()->toIso8601ZuluString()]);
+    }
+
+    /** طلبات المندوب المفتوحة كسجلات، لصفحته برابطه الخاص */
+    public function openDeliveries(User $courier): Collection
+    {
+        return $this->own($courier)->with('order.payment')->whereHas('order', fn ($q) => $q->whereNotIn('order_status', ['delivered', 'cancelled']))->orderBy('id')->get();
+    }
+
+    /** يتغيّر مع كل بداية أو نهاية توجّه، فتتحدّث لوحة الإدارة وحدها */
+    public function lastMove(): ?string
+    {
+        return Cache::get('courier-last-move');
+    }
+
+    private function moved(): void
+    {
+        Cache::put('courier-last-move', (string) microtime(true), now()->addDays(2));
     }
 
     private function own(User $courier)
@@ -225,7 +251,7 @@ class AppCourier
         ];
     }
 
-    private function stage(Delivery $d): string
+    public function stage(Delivery $d): string
     {
         return match (true) {
             $d->order->order_status === 'out_for_delivery' && $d->delivery_status === 'arrived' => 'arrived',
@@ -234,14 +260,16 @@ class AppCourier
         };
     }
 
-    private function destination(Delivery $d): ?array
+    /** @return ?array{latitude:float, longitude:float} دبوس الزبون على الخريطة */
+    public function destination(Delivery $d): ?array
     {
         $a = $d->order->address;
 
         return $a?->latitude !== null && $a?->longitude !== null ? ['latitude' => (float) $a->latitude, 'longitude' => (float) $a->longitude] : null;
     }
 
-    private function tracking(Delivery $d): array
+    /** @return array{active:bool, startedAt:?string, endedAt:?string, location:?array} */
+    public function tracking(Delivery $d): array
     {
         return Cache::get("courier-tracking:{$d->id}", []) + ['active' => false, 'startedAt' => null, 'endedAt' => null, 'location' => null];
     }

@@ -6,11 +6,14 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusEvent;
 use App\Models\User;
+use App\Services\Delivery\CourierPortal;
 use App\Services\MobileApp\AppCourier;
 use App\Services\Store\Contracts\OrderService;
 use App\Support\Arabic;
+use App\Support\PublicLink;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -130,6 +133,7 @@ class AdminOrders
             'notes'    => $order->order_status === 'cancelled' ? null : $order->delivery?->delivery_notes,
             'method'   => config("store.payment_methods.{$order->payment_method}.ar", $order->payment_method),
             'courierId' => $order->delivery?->courier_id,
+            'road'      => $this->road($order),
             'discount' => (float) $order->discount_amount,
             'lines'    => $order->items->map(fn (OrderItem $item) => [
                 'name'  => $item->variant?->product?->name_ar ?? 'منتج محذوف',
@@ -148,6 +152,44 @@ class AdminOrders
                 'reason' => str_starts_with((string) $e->note, 'store: ') ? mb_substr($e->note, 7) : null,
                 'time'   => Arabic::time($e->created_at),
             ])->all(),
+        ];
+    }
+
+    /**
+     * التوصيل برابطين: رابط المندوب الثابت، ورابط الزبون لتتبّع هذا الطلب.
+     *
+     * @return ?array{name:string, at:string, now:string, courier:string, track:string, view:string, copy:string, online:bool}
+     */
+    private function road(Order $order): ?array
+    {
+        $courier = $order->delivery?->courier;
+        if (! $courier || ! isset(self::NEXT[$order->order_status])) {
+            return null;
+        }
+        $delivery = $order->delivery;
+        $out = $order->order_status === 'out_for_delivery';
+        $tracking = $this->couriers->tracking($delivery);
+        $at = match (true) {
+            ! $out                                    => 'store',
+            $delivery->delivery_status === 'arrived'  => 'arrived',
+            $tracking['active']                       => 'coming',
+            default                                   => 'waiting',
+        };
+        $due = CourierPortal::due($order);
+        $area = implode('، ', array_filter([$order->address?->city, $order->address?->area]));
+        $about = "الطلب رقم {$order->id} صار معك: {$order->user?->full_name}، {$area}. " . ($due > 0 ? 'تستلم منه ' . number_format($due) . ' ليرة كاش.' : 'ما بتاخد منه كاش.');
+        $track = PublicLink::to('track.page', $delivery->track_token);
+
+        return [
+            'name'    => $courier->full_name,
+            'at'      => $at,
+            'now'     => ['store' => 'الطلب لسا بالمتجر.', 'waiting' => 'الطلب معه، ولسا ما بلّش يتوجه لعند الزبون.', 'coming' => 'عم يتوجه لعند الزبون من ' . Arabic::time(Carbon::parse($tracking['startedAt'] ?? 'now')) . '.', 'arrived' => 'وصل لعند الزبون.'][$at],
+            'courier' => PublicLink::whatsapp($courier->phone, AdminCouriers::invite($courier, $about)),
+            'track'   => PublicLink::whatsapp($order->user?->phone, "مرحبا {$order->user?->first_name}، طلبك رقم {$order->id} من عسل إسراء الملكي " . ($out ? "طلع مع المندوب {$courier->first_name}.\nتابعه عالخريطة من هون، بلا تسجيل:" : "عم يتجهّز.\nتابعه من هون بلا تسجيل، وبس يطلع المندوب بتشوفه عالخريطة:")
+                . "\n{$track}" . PublicLink::visitNote()),
+            'view'    => route('track.page', $delivery->track_token),
+            'copy'    => $track,
+            'online'  => PublicLink::online(),
         ];
     }
 

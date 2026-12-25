@@ -10,6 +10,7 @@ use App\Models\SupplyOrder;
 use App\Models\SupplyOrderItem;
 use App\Models\User;
 use App\Support\Arabic;
+use App\Support\PublicLink;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -57,11 +58,11 @@ class AdminSuppliers
         return $this->orderRow($order) + [
             'supplierId' => $order->supplier_id,
             'phone'      => $order->supplier->phone,
-            'whatsapp'   => $this->whatsapp($order->supplier, $this->letter($order)),
+            'whatsapp'   => PublicLink::whatsapp($order->supplier->phone, $this->letter($order)),
             'reachable'  => Arabic::whatsapp($order->supplier->phone, '') !== null,
-            'url'        => $this->pageUrl($order->supplier) . "#order-{$order->id}",
+            'url'        => PublicLink::to('supplier.page', $order->supplier->token) . "#order-{$order->id}",
             'view'       => route('supplier.page', $order->supplier->token) . "#order-{$order->id}",
-            'online'     => $this->online(),
+            'online'     => PublicLink::online(),
             'by'         => $order->answered_by,
             'notes'      => $order->notes,
             'shipping'   => $order->shipping_cost,
@@ -107,11 +108,11 @@ class AdminSuppliers
         return $supplier ? $this->supplierRow($supplier) + [
             'contact'  => $supplier->contact_name,
             'notes'    => $supplier->notes,
-            'url'      => $this->pageUrl($supplier),
+            'url'      => PublicLink::to('supplier.page', $supplier->token),
             'view'     => route('supplier.page', $supplier->token),
-            'online'   => $this->online(),
+            'online'   => PublicLink::online(),
             'reachable' => Arabic::whatsapp($supplier->phone, '') !== null,
-            'whatsapp' => $this->whatsapp($supplier, "{$this->hello($supplier)}\nهي صفحتك عنا، منها بتجاوب على طلباتنا وبتعدّل أسعارك، بلا تسجيل:\n" . $this->pageUrl($supplier) . $this->visitNote()),
+            'whatsapp' => PublicLink::whatsapp($supplier->phone, "{$this->hello($supplier)}\nهي صفحتك عنا، منها بتجاوب على طلباتنا وبتعدّل أسعارك، بلا تسجيل:\n" . PublicLink::to('supplier.page', $supplier->token) . PublicLink::visitNote()),
             'prices'   => $this->priceRows($supplier, fn (SupplierPrice $p) => ['sell' => (float) $p->variant->base_price]),
             'orders'   => $supplier->orders()->with('supplier', 'items')->latest('id')->limit(5)->get()->map(fn (SupplyOrder $o) => $this->orderRow($o))->all(),
         ] : null;
@@ -187,42 +188,6 @@ class AdminSuppliers
         return Supplier::where('token', $token)->value('id');
     }
 
-    /** الرابط الذي يُرسل للمورد: على عنوان الإنترنت إن كان مضبوطاً */
-    private function pageUrl(Supplier $supplier): string
-    {
-        $public = config('store.public_url');
-
-        return $public ? $public . route('supplier.page', $supplier->token, false) : route('supplier.page', $supplier->token);
-    }
-
-    private function tunnel(): bool
-    {
-        return str_contains((string) config('store.public_url'), '.ngrok');
-    }
-
-    /** نفق ngrok المجاني يعرض صفحة إنكليزية قبل الموقع أول مرة */
-    private function visitNote(): string
-    {
-        return $this->tunnel() ? "\n(إذا طلعتلك صفحة إنكليزي اكبس Visit Site)" : '';
-    }
-
-    /** هل يفتح الرابط الآن على جوال المورد؟ النفق يعمل على هذا الجهاز ولوحته على المنفذ 4040 */
-    private function online(): bool
-    {
-        if (! $this->tunnel()) {
-            return (bool) config('store.public_url') || ! in_array(request()->getHost(), ['127.0.0.1', 'localhost'], true);
-        }
-        $open = @fsockopen('127.0.0.1', 4040, $code, $error, 0.2);
-
-        return $open && fclose($open);
-    }
-
-    /** بلا رقم صالح: واتساب يفتح ويختار الأدمن المورد من جهات اتصاله */
-    private function whatsapp(Supplier $supplier, string $text): string
-    {
-        return Arabic::whatsapp($supplier->phone, $text) ?? 'https://wa.me/?text=' . rawurlencode($text);
-    }
-
     private function hello(Supplier $supplier): string
     {
         return 'مرحبا ' . ($supplier->contact_name ?: $supplier->name) . '، معك متجر عسل إسراء الملكي.';
@@ -273,7 +238,7 @@ class AdminSuppliers
         $lines = $order->items->map(fn (SupplyOrderItem $i) => "• {$i->variant->product->name_ar} {$i->variant->weight_label}: " . Arabic::jars($i->quantity) . "، المرطبان بـ {$money($i->asked_price)} ليرة");
 
         return "{$this->hello($order->supplier)}\nبدنا طلبية رقم {$order->id}:\n" . $lines->implode("\n") . ($order->notes ? "\nملاحظة: {$order->notes}" : '')
-            . "\n\nجاوبنا من هون، بلا تسجيل:\n" . $this->pageUrl($order->supplier) . "#order-{$order->id}" . $this->visitNote();
+            . "\n\nجاوبنا من هون، بلا تسجيل:\n" . PublicLink::to('supplier.page', $order->supplier->token) . "#order-{$order->id}" . PublicLink::visitNote();
     }
 
     // ===== الموردون وأسعارهم =====

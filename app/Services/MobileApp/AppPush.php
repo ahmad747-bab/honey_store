@@ -84,6 +84,19 @@ class AppPush
         $this->sendNewest($customer, 'courier_arrived', AppId::encode($orderId));
     }
 
+    /** المندوب كان معه عدة طلبات، وهلأ توجّه لهذا الزبون بالذات */
+    public function courierHeading(int $orderId, User $customer): void
+    {
+        if (! ($this->account->preferences($customer)['notificationCategories']['delivery'] ?? true)) {
+            return;
+        }
+        $this->send(AppDevice::where('user_id', $customer->id)->get(), [
+            'id'      => "heading-{$orderId}", 'type' => 'order_out_for_delivery', 'relatedEntityType' => 'order', 'relatedEntityId' => AppId::encode($orderId),
+            'titleAr' => 'المندوب جاي لعندك هلأ 🚚', 'titleEn' => 'Your courier is coming to you now 🚚',
+            'bodyAr'  => "الطلب #{$orderId}: افتح التتبع لتشوفه عالخريطة.", 'bodyEn' => "Order #{$orderId}: open tracking to see the courier on the map.",
+        ]);
+    }
+
     /** قرار المتجر بخصوص الحساب التجاري */
     public function businessReviewed(User $user): void
     {

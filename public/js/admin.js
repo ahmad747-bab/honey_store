@@ -50,6 +50,7 @@
     /** @return {boolean} false إذا بقي جزء لم يُستبدل لأن الأدمن يكتب فيه الآن */
     function swap(doc, force) {
         let complete = true;
+        const before = figures();
         for (const el of $$('[data-live]')) {
             const next = $(`[data-live="${el.dataset.live}"]`, doc);
             if (!next || sent.get(el.dataset.live) === next.innerHTML) continue;
@@ -63,11 +64,70 @@
         if (complete) stamp = doc.body.dataset.stamp;
         loadedAt = Date.now();
         $('.orders')?.classList.toggle('has-order', hasDetail(location.href));
+        carry(before);
         if (force) visited();
         hear();
         light();
         window.dispatchEvent(new CustomEvent('admin:swapped'));
         return complete;
+    }
+
+    // ===== أرقام تعدّ (data-roll) وأشرطة تطول (data-level): من القيمة القديمة للجديدة =====
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const value = (el) => +el.textContent.replace(/,/g, '');
+    const figures = () => new Map([...$$('[data-roll]').map((el) => [el.dataset.roll, value(el)]), ...$$('[data-level]').map((el) => [el.dataset.level, el.style.getPropertyValue('--part')])]);
+
+    function roll(el, from) {
+        const text = el.textContent, to = value(el), start = performance.now();
+        if (still || document.hidden || from === to) return;
+        requestAnimationFrame(function step(now) {
+            const t = Math.min(1, Math.max(0, now - start) / 900);
+            el.textContent = t < 1 ? Math.round(from + (to - from) * (1 - (1 - t) ** 4)).toLocaleString('en-US') : text;   // آخر خطوة = نص السيرفر نفسه
+            if (t < 1 && el.isConnected) requestAnimationFrame(step);
+        });
+    }
+
+    function carry(before) {
+        for (const el of $$('[data-roll]')) {
+            const from = before.get(el.dataset.roll);
+            if (from === undefined || from === value(el)) continue;
+            roll(el, from);
+            el.classList.add('is-pop');
+        }
+        for (const el of $$('[data-level]')) {
+            const from = before.get(el.dataset.level), to = el.style.getPropertyValue('--part');
+            if (from === undefined || from === to) continue;
+            el.style.setProperty('--part', from);
+            void el.offsetHeight;
+            el.style.setProperty('--part', to);
+        }
+    }
+    $$('[data-roll]').forEach((el) => roll(el, 0));
+    setTimeout(() => body.classList.remove('is-entering'), 1800);
+
+    const bee = (className) => {
+        const el = document.createElement('i');
+        el.className = className;
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = '<svg><use href="#bee-symbol"/></svg>';
+        return el;
+    };
+
+    /** عملية نجحت: نحلة تطير من الزر لرسالة النجاح */
+    function celebrate(from) {
+        const note = $('[data-live="notes"] .note:not(.bad)');
+        if (still || !note || !from?.width) return;
+        const to = note.getBoundingClientRect(), el = bee('courier-bee');
+        const x = from.left + from.width / 2 - 20, y = from.top + from.height / 2 - 16, dx = to.right - 56 - x, dy = Math.max(-60, to.top) - y;
+        const face = dx > 0 ? 'scaleX(-1)' : 'scaleX(1)';   // رأسها لقدّام
+        Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
+        body.append(el);
+        el.animate([
+            { transform: `translate(0, 0) scale(.3) ${face}`, opacity: 0 },
+            { transform: `translate(${dx * .1}px, -46px) scale(1.15) rotate(-8deg) ${face}`, opacity: 1, offset: .22 },
+            { transform: `translate(${dx * .6}px, ${dy * .45 - 60}px) scale(1) rotate(6deg) ${face}`, opacity: 1, offset: .62 },
+            { transform: `translate(${dx}px, ${dy}px) scale(.5) ${face}`, opacity: 0 },
+        ], { duration: 1300, easing: 'cubic-bezier(.4, 0, .3, 1)' }).onfinish = () => el.remove();
     }
 
     function light() {
@@ -111,6 +171,16 @@
         note.textContent = text;
         box.replaceChildren(note);
         sent.set('notes', null);
+        lift();
+    }
+
+    /** النتيجة تبقى قدام العين كم ثانية ولو كانت الصفحة نازلة لتحت */
+    let lifted;
+    function lift() {
+        const box = $('[data-live="notes"]');
+        box.classList.add('is-up');
+        clearTimeout(lifted);
+        lifted = setTimeout(() => box.classList.remove('is-up'), 6000);
     }
 
     // ===== الروابط والنماذج =====
@@ -188,6 +258,7 @@
         }
         if (form.dataset.sending) return;   // كبستين ورا بعض = عملية واحدة
         form.dataset.sending = '1';
+        const button = e.submitter?.getBoundingClientRect();
         $$('button', form).forEach((b) => (b.disabled = true));
         const ok = await load(target, { post: data });
         delete form.dataset.sending;
@@ -195,6 +266,8 @@
         if ($('#dialog').open) $('#dialog').close();   // حتى عند الفشل، فالرسالة تظهر خلف النافذة
         if (!ok) return;
         window.dispatchEvent(new CustomEvent('admin:done'));
+        lift();
+        celebrate(button);
         if (form.matches('[data-fresh]') && !$('[data-live="notes"] .bad')) {   // نموذج إضافة: يفرغ وينطوي بعد النجاح
             form.reset();
             form.closest('details')?.removeAttribute('open');
@@ -397,7 +470,7 @@
         close.setAttribute('aria-label', 'إخفاء');
         close.textContent = '×';
         close.addEventListener('click', () => card.remove());
-        card.append(close);
+        card.append(close, bee('arrival-bee'));
         box.prepend(card);
         [...box.children].slice(3).forEach((old) => old.remove());
         const fade = () => setTimeout(() => (document.hidden ? document.addEventListener('visibilitychange', fade, { once: true }) : card.remove()), 20000);

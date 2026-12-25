@@ -21,8 +21,10 @@
     @endif
 
     <div class="box">
+        <div class="person"><x-admin.avatar :name="$order['name']" /><div>
         <p class="box-top"><strong>{{ $order['name'] }}</strong>@if ($order['type'])<span class="tag">{{ $order['type'] }}</span>@endif<small>{{ $order['nth'] === 1 ? 'أول طلب إله' : 'طلبه رقم ' . $order['nth'] }}</small></p>
         <p>{{ $order['address'] }}</p>
+        </div></div>
         @if ($order['details'])<p>{{ $order['details'] }}</p>@endif
         @if ($order['notes'])<p><b>ملاحظة الزبون:</b> {{ $order['notes'] }}</p>@endif
         <p class="links">
@@ -77,6 +79,10 @@
             </select>
             <button type="submit" class="ghost">{{ $order['courierId'] ? 'بدّل' : 'عيّن' }}</button>
         </form>
+    @endif
+
+    @if ($order['road'])
+        @include('admin.orders.road', ['road' => $order['road']])
     @endif
 
     @if ($order['open'])

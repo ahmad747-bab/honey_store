@@ -94,7 +94,7 @@ class AdminBusiness
             'email'     => $user->email,
             'verified'  => $user->email_verified_at !== null,
             'whatsapp'  => Arabic::whatsapp($user->phone, "مرحبا {$user->first_name}، معك متجر عسل إسراء الملكي بخصوص حسابك التجاري «{$profile->business_name}»"),
-            'address'   => implode('، ', array_filter([$details['city'] ?? $address?->city, $details['detailedAddress'] ?? ($address ? trim("{$address->area}، {$address->street_address}", '، ') : null)])),
+            'address'   => implode('، ', array_filter([$details['city'] ?? $address?->city, ...(isset($details['detailedAddress']) ? [$details['detailedAddress']] : [$address?->area, $address?->street_address])])),
             'extra'     => $details['additionalInfo'] ?? null,
             'source'    => isset($details['submittedAt']) ? 'التطبيق' : 'الموقع',
             'joined'    => Arabic::date($user->created_at),

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -32,8 +33,19 @@ class User extends Authenticatable
 
     protected $hidden = [
         'password',
+        'courier_token',
         'remember_token',
     ];
+
+    /** كل مندوب له رابط خاص ثابت، يتولّد وحده من أي مكان أُضيف منه (اللوحة أو store:courier) */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            if ($user->role === 'courier' && (! $user->exists || array_key_exists('courier_token', $user->getAttributes()))) {
+                $user->courier_token ??= Str::random(24);
+            }
+        });
+    }
 
     protected function casts(): array
     {

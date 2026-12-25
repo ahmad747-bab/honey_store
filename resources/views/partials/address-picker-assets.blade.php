@@ -26,10 +26,10 @@
             window.__leafletPromise = new Promise((resolve, reject) => {
                 const css = document.createElement('link');
                 css.rel = 'stylesheet';
-                css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                css.href = @js(asset('vendor/leaflet/leaflet.css'));
                 document.head.appendChild(css);
                 const js = document.createElement('script');
-                js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                js.src = @js(asset('vendor/leaflet/leaflet.js'));
                 js.onload = () => resolve(window.L);
                 js.onerror = reject;
                 document.head.appendChild(js);

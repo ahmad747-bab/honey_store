@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class Delivery extends Model
 {
@@ -21,6 +22,12 @@ class Delivery extends Model
         'delivered_at',
         'delivery_notes',
     ];
+
+    /** رابط التتبّع الذي يصل الزبون بواتساب */
+    protected static function booted(): void
+    {
+        static::creating(fn (Delivery $delivery) => $delivery->track_token ??= Str::random(24));
+    }
 
     protected function casts(): array
     {

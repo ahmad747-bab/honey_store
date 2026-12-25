@@ -24,8 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
         ]);
 
-        // المورد يفتح رابطه ويجاوب بعد ساعات أحياناً: الرمز في الرابط يكفي، فلا يوقفه انتهاء الجلسة
-        $middleware->validateCsrfTokens(except: ['supplier/*']);
+        // المورد والمندوب يفتحون رابطهم ويضغطون بعد ساعات أحياناً: الرمز في الرابط يكفي، فلا يوقفه انتهاء الجلسة
+        $middleware->validateCsrfTokens(except: ['supplier/*', 'courier/*']);
 
         // API التطبيق: اللغة من ترويسة Accept-Language
         $middleware->api(prepend: [

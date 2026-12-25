@@ -19,7 +19,7 @@
                         <thead><tr><th scope="col">من</th><th scope="col">الموضوع</th></tr></thead>
                         <tbody>@foreach ($messages as $m)
                             <tr data-href="{{ $open($m['id']) }}" data-row="{{ $m['id'] }}" class="{{ $current && $current['id'] === $m['id'] ? 'is-current' : '' }}">
-                                <th scope="row"><a href="{{ $open($m['id']) }}" data-soft>{{ $m['name'] }}</a><small>{{ $m['when'] }}</small></th>
+                                <th scope="row"><div class="person"><x-admin.avatar :name="$m['name']" /><div><a href="{{ $open($m['id']) }}" data-soft>{{ $m['name'] }}</a><small>{{ $m['when'] }}</small></div></div></th>
                                 <td>{{ $m['subject'] }}<small>{{ $m['type'] }}</small></td>
                             </tr>@endforeach</tbody>
                     </table></div>

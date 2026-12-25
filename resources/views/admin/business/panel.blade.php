@@ -9,7 +9,7 @@
     <a href="{{ route('admin.business', $query) }}" class="ghost back" data-soft><x-admin.icon name="back" :size="18" />رجوع للقائمة</a>
 
     <div class="panel-head">
-        <h2>{{ $account['business'] }}</h2>
+        <x-admin.avatar :name="$account['business']" /><h2>{{ $account['business'] }}</h2>
         <span class="pill ac-{{ $account['state'] }}">{{ $account['stateText'] }}</span>
     </div>
 

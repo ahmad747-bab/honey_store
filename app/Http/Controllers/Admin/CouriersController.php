@@ -40,17 +40,17 @@ class CouriersController extends Controller
 
     public function save(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->rules() + ['email' => ['required', 'email', 'max:150'], 'password' => ['required', 'string', 'min:8', 'max:100']], $this->messages());
+        $data = $request->validate($this->rules() + $this->login(), $this->messages());
         $courier = $this->couriers->create($data);
 
-        return redirect()->route('admin.couriers', ['courier' => $courier->id])->with('done', "انضاف {$courier->full_name}. بيفوت عالتطبيق بإيميله وكلمة السر اللي كتبتها.");
+        return redirect()->route('admin.couriers', ['courier' => $courier->id])->with('done', "انضاف {$courier->full_name} وتولّد رابطه الخاص. ابعتله ياه من هون.");
     }
 
     public function update(Request $request, int $courier): RedirectResponse
     {
-        $data = $request->validate($this->rules() + ['password' => ['nullable', 'string', 'min:8', 'max:100']], $this->messages());
+        $data = $request->validate($this->rules() + ['email' => ['nullable', 'email', 'max:150'], 'password' => ['nullable', 'string', 'min:8', 'max:100', 'required_with:email']], $this->messages());
 
-        return back()->with('done', $this->couriers->update($courier, ['active' => $request->boolean('is_active'), 'password' => $data['password'] ?? null] + $data));
+        return back()->with('done', $this->couriers->update($courier, ['active' => $request->boolean('is_active'), 'password' => $data['password'] ?? null, 'email' => $data['email'] ?? null] + $data));
     }
 
     public function settle(Request $request, int $courier): RedirectResponse
@@ -65,8 +65,14 @@ class CouriersController extends Controller
         return ['name' => ['required', 'string', 'max:100'], 'phone' => ['required', 'regex:/^09\d{8}$/']];
     }
 
+    /** الدخول للتطبيق اختياري: الإيميل وكلمة السر مع بعض، أو ولا واحد */
+    private function login(): array
+    {
+        return ['email' => ['nullable', 'email', 'max:150', 'required_with:password'], 'password' => ['nullable', 'string', 'min:8', 'max:100', 'required_with:email']];
+    }
+
     private function messages(): array
     {
-        return ['name.*' => 'اكتب اسم المندوب.', 'phone.*' => 'رقم الهاتف لازم يكون 10 أرقام ويبلش بـ 09.', 'email.*' => 'الإيميل مو صحيح.', 'password.*' => 'كلمة السر 8 أحرف أو أكتر.'];
+        return ['name.*' => 'اكتب اسم المندوب.', 'phone.*' => 'رقم الهاتف لازم يكون 10 أرقام ويبلش بـ 09.', 'email.*' => 'الإيميل مو صحيح.', 'email.required_with' => 'اكتب إيميله مع كلمة السر.', 'password.*' => 'كلمة السر 8 أحرف أو أكتر.'];
     }
 }

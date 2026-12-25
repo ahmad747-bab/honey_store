@@ -14,9 +14,11 @@ use App\Http\Controllers\Admin\SuppliersController;
 use App\Http\Controllers\AuthCodeController;
 use App\Http\Controllers\AuthTierController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\CourierPageController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupplierPageController;
+use App\Http\Controllers\TrackPageController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -63,6 +65,18 @@ Route::controller(SupplierPageController::class)->prefix('supplier/{token}')->na
     Route::post('/answer/{supply}', 'answer')->whereNumber('supply')->name('answer');
     Route::post('/price', 'price')->name('price');
     Route::post('/prices', 'prices')->name('prices');
+});
+
+// صفحة المندوب (رابط ثابت لكل مندوب)، وتتبّع الزبون لطلبه (رابط لكل طلب). بلا حساب مثل صفحة المورد
+Route::controller(CourierPageController::class)->prefix('courier/{token}')->name('courier.')->group(function () {
+    Route::get('/', 'show')->name('page');
+    Route::get('/state', 'state')->name('state');
+    Route::post('/{delivery}/location', 'locate')->whereNumber('delivery')->name('locate');
+    Route::post('/{delivery}/{step}', 'step')->whereNumber('delivery')->whereIn('step', ['start', 'stop', 'arrived', 'delivered'])->name('step');
+});
+Route::controller(TrackPageController::class)->prefix('track/{token}')->name('track.')->group(function () {
+    Route::get('/', 'show')->name('page');
+    Route::get('/live', 'live')->name('live');
 });
 
 // الدخول وإنشاء الحساب (للزوار فقط)

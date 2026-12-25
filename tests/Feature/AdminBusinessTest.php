@@ -195,6 +195,13 @@ class AdminBusinessTest extends TestCase
         $this->actingAs($user)->get('/account')->assertDontSee('ملف حسابك التجاري');
     }
 
+    public function test_address_keeps_its_first_arabic_letter(): void
+    {
+        $user = $this->makeBusiness('merchant', 'pending');
+        $user->addresses()->create(['label' => 'المحل', 'city' => 'دمشق', 'city_code' => 'damascus', 'area' => 'باب توما', 'street_address' => 'قرب الساحة', 'phone' => '0933111222']);
+        $this->assertSame('دمشق، باب توما، قرب الساحة', app(AdminBusiness::class)->find($user->businessProfile->id)['address']);
+    }
+
     public function test_live_stamp_moves_when_the_owner_replies(): void
     {
         $profile = $this->applicant();

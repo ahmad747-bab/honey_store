@@ -18,7 +18,7 @@
                         <tbody>
                         @foreach ($list as $c)
                             <tr data-href="{{ $open($c['id']) }}" data-row="{{ $c['id'] }}" class="{{ $current && $current['id'] === $c['id'] ? 'is-current' : '' }} {{ $c['active'] ? '' : 'is-off' }}">
-                                <th scope="row"><a href="{{ $open($c['id']) }}" data-soft>{{ $c['name'] }}</a><small>{{ $c['active'] ? 'سلّم ' . $c['done'] . ' بآخر شهر' : 'حسابه موقوف' }}</small></th>
+                                <th scope="row"><div class="person"><x-admin.avatar :name="$c['name']" /><div><a href="{{ $open($c['id']) }}" data-soft>{{ $c['name'] }}</a><small>{{ $c['active'] ? 'سلّم ' . $c['done'] . ' بآخر شهر' : 'حسابه موقوف' }}</small></div></div></th>
                                 <td data-label="معه طلبات"><strong>{{ $c['open'] }}</strong>@if ($c['out'])<small>{{ $c['out'] }} عالطريق</small>@endif</td>
                                 <td data-label="الكاش"><strong>{{ $money($c['cash']) }}</strong></td>
                             </tr>
@@ -32,10 +32,14 @@
                     <div class="pair-in">
                         <label>اسمه<input class="field" name="name" maxlength="100" value="{{ old('name') }}" required></label>
                         <label>هاتفه<input class="field" name="phone" inputmode="tel" dir="ltr" maxlength="10" pattern="09[0-9]{8}" title="10 أرقام وبيبلش بـ 09" placeholder="09xxxxxxxx" value="{{ old('phone') }}" required></label>
-                        <label>إيميله (للدخول)<input type="email" class="field" name="email" dir="ltr" maxlength="150" value="{{ old('email') }}" autocomplete="off" required></label>
-                        <label>كلمة السر<input class="field" name="password" dir="ltr" minlength="8" maxlength="100" autocomplete="off" required></label>
                     </div>
-                    <p class="muted">بيفوت فيهن عالتطبيق وبيشوف طلباته.</p>
+                    <p class="muted">بيتولّد له رابط خاص لحاله، بيشتغل منه بلا حساب.</p>
+                    <details @if (old('email')) open @endif><summary>بدو يفوت عالتطبيق كمان؟</summary>
+                        <div class="pair-in">
+                            <label>إيميله<input type="email" class="field" name="email" dir="ltr" maxlength="150" value="{{ old('email') }}" autocomplete="off"></label>
+                            <label>كلمة السر<input class="field" name="password" dir="ltr" minlength="8" maxlength="100" autocomplete="off"></label>
+                        </div>
+                    </details>
                     <button type="submit" class="btn">ضيف المندوب</button>
                 </form>
             </details>
@@ -45,11 +49,24 @@
             @if ($current)
                 <div class="panel-in" data-panel="{{ $current['id'] }}">
                     <a href="{{ route('admin.couriers') }}" class="ghost back" data-soft><x-admin.icon name="back" :size="18" />رجوع للقائمة</a>
-                    <div class="panel-head"><h2>{{ $current['name'] }}</h2>@unless ($current['active'])<span class="pill bad">موقوف</span>@endunless</div>
+                    <div class="panel-head"><x-admin.avatar :name="$current['name']" /><h2>{{ $current['name'] }}</h2>@unless ($current['active'])<span class="pill bad">موقوف</span>@endunless</div>
                     <p class="links">
                         @if ($current['phone'])<a href="tel:{{ $current['phone'] }}" class="ghost"><x-admin.icon name="phone" :size="18" /><span dir="ltr">{{ $current['phone'] }}</span></a>@endif
                         @if ($current['whatsapp'])<a href="{{ $current['whatsapp'] }}" class="ghost" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />واتساب</a>@endif
                     </p>
+                    @if ($current['active'])
+                        <div class="box">
+                            <p><strong>رابطه الخاص</strong></p>
+                            <p class="muted">منه بيشوف طلباته، وبس يبلّش التوصيل بيصير الزبون يشوفه عالخريطة. الرابط ثابت، بلا حساب ولا كلمة سر.</p>
+                            <p class="links">
+                                <a href="{{ $current['link']['whatsapp'] }}" class="ghost" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />ابعتله ياه بواتساب</a>
+                                <button type="button" class="ghost" data-copy="{{ $current['link']['url'] }}">انسخ الرابط</button>
+                                <a href="{{ $current['link']['view'] }}" class="ghost" target="_blank" rel="noopener">شوف صفحته</a>
+                            </p>
+                            @include('admin.suppliers.link-hint', ['who' => 'المندوب', 'reachable' => $current['link']['reachable'], 'online' => $current['link']['online']])
+                        </div>
+                    @endif
+
                     <dl class="trio">
                         <div><dt>معه هلأ</dt><dd>{{ $current['open'] }}</dd></div>
                         <div><dt>عالطريق</dt><dd>{{ $current['out'] }}</dd></div>
@@ -88,8 +105,10 @@
                             <div class="pair-in">
                                 <label>اسمه<input class="field" name="name" maxlength="100" value="{{ $current['name'] }}" required></label>
                                 <label>هاتفه<input class="field" name="phone" inputmode="tel" dir="ltr" maxlength="10" pattern="09[0-9]{8}" title="10 أرقام وبيبلش بـ 09" value="{{ $current['phone'] }}" required></label>
-                                <label>إيميله<input class="field" value="{{ $current['email'] }}" dir="ltr" disabled></label>
+                                @if ($current['login'])<label>إيميله<input class="field" value="{{ $current['email'] }}" dir="ltr" disabled></label>
                                 <label>كلمة سر جديدة<input class="field" name="password" dir="ltr" minlength="8" maxlength="100" autocomplete="off" placeholder="اتركها فاضية لتضل نفسها"></label>
+                                @else<label>إيميله (إذا بدو التطبيق)<input type="email" class="field" name="email" dir="ltr" maxlength="150" autocomplete="off"></label>
+                                <label>كلمة سر للتطبيق<input class="field" name="password" dir="ltr" minlength="8" maxlength="100" autocomplete="off"></label>@endif
                             </div>
                             <label class="choice"><input type="checkbox" name="is_active" value="1" @checked($current['active'])> عم يشتغل معنا</label>
                             <button type="submit" class="ghost">احفظ</button>

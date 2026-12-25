@@ -9,6 +9,7 @@ use App\Models\OrderStatusEvent;
 use App\Models\ProductVariant;
 use App\Models\SupplyOrder;
 use App\Models\SupportMessage;
+use App\Services\MobileApp\AppCourier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class AdminBoard
 {
-    public function __construct(private readonly AdminOrders $orders)
+    public function __construct(private readonly AdminOrders $orders, private readonly AppCourier $courier)
     {
     }
 
@@ -40,23 +41,18 @@ class AdminBoard
     public function home(): array
     {
         $today = $this->today();
-        $days = $this->salesByDay($today->subDays(27));
-        $sum = fn (int $from, int $to) => collect(range($from, $to))->sum(fn ($i) => $days[$today->subDays($i)->toDateString()]['sales'] ?? 0);
+        $days = $this->salesByDay($today->subDays(59));
         $sales = $days[$today->toDateString()] ?? ['sales' => 0.0, 'orders' => 0];
-        $yesterday = $sum(1, 1);
+        $yesterday = $days[$today->subDay()->toDateString()]['sales'] ?? 0;
 
         return [
             'date'   => $today->locale('ar_SY')->translatedFormat('l j F Y'),
             'today'  => $sales + ['diff' => $yesterday > 0 ? (int) round(($sales['sales'] / $yesterday - 1) * 100) : null],
             'stages' => $this->stages($today),
-            'charts' => [
-                'week'  => $this->bars(collect(range(6, 0))->map(fn ($i) => [
-                    $i === 0 ? 'اليوم' : $today->subDays($i)->locale('ar')->translatedFormat('l'), $sum($i, $i),
-                ])),
-                'month' => $this->bars(collect([3, 2, 1, 0])->map(fn ($w) => [
-                    ['آخر 7 أيام', 'قبل أسبوع', 'قبل أسبوعين', 'قبل 3 أسابيع'][$w], $sum($w * 7, $w * 7 + 6),
-                ])),
-            ],
+            'week'   => $this->bars(collect(range(6, 0))->map(fn ($i) => [
+                $i === 0 ? 'اليوم' : $today->subDays($i)->locale('ar')->translatedFormat('l'), $days[$today->subDays($i)->toDateString()]['sales'] ?? 0,
+            ])),   // أعمدة الأسبوع في التطبيق
+            'trends' => ['week' => SalesTrend::read($days, $today, 7), 'month' => SalesTrend::read($days, $today, 30)],
             'latest' => $this->orders->latest(5),
             'best'   => $this->bestSellers($today->subDays(6)),
         ];
@@ -98,6 +94,7 @@ class AdminBoard
             $this->orders->counts(),
             $this->counts(),
             OrderStatusEvent::max('id'),
+            $this->courier->lastMove(),
             DB::selectOne("SELECT COUNT(*) FILTER (WHERE status <> 'pending') AS n FROM payments"),
             DB::selectOne("SELECT MAX(assigned_at) AS at, COUNT(courier_id) AS n, COUNT(*) FILTER (WHERE delivery_status = 'arrived') AS here FROM deliveries"),
             DB::selectOne("SELECT COUNT(*) AS n, COUNT(license_document_url) AS files, SUM(jsonb_array_length(COALESCE(reviews, '[]'))) AS steps, MAX(application->>'submittedAt') AS sent, md5(string_agg(COALESCE(reference_number, ''), ',' ORDER BY id)) AS numbers FROM business_profiles"),

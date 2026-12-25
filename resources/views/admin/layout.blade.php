@@ -1,11 +1,12 @@
 {{--
     قالب لوحة الإدارة: قائمة جانبية بعدّادات + رأس الصفحة.
-    الأقسام: title، subtitle (اختياري)، tools (أزرار الرأس، اختياري)، content.
+    الأقسام: title، subtitle (اختياري)، tools (أزرار الرأس، اختياري)، hero (تكملة البانر، اختياري)، content.
     القسم الذي لم يُبنَ مساره بعد يظهر "قريبًا" ويتفعّل وحده عند إضافة المسار.
 --}}
 @inject('board', 'App\Services\Admin\AdminBoard')
 @php
     $waiting = $board->counts();
+    $isHome = request()->routeIs('admin.home');
     $sections = [
         ['home', 'admin.home', 'الرئيسية', null],
         ['orders', 'admin.orders', 'الطلبات', 'orders'],
@@ -16,6 +17,7 @@
         ['couriers', 'admin.couriers', 'المندوبين', 'couriers'],
         ['messages', 'admin.messages', 'رسايل الزباين', 'messages'],
     ];
+    $here = collect($sections)->first(fn ($s) => request()->routeIs($s[1], $s[1] . '.*'))[0] ?? 'home';
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -37,14 +39,15 @@
     @stack('head')
 </head>
 {{-- data-live = جزء يتحدّث وحده بدون إعادة تحميل الصفحة (public/js/admin.js) --}}
-<body x-data="{ menu: false }" @keydown.escape="menu = false" @admin:swapped.window="menu = false"
+<body class="is-entering" x-data="{ menu: false }" @keydown.escape="menu = false" @admin:swapped.window="menu = false"
       data-page="{{ Route::currentRouteName() }}" data-stamp="{{ $liveStamp ?? '' }}" data-live-url="{{ route('admin.live') }}">
+@include('partials.bee-symbol')
 <div class="shell">
     <aside class="side" :class="menu && 'is-open'">
         <div class="side-top">
             <a href="{{ route('admin.home') }}" class="brand">
-                <img src="{{ asset('images/logo.jpg') }}" alt="" width="52" height="52">
-                <span><b>عسل إسراء الملكي</b><small>لوحة الإدارة</small></span>
+                <span class="ring"><img src="{{ asset('images/logo.jpg') }}" alt="" width="50" height="50"></span>
+                <span><b class="gold-text">عسل إسراء الملكي</b><small>لوحة الإدارة</small></span>
             </a>
             <button type="button" class="menu-btn" @click="menu = ! menu" :aria-expanded="menu" aria-controls="admin-nav" aria-label="القائمة"><x-admin.icon name="menu" :size="26" /></button>
         </div>
@@ -56,6 +59,7 @@
                         <a href="{{ route($route) }}" class="nav {{ $active ? 'on' : '' }}" @if ($active) aria-current="page" @endif>
                             <x-admin.icon :name="$icon" /><span>{{ $label }}</span>
                             @if ($count && $waiting[$count])<b class="count" data-count="{{ $count }}">{{ $waiting[$count] }}</b>@endif
+                            @if ($active)<i class="nav-bee" aria-hidden="true"><svg><use href="#bee-symbol"/></svg></i>@endif
                         </a>
                     @else
                         <span class="nav soon"><x-admin.icon :name="$icon" /><span>{{ $label }}</span><small>قريبًا</small></span>
@@ -71,20 +75,31 @@
     </aside>
 
     <main class="main">
-        <header class="page-head">
-            <div class="page-title"><h1>@yield('title')</h1>@hasSection('subtitle')<p>@yield('subtitle')</p>@endif</div>
-            @yield('tools')
-            @include('admin.news')
+        {{-- النحل بالبانر فقط: صفحات الشغل تبقى هادية --}}
+        <header class="banner night drip rounded" data-drip-size=".6">
+            <div class="page-head">
+                <div class="page-title">
+                    <span class="hex-badge" aria-hidden="true"><x-admin.icon :name="$here" :size="26" /></span>
+                    <div><h1 class="gold-text">@yield('title')</h1>@hasSection('subtitle')<p>@yield('subtitle')</p>@endif</div>
+                </div>
+                <div class="bee-lane" aria-hidden="true"><i class="bee"><svg><use href="#bee-symbol"/></svg></i></div>
+                @yield('tools')
+                @include('admin.news')
+            </div>
+            @yield('hero')
         </header>
+        <div class="content">
         <div data-live="notes" class="notes">
         @if (session('done'))<div class="note" role="status"><x-admin.icon name="done" /><span>{{ session('done') }}</span></div>@endif
         @if ($errors->any())<div class="note bad" role="alert"><span>{{ $errors->first() }}</span></div>@endif
         </div>
         @yield('content')
+        </div>
     </main>
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="arrivals" class="arrivals" role="status" aria-live="polite"></div>
+@include('partials.honey-drips')
 @stack('scripts')
 </body>
 </html>

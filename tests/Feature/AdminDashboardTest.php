@@ -69,8 +69,11 @@ class AdminDashboardTest extends TestCase
 
         $this->assertSame(['sales' => 3 * $price, 'orders' => 2, 'diff' => 200], $home['today']);
         $this->assertSame(['pending' => 1, 'confirmed' => 1, 'preparing' => 1, 'out_for_delivery' => 0, 'delivered' => 1], array_column($home['stages'], 'count', 'status'));
-        $this->assertSame(['اليوم', 3 * $price], [end($home['charts']['week'])['label'], end($home['charts']['week'])['value']]);
-        $this->assertEquals([0, $price, 0, 4 * $price], array_column($home['charts']['month'], 'value'));
+        $this->assertSame(['اليوم', 3 * $price], [end($home['week'])['label'], end($home['week'])['value']]);
+        $week = $home['trends']['week'];
+        $this->assertEquals([0, 0, 0, 0, 0, $price, 3 * $price], array_column($week['points'], 'value'));
+        $this->assertEquals([4 * $price, 3, 0, null], [$week['total'], $week['orders'], $week['before'], $week['change']]);
+        $this->assertEquals([5 * $price, 4], [$home['trends']['month']['total'], $home['trends']['month']['orders']]);
         $this->assertSame([4], array_column($home['best'], 'sold'));
         $this->assertCount(5, $home['latest']);
     }

@@ -28,7 +28,7 @@ class AdminController extends Controller
         $home = $board->home();
 
         return response()->json([
-            'date' => $home['date'], 'today' => $home['today'], 'stages' => $home['stages'], 'week' => $home['charts']['week'],
+            'date' => $home['date'], 'today' => $home['today'], 'stages' => $home['stages'], 'week' => $home['week'],
             'desk' => array_map(fn (array $task) => ['key' => $task['key'], 'count' => $task['count'], 'label' => $task['label'], 'status' => $task['query']['status'] ?? null], array_values(array_filter($board->desk(), fn (array $task) => $task['key'] !== 'supply'))),   // الموردون بالموقع فقط
             'counts' => $board->counts(), 'newest' => $board->newestOrder(),
         ]);

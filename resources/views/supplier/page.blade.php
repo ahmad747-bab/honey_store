@@ -27,10 +27,14 @@
     <script defer src="{{ asset('vendor/alpine-3.14.1.min.js') }}"></script>
 </head>
 <body class="sup" data-stamp="{{ $stamp }}">
-<header class="sup-top">
+@include('partials.bee-symbol')
+<header class="sup-top night drip" data-drip-size=".7">
     <div class="sup-in">
-        <div class="brand"><img src="{{ asset('images/logo.jpg') }}" alt="" width="52" height="52"><span><b>عسل إسراء الملكي</b><small>طلبات التوريد</small></span></div>
-        <h1>أهلين {{ $person }}</h1>
+        <div class="sup-row">
+        <div class="brand"><span class="ring"><img src="{{ asset('images/logo.jpg') }}" alt="" width="50" height="50"></span><span><b class="gold-text">عسل إسراء الملكي</b><small>طلبات التوريد</small></span></div>
+        <div class="bee-lane" aria-hidden="true"><i class="bee"><svg><use href="#bee-symbol"/></svg></i></div>
+        </div>
+        <h1 class="gold-text">أهلين {{ $person }}</h1>
         <p>{{ $waiting ? Arabic::count($waiting, 'طلب', 'طلبين', 'طلبات') . ' بدو جوابك' : 'ما في شي ناطر جوابك هلأ. أي طلب جديد بيطلعلك هون.' }}</p>
     </div>
 </header>
@@ -65,6 +69,7 @@
         @include('supplier.prices-form', ['save' => route('supplier.prices', $token), 'add' => route('supplier.price', $token)])</div>
     </details>
 </main>
+@include('partials.honey-drips')
 <script>
 // طلب جديد أو موافقة من المتجر: الصفحة تتجدد وحدها، وإذا المورد عم يكتب يطلعله زر بدل ما يضيع شغله
 (() => {

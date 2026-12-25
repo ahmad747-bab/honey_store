@@ -5,6 +5,7 @@
       .drip      => قطرات عسل تنزل من أسفل العنصر
       .drip-top  => قطرات بلون var(--drip-top) تنزل من أعلى العنصر (أعلى الفوتر)
                     أو بلون العسل إذا كان على العنصر data-drip-color="honey"
+      data-drip-size=".6" => قطرات أقصر، والنقطة تختفي قبل ما توصل للمحتوى (بانرات لوحة الإدارة)
 
     الشكل: شريط + قطرات بقاعدة عريضة تنحني بنعومة ثم تضيق وتنتهي برأس مدوّر، مرسومة كمسار SVG
     واحد (تبدو كقطعة عسل واحدة). الحركة: كل قطرة تطول ببطء، وبعضها تنفصل منها نقطة تسقط
@@ -69,14 +70,15 @@
             let seed = 11 + index * 37;
             const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
             const count = Math.max(4, Math.round(W / 105));
+            const size = Number(host.dataset.dripSize) || 1;
             const drops = [];
             for (let i = 0; i < count; i++) {
-                const bulb = 4.5 + rnd() * 3.5;
+                const bulb = (4.5 + rnd() * 3.5) * (.4 + .6 * size);
                 drops.push({
                     x: ((i + .25 + rnd() * .5) / count) * W,
                     bulb,
                     base: bulb * (2.4 + rnd() * 1.4),
-                    len: (isTop ? 12 : 18) + rnd() * (isTop ? 14 : 24),
+                    len: ((isTop ? 12 : 18) + rnd() * (isTop ? 14 : 24)) * size,
                     period: 6500 + rnd() * 5500,
                     phase: rnd(),
                     falls: rnd() > .35,
@@ -116,7 +118,7 @@
             layer.replaceChildren(svg);
             host.classList.add('has-live-drips');
 
-            const entry = { layer, svg, shape, shines, fallLayer, drops, fill, W, visible: true, falling: [] };
+            const entry = { layer, svg, shape, shines, fallLayer, drops, fill, W, life: size < 1 ? .36 : .75, visible: true, falling: [] };
             const old = layers.findIndex(l => l.layer === layer);
             if (old >= 0) layers.splice(old, 1, entry); else layers.push(entry);
             draw(entry, performance.now(), true);
@@ -168,11 +170,11 @@
                 draw(entry, now, false);
                 entry.falling = entry.falling.filter(f => {
                     const t = (now - f.start) / 1000;
-                    if (t > .75) { f.node.remove(); return false; }
+                    if (t > entry.life) { f.node.remove(); return false; }
                     const y = f.y0 + 6 + 420 * t * t;              // جاذبية
                     f.node.setAttribute('cy', y);
                     f.node.setAttribute('ry', f.r * (1.15 + t * .5));
-                    f.node.setAttribute('opacity', t < .45 ? 1 : Math.max(0, 1 - (t - .45) / .3));
+                    f.node.setAttribute('opacity', t < entry.life * .6 ? 1 : Math.max(0, 1 - (t - entry.life * .6) / (entry.life * .4)));
                     return true;
                 });
             });

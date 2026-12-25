@@ -36,7 +36,7 @@
         'pending'          => ['📝', 'استلمنا طلبك وهو قيد المراجعة', 'We received your order and are reviewing it', 'سنتواصل معك لتأكيد التوفر وموعد التوصيل.', 'We will contact you to confirm availability and delivery time.'],
         'confirmed'        => ['✅', 'تم تأكيد طلبك', 'Your order is confirmed', 'نجهّز العبوات الآن.', 'We are preparing your jars now.'],
         'preparing'        => ['🍯', 'طلبك قيد التجهيز', 'Your order is being prepared', 'سيخرج مع المندوب قريباً.', 'It will leave with the courier soon.'],
-        'out_for_delivery' => ['🚚', 'المندوب في الطريق إليك', 'The courier is on the way', 'جهّز نفسك للاستلام. (تتبّع موقع المندوب المباشر يتفعّل مع تطبيق التوصيل)', 'Get ready to receive it. (Live courier tracking comes with the delivery app)'],
+        'out_for_delivery' => ['🚚', 'المندوب في الطريق إليك', 'The courier is on the way', 'جهّز نفسك للاستلام.', 'Get ready to receive it.'],
         'delivered'        => ['🏡', 'تم توصيل طلبك', 'Your order was delivered', 'صحتين وعافية! نسعد برأيك عبر واتساب.', 'Enjoy! We would love your feedback on WhatsApp.'],
     ];
     $money = fn ($v) => number_format((float) $v);
@@ -71,7 +71,7 @@
                     <p class="font-display text-xl font-bold honey-text-dark">
                         <x-t ar="طلب" en="Order" /> <span dir="ltr" class="inline-block">#{{ $order['id'] }}</span>
                     </p>
-                    <p class="text-xs text-gray-500" dir="ltr">{{ optional($order['createdAt'])->format('Y/m/d — H:i') }}</p>
+                    <p class="text-xs text-gray-500" dir="ltr">{{ $order['createdAt']?->copy()->timezone(config('store.timezone'))->format('Y/m/d — H:i') }}</p>
                 </div>
                 <span class="status-pill {{ $statusColors[$order['status']] ?? 'bg-stone-100 text-stone-700' }}">
                     <x-t :ar="$st['ar']" :en="$st['en']" />
@@ -106,14 +106,16 @@
                                     <span class="dot">{{ $icon }}</span>
                                     <x-t :ar="$statuses[$key]['ar']" :en="$statuses[$key]['en']" />
                                     @if (! empty($order['events'][$key]))
-                                        <span class="block text-[10px] font-semibold text-gray-400 mt-0.5" dir="ltr">{{ $order['events'][$key]->format('m/d H:i') }}</span>
+                                        <span class="block text-[10px] font-semibold text-gray-400 mt-0.5" dir="ltr">{{ $order['events'][$key]->copy()->timezone(config('store.timezone'))->format('m/d H:i') }}</span>
                                     @endif
                                 </li>
                             @endforeach
                         </ol>
 
                         @php $now = $trackingText[$order['status']] ?? null; @endphp
-                        @if ($now)
+                        @if ($now && $order['trackToken'] && $order['status'] !== 'delivered')
+                            @include('partials.live-track', ['token' => $order['trackToken'], 'status' => $order['status']])
+                        @elseif ($now)
                             <div class="tracking-now">
                                 <span class="text-2xl leading-none">{{ $now[0] }}</span>
                                 <div class="flex-1">
@@ -241,6 +243,8 @@
 @endsection
 
 @push('scripts')
+<link rel="stylesheet" href="{{ asset('css/track.css') }}?v={{ filemtime(public_path('css/track.css')) }}">
+<script defer src="{{ asset('js/track.js') }}?v={{ filemtime(public_path('js/track.js')) }}"></script>
 <style>
     .order-map { height: 150px; border-radius: .85rem; overflow: hidden; border: 1px solid #f3e3bd; background: #f5efe3; z-index: 0; }
     .tracking-now { display: flex; align-items: center; gap: .8rem; padding: .85rem 1rem; border-radius: 1rem; background: linear-gradient(135deg, #fff8ec, #ffefcc); border: 1px solid rgba(242, 165, 22, .35); }

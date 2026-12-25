@@ -22,7 +22,7 @@
                         <tbody>
                         @foreach ($suppliers as $s)
                             <tr data-href="{{ $open($s['id']) }}" data-row="{{ $s['id'] }}" class="{{ $current && $current['id'] === $s['id'] ? 'is-current' : '' }} {{ $s['active'] ? '' : 'is-off' }}">
-                                <th scope="row"><a href="{{ $open($s['id']) }}" data-soft>{{ $s['name'] }}</a><small>{{ $s['city'] ?: '—' }}{{ $s['active'] ? '' : '، موقوف' }}</small></th>
+                                <th scope="row"><div class="person"><x-admin.avatar :name="$s['name']" /><div><a href="{{ $open($s['id']) }}" data-soft>{{ $s['name'] }}</a><small>{{ $s['city'] ?: '—' }}{{ $s['active'] ? '' : '، موقوف' }}</small></div></div></th>
                                 <td data-label="الأصناف">{{ $s['items'] }}</td><td data-label="طلبات التوريد">{{ $s['count'] }}</td>
                             </tr>
                         @endforeach
@@ -39,7 +39,7 @@
             @if ($current)
                 <div class="panel-in" data-panel="{{ $current['id'] }}">
                     <a href="{{ route('admin.suppliers.list') }}" class="ghost back" data-soft><x-admin.icon name="back" :size="18" />رجوع للقائمة</a>
-                    <div class="panel-head"><h2>{{ $current['name'] }}</h2>@unless ($current['active'])<span class="pill">موقوف</span>@endunless</div>
+                    <div class="panel-head"><x-admin.avatar :name="$current['name']" /><h2>{{ $current['name'] }}</h2>@unless ($current['active'])<span class="pill">موقوف</span>@endunless</div>
                     @if ($current['contact'] || $current['city'] || $current['notes'])<div class="box">@if ($current['contact'])<p><strong>{{ $current['contact'] }}</strong></p>@endif @if ($current['city'])<p>{{ $current['city'] }}</p>@endif @if ($current['notes'])<p>{{ $current['notes'] }}</p>@endif</div>@endif
                     @if (($current['active'] && $current['prices']) || $current['phone'])<p class="links">
                         @if ($current['active'] && $current['prices'])<a href="{{ route('admin.suppliers.create', ['supplier' => $current['id']]) }}" class="btn">اطلب منه</a>@endif

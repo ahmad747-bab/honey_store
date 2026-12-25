@@ -10,9 +10,11 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\MobileApp\AppCourier;
 use App\Support\Arabic;
+use App\Support\PublicLink;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,6 +24,9 @@ use Illuminate\Validation\ValidationException;
 class AdminCouriers
 {
     private const READY = ['confirmed', 'preparing'];
+
+    /** مندوب يشتغل من رابطه فقط، بلا دخول للتطبيق: users.email مطلوب بالجدول فيأخذ عنواناً داخلياً */
+    private const NO_LOGIN = '@link.local';
 
     public function __construct(private readonly AdminOrders $orders, private readonly AppCourier $app)
     {
@@ -55,13 +60,32 @@ class AdminCouriers
             'firstName' => $first->first_name,
             'lastName'  => $first->last_name,
             'whatsapp'  => Arabic::whatsapp($row['phone'], "مرحبا {$first->first_name}، معك متجر عسل إسراء الملكي"),
-            'orders'    => Order::with('user', 'address', 'payment')->whereNotIn('order_status', ['delivered', 'cancelled'])->whereHas('delivery', fn ($q) => $q->where('courier_id', $id))
+            'login'     => ! str_ends_with($row['email'], self::NO_LOGIN),
+            'link'      => [
+                'url' => PublicLink::to('courier.page', $first->courier_token), 'view' => route('courier.page', $first->courier_token),
+                'whatsapp' => PublicLink::whatsapp($row['phone'], self::invite($first)), 'reachable' => Arabic::whatsapp($row['phone'], '') !== null, 'online' => PublicLink::online(),
+            ],
+            'orders'    => Order::with('user', 'address', 'payment', 'delivery')->whereNotIn('order_status', ['delivered', 'cancelled'])->whereHas('delivery', fn ($q) => $q->where('courier_id', $id))
                 ->orderByRaw("CASE order_status WHEN 'out_for_delivery' THEN 0 WHEN 'preparing' THEN 1 ELSE 2 END")->orderBy('id')->get()
-                ->map(fn (Order $o) => $this->line($o) + ['label' => AdminOrders::STATUSES[$o->order_status][0], 'map' => $o->order_status === 'out_for_delivery' ? $this->map($o->id) : null])->all(),
+                ->map(fn (Order $o) => $this->line($o) + ['label' => AdminOrders::STATUSES[$o->order_status][0], 'map' => $o->order_status === 'out_for_delivery' && $this->app->tracking($o->delivery)['active'] ? route('track.page', $o->delivery->track_token) : null])->all(),
             'cashOrders' => $this->cash()->where('collected_by', $id)->orderBy('order_id')->get()->map(fn (Payment $p) => ['id' => $p->order_id, 'amount' => (float) $p->amount])->all(),
             'handed'    => CourierSettlement::where('courier_id', $id)->latest('id')->limit(5)->get()
                 ->map(fn (CourierSettlement $s) => ['amount' => $s->amount, 'orders' => $s->orders_count, 'when' => Arabic::time($s->created_at)])->all(),
         ];
+    }
+
+    /** رسالة تعطي المندوب رابطه الثابت */
+    public static function invite(User $courier, string $about = ''): string
+    {
+        return "مرحبا {$courier->first_name}، معك متجر عسل إسراء الملكي.\n"
+            . ($about !== '' ? $about . "\nافتح صفحتك، وأول ما تتوجه لعند الزبون اكبس «بلّشت التوصيل»:\n" : "هي صفحتك للتوصيل، بتلاقي فيها كل طلباتك. احفظها عندك، الرابط ما بيتغيّر:\n")
+            . PublicLink::to('courier.page', $courier->courier_token) . PublicLink::visitNote();
+    }
+
+    /** الكاش الذي قبضه من الزبائن ولم يسلّمه للمتجر بعد */
+    public function cashWith(int $id): float
+    {
+        return (float) $this->cash()->where('collected_by', $id)->sum('amount');
     }
 
     /** المندوبون العاملون لقوائم الاختيار، الأقل حملاً أولاً */
@@ -134,21 +158,18 @@ class AdminCouriers
         });
     }
 
-    /** @param array{name:string, phone:?string, email:string, password:string} $data */
+    /** بلا إيميل = يشتغل من رابطه الخاص فقط. @param array{name:string, phone:?string, email:?string, password:?string} $data */
     public function create(array $data): User
     {
-        $email = mb_strtolower(trim($data['email']));
-        if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
-            $this->refuse('هالإيميل مستعمل من قبل.');
-        }
+        $email = $this->freeEmail($data['email'] ?? null) ?? 'courier-' . Str::lower(Str::random(12)) . self::NO_LOGIN;
 
         return User::create($this->names($data['name']) + [
             'tier_id' => CustomerTier::orderBy('id')->value('id'), 'email' => $email, 'phone' => $data['phone'] ?? null,
-            'password' => $data['password'], 'role' => 'courier', 'is_active' => true,
+            'password' => ($data['password'] ?? null) ?: Str::random(32), 'role' => 'courier', 'is_active' => true,
         ]);
     }
 
-    /** @param array{name:string, phone:?string, password:?string, active:bool} $data */
+    /** email فقط لمن ليس له دخول للتطبيق بعد. @param array{name:string, phone:?string, email:?string, password:?string, active:bool} $data */
     public function update(int $id, array $data): string
     {
         $courier = $this->courier($id);
@@ -158,7 +179,9 @@ class AdminCouriers
                 $this->refuse($row['open'] ? "مع {$courier->full_name} طلبات لسا. انقلها لمندوب تاني أول." : "مع {$courier->full_name} كاش لسا. استلمه أول.");
             }
         }
-        $courier->update($this->names($data['name']) + ['phone' => $data['phone'] ?? null, 'is_active' => $data['active']] + ($data['password'] ? ['password' => $data['password']] : []));
+        $email = str_ends_with($courier->email, self::NO_LOGIN) ? $this->freeEmail($data['email'] ?? null) : null;
+        $courier->update($this->names($data['name']) + ['phone' => $data['phone'] ?? null, 'is_active' => $data['active']]
+            + ($data['password'] ? ['password' => $data['password']] : []) + ($email ? ['email' => $email] : []));
         if (! $data['active']) {
             $courier->tokens()->delete();   // يخرج من التطبيق فوراً
         }
@@ -172,14 +195,6 @@ class AdminCouriers
     {
         return ['id' => $o->id, 'name' => $o->user?->full_name ?: 'زبون محذوف', 'area' => $this->areaName($o), 'street' => (string) $o->address?->street_address, 'total' => (float) $o->total_price,
             'cash' => $o->payment_method === 'cash_on_delivery', 'status' => $o->order_status];
-    }
-
-    /** آخر موقع أرسله المندوب لهذا الطلب، كرابط خريطة */
-    private function map(int $orderId): ?string
-    {
-        $at = $this->app->forOrder($orderId)['location'] ?? null;
-
-        return $at ? "https://www.google.com/maps?q={$at['latitude']},{$at['longitude']}" : null;
     }
 
     private function areaName(Order $o): string
@@ -210,6 +225,16 @@ class AdminCouriers
     private function perCourier(\Closure $where): Collection
     {
         return Delivery::join('orders', 'orders.id', '=', 'deliveries.order_id')->whereNotNull('courier_id')->tap($where)->groupBy('courier_id')->selectRaw('courier_id, COUNT(*) AS n')->pluck('n', 'courier_id');
+    }
+
+    private function freeEmail(?string $email): ?string
+    {
+        $email = mb_strtolower(trim((string) $email));
+        if ($email !== '' && User::whereRaw('lower(email) = ?', [$email])->exists()) {
+            $this->refuse('هالإيميل مستعمل من قبل.');
+        }
+
+        return $email ?: null;
     }
 
     private function names(string $name): array
