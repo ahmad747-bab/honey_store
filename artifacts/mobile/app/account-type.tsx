@@ -37,8 +37,8 @@ const accountOptions: AccountOption[] = [
     icon: 'account-outline',
     title: { ar: 'عميل عادي', en: 'Regular Customer' },
     description: {
-      ar: 'للتسوق الشخصي، علب الهدايا الفاخرة، والعروض الموسمية للأفراد.',
-      en: 'Shop for yourself, explore premium gift boxes, and enjoy seasonal offers.',
+      ar: 'للشراء إلك ولعيلتك، مع خليتك وعروض المتجر.',
+      en: 'Shop for yourself and your family, with your hive and store offers.',
     },
   },
   {
@@ -46,8 +46,8 @@ const accountOptions: AccountOption[] = [
     icon: 'storefront-outline',
     title: { ar: 'تاجر (جملة)', en: 'Merchant (Wholesale)' },
     description: {
-      ar: 'أسعار الجملة وطلبات الكميات الكبيرة بعد موافقة الإدارة.',
-      en: 'Wholesale pricing and bulk orders are available after admin approval.',
+      ar: 'أسعار خاصة للمحلات. بالخطوة الجاية منطلب منك رقم السجل التجاري، وفيك ترفق صورته.',
+      en: 'Trade prices for shops. Next we ask for your commercial register number, and you can attach its picture.',
     },
   },
   {
@@ -55,8 +55,8 @@ const accountOptions: AccountOption[] = [
     icon: 'medical-bag',
     title: { ar: 'صيدلي / صيدلية', en: 'Pharmacist / Pharmacy' },
     description: {
-      ar: 'أسعار الصيدليات والمنتجات المتخصصة بعد تقديم ترخيص ساري وموافقة الإدارة.',
-      en: 'Pharmacy pricing and specialized products require a valid license and admin approval.',
+      ar: 'أسعار خاصة للصيدليات. بالخطوة الجاية منطلب منك رقم النقابة وصورة الترخيص.',
+      en: 'Pharmacy prices. Next we ask for your syndicate number and a picture of the licence.',
     },
   },
 ];
@@ -207,6 +207,8 @@ export default function AccountTypeScreen() {
     registrationDraft,
     setRegistrationDraft,
     setPendingVerification,
+    saveSession,
+    clearAuthFlow,
   } = useAuth();
   const registerMutation = useRegisterUser();
   const registrationInFlight = useRef(false);
@@ -248,6 +250,16 @@ export default function AccountTypeScreen() {
           accountType: selectedType,
         },
       });
+      if (result.session) {
+        await saveSession(result.session.accessToken);
+        clearAuthFlow();
+        router.replace({
+          pathname: result.user.businessFileNeeded ? '/professional-registration' : '/home',
+          params: { lang: isArabic ? 'ar' : 'en' },
+        });
+        return;
+      }
+      // Only when the store turns codes on (STORE_AUTH_CODES).
       setRegistrationDraft(null);
       setPendingVerification({
         contact: normalizedEmail,
@@ -390,8 +402,8 @@ export default function AccountTypeScreen() {
             ]}
           >
             {isArabic
-              ? 'بعد التأكيد سننشئ الحساب ونرسل رمز تحقق إلى بريدك الإلكتروني.'
-              : 'After confirmation, we’ll create your account and send a verification code to your email.'}
+              ? 'اختر النوع واكبس متابعة، وبيصير حسابك جاهز.'
+              : 'Choose the type and continue, and your account is ready.'}
           </Text>
 
           <View

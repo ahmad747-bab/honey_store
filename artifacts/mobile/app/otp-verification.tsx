@@ -241,10 +241,10 @@ export default function OtpVerificationScreen() {
       setSecondsRemaining(RESEND_DELAY_SECONDS);
       const developmentCode = result.verification?.developmentCode;
       setFeedback(
-        developmentCode && __DEV__
+        developmentCode
           ? isArabic
-            ? `رمز التطوير الجديد: ${developmentCode}. لم تُرسل رسالة فعلية.`
-            : `New development code: ${developmentCode}. No message was sent.`
+            ? 'هي الرمز الجديد فوق.'
+            : 'The new code is shown above.'
           : result.message,
       );
       setFeedbackType('info');
@@ -360,7 +360,8 @@ export default function OtpVerificationScreen() {
                 ? `أدخل رمز التحقق المكوّن من 4 أرقام لـ\n${displayedContact}`
                 : `Enter the 4-digit code for\n${displayedContact}`}
             </Text>
-            {__DEV__ && pendingVerification?.delivery?.developmentCode ? (
+            {/* The server sends the code here only while the store has no real e-mail connected. */}
+            {pendingVerification?.delivery?.developmentCode ? (
               <Text
                 style={[
                   styles.developmentCode,
@@ -371,8 +372,8 @@ export default function OtpVerificationScreen() {
                 ]}
               >
                 {isArabic
-                  ? `رمز التطوير: ${pendingVerification.delivery.developmentCode} · لم تُرسل رسالة`
-                  : `Development code: ${pendingVerification.delivery.developmentCode} · no message sent`}
+                  ? `رمزك للتجربة: ${pendingVerification.delivery.developmentCode}`
+                  : `Your trial code: ${pendingVerification.delivery.developmentCode}`}
               </Text>
             ) : null}
 
@@ -635,9 +636,9 @@ const styles = StyleSheet.create({
     marginBottom: 21,
   },
   developmentCode: {
-    fontFamily: 'Cairo_500Medium',
-    fontSize: 11,
-    lineHeight: 16,
+    fontFamily: 'Cairo_700Bold',
+    fontSize: 15,
+    lineHeight: 24,
     textAlign: 'center',
     marginTop: -14,
     marginBottom: 12,

@@ -6,9 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PublicUser } from './publicUser';
+import type { SessionData } from './sessionData';
 import type { VerificationDelivery } from './verificationDelivery';
 
 export interface RegistrationResult {
   user: PublicUser;
-  verification: VerificationDelivery;
+  session: SessionData | null;
+  verification: VerificationDelivery | null;
 }

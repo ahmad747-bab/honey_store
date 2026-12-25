@@ -520,8 +520,8 @@ export function ProductDetailView({
                   ]}
                 >
                   {isArabic
-                    ? 'تظهر الأسعار المهنية بعد اعتماد الحساب.'
-                    : 'Professional prices appear after your account is approved.'}
+                    ? 'هاد السعر العادي. سعرك الخاص بيظهر بعد ما نوافق على حسابك.'
+                    : 'This is the regular price. Your trade price shows once we approve your account.'}
                 </Text>
               ) : null}
             </View>

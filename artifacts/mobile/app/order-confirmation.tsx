@@ -24,6 +24,7 @@ import { HoneycombBackground } from '@/components/HoneycombBackground';
 import { Confetti } from '@/components/motion/Confetti';
 import { Reveal } from '@/components/motion/Reveal';
 import { PushCard } from '@/components/PushCard';
+import { ShamCashSteps } from '@/components/ShamCashSteps';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -376,6 +377,8 @@ export default function OrderConfirmationScreen() {
               ) : null}
             </View>
           </View>
+
+          <ShamCashSteps order={order} locale={locale} />
 
           {order.status !== 'cancelled' ? (
             <View style={[styles.estimateCard, { backgroundColor: colors.secondary, flexDirection: direction }]}>

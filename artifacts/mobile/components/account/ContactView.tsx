@@ -213,21 +213,7 @@ export function ContactView({
     channel?: SupportContactChannel,
   ) => {
     setChannelNotice(null);
-    if (!channel?.enabled || !channel.contact) {
-      const label =
-        kind === 'whatsapp'
-          ? d.t('واتساب', 'WhatsApp')
-          : kind === 'email'
-            ? d.t('البريد الإلكتروني', 'Email')
-            : d.t('الاتصال الهاتفي', 'Phone support');
-      setChannelNotice(
-        d.t(
-          `قناة ${label} غير مهيأة حاليًا من قِبل الإدارة. يمكنك إرسال رسالتك عبر النموذج أدناه.`,
-          `${label} is not configured by administrators yet. You can send your message using the form below.`,
-        ),
-      );
-      return;
-    }
+    if (!channel?.contact) return;
 
     const url = buildChannelUrl(kind, channel.contact);
     if (!url) {
@@ -469,6 +455,7 @@ export function ContactView({
           {d.t('قنوات التواصل المباشر', 'Direct contact channels')}
         </Text>
 
+        {channels?.whatsapp?.enabled ? (
         <ChannelCard
           locale={locale}
           title={d.t('واتساب', 'WhatsApp')}
@@ -483,6 +470,7 @@ export function ContactView({
           onPress={() => void handleChannelPress('whatsapp', channels?.whatsapp)}
           testID="contact-channel-whatsapp"
         />
+        ) : null}
 
         {channels?.email?.enabled ? (
         <ChannelCard
@@ -501,6 +489,7 @@ export function ContactView({
         />
         ) : null}
 
+        {channels?.phone?.enabled ? (
         <ChannelCard
           locale={locale}
           title={d.t('الاتصال الهاتفي', 'Phone call')}
@@ -515,6 +504,7 @@ export function ContactView({
           onPress={() => void handleChannelPress('phone', channels?.phone)}
           testID="contact-channel-phone"
         />
+        ) : null}
 
         {channelNotice ? <Notice locale={locale} text={channelNotice} icon="information-outline" /> : null}
         {channelsQuery.isError ? (
@@ -556,23 +546,10 @@ export function ContactView({
 
             <Notice
               locale={locale}
-              tone={submission.emailNotification === 'sent' ? 'success' : 'info'}
-              text={
-                submission.emailNotification === 'sent'
-                  ? d.t(
-                      'تم حفظ الرسالة في النظام وإرسال إشعار بها إلى بريد الدعم الرسمي.',
-                      'Your message was saved and the official support inbox was notified by email.',
-                    )
-                  : submission.emailNotification === 'failed'
-                    ? d.t(
-                        'تم حفظ رسالتك في النظام بنجاح، لكن تعذر إكمال إشعار البريد الإلكتروني حاليًا.',
-                        'Your message was saved in our system, but the email notification could not be delivered.',
-                      )
-                    : d.t(
-                        'تم حفظ رسالتك في النظام بنجاح. إشعار البريد الإلكتروني غير مفعّل حتى تهيئ الإدارة بريد الدعم الرسمي.',
-                        'Your message was saved in our system. Email notifications will activate once administrators configure the official support email.',
-                      )
-              }
+              tone="success"
+              text={account
+                ? d.t('رسالتك وصلت للمتجر، والرد بيوصلك هون بالإشعارات.', 'Your message reached the store. The answer comes to your notifications here.')
+                : d.t('رسالتك وصلت للمتجر، ومنرد عليك عالبريد اللي كتبته.', 'Your message reached the store. We answer at the email you wrote.')}
             />
 
             <Button

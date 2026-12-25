@@ -130,6 +130,7 @@ export function CheckoutAddressFormModal({
   const owner = useGetAccount({ query: { enabled: visible && Boolean(accessToken), retry: false } }).data?.user;
   const ownerName = owner?.fullName ?? '';
   const ownerPhone = localPhone(owner?.phone ?? '');
+  const ownerCity = SYRIAN_CITIES.find((city) => city.code === owner?.city || city.ar === owner?.city || city.en === owner?.city)?.code ?? null;
   const [recipientName, setRecipientName] = useState('');
   const [phone, setPhone] = useState('');
   const [addressLabel, setAddressLabel] = useState<string | null>(null);
@@ -160,12 +161,13 @@ export function CheckoutAddressFormModal({
     setLocalError(null);
   }, [address, visible]);
 
-  // A new address starts with the account's own name and number; what was typed meanwhile stays.
+  // A new address starts with the account's own name, number and city; what was typed meanwhile stays.
   useEffect(() => {
     if (!visible || address) return;
     setRecipientName((current) => current || ownerName);
     setPhone((current) => current || ownerPhone);
-  }, [address, ownerName, ownerPhone, visible]);
+    setCityCode((current) => current ?? ownerCity);
+  }, [address, ownerCity, ownerName, ownerPhone, visible]);
 
   const selectedCity = SYRIAN_CITIES.find((city) => city.code === cityCode);
   const direction = isArabic ? 'row-reverse' : 'row';

@@ -25,13 +25,21 @@ if (result.status !== 0) process.exit(result.status ?? 1);
 
 // Files of public/ keep the links they were written with; only the bundler's own links get the base.
 const page = path.join(built, 'index.html');
-fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/href="\/(manifest\.webmanifest|apple-touch-icon\.png)"/g, `href="${BASE}/$1"`));
+const html = fs.readFileSync(page, 'utf8').replace(/(href|src)="\/(manifest\.webmanifest|apple-touch-icon\.png|icon-192\.png)"/g, `$1="${BASE}/$2"`);
 
-// The scripts are about 4 MB; the store sends these smaller copies instead (public/.htaccess there).
+// The scripts and fonts are about 5 MB; the store sends these smaller copies instead (public/.htaccess there).
+const shrink = (file) => fs.writeFileSync(`${file}.gz`, zlib.gzipSync(fs.readFileSync(file), { level: 9 }));
 const scripts = path.join(built, '_expo', 'static', 'js', 'web');
 for (const name of fs.readdirSync(scripts)) {
-  if (name.endsWith('.js')) fs.writeFileSync(path.join(scripts, `${name}.gz`), zlib.gzipSync(fs.readFileSync(path.join(scripts, name)), { level: 9 }));
+  if (name.endsWith('.js')) shrink(path.join(scripts, name));
 }
+for (const name of fs.readdirSync(path.join(built, 'assets'), { recursive: true })) {
+  if (name.endsWith('.ttf')) shrink(path.join(built, 'assets', name));
+}
+
+// The page brings the other screens after it opens (public/index.html).
+const pages = fs.readdirSync(scripts).filter((name) => name.endsWith('.js') && !html.includes(name)).map((name) => `${BASE}/_expo/static/js/web/${name}`);
+fs.writeFileSync(page, html.replace('<div id="root">', () => `<script>window.__pages=${JSON.stringify(pages)}</script>\n    <div id="root">`));
 
 if (target) {
   if (path.basename(target) !== BASE.slice(1)) {

@@ -9,4 +9,7 @@ import type { DeliveryAgentAssignmentItem } from './deliveryAgentAssignmentItem'
 
 export interface DeliveryAgentAssignmentListResponse {
   assignments: DeliveryAgentAssignmentItem[];
+  /** Cash collected by the agent and not handed to the store yet. */
+  cashSyp: string;
+  deliveredToday: number;
 }

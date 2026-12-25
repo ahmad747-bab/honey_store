@@ -229,7 +229,7 @@ export default function AssistantScreen() {
       account: account('profile'),
       about: account('about'),
       home: '/home',
-      register: { pathname: '/account-type', params: { lang: locale } },
+      register: { pathname: '/register', params: { lang: locale } },
       login: { pathname: '/login', params: { lang: locale } },
     };
     if (targets[screen]) router.push(targets[screen] as never);

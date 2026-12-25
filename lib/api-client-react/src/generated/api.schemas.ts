@@ -92,6 +92,8 @@ export interface PublicUser {
   emailVerified: boolean;
   phoneVerified: boolean;
   professionalAccess: boolean;
+  /** A merchant or pharmacist who signed up but has not sent the business details yet. */
+  businessFileNeeded?: boolean;
   createdAt: string;
 }
 
@@ -426,7 +428,8 @@ export interface SessionData {
 
 export interface RegistrationResult {
   user: PublicUser;
-  verification: VerificationDelivery;
+  session: SessionData | null;
+  verification: VerificationDelivery | null;
 }
 
 export interface SessionResult {
@@ -1809,6 +1812,10 @@ export interface DeliveryAgentAssignmentItem {
   trackingEndedAt: string | null;
   recipientName: string;
   recipientPhone: string;
+  totalSyp: string;
+  /** Cash the agent collects at the door. "0.00" when nothing is due. */
+  dueSyp: string;
+  isPaid: boolean;
   cityAr: string;
   cityEn: string;
   area: string;
@@ -1820,6 +1827,9 @@ export interface DeliveryAgentAssignmentItem {
 
 export interface DeliveryAgentAssignmentListResponse {
   assignments: DeliveryAgentAssignmentItem[];
+  /** Cash collected by the agent and not handed to the store yet. */
+  cashSyp: string;
+  deliveredToday: number;
 }
 
 export type DeliveryHistoryStatus = typeof DeliveryHistoryStatus[keyof typeof DeliveryHistoryStatus];
@@ -1888,6 +1898,10 @@ export interface DeliveryAgentOrderDetails {
   latestLocation: DeliveryLocationSnapshot | null;
   recipientName: string;
   recipientPhone: string;
+  totalSyp: string;
+  /** Cash the agent collects at the door. "0.00" when nothing is due. */
+  dueSyp: string;
+  isPaid: boolean;
   cityAr: string;
   cityEn: string;
   area: string;
@@ -1978,6 +1992,12 @@ export interface ProfessionalApplicationRequest {
      */
   businessName: string;
   /**
+     * Commercial register number (merchant) or syndicate number (pharmacist).
+     * @minLength 3
+     * @maxLength 60
+     */
+  referenceNumber: string;
+  /**
      * @minLength 2
      * @maxLength 120
      */
@@ -2006,10 +2026,15 @@ export interface ProfessionalApplicationDetails {
   email: string;
   phone: string;
   businessName: string;
+  /** @nullable */
+  referenceNumber: string | null;
   city: string;
   detailedAddress: string;
   /** @nullable */
   additionalInfo: string | null;
+  /** The store asked for more details and waits for the owner. */
+  needsReply: boolean;
+  hasDocument: boolean;
   approvalStatus: ApprovalStatus;
   submittedAt: string;
   /** @nullable */

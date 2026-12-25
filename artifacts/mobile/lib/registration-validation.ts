@@ -6,8 +6,5 @@ export function normalizeRegistrationPhone(value: string): string | null {
     if (compact.startsWith('00')) return `+${compact.slice(2)}`;
     return `+${compact}`;
   }
-  if (/^(?:\+|00)(?!963)[1-9]\d{7,14}$/.test(compact)) {
-    return compact.startsWith('+') ? compact : `+${compact.slice(2)}`;
-  }
   return null;
 }

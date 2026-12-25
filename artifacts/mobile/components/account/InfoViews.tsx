@@ -9,10 +9,10 @@ import { Button, Card, MenuRow, Notice, SectionHeader, s, useDir, type AccountSe
 
 const faq: Array<{ qAr: string; qEn: string; aAr: string; aEn: string; link?: AccountSection }> = [
   { qAr: 'كيف أتابع طلبي؟', qEn: 'How do I follow my order?', aAr: 'افتح "طلباتي" واختر الطلب، بتشوف مراحله خطوة بخطوة، ولما ينطلق المندوب بتتبعه على الخريطة.', aEn: 'Open "My orders" and pick the order to see every stage. Once the courier sets off you can follow them on the map.', link: 'orders' },
-  { qAr: 'كيف أدفع؟', qEn: 'How do I pay?', aAr: 'ستظهر طرق الدفع المتاحة عند إتمام الطلب. راجع الطريقة المعروضة قبل التأكيد.', aEn: 'Available payment methods appear at checkout. Review the displayed method before confirming.' },
+  { qAr: 'كيف أدفع؟', qEn: 'How do I pay?', aAr: 'كاش للمندوب لما يوصلك الطلب، أو تحويل شام كاش قبل التجهيز. بتختار الطريقة وقت إتمام الطلب.', aEn: 'Cash to the courier when the order arrives, or a Sham Cash transfer before we prepare it. You choose at checkout.' },
   { qAr: 'كيف أعدّل عنوان التوصيل؟', qEn: 'How do I edit a delivery address?', aAr: 'من "عناوين التوصيل" يمكنك الإضافة والتعديل والحذف وتعيين عنوان افتراضي.', aEn: 'From "Delivery addresses" you can add, edit, delete and set a default.', link: 'addresses' },
-  { qAr: 'متى تظهر الأسعار المهنية؟', qEn: 'When do professional prices appear?', aAr: 'تظهر للحسابات المهنية بعد اعتمادها من الإدارة فقط.', aEn: 'Only after a professional account is approved by administrators.' },
-  { qAr: 'نسيت كلمة المرور', qEn: 'I forgot my password', aAr: 'استخدم "تغيير كلمة المرور" في الإعدادات لاستلام رمز إعادة التعيين.', aEn: 'Use "Change password" in Settings to receive a reset code.', link: 'settings' },
+  { qAr: 'عندي محل أو صيدلية، كيف باخد أسعار خاصة؟', qEn: 'I run a shop or pharmacy. How do I get trade prices?', aAr: 'سجّل نشاطك من حسابك واكتب رقم السجل التجاري أو رقم النقابة. منراجع الطلب ومنخبرك بالإشعارات، وبعد الموافقة بتشوف أسعارك على كل منتج.', aEn: 'Register your business from your account with your commercial register or syndicate number. We review it and tell you in notifications. Once approved, your prices show on every product.' },
+  { qAr: 'نسيت كلمة المرور', qEn: 'I forgot my password', aAr: 'من شاشة تسجيل الدخول اضغط «نسيت كلمة المرور؟» وبيوصلك رمز لتعمل وحدة جديدة. وإذا كنت داخل عحسابك، غيّرها من الإعدادات.', aEn: 'Tap “Forgot password?” on the sign-in screen to get a code and set a new one. If you are signed in, change it in Settings.', link: 'settings' },
 ];
 
 export function HelpView({ locale, onBack, onOpen }: { locale: Locale; onBack: () => void; onOpen: (s: AccountSection) => void }) {
@@ -62,25 +62,28 @@ export function HelpView({ locale, onBack, onOpen }: { locale: Locale; onBack: (
   );
 }
 
+const POLICY = [
+  { ar: ['شو منجمع', 'اسمك وبريدك ورقم جوالك وعناوينك وطلباتك. ومن أصحاب المحلات والصيدليات: رقم السجل أو النقابة وصورته.'], en: ['What we collect', 'Your name, email, phone, addresses and orders. From shops and pharmacies: the register or syndicate number and its picture.'] },
+  { ar: ['ليش منستعملها', 'لنوصّل طلبك، ونرد على رسائلك، ونبعتلك إشعارات طلبك.'], en: ['Why we use it', 'To deliver your order, answer your messages and send your order notifications.'] },
+  { ar: ['مين بيشوفها', 'فريق المتجر، والمندوب بيشوف الاسم والرقم والعنوان للطلب اللي معه بس. ما منبيع بياناتك. والأسئلة اللي بتكتبها للمساعد بتمر على خدمة ذكاء اصطناعي ليقدر يجاوبك.'], en: ['Who sees it', 'The store team. The courier sees only the name, number and address of the order they carry. We do not sell your data. Questions you type to the assistant go through an AI service so it can answer.'] },
+  { ar: ['الموقع والكاميرا', 'موقعك منستعمله بس لما تختاره للعنوان، والكاميرا بس لما تمسح عبوة أو تصوّر وثيقة.'], en: ['Location and camera', 'We use your location only when you pick it for an address, and the camera only when you scan a jar or photograph a document.'] },
+  { ar: ['بدك تعدّل أو تحذف', 'عدّل بياناتك من حسابك، وإذا بدك نحذف الحساب راسلنا من «تواصل معنا».'], en: ['Change or delete', 'Edit your details in your account. To delete the account, write to us from “Contact Us”.'] },
+  { ar: ['شروط الطلب', 'فيك تلغي الطلب قبل ما نبلّش نجهّزه. رسوم التوصيل بيخبرك فيها المتجر، والدفع كاش عند الاستلام أو شام كاش.'], en: ['Order terms', 'You can cancel before we start preparing. The store tells you the delivery fee. Payment is cash on delivery or Sham Cash.'] },
+];
+
 export function PrivacyView({ locale, onBack }: { locale: Locale; onBack: () => void }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
-  const para = (t: string, rtl: boolean) => (
-    <Text style={[s.body, { color: c.foreground, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>{t}</Text>
-  );
   return (
     <View style={{ gap: 14 }}>
-      <SectionHeader locale={locale} title={d.t('سياسة الخصوصية', 'Privacy policy')} onBack={onBack} />
-      <Notice locale={locale} tone="error" icon="file-document-edit-outline" text={d.t('مسودة غير نهائية - تتطلب مراجعة قانونية واعتمادًا قبل النشر.', 'DRAFT - not final. Requires legal review and approval before publication.')} />
-      <Card style={{ padding: 16, gap: 10 }}>
-        <Text style={[s.sectionTitle, { color: c.foreground, textAlign: 'right', writingDirection: 'rtl' }]}>العربية (مسودة)</Text>
-        {para('يجمع عسل إسراء الملكي البيانات التي تقدّمها عند إنشاء الحساب وإتمام الطلبات، مثل الاسم والبريد الإلكتروني ورقم الجوال والمدينة وعناوين التوصيل، وذلك لتشغيل الحساب وتنفيذ الطلبات.', true)}
-        {para('مدد الاحتفاظ بالبيانات، والإجراءات الأمنية، وحقوق المستخدم، وطرق التواصل بشأن الخصوصية لم تُحدَّد أو تُعتمد بعد، ولا يُقصد بهذه المسودة تقديم أي التزام قانوني.', true)}
-      </Card>
-      <Card style={{ padding: 16, gap: 10 }}>
-        <Text style={[s.sectionTitle, { color: c.foreground }]}>English (draft)</Text>
-        {para('Esraa Royal Honey collects the information you provide when creating an account and placing orders, such as name, email, phone number, city and delivery addresses, in order to operate your account and fulfil orders.', false)}
-        {para('Data retention periods, security measures, user rights and privacy contact channels have not yet been defined or approved. This draft does not constitute any legal commitment.', false)}
+      <SectionHeader locale={locale} title={d.t('الشروط وسياسة الخصوصية', 'Terms and privacy policy')} onBack={onBack} />
+      <Card style={{ padding: 16, gap: 12 }}>
+        {POLICY.map((part) => (
+          <View key={part.en[0]} style={{ gap: 3 }}>
+            <Text style={[s.sectionTitle, { color: c.foreground, textAlign: d.textAlign, writingDirection: d.writingDirection }]}>{d.isArabic ? part.ar[0] : part.en[0]}</Text>
+            <Text style={[s.body, { color: c.foreground, textAlign: d.textAlign, writingDirection: d.writingDirection }]}>{d.isArabic ? part.ar[1] : part.en[1]}</Text>
+          </View>
+        ))}
       </Card>
     </View>
   );
@@ -102,8 +105,8 @@ export function PrivacyCenterView({
       <Notice
         locale={locale}
         text={d.t(
-          'لا تتوفر حاليًا أدوات إضافية لإدارة البيانات من هذه الصفحة. يمكنك مراجعة بيانات حسابك أو قراءة سياسة الخصوصية.',
-          'There are no additional data controls on this page yet. You can review your account details or read the privacy policy.',
+          'من هون بتشوف بياناتك وبتعدّلها، وبتقرأ شو منعمل فيها.',
+          'See and edit your details here, and read what we do with them.',
         )}
       />
       <Card>
@@ -142,8 +145,6 @@ export function SecurityView({
 }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
-  const statusLabel = (verified: boolean) =>
-    verified ? d.t('موثّق', 'Verified') : d.t('غير موثّق', 'Not verified');
   const StatusRow = ({ icon, label, value }: { icon: 'email-outline' | 'phone-outline'; label: string; value: string }) => (
     <View style={{ flexDirection: d.row, alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 16 }}>
       <MaterialCommunityIcons name={icon} size={19} color={c.primary} />
@@ -158,19 +159,19 @@ export function SecurityView({
         <StatusRow
           icon="email-outline"
           label={d.t('البريد الإلكتروني', 'Email')}
-          value={`${account.user.email} · ${statusLabel(account.user.emailVerified)}`}
+          value={account.user.email}
         />
         <StatusRow
           icon="phone-outline"
           label={d.t('رقم الهاتف', 'Phone number')}
-          value={`${account.user.phone} · ${statusLabel(account.user.phoneVerified)}`}
+          value={`\u2066${account.user.phone}\u2069`}
         />
       </Card>
       <Notice
         locale={locale}
         text={d.t(
-          'تعرض هذه الصفحة معلومات التحقق الموجودة في حسابك فقط. لا تتوفر قائمة بالأجهزة أو الجلسات النشطة حاليًا.',
-          'This page shows only verification information stored on your account. A list of active devices or sessions is not currently available.',
+          'إذا شكّيت إن حدا بيعرف كلمة المرور، غيّرها من هون.',
+          'If you think someone knows your password, change it here.',
         )}
       />
       <Card>

@@ -1,11 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
+  formatSypAmount,
+  HONEYFLOW_CURRENCY,
   useGetCurrentUser,
   useListDeliveryAssignments,
   type DeliveryAgentAssignmentItem,
 } from '@workspace/api-client-react';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -20,12 +22,9 @@ import {
   DeliveryAssignmentCard,
   DeliveryBottomNavigation,
   isActiveAssignment,
-  matchesAssignmentFilter,
   openDeliveryDetails,
-  type DeliveryHistoryFilter,
 } from '@/components/delivery/DeliveryDashboardComponents';
 import { HoneyFlowMark } from '@/components/HoneyFlowMark';
-import { HorizontalRow } from '@/components/HorizontalRow';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -41,9 +40,9 @@ function StatCard({
   label,
   value,
 }: {
-  icon: 'clipboard-list-outline' | 'package-variant-closed' | 'truck-fast-outline' | 'check-circle-outline';
+  icon: 'cash' | 'package-variant-closed' | 'truck-fast-outline' | 'check-circle-outline';
   label: string;
-  value: number;
+  value: string;
 }) {
   const colors = useOnboardingColors();
   return (
@@ -55,44 +54,12 @@ function StatCard({
   );
 }
 
-function StatusFilter({
-  active,
-  label,
-  onPress,
-  testID,
-}: {
-  active: boolean;
-  label: string;
-  onPress: () => void;
-  testID: string;
-}) {
-  const colors = useOnboardingColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={[
-        styles.filterChip,
-        {
-          backgroundColor: active ? colors.secondary : colors.card,
-          borderColor: active ? colors.primary : colors.border,
-        },
-      ]}
-      testID={testID}
-    >
-      <Text style={[styles.filterText, { color: colors.foreground }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 export default function DeliveryDashboardScreen() {
   const colors = useOnboardingColors();
   const insets = useSafeAreaInsets();
   const { locale } = useAppPreferences();
   const isArabic = locale === 'ar';
   const { accessToken, isSessionReady, saveSession } = useAuth();
-  const [filter, setFilter] = useState<DeliveryHistoryFilter>('all');
 
   const authenticated = isSessionReady && Boolean(accessToken);
   const userQuery = useGetCurrentUser({
@@ -101,13 +68,9 @@ export default function DeliveryDashboardScreen() {
   const user = userQuery.data?.user;
   const isDeliveryAgent = user?.accountType === 'delivery_agent';
   const assignmentsQuery = useListDeliveryAssignments({
-    query: { enabled: isDeliveryAgent, retry: false },
+    query: { enabled: isDeliveryAgent, retry: false, refetchInterval: 20_000 },
   });
   const assignments = assignmentsQuery.data?.assignments ?? [];
-  const filteredAssignments = useMemo(
-    () => assignments.filter((item) => matchesAssignmentFilter(item, filter)),
-    [assignments, filter],
-  );
   const activeAssignments = useMemo(
     () =>
       assignments
@@ -120,7 +83,6 @@ export default function DeliveryDashboardScreen() {
         }),
     [assignments],
   );
-  const firstActiveAssignment = activeAssignments[0];
   const pickupCount = assignments.filter(
     (item) =>
       item.orderStatus !== 'cancelled' &&
@@ -130,9 +92,6 @@ export default function DeliveryDashboardScreen() {
     (item) =>
       item.orderStatus !== 'cancelled' &&
       (item.status === 'out_for_delivery' || item.status === 'arrived'),
-  ).length;
-  const deliveredCount = assignments.filter(
-    (item) => item.status === 'delivered' && item.orderStatus !== 'cancelled',
   ).length;
   const topInset = Platform.OS === 'web' ? Math.max(insets.top, 67) : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : Math.max(insets.bottom, 8);
@@ -146,14 +105,6 @@ export default function DeliveryDashboardScreen() {
       params: { lang: locale, returnTo: 'delivery-dashboard' },
     });
   };
-
-  const filters: Array<{ id: DeliveryHistoryFilter; label: string }> = [
-    { id: 'all', label: isArabic ? 'الكل' : 'All' },
-    { id: 'awaiting_pickup', label: isArabic ? 'بانتظار الاستلام' : 'Awaiting pickup' },
-    { id: 'in_progress', label: isArabic ? 'قيد التوصيل' : 'In progress' },
-    { id: 'delivered', label: isArabic ? 'تم التسليم' : 'Delivered' },
-    { id: 'cancelled', label: isArabic ? 'الملغاة' : 'Cancelled' },
-  ];
 
   const retryButton = (label: string, onPress: () => void, testID: string) => (
     <Pressable
@@ -298,7 +249,7 @@ export default function DeliveryDashboardScreen() {
               {isArabic ? `مرحبًا، ${user.fullName}` : `Welcome, ${user.fullName}`}
             </Text>
             <Text style={[styles.greetingCaption, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
-              {isArabic ? 'لوحة مهام التوصيل الخاصة بك' : 'Your delivery operations dashboard'}
+              {isArabic ? 'الله يعطيك العافية' : 'Have a good shift'}
             </Text>
           </View>
           <View style={[styles.roleBadge, { backgroundColor: colors.secondary }]}>
@@ -308,57 +259,16 @@ export default function DeliveryDashboardScreen() {
           </View>
         </View>
 
-        <View style={[styles.sectionHeading, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            {isArabic ? 'ملخص الطلبات' : 'Order summary'}
-          </Text>
-          <Text style={[styles.sectionAction, { color: colors.mutedForeground }]}>
-            {isArabic ? 'من سجلاتك الفعلية' : 'From your assigned records'}
-          </Text>
-        </View>
         <View style={styles.statsGrid}>
-          <StatCard icon="clipboard-list-outline" label={isArabic ? 'الطلبات المسندة' : 'Assigned'} value={assignments.length} />
-          <StatCard icon="package-variant-closed" label={isArabic ? 'بانتظار الاستلام' : 'Awaiting pickup'} value={pickupCount} />
-          <StatCard icon="truck-fast-outline" label={isArabic ? 'قيد التوصيل' : 'In progress'} value={inProgressCount} />
-          <StatCard icon="check-circle-outline" label={isArabic ? 'تم التسليم' : 'Delivered'} value={deliveredCount} />
+          <StatCard icon="package-variant-closed" label={isArabic ? 'ناطرينك بالمتجر' : 'At the store'} value={String(pickupCount)} />
+          <StatCard icon="truck-fast-outline" label={isArabic ? 'معك بالطريق' : 'On the way'} value={String(inProgressCount)} />
+          <StatCard icon="check-circle-outline" label={isArabic ? 'وصّلت اليوم' : 'Delivered today'} value={String(assignmentsQuery.data?.deliveredToday ?? 0)} />
+          <StatCard icon="cash" label={isArabic ? 'كاش معك للمتجر' : 'Cash for the store'} value={formatSypAmount(assignmentsQuery.data?.cashSyp ?? '0', locale).replace(isArabic ? HONEYFLOW_CURRENCY.symbolAr : HONEYFLOW_CURRENCY.nameEn, '').trim()} />
         </View>
 
         <View style={[styles.sectionHeading, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            {isArabic ? 'التوصيل النشط' : 'Active delivery'}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/delivery-agent')}
-            testID="delivery-dashboard-tracking"
-          >
-            <Text style={[styles.sectionAction, { color: colors.primary }]}>
-              {isArabic ? 'إدارة التتبع والحالات' : 'Manage tracking and stages'}
-            </Text>
-          </Pressable>
-        </View>
-        {firstActiveAssignment ? (
-          <DeliveryAssignmentCard
-            assignment={firstActiveAssignment}
-            locale={locale}
-            featured
-            onPress={() => openDeliveryDetails(firstActiveAssignment.orderId)}
-          />
-        ) : (
-          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <MaterialCommunityIcons name="check-circle-outline" size={24} color={colors.successForeground} />
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {isArabic ? 'لا توجد توصيلات نشطة' : 'No active deliveries'}
-            </Text>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              {isArabic ? 'ستظهر هنا الطلبات المسندة التي لم تُسلّم بعد.' : 'Assigned orders that are not yet delivered will appear here.'}
-            </Text>
-          </View>
-        )}
-
-        <View style={[styles.sectionHeading, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            {isArabic ? 'الطلبات المسندة' : 'Assigned orders'}
+            {isArabic ? 'طلباتك هلأ' : 'Your orders now'}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -366,57 +276,28 @@ export default function DeliveryDashboardScreen() {
             testID="delivery-dashboard-history"
           >
             <Text style={[styles.sectionAction, { color: colors.primary }]}>
-              {isArabic ? 'سجل التوصيلات' : 'Delivery history'}
+              {isArabic ? 'اللي وصّلتهم' : 'Delivery history'}
             </Text>
           </Pressable>
         </View>
-
-        <HorizontalRow
-          rtl={isArabic}
-          contentContainerStyle={styles.filters}
-        >
-          {filters.map((item) => (
-            <StatusFilter
-              key={item.id}
-              active={filter === item.id}
-              label={item.label}
-              onPress={() => setFilter(item.id)}
-              testID={`delivery-filter-${item.id}`}
-            />
-          ))}
-        </HorizontalRow>
-
-        <Text style={[styles.modelNote, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
-          {isArabic
-            ? 'حالة «تعذر التسليم» غير موجودة في نموذج الحالات الحالي؛ نعرض الحالات المدعومة فقط.'
-            : 'Failed delivery is not part of the current status model, so only supported statuses are shown.'}
-        </Text>
-
-        {filteredAssignments.length > 0 ? (
-          filteredAssignments.map((item: DeliveryAgentAssignmentItem) => (
+        {activeAssignments.length > 0 ? (
+          activeAssignments.map((item: DeliveryAgentAssignmentItem, index) => (
             <DeliveryAssignmentCard
               key={item.id}
               assignment={item}
               locale={locale}
+              featured={index === 0}
               onPress={() => openDeliveryDetails(item.orderId)}
             />
           ))
         ) : (
           <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <MaterialCommunityIcons name="clipboard-text-outline" size={25} color={colors.mutedForeground} />
+            <MaterialCommunityIcons name="check-circle-outline" size={25} color={colors.successForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {assignments.length === 0
-                ? isArabic ? 'لا توجد طلبات مسندة إليك' : 'No orders assigned'
-                : isArabic ? 'لا توجد طلبات بهذا التصنيف' : 'No orders in this filter'}
+              {isArabic ? 'ما معك طلبات هلأ' : 'No orders right now'}
             </Text>
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              {assignments.length === 0
-                ? isArabic
-                  ? 'ستظهر الطلبات هنا بعد أن تسند الإدارة طلبًا إلى حسابك.'
-                  : 'Orders will appear here when an administrator assigns one to your account.'
-                : isArabic
-                  ? 'جرّب تصنيفًا آخر للاطلاع على طلباتك.'
-                  : 'Choose another filter to view your assigned orders.'}
+              {isArabic ? 'أول ما المتجر يسلّمك طلب بيطلعلك هون لحاله.' : 'A new order appears here by itself once the store gives it to you.'}
             </Text>
           </View>
         )}
@@ -584,17 +465,6 @@ const styles = StyleSheet.create({
   },
   statValue: { fontFamily: 'Cairo_700Bold', fontSize: 23, lineHeight: 30 },
   statLabel: { fontFamily: 'Cairo_500Medium', fontSize: 10, textAlign: 'center' },
-  filters: { gap: 8, paddingVertical: 2 },
-  filterChip: {
-    minHeight: 38,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterText: { fontFamily: 'Cairo_600SemiBold', fontSize: 10 },
-  modelNote: { fontFamily: 'Cairo_400Regular', fontSize: 9, lineHeight: 15, marginTop: -5 },
   emptyCard: {
     minHeight: 126,
     borderWidth: StyleSheet.hairlineWidth,

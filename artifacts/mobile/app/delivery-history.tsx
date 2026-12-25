@@ -420,8 +420,8 @@ export default function DeliveryHistoryScreen() {
         />
         <HistoryStat
           icon="alert-circle-outline"
-          label={isArabic ? 'تعذر التسليم' : 'Failed delivery'}
-          value={statistics?.failedDelivery}
+          label={isArabic ? 'ملغي' : 'Cancelled'}
+          value={statistics?.cancelled}
           tone="danger"
         />
       </View>
@@ -471,7 +471,6 @@ export default function DeliveryHistoryScreen() {
         {([
           { id: 'all', label: isArabic ? 'الكل' : 'All', count: statistics?.total ?? 0 },
           { id: 'delivered', label: isArabic ? 'تم التسليم' : 'Delivered', count: statistics?.delivered ?? 0 },
-          { id: 'failed_delivery', label: isArabic ? 'تعذر التسليم' : 'Failed', count: statistics?.failedDelivery ?? 0 },
           { id: 'cancelled', label: isArabic ? 'ملغي' : 'Cancelled', count: statistics?.cancelled ?? 0 },
         ] as Array<{ id: HistoryFilter; label: string; count: number }>).map((option) => (
           <HistoryFilterChip
@@ -497,13 +496,6 @@ export default function DeliveryHistoryScreen() {
           {dateRangeLabel}
         </Text>
       </View>
-      {filter === 'failed_delivery' ? (
-        <Text style={[styles.modelNotice, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
-          {isArabic
-            ? 'نموذج الحالات الحالي لا يسجل حالة مستقلة لتعذر التسليم.'
-            : 'The current status model does not record failed delivery separately.'}
-        </Text>
-      ) : null}
       {historyQuery.isError && history.length > 0 ? (
         <Pressable
           onPress={() => void historyQuery.refetch()}
@@ -574,11 +566,6 @@ export default function DeliveryHistoryScreen() {
       icon = 'magnify';
       title = isArabic ? 'لا توجد نتائج مطابقة لبحثك' : 'No matching results';
       message = isArabic ? 'جرّب رقم طلب آخر أو امسح البحث.' : 'Try another order reference or clear the search.';
-    } else if (filter === 'failed_delivery') {
-      title = isArabic ? 'لا توجد حالات تعذر تسليم مسجلة' : 'No failed deliveries recorded';
-      message = isArabic
-        ? 'نموذج الحالات الحالي لا يتضمن حالة تعذر التسليم.'
-        : 'The current delivery model does not include a failed-delivery status.';
     } else if (filter !== 'all') {
       title = isArabic ? 'لا توجد توصيلات بهذا التصنيف' : 'No deliveries in this filter';
       message = isArabic ? 'اختر تصنيفًا آخر لعرض سجل التوصيلات.' : 'Choose another filter to view delivery history.';

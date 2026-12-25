@@ -21,6 +21,7 @@ export const GetAccountResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
   "address": zod.string().nullable(),
@@ -90,6 +91,7 @@ export const UpdateAccountResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
   "address": zod.string().nullable(),
@@ -2363,7 +2365,7 @@ export const RegisterUserBody = zod.object({
   "acceptedTerms": zod.literal(true)
 })
 
-export const registerUserResponseVerificationDevelopmentCodeRegExp = new RegExp('^[0-9]{4}$');
+export const registerUserResponseVerificationOneDevelopmentCodeRegExp = new RegExp('^[0-9]{4}$');
 
 
 export const RegisterUserResponse = zod.object({
@@ -2379,15 +2381,21 @@ export const RegisterUserResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
-  "verification": zod.object({
+  "session": zod.union([zod.object({
+  "accessToken": zod.string(),
+  "tokenType": zod.enum(['Bearer']),
+  "expiresAt": zod.coerce.date()
+}),zod.null()]),
+  "verification": zod.union([zod.object({
   "channel": zod.enum(['email', 'phone']),
   "maskedDestination": zod.string(),
   "expiresAt": zod.coerce.date(),
   "deliveryMode": zod.enum(['sent', 'development']),
-  "developmentCode": zod.string().regex(registerUserResponseVerificationDevelopmentCodeRegExp).optional()
-})
+  "developmentCode": zod.string().regex(registerUserResponseVerificationOneDevelopmentCodeRegExp).optional()
+}),zod.null()])
 })
 
 
@@ -2419,6 +2427,7 @@ export const LoginUserResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
   "session": zod.object({
@@ -2445,6 +2454,7 @@ export const GetCurrentUserResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 })
 })
@@ -2536,6 +2546,7 @@ export const VerifyCodeResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),zod.null()]),
   "session": zod.union([zod.object({
@@ -2613,6 +2624,7 @@ export const GetProfessionalApplicationResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
   "application": zod.union([zod.object({
@@ -2621,6 +2633,9 @@ export const GetProfessionalApplicationResponse = zod.object({
   "email": zod.string(),
   "phone": zod.string(),
   "businessName": zod.string(),
+  "referenceNumber": zod.string().nullable(),
+  "needsReply": zod.boolean(),
+  "hasDocument": zod.boolean(),
   "city": zod.string(),
   "detailedAddress": zod.string(),
   "additionalInfo": zod.string().nullable(),
@@ -2652,6 +2667,9 @@ export const submitProfessionalApplicationBodyPhoneMax = 20;
 export const submitProfessionalApplicationBodyBusinessNameMin = 2;
 export const submitProfessionalApplicationBodyBusinessNameMax = 180;
 
+export const submitProfessionalApplicationBodyReferenceNumberMin = 3;
+export const submitProfessionalApplicationBodyReferenceNumberMax = 60;
+
 export const submitProfessionalApplicationBodyCityMin = 2;
 export const submitProfessionalApplicationBodyCityMax = 120;
 
@@ -2668,6 +2686,7 @@ export const SubmitProfessionalApplicationBody = zod.object({
   "email": zod.email().max(submitProfessionalApplicationBodyEmailMax),
   "phone": zod.string().min(submitProfessionalApplicationBodyPhoneMin).max(submitProfessionalApplicationBodyPhoneMax),
   "businessName": zod.string().min(submitProfessionalApplicationBodyBusinessNameMin).max(submitProfessionalApplicationBodyBusinessNameMax),
+  "referenceNumber": zod.string().min(submitProfessionalApplicationBodyReferenceNumberMin).max(submitProfessionalApplicationBodyReferenceNumberMax),
   "city": zod.string().min(submitProfessionalApplicationBodyCityMin).max(submitProfessionalApplicationBodyCityMax),
   "detailedAddress": zod.string().min(submitProfessionalApplicationBodyDetailedAddressMin).max(submitProfessionalApplicationBodyDetailedAddressMax),
   "additionalInfo": zod.string().max(submitProfessionalApplicationBodyAdditionalInfoMax).nullish()
@@ -2686,6 +2705,7 @@ export const SubmitProfessionalApplicationResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
   "application": zod.union([zod.object({
@@ -2694,6 +2714,9 @@ export const SubmitProfessionalApplicationResponse = zod.object({
   "email": zod.string(),
   "phone": zod.string(),
   "businessName": zod.string(),
+  "referenceNumber": zod.string().nullable(),
+  "needsReply": zod.boolean(),
+  "hasDocument": zod.boolean(),
   "city": zod.string(),
   "detailedAddress": zod.string(),
   "additionalInfo": zod.string().nullable(),
@@ -2725,6 +2748,9 @@ export const ListProfessionalApplicationsForReviewResponse = zod.object({
   "email": zod.string(),
   "phone": zod.string(),
   "businessName": zod.string(),
+  "referenceNumber": zod.string().nullable(),
+  "needsReply": zod.boolean(),
+  "hasDocument": zod.boolean(),
   "city": zod.string(),
   "detailedAddress": zod.string(),
   "additionalInfo": zod.string().nullable(),
@@ -2787,6 +2813,7 @@ export const ReviewProfessionalApplicationResponse = zod.object({
   "emailVerified": zod.boolean(),
   "phoneVerified": zod.boolean(),
   "professionalAccess": zod.boolean(),
+  "businessFileNeeded": zod.boolean().optional().describe('A merchant or pharmacist who signed up but has not sent the business details yet.'),
   "createdAt": zod.coerce.date()
 }),
   "application": zod.union([zod.object({
@@ -2795,6 +2822,9 @@ export const ReviewProfessionalApplicationResponse = zod.object({
   "email": zod.string(),
   "phone": zod.string(),
   "businessName": zod.string(),
+  "referenceNumber": zod.string().nullable(),
+  "needsReply": zod.boolean(),
+  "hasDocument": zod.boolean(),
   "city": zod.string(),
   "detailedAddress": zod.string(),
   "additionalInfo": zod.string().nullable(),
@@ -2978,6 +3008,9 @@ export const GetDeliveryAgentOrderDetailsResponse = zod.object({
 }),zod.null()]),
   "recipientName": zod.string(),
   "recipientPhone": zod.string(),
+  "totalSyp": zod.string(),
+  "dueSyp": zod.string().describe('Cash the agent collects at the door. "0.00" when nothing is due.'),
+  "isPaid": zod.boolean(),
   "cityAr": zod.string(),
   "cityEn": zod.string(),
   "area": zod.string(),
@@ -3026,6 +3059,9 @@ export const ListDeliveryAssignmentsResponse = zod.object({
   "trackingEndedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string(),
   "recipientPhone": zod.string(),
+  "totalSyp": zod.string(),
+  "dueSyp": zod.string().describe('Cash the agent collects at the door. "0.00" when nothing is due.'),
+  "isPaid": zod.boolean(),
   "cityAr": zod.string(),
   "cityEn": zod.string(),
   "area": zod.string(),
@@ -3043,7 +3079,9 @@ export const ListDeliveryAssignmentsResponse = zod.object({
   "isStale": zod.boolean()
 }),zod.null()]),
   "updatedAt": zod.coerce.date()
-}))
+})),
+  "cashSyp": zod.string().describe('Cash collected by the agent and not handed to the store yet.'),
+  "deliveredToday": zod.number()
 })
 
 
@@ -3145,6 +3183,9 @@ export const StartDeliveryTrackingResponse = zod.object({
   "trackingEndedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string(),
   "recipientPhone": zod.string(),
+  "totalSyp": zod.string(),
+  "dueSyp": zod.string().describe('Cash the agent collects at the door. "0.00" when nothing is due.'),
+  "isPaid": zod.boolean(),
   "cityAr": zod.string(),
   "cityEn": zod.string(),
   "area": zod.string(),
@@ -3244,6 +3285,9 @@ export const EndDeliveryTrackingResponse = zod.object({
   "trackingEndedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string(),
   "recipientPhone": zod.string(),
+  "totalSyp": zod.string(),
+  "dueSyp": zod.string().describe('Cash the agent collects at the door. "0.00" when nothing is due.'),
+  "isPaid": zod.boolean(),
   "cityAr": zod.string(),
   "cityEn": zod.string(),
   "area": zod.string(),
@@ -3304,6 +3348,9 @@ export const UpdateDeliveryAssignmentStatusResponse = zod.object({
   "trackingEndedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string(),
   "recipientPhone": zod.string(),
+  "totalSyp": zod.string(),
+  "dueSyp": zod.string().describe('Cash the agent collects at the door. "0.00" when nothing is due.'),
+  "isPaid": zod.boolean(),
   "cityAr": zod.string(),
   "cityEn": zod.string(),
   "area": zod.string(),
@@ -3373,6 +3420,9 @@ export const AssignOrderDeliveryResponse = zod.object({
   "trackingEndedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string(),
   "recipientPhone": zod.string(),
+  "totalSyp": zod.string(),
+  "dueSyp": zod.string().describe('Cash the agent collects at the door. "0.00" when nothing is due.'),
+  "isPaid": zod.boolean(),
   "cityAr": zod.string(),
   "cityEn": zod.string(),
   "area": zod.string(),

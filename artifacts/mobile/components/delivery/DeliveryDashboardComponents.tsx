@@ -1,16 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import type { DeliveryAgentAssignmentItem } from '@workspace/api-client-react';
+import { formatSypAmount, type DeliveryAgentAssignmentItem } from '@workspace/api-client-react';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
-
-export type DeliveryHistoryFilter =
-  | 'all'
-  | 'awaiting_pickup'
-  | 'in_progress'
-  | 'delivered'
-  | 'cancelled';
 
 type Locale = 'ar' | 'en';
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -23,30 +16,12 @@ export function isActiveAssignment(item: DeliveryAgentAssignmentItem) {
   );
 }
 
-export function matchesAssignmentFilter(
-  item: DeliveryAgentAssignmentItem,
-  filter: DeliveryHistoryFilter,
-) {
-  switch (filter) {
-    case 'awaiting_pickup':
-      return item.status === 'assigned' || item.status === 'preparing';
-    case 'in_progress':
-      return item.status === 'out_for_delivery' || item.status === 'arrived';
-    case 'delivered':
-      return item.status === 'delivered';
-    case 'cancelled':
-      return item.status === 'cancelled' || item.orderStatus === 'cancelled';
-    default:
-      return true;
-  }
-}
-
 export function assignmentStatusLabel(status: DeliveryAgentAssignmentItem['status'], locale: Locale) {
   const labels: Record<DeliveryAgentAssignmentItem['status'], { ar: string; en: string }> = {
-    assigned: { ar: 'مسند إليك', en: 'Assigned' },
-    preparing: { ar: 'قيد التجهيز', en: 'Preparing' },
-    out_for_delivery: { ar: 'خرج للتوصيل', en: 'Out for delivery' },
-    arrived: { ar: 'وصل إلى العنوان', en: 'Arrived' },
+    assigned: { ar: 'ناطرك بالمتجر', en: 'At the store' },
+    preparing: { ar: 'ناطرك بالمتجر', en: 'At the store' },
+    out_for_delivery: { ar: 'معك بالطريق', en: 'On the way' },
+    arrived: { ar: 'وصلت عالعنوان', en: 'You arrived' },
     delivered: { ar: 'تم التسليم', en: 'Delivered' },
     cancelled: { ar: 'ملغي', en: 'Cancelled' },
   };
@@ -142,6 +117,15 @@ export function DeliveryAssignmentCard({
       </View>
 
       <View style={[styles.metaRow, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
+        <MaterialCommunityIcons name="cash" size={17} color={Number(assignment.dueSyp) > 0 ? colors.primary : colors.mutedForeground} />
+        <Text style={[styles.metaText, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
+          {Number(assignment.dueSyp) > 0
+            ? isArabic ? `بتستلم كاش ${formatSypAmount(assignment.dueSyp, locale)}` : `Collect ${formatSypAmount(assignment.dueSyp, locale)} in cash`
+            : isArabic ? 'ما بتاخد كاش' : 'Take no cash'}
+        </Text>
+      </View>
+
+      <View style={[styles.metaRow, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
         <MaterialCommunityIcons name="clock-outline" size={16} color={colors.mutedForeground} />
         <Text
           style={[
@@ -149,7 +133,7 @@ export function DeliveryAssignmentCard({
             { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' },
           ]}
         >
-          {isArabic ? 'أُسند في ' : 'Assigned '}
+          {isArabic ? 'انضاف إلك ' : 'Assigned '}
           {formatAssignedAt(assignment.assignedAt, locale)}
         </Text>
       </View>

@@ -27,6 +27,10 @@ export interface DeliveryAgentOrderDetails {
   latestLocation: DeliveryLocationSnapshot | null;
   recipientName: string;
   recipientPhone: string;
+  totalSyp: string;
+  /** Cash the agent collects at the door. "0.00" when nothing is due. */
+  dueSyp: string;
+  isPaid: boolean;
   cityAr: string;
   cityEn: string;
   area: string;

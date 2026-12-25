@@ -15,10 +15,15 @@ export interface ProfessionalApplicationDetails {
   email: string;
   phone: string;
   businessName: string;
+  /** @nullable */
+  referenceNumber: string | null;
   city: string;
   detailedAddress: string;
   /** @nullable */
   additionalInfo: string | null;
+  /** The store asked for more details and waits for the owner. */
+  needsReply: boolean;
+  hasDocument: boolean;
   approvalStatus: ApprovalStatus;
   submittedAt: Date;
   /** @nullable */

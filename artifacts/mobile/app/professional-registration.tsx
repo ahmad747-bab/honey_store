@@ -6,10 +6,9 @@ import {
   getGetProfessionalApplicationQueryKey,
   useGetAccount,
   useGetProfessionalApplication,
-  useSubmitProfessionalApplication,
   type ProfessionalAccountType,
 } from '@workspace/api-client-react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -23,9 +22,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DocumentField } from '@/components/account/DocumentField';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { getAuthErrorMessage } from '@/lib/authErrorMessage';
+import { sendApplication, type BusinessDocument } from '@/lib/business-document';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -51,6 +52,8 @@ type FieldKey =
   | 'email'
   | 'phone'
   | 'businessName'
+  | 'referenceNumber'
+  | 'document'
   | 'city'
   | 'detailedAddress';
 
@@ -79,7 +82,8 @@ export default function ProfessionalRegistrationScreen() {
   const applicationQuery = useGetProfessionalApplication({
     query: { enabled: authenticated, retry: false },
   });
-  const submitMutation = useSubmitProfessionalApplication();
+  const editing = useLocalSearchParams<{ edit?: string }>().edit === '1';
+  const [sending, setSending] = useState(false);
 
   const [accountType, setAccountType] =
     useState<ProfessionalAccountType>('pharmacist');
@@ -87,6 +91,8 @@ export default function ProfessionalRegistrationScreen() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [businessName, setBusinessName] = useState('');
+  const [referenceNumber, setReferenceNumber] = useState('');
+  const [document, setDocument] = useState<BusinessDocument | null>(null);
   const [cityCode, setCityCode] = useState('damascus');
   const [detailedAddress, setDetailedAddress] = useState('');
   const [additionalInfo, setAdditionalInfo] = useState('');
@@ -106,6 +112,7 @@ export default function ProfessionalRegistrationScreen() {
       setAccountType(application?.accountType ?? u.accountType);
     }
     setBusinessName(application?.businessName ?? '');
+    setReferenceNumber(application?.referenceNumber ?? '');
     setAdditionalInfo(application?.additionalInfo ?? '');
     const matchedCity = findCity(application?.city || u.city || '');
     if (matchedCity) setCityCode(matchedCity.code);
@@ -134,6 +141,8 @@ export default function ProfessionalRegistrationScreen() {
 
   const existingApp = applicationQuery.data?.application ?? null;
   const userRole = accountQuery.data?.user.accountType;
+  const pharmacist = accountType === 'pharmacist';
+  const hasSavedDocument = existingApp?.hasDocument ?? false;
   const roleBlocked = userRole === 'admin' || userRole === 'delivery_agent';
 
   const clearFieldError = (key: FieldKey) => {
@@ -175,6 +184,14 @@ export default function ProfessionalRegistrationScreen() {
             ? 'أدخل اسم المتجر أو المنشأة التجارية.'
             : 'Enter your store or business name.';
     }
+    if (referenceNumber.trim().length < 3) {
+      errors.referenceNumber = pharmacist
+        ? isArabic ? 'اكتب رقم القيد في نقابة الصيادلة.' : 'Enter your syndicate number.'
+        : isArabic ? 'اكتب رقم السجل التجاري.' : 'Enter your commercial register number.';
+    }
+    if (pharmacist && !document && !hasSavedDocument) {
+      errors.document = isArabic ? 'أضف صورة رخصة الصيدلية.' : 'Add a photo of your pharmacy license.';
+    }
     if (!findCity(cityCode)) {
       errors.city = isArabic ? 'اختر المدينة.' : 'Select a city.';
     }
@@ -189,23 +206,30 @@ export default function ProfessionalRegistrationScreen() {
   };
 
   const handleSubmit = async () => {
-    if (submitMutation.isPending) return;
+    if (sending || !accessToken) return;
     setSubmitError(null);
-    if (!validate()) return;
+    if (!validate()) {
+      setSubmitError(isArabic ? 'في خانات ناقصة فوق، كمّلها وابعت.' : 'Some fields above need your attention.');
+      return;
+    }
 
+    setSending(true);
     try {
-      const result = await submitMutation.mutateAsync({
-        data: {
+      await sendApplication(
+        {
           accountType,
           fullName: fullName.trim(),
           email: email.trim(),
           phone: phone.trim(),
           businessName: businessName.trim(),
+          referenceNumber: referenceNumber.trim(),
           city: selectedCity.code,
           detailedAddress: detailedAddress.trim(),
           additionalInfo: additionalInfo.trim() || null,
         },
-      });
+        document,
+        accessToken,
+      );
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getGetAccountQueryKey() }),
@@ -215,17 +239,10 @@ export default function ProfessionalRegistrationScreen() {
         }),
       ]);
 
-      if (result.nextStep === 'pharmacist_license_upload') {
-        router.replace({
-          pathname: '/pharmacist-license-upload',
-          params: { lang: locale },
-        } as never);
-      } else {
-        router.replace({
-          pathname: '/account-verification-status',
-          params: { lang: locale },
-        } as never);
-      }
+      router.replace({
+        pathname: '/account-verification-status',
+        params: { lang: locale },
+      } as never);
     } catch (error) {
       setSubmitError(
         getAuthErrorMessage(
@@ -236,6 +253,8 @@ export default function ProfessionalRegistrationScreen() {
             : 'Could not submit your professional registration. Try again.',
         ),
       );
+    } finally {
+      setSending(false);
     }
   };
 
@@ -345,8 +364,8 @@ export default function ProfessionalRegistrationScreen() {
           </Text>
         </View>
       ) : existingApp &&
-        (existingApp.approvalStatus === 'pending' ||
-          existingApp.approvalStatus === 'approved') ? (
+        (existingApp.approvalStatus === 'approved' ||
+          (existingApp.approvalStatus === 'pending' && !existingApp.needsReply && !editing)) ? (
         <View style={styles.centerState}>
           <View style={[styles.stateIcon, { backgroundColor: colors.accent }]}>
             <MaterialCommunityIcons
@@ -369,17 +388,13 @@ export default function ProfessionalRegistrationScreen() {
                 : 'Your professional application is pending review'}
           </Text>
           <Text style={[styles.stateBody, { color: colors.mutedForeground }]}>
-            {existingApp.businessName} • {existingApp.city}
+            {[existingApp.businessName, existingApp.referenceNumber].filter(Boolean).join(' • ')}
           </Text>
           <Pressable
             accessibilityRole="button"
             onPress={() =>
               router.push({
-                pathname:
-                  existingApp.accountType === 'pharmacist' &&
-                  existingApp.approvalStatus === 'pending'
-                    ? '/pharmacist-license-upload'
-                    : '/account-verification-status',
+                pathname: '/account-verification-status',
                 params: { lang: locale },
               } as never)
             }
@@ -387,16 +402,21 @@ export default function ProfessionalRegistrationScreen() {
             testID="pro-reg-view-status"
           >
             <Text style={[styles.submitLabel, { color: colors.card }]}>
-              {existingApp.accountType === 'pharmacist' &&
-              existingApp.approvalStatus === 'pending'
-                ? isArabic
-                  ? 'متابعة رفع رخصة الصيدلية'
-                  : 'Continue to license upload'
-                : isArabic
-                  ? 'عرض حالة التحقق من الحساب'
-                  : 'View verification status'}
+              {isArabic ? 'شوف حالة طلبك' : 'View request status'}
             </Text>
           </Pressable>
+          {existingApp.approvalStatus === 'pending' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.setParams({ edit: '1' })}
+              style={[styles.outlineButton, { borderColor: colors.border }]}
+              testID="pro-reg-edit"
+            >
+              <Text style={[styles.outlineLabel, { color: colors.foreground }]}>
+                {isArabic ? 'عدّل بيانات الطلب' : 'Edit my request'}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         <KeyboardAwareScrollViewCompat
@@ -430,6 +450,15 @@ export default function ProfessionalRegistrationScreen() {
             </Text>
           </View>
 
+          {existingApp && (existingApp.needsReply || existingApp.approvalStatus === 'rejected') && existingApp.reviewNotes ? (
+            <View style={[styles.approvalNotice, { backgroundColor: colors.accent, borderColor: colors.primary, flexDirection: direction }]} testID="pro-reg-store-note">
+              <MaterialCommunityIcons color={colors.foreground} name="message-alert-outline" size={20} />
+              <Text style={[styles.approvalNoticeText, { color: colors.foreground, textAlign, writingDirection }]}>
+                {isArabic ? `رسالة من المتجر: ${existingApp.reviewNotes}` : `Message from the store: ${existingApp.reviewNotes}`}
+              </Text>
+            </View>
+          ) : null}
+
           <Text
             style={[
               styles.sectionLabel,
@@ -451,16 +480,16 @@ export default function ProfessionalRegistrationScreen() {
                   icon: 'storefront-outline' as const,
                   titleAr: 'تاجر',
                   titleEn: 'Merchant',
-                  descAr: 'لطلبات الجملة وتوريد المتاجر',
-                  descEn: 'For wholesale and store supply',
+                  descAr: 'بدنا رقم السجل التجاري',
+                  descEn: 'Needs a commercial register number',
                 },
                 {
                   id: 'pharmacist' as const,
                   icon: 'medical-bag' as const,
                   titleAr: 'صيدلي',
                   titleEn: 'Pharmacist',
-                  descAr: 'يتطلب توثيق رخصة الصيدلية',
-                  descEn: 'Requires pharmacy license verification',
+                  descAr: 'بدنا رقم النقابة وصورة الرخصة',
+                  descEn: 'Needs a syndicate number and license photo',
                 },
               ] as const
             ).map((item) => {
@@ -470,7 +499,11 @@ export default function ProfessionalRegistrationScreen() {
                   key={item.id}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  onPress={() => setAccountType(item.id)}
+                  onPress={() => {
+                    setAccountType(item.id);
+                    setFieldErrors({});
+                    setSubmitError(null);
+                  }}
                   style={[
                     styles.typeCard,
                     {
@@ -597,8 +630,8 @@ export default function ProfessionalRegistrationScreen() {
               ]}
             >
               {isArabic
-                ? 'يجب أن تطابق بيانات الاتصال حسابك. يمكنك التحقق منها من شاشة حالة الاعتماد.'
-                : 'Contact details must match your account. Verify them from the account status screen.'}
+                ? 'البريد والهاتف من حسابك. فيك تغيّر الهاتف من «بياناتي الشخصية».'
+                : 'Email and phone come from your account. You can change the phone in Personal details.'}
             </Text>
 
             <FormInput
@@ -629,6 +662,39 @@ export default function ProfessionalRegistrationScreen() {
               isArabic={isArabic}
               colors={colors}
               testID="pro-input-businessName"
+            />
+
+            <FormInput
+              label={pharmacist
+                ? isArabic ? 'رقم القيد في نقابة الصيادلة' : 'Pharmacists syndicate number'
+                : isArabic ? 'رقم السجل التجاري' : 'Commercial register number'}
+              placeholder={isArabic ? 'متل ما هو مكتوب بالوثيقة' : 'As written on the document'}
+              value={referenceNumber}
+              onChangeText={(v) => {
+                setReferenceNumber(v);
+                clearFieldError('referenceNumber');
+              }}
+              error={fieldErrors.referenceNumber}
+              isArabic={isArabic}
+              colors={colors}
+              testID="pro-input-referenceNumber"
+            />
+
+            <DocumentField
+              label={pharmacist
+                ? isArabic ? 'صورة رخصة الصيدلية' : 'Pharmacy license photo'
+                : isArabic ? 'صورة السجل التجاري (اختياري)' : 'Commercial register photo (optional)'}
+              hint={pharmacist
+                ? isArabic ? 'صورة واضحة يبيّن فيها الاسم والرقم.' : 'A clear photo showing the name and number.'
+                : isArabic ? 'الصورة بتسرّع الموافقة على حسابك.' : 'A photo speeds up your approval.'}
+              value={document}
+              hasSaved={hasSavedDocument}
+              error={fieldErrors.document}
+              onChange={(next) => {
+                setDocument(next);
+                clearFieldError('document');
+              }}
+              isArabic={isArabic}
             />
 
             {/* City picker */}
@@ -696,17 +762,11 @@ export default function ProfessionalRegistrationScreen() {
             <FormInput
               label={
                 isArabic
-                  ? 'معلومات مهنية إضافية (اختياري)'
-                  : 'Additional professional info (optional)'
+                  ? existingApp?.needsReply ? 'ردّك على المتجر (اختياري)' : 'ملاحظة للمتجر (اختياري)'
+                  : existingApp?.needsReply ? 'Your reply to the store (optional)' : 'Note to the store (optional)'
               }
               placeholder={
-                accountType === 'pharmacist'
-                  ? isArabic
-                    ? 'رقم الترخيص النقابي أو تفاصيل الصيدلية'
-                    : 'Pharmacy license number or syndicate details'
-                  : isArabic
-                    ? 'رقم السجل التجاري أو تفاصيل النشاط'
-                    : 'Commercial registration number or business details'
+                isArabic ? 'أي شي بتحب نعرفه عن نشاطك' : 'Anything you want us to know'
               }
               value={additionalInfo}
               onChangeText={setAdditionalInfo}
@@ -756,25 +816,25 @@ export default function ProfessionalRegistrationScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: submitMutation.isPending }}
-              disabled={submitMutation.isPending}
+              accessibilityState={{ disabled: sending }}
+              disabled={sending}
               onPress={() => void handleSubmit()}
               style={({ pressed }) => [
                 styles.submitButton,
                 {
                   backgroundColor: colors.foreground,
-                  opacity: pressed || submitMutation.isPending ? 0.78 : 1,
+                  opacity: pressed || sending ? 0.78 : 1,
                   flexDirection: direction,
                 },
               ]}
               testID="pro-reg-submit"
             >
-              {submitMutation.isPending ? (
+              {sending ? (
                 <ActivityIndicator color={colors.card} size="small" />
               ) : (
                 <>
                   <Text style={[styles.submitLabel, { color: colors.card }]}>
-                    {isArabic ? 'إرسال طلب التسجيل' : 'Submit registration request'}
+                    {isArabic ? 'ابعت الطلب للمراجعة' : 'Send for review'}
                   </Text>
                   <MaterialCommunityIcons
                     name={isArabic ? 'arrow-left' : 'arrow-right'}

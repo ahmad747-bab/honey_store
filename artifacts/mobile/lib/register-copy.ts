@@ -59,7 +59,7 @@ export const registerValidationMessages = {
   ar: {
     nameInvalid: 'أدخل اسمًا من حرفين على الأقل وبحد أقصى 160 حرفًا.',
     phoneInvalid:
-      'أدخل رقمًا سوريًا بصيغة 09XXXXXXXX أو +9639XXXXXXXX، أو رقمًا دوليًا بصيغة + أو 00.',
+      'اكتب رقم جوال سوري، مثل 0944123456.',
     emailRequired: 'يرجى إدخال البريد الإلكتروني.',
     emailInvalid: 'صيغة البريد الإلكتروني غير صحيحة.',
     cityRequired: 'اختر المدينة.',
@@ -80,7 +80,7 @@ export const registerValidationMessages = {
   en: {
     nameInvalid: 'Enter a name between 2 and 160 characters.',
     phoneInvalid:
-      'Enter a Syrian number as 09XXXXXXXX or +9639XXXXXXXX, or an international number starting with + or 00.',
+      'Enter a Syrian mobile number, for example 0944123456.',
     emailRequired: 'Please enter your email address.',
     emailInvalid: 'The email address format is invalid.',
     cityRequired: 'Select a city.',

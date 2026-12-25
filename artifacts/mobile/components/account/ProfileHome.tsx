@@ -57,7 +57,7 @@ export function ProfileHome({
           </View>
         </View>
       </Card>
-      {pendingPro ? <Notice locale={locale} text={d.t('أكمل بيانات التسجيل المهني، ثم انتظر قرار الإدارة. لا تتوفر الأسعار المهنية قبل الاعتماد.', 'Complete your professional application and wait for an admin decision. Professional pricing is unavailable until approval.')} /> : null}
+      {u.businessFileNeeded ? <Notice locale={locale} tone="error" text={d.t('طلبك كتاجر أو صيدلي لسا ما انبعت. كمّل بيانات نشاطك لنراجعه.', 'Your business request is not sent yet. Finish your business details so we can review it.')} /> : pendingPro ? <Notice locale={locale} text={d.t('أسعارك الخاصة بتتفعّل بعد ما نوافق على طلبك. تابعه من «حالة طلب التاجر أو الصيدلي».', 'Your trade prices start once we approve your request. Follow it in “Business request status”.')} /> : null}
       {!u.phoneVerified ? <Notice locale={locale} text={d.t('رقم الجوال غير موثّق بعد.', 'Your phone number is not verified yet.')} /> : null}
 
       <Card>
@@ -69,19 +69,16 @@ export function ProfileHome({
         ) : null}
         <MenuRow locale={locale} icon="cupboard-outline" label={d.t('خزانتي', 'My cabinet')} onPress={() => router.push('/cabinet' as never)} testID="profile-row-cabinet" />
         {u.accountType === 'customer' ? (
-          <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('التسجيل المهني (تاجر / صيدلي)', 'Professional registration')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-registration" />
-        ) : null}
-        {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
-          <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('بيانات التسجيل المهني', 'Professional application details')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-application" />
+          <MenuRow locale={locale} icon="briefcase-account-outline" label={d.t('سجّل كتاجر أو صيدلي', 'Register as a merchant or pharmacist')} onPress={() => router.push({ pathname: '/professional-registration', params: { lang: locale } } as never)} testID="profile-row-professional-registration" />
         ) : null}
         {u.accountType === 'admin' ? (
           <MenuRow locale={locale} icon="view-dashboard-outline" label={d.t('لوحة الإدارة', 'Admin dashboard')} onPress={() => router.push('/admin' as never)} testID="profile-row-admin" />
         ) : null}
         {u.accountType === 'merchant' || u.accountType === 'pharmacist' ? (
-          <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={d.t('حالة اعتماد الحساب', 'Account verification status')} onPress={() => router.push({ pathname: '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />
+          <MenuRow locale={locale} icon="clipboard-text-clock-outline" label={u.businessFileNeeded ? d.t('كمّل بيانات نشاطك', 'Finish your business details') : d.t('حالة طلب التاجر أو الصيدلي', 'Business request status')} onPress={() => router.push({ pathname: u.businessFileNeeded ? '/professional-registration' : '/account-verification-status', params: { lang: locale } } as never)} testID="profile-row-verification-status" />
         ) : null}
         {u.accountType === 'delivery_agent' ? (
-          <MenuRow locale={locale} icon="truck-delivery-outline" label={d.t('مهام التوصيل ومشاركة الموقع', 'Delivery tasks & live location')} onPress={() => router.push({ pathname: '/delivery-agent', params: { lang: locale } } as never)} testID="profile-row-delivery-agent" />
+          <MenuRow locale={locale} icon="truck-delivery-outline" label={d.t('طلبات التوصيل', 'Delivery orders')} onPress={() => router.push('/delivery-dashboard' as never)} testID="profile-row-delivery-agent" />
         ) : null}
         <MenuRow locale={locale} icon="map-marker-outline" label={d.t('عناوين التوصيل', 'Delivery addresses')} onPress={() => onOpen('addresses')} testID="profile-row-addresses" last />
       </Card>

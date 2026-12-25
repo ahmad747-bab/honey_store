@@ -94,8 +94,8 @@ export default function ForgotPasswordScreen() {
       if (result.verification?.deliveryMode === 'development') {
         setFeedback(
           isArabic
-            ? `رمز التطوير: ${result.verification.developmentCode}. لم تُرسل رسالة فعلية.`
-            : `Development code: ${result.verification.developmentCode}. No message was sent.`,
+            ? `رمزك للتجربة: ${result.verification.developmentCode}`
+            : `Your trial code: ${result.verification.developmentCode}`,
         );
       } else {
         setFeedback(
@@ -255,8 +255,8 @@ export default function ForgotPasswordScreen() {
                 onSubmitEditing={submitContact}
                 placeholder={
                   isArabic
-                    ? 'name@domain.com أو 05XXXXXXXX'
-                    : 'name@domain.com or 05XXXXXXXX'
+                    ? 'name@domain.com أو 09XXXXXXXX'
+                    : 'name@domain.com or 09XXXXXXXX'
                 }
                 placeholderTextColor={colors.mutedForeground}
                 returnKeyType="done"

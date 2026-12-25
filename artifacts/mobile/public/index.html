@@ -23,6 +23,43 @@
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
       }
+      #opening {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #fff8ec;
+        color: #3a1a06;
+        font: 600 16px/1.7 system-ui, sans-serif;
+        text-align: center;
+        transition: opacity 0.25s;
+      }
+      #opening img {
+        width: 88px;
+        height: 88px;
+        border-radius: 26px;
+        animation: opening 1.4s ease-in-out infinite alternate;
+      }
+      #opening small {
+        font-weight: 400;
+        font-size: 13px;
+        color: #7a5a3c;
+        min-height: 22px;
+      }
+      @keyframes opening {
+        to {
+          transform: translateY(-9px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #opening img {
+          animation: none;
+        }
+      }
       #root {
         display: flex;
         height: 100%;
@@ -33,5 +70,78 @@
   <body>
     <noscript>فعّل JavaScript لتشغيل التطبيق.</noscript>
     <div id="root"></div>
+    <div id="opening" dir="rtl" role="status">
+      <img src="/icon-192.png" alt="" />
+      <div>عم نفتح التطبيق…<br /><small></small></div>
+    </div>
+    <script>
+      // On a weak connection one missing file must not stop the app: ask for it again.
+      (function () {
+        var loader;
+        var wait = function (ms) {
+          return new Promise(function (done) {
+            setTimeout(done, ms);
+          });
+        };
+        Object.defineProperty(window, '__loadBundleAsync', {
+          configurable: true,
+          get: function () {
+            return loader;
+          },
+          set: function (load) {
+            loader = Object.assign(async function (path) {
+              for (var pause = 1000; ; pause *= 2) {
+                try {
+                  return await load(path);
+                } catch (error) {
+                  if (!error || error.name !== 'AsyncRequireError' || pause > 16000) throw error;
+                  // The store has a newer version of the app than this open page: take it.
+                  var file = await fetch(error.request, { method: 'HEAD' }).catch(function () {});
+                  if (file && file.status === 404) return location.reload();
+                  await wait(pause);
+                }
+              }
+            }, load);
+          },
+        });
+
+        // The first files are loaded by the page itself; what arrived stays saved, so opening again continues from there.
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (!event.target || event.target.tagName !== 'SCRIPT' || !event.target.defer) return;
+            var tries = Number(sessionStorage.getItem('opening') || 0);
+            if (tries > 7) return say('ما قدرنا نوصل للمتجر. تأكد من النت وافتح التطبيق من جديد.');
+            sessionStorage.setItem('opening', String(tries + 1));
+            setTimeout(function () {
+              location.reload();
+            }, 1500);
+          },
+          true,
+        );
+
+        var cover = document.getElementById('opening');
+        var say = function (text) {
+          cover.querySelector('small').textContent = text;
+        };
+        var slow = setTimeout(function () {
+          say('النت بطيء شوي، خليك معنا');
+        }, 7000);
+        var watch = setInterval(function () {
+          if (!document.getElementById('root').innerText.trim()) return;
+          clearInterval(watch);
+          clearTimeout(slow);
+          sessionStorage.removeItem('opening');
+          cover.style.opacity = '0';
+          setTimeout(function () {
+            cover.remove();
+          }, 260);
+          // Bring the other pages quietly, one at a time, so moving between them does not wait.
+          setTimeout(async function () {
+            for (var url of window.__pages || []) await fetch(url).catch(function () {});
+          }, 3000);
+        }, 200);
+      })();
+    </script>
   </body>
 </html>

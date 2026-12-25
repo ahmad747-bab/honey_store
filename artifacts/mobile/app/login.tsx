@@ -94,6 +94,8 @@ export default function LoginScreen() {
             ? '/quotation-details'
             : result.user.accountType === 'admin'
               ? ('/admin' as '/home')
+              : result.user.businessFileNeeded
+                ? '/professional-registration'
               : '/home',
       params: {
         lang: isArabic ? 'ar' : 'en',

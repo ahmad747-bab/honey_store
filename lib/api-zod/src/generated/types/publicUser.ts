@@ -21,5 +21,7 @@ export interface PublicUser {
   emailVerified: boolean;
   phoneVerified: boolean;
   professionalAccess: boolean;
+  /** A merchant or pharmacist who signed up but has not sent the business details yet. */
+  businessFileNeeded?: boolean;
   createdAt: Date;
 }

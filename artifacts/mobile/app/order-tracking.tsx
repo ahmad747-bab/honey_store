@@ -45,6 +45,8 @@ const copy = {
     },
     etaTitle: 'الوقت التقديري للوصول',
     etaFallback: 'بيظهر الوقت لما ينطلق المندوب',
+    etaOnTheWay: 'المندوب بالطريق لعندك',
+    etaArrived: 'المندوب وصل لعندك',
     etaDelivered: 'تم تسليم الطلب',
     etaCancelled: 'تم إلغاء الطلب',
     etaMinutes: (minutes: number) => `خلال ${minutes} دقيقة تقريبًا`,
@@ -77,7 +79,7 @@ const copy = {
     backToOrder: 'تفاصيل الطلب',
     home: 'العودة للرئيسية',
     cancel: 'إلغاء الطلب',
-    cancelPrompt: 'هل تريد إلغاء الطلب وإعادة الكمية إلى المخزون؟',
+    cancelPrompt: 'متأكد بدك تلغي الطلب؟',
     cancelError: 'تعذر إلغاء الطلب.',
     loading: 'جارٍ تحميل بيانات التتبع...',
     missing: 'لم يتم العثور على رقم الطلب.',
@@ -99,6 +101,8 @@ const copy = {
     },
     etaTitle: 'Estimated arrival',
     etaFallback: 'Shown once the courier sets off',
+    etaOnTheWay: 'The courier is on the way to you',
+    etaArrived: 'The courier has arrived',
     etaDelivered: 'Order delivered',
     etaCancelled: 'Order cancelled',
     etaMinutes: (minutes: number) => `About ${minutes} min`,
@@ -738,10 +742,14 @@ export default function OrderTrackingScreen() {
                     ? text.etaCancelled
                     : isDelivered
                       ? text.etaDelivered
+                      : snapshot.assignment?.status === 'arrived'
+                        ? text.etaArrived
                       : snapshot.etaAvailable &&
                           typeof snapshot.etaMinutes === 'number'
                         ? text.etaMinutes(snapshot.etaMinutes)
-                        : text.etaFallback}
+                        : snapshot.assignment?.status === 'out_for_delivery'
+                          ? text.etaOnTheWay
+                          : text.etaFallback}
                 </Text>
               </View>
               <MaterialCommunityIcons

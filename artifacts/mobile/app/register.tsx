@@ -770,6 +770,16 @@ export default function RegisterScreen() {
                 color={termsAccepted ? colors.primary : colors.mutedForeground}
               />
             </Pressable>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => router.push({ pathname: '/account', params: { section: 'privacy', lang: locale } } as never)}
+              testID="register-read-terms"
+            >
+              <Text style={[styles.termsText, { color: colors.primary, textDecorationLine: 'underline', writingDirection: direction }]}>
+                {isArabic ? 'اقرأ الشروط والخصوصية' : 'Read the terms and privacy policy'}
+              </Text>
+            </Pressable>
 
             {feedback && (!errorField || errorField === 'contact' || errorField === 'terms') ? (
               <Text

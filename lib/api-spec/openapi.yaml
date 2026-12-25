@@ -1364,7 +1364,7 @@ paths:
     post:
       operationId: registerUser
       tags: [auth]
-      summary: Register a customer or professional account and verify by email
+      summary: Register a customer or professional account; signs in at once unless the store asks for a code
       requestBody:
         required: true
         content:
@@ -1373,7 +1373,7 @@ paths:
               $ref: "#/components/schemas/RegistrationRequest"
       responses:
         "201":
-          description: Account created and email verification requested
+          description: Account created, with a session or a requested verification code
           content:
             application/json:
               schema:
@@ -2776,6 +2776,9 @@ components:
           type: boolean
         professionalAccess:
           type: boolean
+        businessFileNeeded:
+          type: boolean
+          description: A merchant or pharmacist who signed up but has not sent the business details yet.
         createdAt:
           type: string
           format: date-time
@@ -2948,9 +2951,15 @@ components:
       properties:
         user:
           $ref: "#/components/schemas/PublicUser"
+        session:
+          oneOf:
+            - $ref: "#/components/schemas/SessionData"
+            - type: "null"
         verification:
-          $ref: "#/components/schemas/VerificationDelivery"
-      required: [user, verification]
+          oneOf:
+            - $ref: "#/components/schemas/VerificationDelivery"
+            - type: "null"
+      required: [user, session, verification]
     SessionResult:
       type: object
       properties:
@@ -4604,6 +4613,13 @@ components:
           type: string
         recipientPhone:
           type: string
+        totalSyp:
+          type: string
+        dueSyp:
+          type: string
+          description: Cash the agent collects at the door. "0.00" when nothing is due.
+        isPaid:
+          type: boolean
         cityAr:
           type: string
         cityEn:
@@ -4623,7 +4639,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, assignedAt, orderId, orderReference, orderStatus, status, trackingActive, trackingStartedAt, trackingEndedAt, recipientName, recipientPhone, cityAr, cityEn, area, street, destination, latestLocation, updatedAt]
+      required: [id, assignedAt, orderId, orderReference, orderStatus, status, trackingActive, trackingStartedAt, trackingEndedAt, recipientName, recipientPhone, totalSyp, dueSyp, isPaid, cityAr, cityEn, area, street, destination, latestLocation, updatedAt]
     DeliveryAgentAssignmentListResponse:
       type: object
       properties:
@@ -4631,7 +4647,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DeliveryAgentAssignmentItem"
-      required: [assignments]
+        cashSyp:
+          type: string
+          description: Cash collected by the agent and not handed to the store yet.
+        deliveredToday:
+          type: integer
+      required: [assignments, cashSyp, deliveredToday]
     DeliveryHistoryStatus:
       type: string
       enum: [delivered, cancelled]
@@ -4744,6 +4765,13 @@ components:
           type: string
         recipientPhone:
           type: string
+        totalSyp:
+          type: string
+        dueSyp:
+          type: string
+          description: Cash the agent collects at the door. "0.00" when nothing is due.
+        isPaid:
+          type: boolean
         cityAr:
           type: string
         cityEn:
@@ -4762,7 +4790,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DeliveryAgentOrderItem"
-      required: [orderId, assignmentId, orderReference, orderStatus, assignedAt, status, trackingActive, trackingStartedAt, trackingEndedAt, destination, latestLocation, recipientName, recipientPhone, cityAr, cityEn, area, street, buildingApartment, addressDetails, deliveryInstructions, items]
+      required: [orderId, assignmentId, orderReference, orderStatus, assignedAt, status, trackingActive, trackingStartedAt, trackingEndedAt, destination, latestLocation, recipientName, recipientPhone, totalSyp, dueSyp, isPaid, cityAr, cityEn, area, street, buildingApartment, addressDetails, deliveryInstructions, items]
     UpdateDeliveryLocationRequest:
       type: object
       properties:
@@ -4830,6 +4858,11 @@ components:
           type: string
           minLength: 2
           maxLength: 180
+        referenceNumber:
+          type: string
+          minLength: 3
+          maxLength: 60
+          description: Commercial register number (merchant) or syndicate number (pharmacist).
         city:
           type: string
           minLength: 2
@@ -4841,7 +4874,7 @@ components:
         additionalInfo:
           type: [string, "null"]
           maxLength: 500
-      required: [accountType, fullName, email, phone, businessName, city, detailedAddress]
+      required: [accountType, fullName, email, phone, businessName, referenceNumber, city, detailedAddress]
       additionalProperties: false
     ProfessionalApplicationDetails:
       type: object
@@ -4856,12 +4889,19 @@ components:
           type: string
         businessName:
           type: string
+        referenceNumber:
+          type: [string, "null"]
         city:
           type: string
         detailedAddress:
           type: string
         additionalInfo:
           type: [string, "null"]
+        needsReply:
+          type: boolean
+          description: The store asked for more details and waits for the owner.
+        hasDocument:
+          type: boolean
         approvalStatus:
           $ref: "#/components/schemas/ApprovalStatus"
         submittedAt:
@@ -4876,7 +4916,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProfessionalApplicationReview"
-      required: [accountType, fullName, email, phone, businessName, city, detailedAddress, additionalInfo, approvalStatus, submittedAt, reviewedAt, reviewNotes, reviewHistory]
+      required: [accountType, fullName, email, phone, businessName, referenceNumber, city, detailedAddress, additionalInfo, needsReply, hasDocument, approvalStatus, submittedAt, reviewedAt, reviewNotes, reviewHistory]
     ProfessionalApplicationNextStep:
       type: string
       enum: [pharmacist_license_upload, verification_status, none]

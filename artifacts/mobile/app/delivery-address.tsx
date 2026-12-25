@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { askToConfirm } from '@/lib/confirm';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import {
   getGetCheckoutSummaryQueryKey,
@@ -143,31 +143,24 @@ export default function DeliveryAddressScreen() {
 
   const deleteAddress = useCallback(
     (address: DeliveryAddress) => {
-      Alert.alert(
-        isArabic ? 'حذف العنوان' : 'Delete address',
-        isArabic ? 'هل تريد حذف عنوان التوصيل هذا؟' : 'Delete this delivery address?',
-        [
-          { text: isArabic ? 'إلغاء' : 'Cancel', style: 'cancel' },
-          {
-            text: isArabic ? 'حذف' : 'Delete',
-            style: 'destructive',
-            onPress: () => {
-              void deleteAddressMutation
-                .mutateAsync({ addressId: address.id })
-                .then(async () => {
-                  if (selectedAddressId === address.id) setSelectedAddressId(null);
-                  if (editingAddress?.id === address.id) setEditingAddress(null);
-                  await invalidateAddresses();
-                })
-                .catch((error) =>
-                  Alert.alert(
-                    isArabic ? 'تعذر حذف العنوان' : 'Address could not be deleted',
-                    apiErrorMessage(error, locale),
-                  ),
-                );
-            },
-          },
-        ],
+      askToConfirm(
+        {
+          title: isArabic ? 'حذف العنوان' : 'Delete address',
+          body: isArabic ? 'بدك تحذف هالعنوان؟' : 'Delete this delivery address?',
+          yes: isArabic ? 'حذف' : 'Delete',
+          no: isArabic ? 'إلغاء' : 'Cancel',
+          destructive: true,
+        },
+        () => {
+          void deleteAddressMutation
+            .mutateAsync({ addressId: address.id })
+            .then(async () => {
+              if (selectedAddressId === address.id) setSelectedAddressId(null);
+              if (editingAddress?.id === address.id) setEditingAddress(null);
+              await invalidateAddresses();
+            })
+            .catch((error) => setFormError(apiErrorMessage(error, locale)));
+        },
       );
     },
     [

@@ -2,13 +2,14 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   getGetDeliveryHistoryQueryKey,
   getListDeliveryAssignmentsQueryKey,
+  formatSypAmount,
   useGetDeliveryAgentOrderDetails,
   useUpdateDeliveryAssignmentStatus,
   type DeliveryAgentOrderDetails,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -23,21 +24,22 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TrackingMap } from '@/components/tracking/TrackingMap';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { startSharing, stopSharing, useCourierSharing } from '@/lib/courier-sharing';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
 
-type DeliveryStage = 'preparing' | 'out_for_delivery' | 'arrived' | 'delivered';
+type DeliveryStage = 'out_for_delivery' | 'arrived' | 'delivered';
 
 const stageCopy: Record<
   DeliveryAgentOrderDetails['status'],
   { ar: string; en: string }
 > = {
-  assigned: { ar: 'تم استلام الطلب', en: 'Order received' },
-  preparing: { ar: 'جار تجهيز الطلب', en: 'Preparing order' },
-  out_for_delivery: { ar: 'خرج الطلب للتوصيل', en: 'Out for delivery' },
-  arrived: { ar: 'وصل المندوب', en: 'Agent arrived' },
-  delivered: { ar: 'تم تسليم الطلب', en: 'Delivered' },
+  assigned: { ar: 'ناطرك بالمتجر', en: 'Waiting at the store' },
+  preparing: { ar: 'ناطرك بالمتجر', en: 'Waiting at the store' },
+  out_for_delivery: { ar: 'معك بالطريق', en: 'On the way' },
+  arrived: { ar: 'وصلت عالعنوان', en: 'You arrived' },
+  delivered: { ar: 'تسلّم للزبون', en: 'Delivered' },
   cancelled: { ar: 'تم إلغاء التوصيل', en: 'Delivery cancelled' },
 };
 
@@ -70,13 +72,13 @@ function formatDate(value: Date | string, locale: 'ar' | 'en') {
 
 function getProgressIndex(status: DeliveryAgentOrderDetails['status']) {
   if (status === 'cancelled') return -1;
+  if (status === 'assigned') return 0;
   return progressStages.findIndex((step) => step.status === status);
 }
 
 function nextStage(status: DeliveryAgentOrderDetails['status']): DeliveryStage | null {
   switch (status) {
     case 'assigned':
-      return 'preparing';
     case 'preparing':
       return 'out_for_delivery';
     case 'out_for_delivery':
@@ -90,10 +92,10 @@ function nextStage(status: DeliveryAgentOrderDetails['status']): DeliveryStage |
 
 function stageActionLabel(status: DeliveryAgentOrderDetails['status'], locale: 'ar' | 'en') {
   const labels: Partial<Record<DeliveryAgentOrderDetails['status'], { ar: string; en: string }>> = {
-    assigned: { ar: 'بدء تجهيز الطلب', en: 'Start preparing' },
-    preparing: { ar: 'بدء التوصيل', en: 'Start delivery' },
-    out_for_delivery: { ar: 'تأكيد الوصول إلى العنوان', en: 'Confirm arrival' },
-    arrived: { ar: 'تأكيد تسليم الطلب', en: 'Confirm delivery' },
+    assigned: { ar: 'استلمته وبلّشت التوصيل', en: 'I have it, start delivery' },
+    preparing: { ar: 'استلمته وبلّشت التوصيل', en: 'I have it, start delivery' },
+    out_for_delivery: { ar: 'وصلت عالعنوان', en: 'I arrived' },
+    arrived: { ar: 'سلّمت الطلب', en: 'I delivered it' },
   };
   const label = labels[status];
   return label ? label[locale] : '';
@@ -218,10 +220,27 @@ export default function DeliveryDetailsScreen() {
 
   const detailsQuery = useGetDeliveryAgentOrderDetails(
     validOrderId ? orderId : '',
-    { query: { enabled: authenticated && validOrderId, retry: false } },
+    { query: { enabled: authenticated && validOrderId, retry: false, refetchInterval: 15_000 } },
   );
   const statusMutation = useUpdateDeliveryAssignmentStatus();
+  const sharing = useCourierSharing();
+  const [startingShare, setStartingShare] = useState(false);
   const data = detailsQuery.data;
+  const sharingHere = Boolean(data && sharing.assignmentId === data.assignmentId);
+  const onTheRoad = data?.status === 'out_for_delivery' || data?.status === 'arrived';
+
+  // The app was closed and opened again on the way: continue without asking.
+  const resumeId = data?.trackingActive && onTheRoad ? data.assignmentId : null;
+  useEffect(() => {
+    if (resumeId) void startSharing(resumeId, false);
+  }, [resumeId]);
+
+  const share = async (assignmentId: string) => {
+    setStartingShare(true);
+    await startSharing(assignmentId);
+    setStartingShare(false);
+    await detailsQuery.refetch();
+  };
   const fullAddress = useMemo(() => {
     if (!data) return '';
     return [
@@ -282,6 +301,7 @@ export default function DeliveryDetailsScreen() {
 
   const updateStage = async (status: DeliveryStage) => {
     if (!data) return;
+    const collected = Number(data.dueSyp) > 0 ? formatSypAmount(data.dueSyp, locale) : null;
     setActionError(null);
     setActionMessage(null);
     setConfirmDelivery(false);
@@ -290,6 +310,8 @@ export default function DeliveryDetailsScreen() {
         assignmentId: data.assignmentId,
         data: { status },
       });
+      if (status === 'delivered') stopSharing();
+      if (status === 'out_for_delivery') await share(data.assignmentId);
       await Promise.all([
         detailsQuery.refetch(),
         queryClient.invalidateQueries({ queryKey: getListDeliveryAssignmentsQueryKey() }),
@@ -298,11 +320,11 @@ export default function DeliveryDetailsScreen() {
       setActionMessage(
         status === 'delivered'
           ? isArabic
-            ? 'تم تسجيل التسليم وإيقاف التتبع.'
-            : 'Delivery was recorded and tracking has stopped.'
-          : isArabic
-            ? 'تم تحديث مرحلة التوصيل.'
-            : 'Delivery stage updated.',
+            ? collected ? `تم التسليم. صار معك ${collected} للمتجر.` : 'تم التسليم. يعطيك العافية.'
+            : collected ? `Delivered. You now hold ${collected} for the store.` : 'Delivered. Thank you.'
+          : status === 'arrived'
+            ? isArabic ? 'خبّرنا الزبون إنك وصلت.' : 'We told the customer you arrived.'
+            : isArabic ? 'خبّرنا الزبون إن طلبه بالطريق.' : 'We told the customer the order is on its way.',
       );
     } catch (error) {
       setActionError(
@@ -321,7 +343,6 @@ export default function DeliveryDetailsScreen() {
   const next = data ? nextStage(data.status) : null;
   const isCancelled = data?.status === 'cancelled' || data?.orderStatus === 'cancelled';
   const isDelivered = data?.status === 'delivered';
-  const hasCoordinates = Boolean(data?.destination || data?.latestLocation);
   const destinationPoint = data?.destination ?? null;
   const agentLocation = data?.latestLocation
     ? {
@@ -408,14 +429,10 @@ export default function DeliveryDetailsScreen() {
       />
     );
   } else {
-    const currentStageLabel = stageCopy[data.status][locale];
-    const trackingCopy = data.latestLocation
-      ? data.latestLocation.isStale
-        ? isArabic ? 'آخر موقع محفوظ — قديم' : 'Last saved location — stale'
-        : isArabic ? 'آخر موقع محفوظ' : 'Last saved location'
-      : data.trackingActive
-        ? isArabic ? 'التتبع مفعّل؛ بانتظار أول موقع محفوظ' : 'Tracking is active; waiting for the first saved location'
-        : isArabic ? 'لم يبدأ المندوب مشاركة الموقع' : 'Location sharing has not started';
+    const trackingCopy = sharingHere
+      ? isArabic ? 'الزبون شايف موقعك هلأ' : 'The customer sees your location now'
+      : isArabic ? 'موقعك ما عم يوصل للزبون' : 'The customer does not see your location';
+    const due = Number(data.dueSyp) > 0;
 
     pageContent = (
       <>
@@ -469,6 +486,27 @@ export default function DeliveryDetailsScreen() {
           </View>
         </View>
 
+        {!isCancelled && !isDelivered ? (
+          <View
+            style={[styles.dueCard, { backgroundColor: due ? colors.secondary : colors.success, borderColor: due ? colors.primary : colors.border, flexDirection: isArabic ? 'row-reverse' : 'row' }]}
+            testID="delivery-details-due"
+          >
+            <MaterialCommunityIcons name={due ? 'cash' : 'check-circle-outline'} size={26} color={due ? colors.primary : colors.successForeground} />
+            <View style={styles.recipientCopy}>
+              <Text style={[styles.dueLabel, { color: due ? colors.secondaryForeground : colors.successForeground, textAlign: isArabic ? 'right' : 'left' }]}>
+                {due
+                  ? isArabic ? 'بتستلم من الزبون كاش' : 'Collect in cash'
+                  : data.isPaid
+                    ? isArabic ? 'الطلب مدفوع' : 'Already paid'
+                    : isArabic ? 'الدفع شام كاش للمتجر' : 'Paid to the store by Sham Cash'}
+              </Text>
+              <Text style={[styles.dueAmount, { color: due ? colors.foreground : colors.successForeground, textAlign: isArabic ? 'right' : 'left' }]}>
+                {due ? formatSypAmount(data.dueSyp, locale) : isArabic ? 'ما بتاخد كاش' : 'Take no cash'}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
         <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
             {isArabic ? `المنتجات المطلوبة · ${data.items.length}` : `Items · ${data.items.length}`}
@@ -493,39 +531,42 @@ export default function DeliveryDetailsScreen() {
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
               {isArabic ? 'وجهة التوصيل' : 'Delivery destination'}
             </Text>
-            <Text style={[styles.mapHint, { color: colors.mutedForeground }]}>
-              {hasCoordinates
-                ? isArabic ? 'بيانات الموقع المسجلة' : 'Recorded location data'
-                : isArabic ? 'ما في موقع محدد على الخريطة' : 'No location set on the map'}
-            </Text>
+            {!data.destination ? (
+              <Text style={[styles.mapHint, { color: colors.mutedForeground }]}>
+                {isArabic ? 'ما في موقع محدد على الخريطة' : 'No location set on the map'}
+              </Text>
+            ) : null}
           </View>
           <Text style={[styles.addressTitle, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
             {[isArabic ? data.cityAr : data.cityEn, data.area].filter(Boolean).join(isArabic ? ' — ' : ' · ')}
           </Text>
           <Text style={[styles.addressText, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
-            {[data.street, data.buildingApartment].filter(Boolean).join(isArabic ? '، ' : ', ')}
+            {[data.street, data.buildingApartment, data.addressDetails].filter(Boolean).join(isArabic ? '، ' : ', ')}
           </Text>
           {data.deliveryInstructions ? (
             <View style={[styles.instructions, { backgroundColor: colors.secondary }]}>
               <Text style={[styles.instructionsLabel, { color: colors.secondaryForeground, textAlign: isArabic ? 'right' : 'left' }]}>
-                {isArabic ? 'تعليمات التوصيل' : 'Delivery instructions'}
+                {isArabic ? 'ملاحظة الزبون' : 'Customer note'}
               </Text>
               <Text style={[styles.addressText, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {data.deliveryInstructions}
               </Text>
             </View>
           ) : null}
-          <TrackingMap
-            locale={locale}
-            agentLocation={agentLocation}
-            destination={destinationPoint}
-            statusBanner={trackingCopy}
-            isLiveConnected={false}
-            trackingActive={data.trackingActive}
-            isCancelled={Boolean(isCancelled)}
-            isDelivered={Boolean(isDelivered)}
-            hasAssignment
-          />
+          {/* A map only when it has something to show the courier. */}
+          {(destinationPoint || agentLocation) && !isDelivered && !isCancelled ? (
+            <TrackingMap
+              locale={locale}
+              agentLocation={agentLocation}
+              destination={destinationPoint}
+              statusBanner={trackingCopy}
+              isLiveConnected={false}
+              trackingActive={data.trackingActive}
+              isCancelled={Boolean(isCancelled)}
+              isDelivered={Boolean(isDelivered)}
+              hasAssignment
+            />
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => void openDirections()}
@@ -562,16 +603,18 @@ export default function DeliveryDetailsScreen() {
           {confirmDelivery ? (
             <View style={[styles.confirmCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
               <Text style={[styles.confirmTitle, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
-                {isArabic ? 'هل تؤكد استلام العميل للطلب؟' : 'Confirm that the customer received the order?'}
+                {due
+                  ? isArabic ? `استلمت ${formatSypAmount(data.dueSyp, locale)} كاش من الزبون؟` : `Did you collect ${formatSypAmount(data.dueSyp, locale)} in cash?`
+                  : isArabic ? 'الزبون استلم طلبه؟' : 'Did the customer get the order?'}
               </Text>
               <Text style={[styles.confirmBody, { color: colors.mutedForeground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {isArabic
-                  ? 'سيتم تسجيل الطلب كمُسلّم وإيقاف التتبع. لا يمكن التراجع عن هذه الخطوة من هذه الشاشة.'
-                  : 'The order will be recorded as delivered and tracking will stop. This action cannot be undone here.'}
+                  ? 'بيتسجّل الطلب «وصل» وبيوقف بث موقعك. ما فيك ترجع عنها من هون.'
+                  : 'The order is recorded as delivered and your location stops. You cannot undo it here.'}
               </Text>
               <View style={[styles.confirmActions, { flexDirection: isArabic ? 'row-reverse' : 'row' }]}>
                 <ActionButton
-                  label={isArabic ? 'تأكيد التسليم' : 'Confirm delivery'}
+                  label={due ? (isArabic ? 'إي، قبضت وسلّمت' : 'Yes, paid and delivered') : isArabic ? 'إي، سلّمته' : 'Yes, delivered'}
                   loading={statusMutation.isPending}
                   onPress={() => void updateStage('delivered')}
                   testID="delivery-details-confirm-delivered"
@@ -586,17 +629,47 @@ export default function DeliveryDetailsScreen() {
               </View>
             </View>
           ) : null}
+          {onTheRoad && !isCancelled ? (
+            <View style={[styles.shareRow, { backgroundColor: sharingHere ? colors.success : colors.muted, flexDirection: isArabic ? 'row-reverse' : 'row' }]} testID="delivery-details-sharing">
+              <MaterialCommunityIcons name={sharingHere ? 'crosshairs-gps' : 'crosshairs-off'} size={18} color={sharingHere ? colors.successForeground : colors.mutedForeground} />
+              <Text style={[styles.shareText, { color: sharingHere ? colors.successForeground : colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
+                {sharingHere
+                  ? sharing.problem === 'signal'
+                    ? isArabic ? 'النت ضعيف، بنبعت موقعك أول ما يرجع.' : 'Weak connection. Your location is sent once it is back.'
+                    : isArabic ? 'الزبون شايف موقعك. خلّي التطبيق مفتوح بالطريق.' : 'The customer sees your location. Keep the app open on the way.'
+                  : sharing.problem === 'permission'
+                    ? isArabic ? 'الجوال مانع الموقع. اسمح فيه من إعدادات الجوال، أو كمّل التوصيل بلاه.' : 'Location is blocked on this phone. Allow it in settings, or go on without it.'
+                    : isArabic ? 'الزبون مو شايف موقعك.' : 'The customer does not see your location.'}
+              </Text>
+              {!sharingHere ? (
+                <Pressable accessibilityRole="button" disabled={startingShare} onPress={() => void share(data.assignmentId)} style={[styles.shareButton, { backgroundColor: colors.card, borderColor: colors.border }]} testID="delivery-details-share">
+                  {startingShare ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={[styles.contactText, { color: colors.foreground }]}>{isArabic ? 'شارك موقعي' : 'Share it'}</Text>}
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
           {next && !isCancelled && !isDelivered && !confirmDelivery ? (
-            <ActionButton
-              label={stageActionLabel(data.status, locale)}
-              loading={statusMutation.isPending}
-              onPress={() =>
-                next === 'delivered'
-                  ? setConfirmDelivery(true)
-                  : void updateStage(next)
-              }
-              testID={`delivery-details-next-${next}`}
-            />
+            <>
+              <ActionButton
+                label={stageActionLabel(data.status, locale)}
+                loading={statusMutation.isPending}
+                onPress={() =>
+                  next === 'delivered'
+                    ? setConfirmDelivery(true)
+                    : void updateStage(next)
+                }
+                testID={`delivery-details-next-${next}`}
+              />
+              {next === 'arrived' ? (
+                <ActionButton
+                  label={isArabic ? 'سلّمت الطلب' : 'I delivered it'}
+                  variant="outline"
+                  disabled={statusMutation.isPending}
+                  onPress={() => setConfirmDelivery(true)}
+                  testID="delivery-details-next-delivered"
+                />
+              ) : null}
+            </>
           ) : isDelivered ? (
             <View style={[styles.completedBanner, { backgroundColor: colors.success }]}>
               <MaterialCommunityIcons name="check-circle" size={19} color={colors.successForeground} />
@@ -786,6 +859,12 @@ const styles = StyleSheet.create({
   metaLine: { alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   metaLabel: { fontFamily: 'Cairo_400Regular', fontSize: 10 },
   metaValue: { fontFamily: 'Cairo_500Medium', fontSize: 10, textAlign: 'right' },
+  dueCard: { borderWidth: 1, borderRadius: 20, padding: 14, alignItems: 'center', gap: 12 },
+  dueLabel: { fontFamily: 'Cairo_600SemiBold', fontSize: 11 },
+  dueAmount: { fontFamily: 'Cairo_700Bold', fontSize: 19, lineHeight: 29 },
+  shareRow: { borderRadius: 14, padding: 10, alignItems: 'center', gap: 8 },
+  shareText: { flex: 1, fontFamily: 'Cairo_500Medium', fontSize: 11, lineHeight: 18 },
+  shareButton: { minHeight: 38, minWidth: 84, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center' },
   recipientRow: { alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   recipientCopy: { flex: 1, gap: 2 },
   recipientName: { fontFamily: 'Cairo_700Bold', fontSize: 13 },

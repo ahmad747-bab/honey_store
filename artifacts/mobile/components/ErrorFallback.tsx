@@ -23,6 +23,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
   const insets = useSafeAreaInsets();
 
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const connection = error.name === 'AsyncRequireError';
 
   const handleRestart = async () => {
     try {
@@ -69,11 +70,11 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
 
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.foreground }]}>
-          Something went wrong
+          {connection ? 'النت ضعيف وما كمّلت الصفحة' : 'صار خطأ بالصفحة'}
         </Text>
 
         <Text style={[styles.message, { color: colors.mutedForeground }]}>
-          Please reload the app to continue.
+          {connection ? 'تأكد من النت وجرّب مرة تانية. سلتك وحسابك محفوظين.' : 'افتحها مرة تانية وكمّل. سلتك وحسابك محفوظين.'}
         </Text>
 
         <Pressable
@@ -90,7 +91,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
           <Text
             style={[styles.buttonText, { color: colors.primaryForeground }]}
           >
-            Try Again
+            جرّب مرة تانية
           </Text>
         </Pressable>
       </View>

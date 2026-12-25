@@ -118,7 +118,7 @@ export default function AccountScreen() {
         body={d.t('طلباتك وعناوينك وإعداداتك تظهر هنا بعد تسجيل الدخول.', 'Your orders, addresses and settings appear here after you sign in.')}
         action={<View style={{ alignSelf: 'stretch', gap: 10 }}>
           <Button label={d.t('تسجيل الدخول', 'Sign in')} onPress={() => router.push({ pathname: '/login', params: { lang: locale, returnTo: 'account' } } as never)} testID="account-login" />
-          <Button label={d.t('إنشاء حساب', 'Create account')} variant="outline" onPress={() => router.push({ pathname: '/account-type', params: { lang: locale } } as never)} testID="account-register" />
+          <Button label={d.t('إنشاء حساب', 'Create account')} variant="outline" onPress={() => router.push({ pathname: '/register', params: { lang: locale } } as never)} testID="account-register" />
           <Button label={d.t('تواصل معنا', 'Contact Us')} variant="outline" icon="headset" onPress={() => open('contact')} testID="account-guest-contact" />
         </View>} />
     );

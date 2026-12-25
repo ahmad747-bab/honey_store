@@ -221,7 +221,7 @@ export function PersonalView({
           {errors.phone ? <Text accessibilityRole="alert" style={[styles.fieldError, { color: c.destructive, textAlign: d.textAlign }]}>{errors.phone}</Text> : null}
           {phoneChanged ? (
             <View style={styles.passwordField}>
-              <Notice locale={locale} text={t('سيصبح الرقم الجديد غير موثّق بعد الحفظ.', 'The new number will be unverified after saving.')} />
+              <Notice locale={locale} text={t('اكتب كلمة المرور لنتأكد إنك صاحب الحساب. المندوب بيتصل عهالرقم.', 'Enter your password so we know it is you. The courier calls this number.')} />
               <Field
                 locale={locale}
                 label={t('كلمة المرور الحالية', 'Current password')}

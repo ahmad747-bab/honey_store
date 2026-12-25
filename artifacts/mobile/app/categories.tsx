@@ -130,12 +130,12 @@ export default function CategoriesScreen() {
       setProfessionalNotice(
         user.approvalStatus === 'rejected'
           ? localeName(
-              'لم تتم الموافقة على الحساب المهني. تواصل مع الدعم لمراجعة الحالة.',
-              'This professional account was not approved. Contact support to review its status.',
+              'ما وافقنا على طلب حسابك التجاري. بتلاقي السبب بحسابك، وفيك تبعته من جديد.',
+              'Your business request was not approved. Your account shows the reason, and you can send it again.',
             )
           : localeName(
-              'حسابك بانتظار موافقة الإدارة. ستبقى الأسعار المهنية مقفلة حتى اعتماده.',
-              'Your account is pending admin approval. Professional prices remain locked until approved.',
+              'أسعارك الخاصة بتتفعّل بعد ما نوافق على طلبك. تابعه من حسابك.',
+              'Your trade prices start once we approve your request. Follow it from your account.',
             ),
       );
       return;
@@ -144,12 +144,12 @@ export default function CategoriesScreen() {
     setProfessionalNotice(
       isProfessional
         ? localeName(
-            'تم اعتماد الحساب، لكن قوائم الأسعار المهنية غير مهيأة في النظام بعد.',
-            'Your account is approved, but professional price lists are not configured yet.',
+            'أسعارك الخاصة مفعّلة، وهي اللي عم تشوفها على كل المنتجات.',
+            'Your trade prices are active. They are the prices you see on every product.',
           )
         : localeName(
-            'قوائم الأسعار المهنية متاحة للتجار والصيادلة المعتمدين فقط.',
-            'Professional price lists are only available to approved merchants and pharmacists.',
+            'هي الأسعار للمحلات والصيدليات. إذا عندك نشاط، سجّله من حسابك.',
+            'These prices are for shops and pharmacies. If you run one, register it from your account.',
           ),
     );
   };

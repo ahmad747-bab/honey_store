@@ -565,12 +565,18 @@ export default function GuestHomeScreen() {
                   writingDirection: direction,
                 },
               ]}
+              onPress={currentUser?.status === 'pending_approval'
+                ? () => router.push({ pathname: currentUser.businessFileNeeded ? '/professional-registration' : '/account-verification-status', params: { lang: locale } } as never)
+                : undefined}
+              testID="home-account-state"
             >
               {currentUser
-                ? currentUser.status === 'pending_approval'
+                ? currentUser.businessFileNeeded
+                  ? localeName('كمّل بيانات نشاطك', 'Finish your business details')
+                : currentUser.status === 'pending_approval'
                   ? localeName(
-                      'بانتظار اعتماد الحساب',
-                      'Account awaiting approval',
+                      'حسابك التجاري لسا ما تفعّل',
+                      'Business account not active yet',
                     )
                   : currentUser.fullName
                 : localeName('وضع التصفح كضيف', 'Browsing as guest')}
@@ -1263,8 +1269,8 @@ export default function GuestHomeScreen() {
                   ]}
                 >
                   {localeName(
-                    'تتطلب الأسعار المهنية حساب تاجر أو صيدلي معتمدًا. الأسعار المهنية غير متاحة للزوار.',
-                    'Professional pricing requires an approved Merchant or Pharmacist account. These prices are hidden from visitors.',
+                    'الأسعار الخاصة للمحلات والصيدليات. سجّل دخولك بحساب نشاطك لتشوفها.',
+                    'Trade prices are for shops and pharmacies. Sign in with your business account to see them.',
                   )}
                 </Text>
                 <Pressable

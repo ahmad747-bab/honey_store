@@ -27,6 +27,12 @@ export interface ProfessionalApplicationRequest {
      */
   businessName: string;
   /**
+     * Commercial register number (merchant) or syndicate number (pharmacist).
+     * @minLength 3
+     * @maxLength 60
+     */
+  referenceNumber: string;
+  /**
      * @minLength 2
      * @maxLength 120
      */

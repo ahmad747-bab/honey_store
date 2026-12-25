@@ -63,10 +63,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "expo-camera",
         {
           cameraPermission:
-            "Esraa Royal Honey uses the camera only to read the code on a jar.",
+            "Esraa Royal Honey uses the camera to read the code on a jar and to photograph your business document.",
           recordAudioAndroid: false,
           microphonePermission: false,
           barcodeScannerEnabled: true,
+        },
+      ],
+      [
+        "expo-image-picker",
+        {
+          photosPermission:
+            "Esraa Royal Honey uses the photo you choose as your business document.",
+          cameraPermission:
+            "Esraa Royal Honey uses the camera to read the code on a jar and to photograph your business document.",
+          microphonePermission: false,
         },
       ],
       [

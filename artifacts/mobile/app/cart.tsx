@@ -1,6 +1,6 @@
+import { askToConfirm } from '@/lib/confirm';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CartScreenView } from '@/components/CartScreenView';
 import { CartActionToast, useCartFeedback } from '@/components/CartActionToast';
@@ -52,36 +52,23 @@ export default function CartScreen() {
       } catch (error) {
         const code = (error as { code?: string }).code;
         if (code === 'PRICE_CHANGED') {
-          Alert.alert(
-            isArabic ? 'تغيّر السعر' : 'Price changed',
-            isArabic
-              ? 'هل توافق على السعر الحالي وتحديث كمية المنتج؟'
-              : 'Accept the current price and update the quantity?',
-            [
-              {
-                text: isArabic ? 'إلغاء' : 'Cancel',
-                style: 'cancel',
-              },
-              {
-                text: isArabic ? 'تأكيد السعر' : 'Accept price',
-                onPress: () => {
-                  void cart.setQuantity(productId, quantity, true).then(() => {
-                    cartFeedback.showCartFeedback(
-                      cartQuantityUpdatedMessage(locale),
-                      'success',
-                    );
-                  }).catch((error) => {
-                    if (!isCartActionInProgress(error)) {
-                      logCartActionFailure(error, 'confirm-price-and-quantity');
-                      cartFeedback.showCartFeedback(
-                        cartActionMessage(error, locale),
-                        cartFeedbackKind(error),
-                      );
-                    }
-                  });
-                },
-              },
-            ],
+          askToConfirm(
+            {
+              title: isArabic ? 'تغيّر السعر' : 'Price changed',
+              body: isArabic ? 'سعر المنتج صار غير. بدك تكمّل بالسعر الجديد؟' : 'This price has changed. Continue with the new price?',
+              yes: isArabic ? 'إي، كمّل' : 'Continue',
+              no: isArabic ? 'لا' : 'No',
+            },
+            () => {
+              void cart.setQuantity(productId, quantity, true).then(() => {
+                cartFeedback.showCartFeedback(cartQuantityUpdatedMessage(locale), 'success');
+              }).catch((error) => {
+                if (!isCartActionInProgress(error)) {
+                  logCartActionFailure(error, 'confirm-price-and-quantity');
+                  cartFeedback.showCartFeedback(cartActionMessage(error, locale), cartFeedbackKind(error));
+                }
+              });
+            },
           );
           return;
         }
