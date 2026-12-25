@@ -6,8 +6,8 @@ import { AdminList, type Act } from '@/components/admin/AdminList';
 import { useColors } from '@/hooks/useColors';
 import { count, money, type OrderFile, type OrderRow, type Payment } from '@/lib/admin';
 
-const STATUS: Record<string, Tone> = { pending: 'amber', confirmed: 'blue', preparing: 'clay', out_for_delivery: 'teal', delivered: 'green', cancelled: 'red' };
-const NEXT: Record<string, string> = { confirmed: 'أكّد الطلب', preparing: 'بلّش التجهيز', out_for_delivery: 'سلّمه للمندوب', delivered: 'وصل للزبون' };
+const STATUS: Record<string, Tone> = { pending: 'amber', preparing: 'clay', out_for_delivery: 'teal', delivered: 'green', cancelled: 'red' };
+const NEXT: Record<string, string> = { preparing: 'بلّش التجهيز', out_for_delivery: 'سلّمه للمندوب', delivered: 'وصل للزبون' };
 const PAY: Record<Payment, [string, Tone]> = { cash: ['عند الاستلام', 'plain'], waiting: ['الدفعة ناطرة', 'amber'], paid: ['مدفوع', 'green'], refunded: ['مسترد', 'red'], failed: ['بلا دفع', 'plain'] };
 
 function OrderLine({ order }: { order: OrderRow }) {
@@ -78,15 +78,22 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
               {couriers.length ? <Choices onChange={setCourier} options={couriers} testID="courier" value={courier} /> : <T size={12} soft>ما في مندوبين لسا. ضيفهم من لوحة الموقع.</T>}
             </>
           ) : null}
-          {owes && order.next === 'confirmed' ? (
+          {owes && order.next === 'preparing' ? (
             <>
-              <Button busy={busy} icon="cash-check" label="وصلت الدفعة، أكّد الطلب" onPress={() => void advance(true)} testID="order-advance-paid" />
-              <Button disabled={busy} kind="quiet" label="أكّده والدفعة بعدين" onPress={() => void advance()} testID="order-advance" />
+              <Row gap={10} style={{ alignItems: 'flex-start' }}>
+                <MaterialCommunityIcons color="#b3261e" name="alert-circle-outline" size={24} />
+                <View style={{ flex: 1 }} testID="order-owes">
+                  <T size={15} weight="bold">دفعة شام كاش ما تأكدت لسا</T>
+                  <T size={12.5} soft>{`شيّك إذا وصلك ${money(order.total)} ليرة من ${order.name} قبل ما تبلّش التجهيز.`}</T>
+                </View>
+              </Row>
+              <Button busy={busy} icon="cash-check" label="وصلت الدفعة، بلّش التجهيز" onPress={() => void advance(true)} testID="order-advance-paid" />
+              <Button disabled={busy} kind="quiet" label="بلّش التجهيز والدفعة بعدين" onPress={() => void advance()} testID="order-advance" />
             </>
           ) : (
             <Button busy={busy} disabled={handover && courier === null} icon="check-bold" label={NEXT[order.next] ?? 'الخطوة التالية'} onPress={() => void advance()} testID="order-advance" />
           )}
-          {owes && order.next !== 'confirmed' ? <Button disabled={busy} icon="cash-check" kind="quiet" label="وصلت دفعة شام كاش" onPress={() => void act(`orders/${order.id}/payment`)} testID="order-payment" /> : null}
+          {owes && order.next !== 'preparing' ? <Button disabled={busy} icon="cash-check" kind="quiet" label="وصلت دفعة شام كاش" onPress={() => void act(`orders/${order.id}/payment`)} testID="order-payment" /> : null}
         </Card>
       ) : null}
 
@@ -124,10 +131,10 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
         </Row>
       </Card>
 
-      {['confirmed', 'out_for_delivery'].includes(order.status) && couriers.length ? (
-        <Fold icon="moped-outline" testID="order-courier-open" title={order.courier ? `المندوب: ${order.courier}` : 'عيّنله مندوب من هلأ'}>
+      {order.status === 'out_for_delivery' && couriers.length ? (
+        <Fold icon="moped-outline" testID="order-courier-open" title={`المندوب: ${order.courier ?? 'ما في'}`}>
           <Choices onChange={setCourier} options={couriers} testID="courier" value={courier} />
-          <Button busy={busy} disabled={courier === null || courier === order.courierId} kind="quiet" label={order.courierId ? 'بدّل المندوب' : 'عيّن المندوب'} onPress={() => void act(`orders/${order.id}/courier`, { courier })} testID="order-courier-save" />
+          <Button busy={busy} disabled={courier === null || courier === order.courierId} kind="quiet" label="بدّل المندوب" onPress={() => void act(`orders/${order.id}/courier`, { courier })} testID="order-courier-save" />
         </Fold>
       ) : null}
 
@@ -162,7 +169,6 @@ export default function AdminOrdersScreen() {
         { key: 'late', label: 'متأخرة', alert: true },
         { key: 'unpaid', label: 'دفعات ناطرة', alert: true },
         { key: 'pending', label: 'جديدة' },
-        { key: 'confirmed', label: 'مؤكدة' },
         { key: 'preparing', label: 'عم تتجهز' },
         { key: 'out_for_delivery', label: 'مع المندوب' },
         { key: 'delivered', label: 'وصلت' },

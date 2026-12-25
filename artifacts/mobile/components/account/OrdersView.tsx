@@ -12,6 +12,7 @@ import {
   type OrderStage,
 } from '@workspace/api-client-react';
 import { HorizontalRow } from '@/components/HorizontalRow';
+import { count } from '@/lib/admin';
 import { orderStageLabel, orderStages } from '@/lib/order-stage';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
@@ -83,7 +84,7 @@ function OrderCard({ order, locale, onOpenOrder }: { order: MyOrder; locale: Loc
             {order.reference}
           </Text>
           <Text style={[orderStyles.meta, { color: c.mutedForeground, textAlign: d.textAlign, writingDirection: d.writingDirection }]}>
-            {formatDate(order.createdAt, locale)} · {d.t(`${order.itemCount} منتجات`, `${order.itemCount} ${order.itemCount === 1 ? 'item' : 'items'}`)}
+            {formatDate(order.createdAt, locale)} · {d.t(count(order.itemCount, 'قطعة', 'قطعتين', 'قطع'), `${order.itemCount} ${order.itemCount === 1 ? 'item' : 'items'}`)}
           </Text>
         </View>
         <StatusBadge stage={order.stage} locale={locale} />

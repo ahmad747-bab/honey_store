@@ -232,7 +232,7 @@ export function CheckoutScreenView(props: Props) {
               <View style={[styles.promise, { flexDirection: row }]}>
                 <MaterialCommunityIcons color={colors.link} name="shield-check-outline" size={19} />
                 <Text style={[styles.promiseText, { color: colors.mutedForeground, textAlign: align, writingDirection: writing }]}>
-                  {t('فيك تلغي الطلب من «طلباتي» لحد ما يأكّده المتجر.', 'You can cancel from “My orders” until the store confirms it.')}
+                  {t('فيك تلغي الطلب من «طلباتي» لحد ما يبلّش المتجر تجهيزه.', 'You can cancel from “My orders” until the store starts preparing it.')}
                 </Text>
               </View>
             ) : null}

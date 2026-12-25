@@ -110,7 +110,7 @@ function ConfirmAll({ busy, onConfirm, onClose }: { busy: boolean; onConfirm: (i
   return (
     <>
       <View>
-        <T size={20} weight="title">{ready.length ? `أكّد ${label}؟` : 'ما في طلبات جاهزة للتأكيد'}</T>
+        <T size={20} weight="title">{ready.length ? `بلّش تجهيز ${label}؟` : 'ما في طلبات جاهزة للتجهيز'}</T>
         {ready.length ? <T soft>{`مجموعها ${money(total)} ليرة.`}</T> : null}
       </View>
       {ready.length ? (
@@ -127,10 +127,10 @@ function ConfirmAll({ busy, onConfirm, onClose }: { busy: boolean; onConfirm: (i
       {aside.length ? (
         <Card style={{ gap: 4 }}>
           <T weight="bold">{`على جنب: ${count(aside.length, 'طلب', 'طلبين', 'طلبات')} دفعتها ما تأكدت`}</T>
-          <T size={12} soft>تأكد من وصول المبلغ على شام كاش، وبعدها أكّدها من صفحة الطلب.</T>
+          <T size={12} soft>تأكد من وصول المبلغ على شام كاش، وبعدها بلّش تجهيزها من صفحة الطلب.</T>
         </Card>
       ) : null}
-      {ready.length ? <Button busy={busy} icon="check-all" label={`أكّد ${label}`} onPress={() => onConfirm(ready.map((order) => order.id))} testID="confirm-all-go" /> : null}
+      {ready.length ? <Button busy={busy} icon="check-all" label={`بلّش تجهيز ${label}`} onPress={() => onConfirm(ready.map((order) => order.id))} testID="confirm-all-go" /> : null}
       <Button kind="quiet" label="رجوع" onPress={onClose} testID="confirm-all-back" />
     </>
   );
@@ -163,7 +163,7 @@ export default function AdminScreen() {
   }, [home]);
 
   const confirm = async (ids: number[]) => {
-    if (await act('orders/confirm-all', { ids })) setConfirming(false);
+    if (await act('orders/prepare-all', { ids })) setConfirming(false);
   };
 
   return (
@@ -252,7 +252,7 @@ export default function AdminScreen() {
                 })}
                 {home.counts.orders > 0 ? (
                   <View style={{ padding: 14, paddingTop: 10 }}>
-                    <Button icon="check-all" label="أكّد كل المنتظرين" onPress={() => setConfirming(true)} testID="confirm-all-open" />
+                    <Button icon="check-all" label="بلّش تجهيز الكل" onPress={() => setConfirming(true)} testID="confirm-all-open" />
                   </View>
                 ) : null}
               </Card>

@@ -324,8 +324,8 @@ export default function DeliveryAgentScreen() {
             ]}
           >
             {isArabic
-              ? 'ملاحظة الخصوصية والتشغيل: لا يتم جمع موقعك إلا أثناء توصيل نشط بعد موافقتك. التتبع بالخلفية يتطلب بناء تطوير أصلي (Development Build) وليس متاحًا في Expo Go.'
-              : 'Privacy & build note: Your location is only shared during an active assigned delivery after permission is granted. Background GPS requires a native development build, not Expo Go.'}
+              ? 'موقعك بينبعت للزبون بس وقت التوصيل وبعد موافقتك، وبيوقف لحاله لما تسلّم الطلب. خلّي التطبيق مفتوح لحتى يضل يتحدّث.'
+              : 'Your location is shared only during an active delivery, after you allow it, and stops once the order is delivered. Keep the app open so it stays up to date.'}
           </Text>
         </View>
 

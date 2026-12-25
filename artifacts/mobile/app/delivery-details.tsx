@@ -45,7 +45,6 @@ const progressStages: Array<{
   status: DeliveryAgentOrderDetails['status'];
   icon: 'check-circle' | 'circle' | 'circle-outline';
 }> = [
-  { status: 'assigned', icon: 'check-circle' },
   { status: 'preparing', icon: 'circle' },
   { status: 'out_for_delivery', icon: 'circle-outline' },
   { status: 'arrived', icon: 'circle-outline' },

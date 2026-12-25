@@ -57,12 +57,11 @@ const copy = {
       'تم استلام الطلب',
       'جارٍ تجهيز الطلب',
       'خرج الطلب للتوصيل',
-      'وصل المندوب',
       'تم تسليم الطلب',
     ],
     statusBanner: {
-      pending_confirmation: 'تم استلام الطلب • بانتظار التأكيد',
-      assigned: 'تأكّد طلبك',
+      pending_confirmation: 'تم استلام الطلب • قيد المراجعة',
+      assigned: 'جارٍ تجهيز الطلب',
       preparing: 'جارٍ تجهيز الطلب',
       out_for_delivery: 'خرج الطلب للتوصيل',
       arrived: 'وصل المندوب إلى العنوان',
@@ -112,12 +111,11 @@ const copy = {
       'Order received',
       'Preparing order',
       'Out for delivery',
-      'Agent arrived',
       'Order delivered',
     ],
     statusBanner: {
-      pending_confirmation: 'Order received • Awaiting confirmation',
-      assigned: 'Order confirmed',
+      pending_confirmation: 'Order received • Under review',
+      assigned: 'Preparing your order',
       preparing: 'Preparing your order',
       out_for_delivery: 'Out for delivery',
       arrived: 'Delivery agent arrived',
@@ -181,13 +179,13 @@ function computeStageState(
     return { completedCount: 0, activeIndex: null };
   }
   if (snapshot.orderStatus === 'fulfilled' || snapshot.assignment?.status === 'delivered') {
-    return { completedCount: 5, activeIndex: null };
+    return { completedCount: 4, activeIndex: null };
   }
   const stage = snapshot.assignment?.status;
-  if (stage === 'arrived') return { completedCount: 3, activeIndex: 3 };
-  if (stage === 'out_for_delivery') return { completedCount: 2, activeIndex: 2 };
-  if (stage === 'preparing') return { completedCount: 1, activeIndex: 1 };
-  // Order exists in backend (pending_confirmation / assigned): only Stage 1 is confirmed.
+  // The courier at the door is still the delivery stage; the banner says that they arrived.
+  if (stage === 'out_for_delivery' || stage === 'arrived') return { completedCount: 2, activeIndex: 2 };
+  if (stage === 'preparing' || stage === 'assigned') return { completedCount: 1, activeIndex: 1 };
+  // The store has not started on the order yet.
   return { completedCount: 1, activeIndex: null };
 }
 
@@ -955,7 +953,7 @@ export default function OrderTrackingScreen() {
             ]}
           >
             {snapshot.orderStatus === 'pending_confirmation' &&
-            // The store accepts a cancellation only until it confirms the order.
+            // The store accepts a cancellation only until it starts preparing the order.
             snapshot.assignment === null ? (
               <Pressable
                 accessibilityRole="button"

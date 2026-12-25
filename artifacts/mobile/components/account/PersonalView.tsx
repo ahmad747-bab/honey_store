@@ -169,19 +169,11 @@ export function PersonalView({
 
       <View style={styles.avatarBlock}>
         <View
-          accessible
-          accessibilityLabel={t('تعديل الصورة غير متاح حاليًا', 'Photo editing is currently unavailable')}
           style={[styles.avatar, { backgroundColor: c.secondary, borderColor: c.primary }]}
           testID="personal-avatar-placeholder"
         >
           <MaterialCommunityIcons name="account-outline" size={42} color={c.foreground} />
-          <View style={[styles.cameraBadge, { backgroundColor: c.foreground, borderColor: c.background }]}>
-            <MaterialCommunityIcons name="camera-outline" size={15} color={c.card} />
-          </View>
         </View>
-        <Text style={[styles.photoCaption, { color: c.mutedForeground, writingDirection: d.writingDirection }]}>
-          {t('تعديل الصورة الشخصية غير متاح حاليًا', 'Profile photo editing is unavailable')}
-        </Text>
       </View>
 
       <Card style={styles.formCard}>
@@ -314,8 +306,6 @@ const styles = StyleSheet.create({
   title: { flex: 1, textAlign: 'center', fontFamily: 'ElMessiri_700Bold', fontSize: 19 },
   avatarBlock: { alignItems: 'center', paddingTop: 24, paddingBottom: 18, gap: 7 },
   avatar: { width: 92, height: 92, borderRadius: 46, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  cameraBadge: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, position: 'absolute', bottom: -3, left: -3, alignItems: 'center', justifyContent: 'center' },
-  photoCaption: { fontFamily: 'Cairo_400Regular', fontSize: 11, textAlign: 'center' },
   formCard: { padding: 18, gap: 17, overflow: 'visible' },
   field: { gap: 5 },
   label: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
