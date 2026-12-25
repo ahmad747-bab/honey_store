@@ -25,7 +25,7 @@ class EnsureAdmin
 
         // تُؤخذ قبل قراءة بيانات الصفحة: أي تغيير يقع أثناء تجهيزها يلتقطه التحديث الحي ولا يضيع
         if ($request->isMethod('GET') && ! $request->routeIs('admin.live') && ! $request->is('app/api/*')) {
-            View::share(['liveStamp' => $this->board->stamp(), 'newestOrder' => $this->board->newestOrder()]);
+            View::share('liveStamp', $this->board->stamp());
         }
 
         return $next($request);

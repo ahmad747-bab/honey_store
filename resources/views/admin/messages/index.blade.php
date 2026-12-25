@@ -1,6 +1,6 @@
 @extends('admin.layout')
-@section('title', 'الرسايل')
-@section('subtitle', 'اللي بيبعتوه الزباين من «تواصل معنا»')
+@section('title', 'رسايل الزباين')
+@section('subtitle', 'زبون كتبلك من «تواصل معنا» بالتطبيق، بتقراها هون وبترد عليه')
 
 @php use App\Services\Admin\AdminMessages; $open = fn (int $id) => route('admin.messages', $query + ['message' => $id]); @endphp
 
@@ -13,7 +13,7 @@
         <section class="card list" aria-label="قائمة الرسايل">
             <div data-live="rows">
                 @if ($messages->isEmpty())
-                    <div class="empty"><x-admin.icon name="messages" :size="34" /><p>{{ $filter === 'new' ? 'ما في رسايل جديدة.' : 'ما في رسايل خالصة.' }}</p></div>
+                    <div class="empty"><x-admin.icon name="messages" :size="34" /><p>{{ $filter === 'new' ? 'ما في رسايل جديدة. لما زبون يكتبلك من التطبيق، بيرن الجرس وبتطلع رسالته هون.' : 'ما في رسايل خالصة.' }}</p></div>
                 @else
                     <div class="scroll"><table class="table">
                         <thead><tr><th scope="col">من</th><th scope="col">الموضوع</th></tr></thead>

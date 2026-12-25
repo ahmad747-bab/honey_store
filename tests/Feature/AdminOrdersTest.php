@@ -215,22 +215,19 @@ class AdminOrdersTest extends TestCase
         $this->actingAs($this->admin)->get("/admin/orders?order={$order->id}")->assertDontSee('<script>x</script>', false)->assertDontSee('<b>سارة</b>', false);
     }
 
-    public function test_live_reports_new_orders_and_changes(): void
+    public function test_live_stamp_moves_with_every_change(): void
     {
-        $first = $this->order();
-        $live = fn (int $since) => $this->actingAs($this->admin)->getJson("/admin/live?since={$since}")->assertOk()->json();
-
-        $calm = $live($first->id);
-        $this->assertSame([$first->id, 0, []], [$calm['newest'], $calm['count'], $calm['orders']]);
-        $this->assertSame($calm['stamp'], $live($first->id)['stamp']);
+        $this->order();
+        $live = fn () => $this->actingAs($this->admin)->getJson('/admin/live')->assertOk()->json('stamp');
+        $calm = $live();
+        $this->assertSame($calm, $live());
 
         $second = $this->order();
-        $now = $live($first->id);
-        $this->assertSame([$second->id, 1, $second->id], [$now['newest'], $now['count'], $now['orders'][0]['id']]);
-        $this->assertNotSame($calm['stamp'], $now['stamp']);
+        $now = $live();
+        $this->assertNotSame($calm, $now);
 
         // كل تغيير يعني الأدمن يغيّر البصمة: حالة، دفعة، مندوب، مخزون
-        $stamps = [$now['stamp']];
+        $stamps = [$now];
         $changes = [
             fn () => $this->act("{$second->id}/advance", ['from' => 'pending']),
             fn () => $this->act("{$second->id}/courier", ['courier' => $this->courier()->id]),

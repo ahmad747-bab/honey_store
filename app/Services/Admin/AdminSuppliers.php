@@ -17,19 +17,25 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * الموردون: قائمة أسعار كل مورد، طلب التوريد، جوابه مرة واحدة (بلا مبازرة)، والاستلام.
- * الاستلام هو المكان الوحيد الذي يحسب الكلفة الحقيقية: (سعر الكراتين + حصتها من الشحن) ÷ القطع الصالحة،
+ * المورد يجاوب من صفحته الخاصة (رابط بلا حساب)، أو يسجّل الأدمن جوابه إن جاوب بالهاتف.
+ * الوحدة واحدة من الطلب للمخزون للكلفة: المرطبان.
+ * سعر آخر من صفحة المورد ينتظر موافقة الأدمن (priced).
+ * الاستلام هو المكان الوحيد الذي يحسب الكلفة الحقيقية: (سعر المرطبانات + حصتها من الشحن) ÷ السليم منها،
  * ثم معدّل مرجّح مع الموجود بالمخزون. أول توريد يحل محل الكلفة التقديرية.
  */
 class AdminSuppliers
 {
-    public const STATUSES = ['sent' => 'ناطرين جوابه', 'answered' => 'ناطرين البضاعة', 'received' => 'وصل', 'cancelled' => 'ملغى'];
+    public const STATUSES = ['sent' => 'ناطرين جوابه', 'priced' => 'سعر جديد بدو موافقتك', 'answered' => 'ناطرين البضاعة', 'received' => 'وصل', 'cancelled' => 'ملغى'];
+
+    /** الحالات نفسها كما يراها المورد في صفحته */
+    private const FOR_SUPPLIER = ['sent' => 'بدو جوابك', 'priced' => 'ناطر موافقة المتجر', 'answered' => 'متفقين', 'received' => 'المتجر استلمها', 'cancelled' => 'ملغى'];
 
     // ===== القراءة =====
 
     public function orders(string $status = 'all', int $perPage = 20): LengthAwarePaginator
     {
         return SupplyOrder::with('supplier', 'items')->when(isset(self::STATUSES[$status]), fn ($q) => $q->where('status', $status))
-            ->orderByRaw("CASE status WHEN 'answered' THEN 0 WHEN 'sent' THEN 1 ELSE 2 END")->orderByDesc('id')
+            ->orderByRaw("CASE status WHEN 'priced' THEN 0 WHEN 'answered' THEN 1 WHEN 'sent' THEN 2 ELSE 3 END")->orderByDesc('id')
             ->paginate($perPage)->withQueryString()->through(fn (SupplyOrder $o) => $this->orderRow($o));
     }
 
@@ -51,18 +57,41 @@ class AdminSuppliers
         return $this->orderRow($order) + [
             'supplierId' => $order->supplier_id,
             'phone'      => $order->supplier->phone,
-            'whatsapp'   => Arabic::whatsapp($order->supplier->phone, $this->letter($order)),
+            'whatsapp'   => $this->whatsapp($order->supplier, $this->letter($order)),
+            'reachable'  => Arabic::whatsapp($order->supplier->phone, '') !== null,
+            'url'        => $this->pageUrl($order->supplier) . "#order-{$order->id}",
+            'view'       => route('supplier.page', $order->supplier->token) . "#order-{$order->id}",
+            'online'     => $this->online(),
+            'by'         => $order->answered_by,
             'notes'      => $order->notes,
             'shipping'   => $order->shipping_cost,
-            'asked'      => $order->items->sum(fn (SupplyOrderItem $i) => $i->cartons * $i->asked_price),
+            'asked'      => $order->items->sum(fn (SupplyOrderItem $i) => $i->quantity * $i->asked_price),
             'dates'      => array_filter(['انبعت' => Arabic::time($order->created_at), 'جاوب' => Arabic::time($order->answered_at), 'وصل' => Arabic::time($order->received_at)]),
-            'lines'      => $order->items->map(fn (SupplyOrderItem $i) => [
-                'id' => $i->id, 'name' => $i->variant->product->name_ar, 'size' => $i->variant->weight_label,
-                'image' => ($image = $i->variant->image_url ?: $i->variant->product->image_url) ? asset($image) : null,
-                'cartons' => $i->cartons, 'pack' => $i->carton_size, 'asked' => $i->asked_price, 'price' => $i->price(), 'answer' => $i->answer,
-                'sell' => (float) $i->variant->base_price, 'good' => $i->good_pieces, 'arrived' => $i->received_cartons, 'cost' => $i->unit_cost,
+            'lines'      => $order->items->map(fn (SupplyOrderItem $i) => $this->line($i) + [
+                'sell' => (float) $i->variant->base_price, 'good' => $i->good_quantity, 'arrived' => $i->received_quantity, 'cost' => $i->unit_cost,
             ])->all(),
         ];
+    }
+
+    /** @return list<array{id:int, name:string, text:string, at:\Carbon\CarbonInterface, handled:bool}> أجوبة وصلت من صفحات الموردين، لتنبيهات اللوحة */
+    public function answers(int $limit): array
+    {
+        return SupplyOrder::with('supplier', 'items')->where('answered_by', 'supplier')->latest('answered_at')->limit($limit)->get()->map(function (SupplyOrder $o) {
+            $said = fn (string $answer) => $o->items->contains(fn (SupplyOrderItem $i) => $i->answer === $answer);
+            $none = $o->items->every(fn (SupplyOrderItem $i) => $i->answer === 'unavailable');
+
+            return ['id' => $o->id, 'name' => $o->supplier->name, 'at' => $o->answered_at,
+                'text' => match (true) {
+                    $none                    => 'ما عنده ولا صنف من الطلبية',
+                    $o->status === 'priced'  => 'عطى سعر تاني، بدو موافقتك',
+                    $said('other_price')     => 'عطى سعر تاني',
+                    $said('unavailable')     => 'وافق على قسم من الطلبية',
+                    default                  => 'وافق على الطلبية',
+                },
+                // خلص دور الأدمن: قبل السعر، أو استلم البضاعة، أو ألغى الطلب بنفسه
+                'handled' => $o->status === 'received' || ($o->status === 'cancelled' && ! $none) || ($o->status === 'answered' && $said('other_price')),
+            ];
+        })->all();
     }
 
     /** @return Collection<int, array> */
@@ -78,11 +107,12 @@ class AdminSuppliers
         return $supplier ? $this->supplierRow($supplier) + [
             'contact'  => $supplier->contact_name,
             'notes'    => $supplier->notes,
-            'whatsapp' => Arabic::whatsapp($supplier->phone, "مرحبا {$supplier->contact_name}، معك متجر عسل إسراء الملكي"),
-            'prices'   => $supplier->prices->sortBy(fn ($p) => [$p->variant->product_id, $p->variant->sort_order])->map(fn (SupplierPrice $p) => [
-                'id' => $p->id, 'name' => $p->variant->product->name_ar, 'size' => $p->variant->weight_label, 'pack' => $p->carton_size,
-                'price' => $p->carton_price, 'unit' => $p->unitPrice(), 'sell' => (float) $p->variant->base_price,
-            ])->values()->all(),
+            'url'      => $this->pageUrl($supplier),
+            'view'     => route('supplier.page', $supplier->token),
+            'online'   => $this->online(),
+            'reachable' => Arabic::whatsapp($supplier->phone, '') !== null,
+            'whatsapp' => $this->whatsapp($supplier, "{$this->hello($supplier)}\nهي صفحتك عنا، منها بتجاوب على طلباتنا وبتعدّل أسعارك، بلا تسجيل:\n" . $this->pageUrl($supplier) . $this->visitNote()),
+            'prices'   => $this->priceRows($supplier, fn (SupplierPrice $p) => ['sell' => (float) $p->variant->base_price]),
             'orders'   => $supplier->orders()->with('supplier', 'items')->latest('id')->limit(5)->get()->map(fn (SupplyOrder $o) => $this->orderRow($o))->all(),
         ] : null;
     }
@@ -95,11 +125,11 @@ class AdminSuppliers
             ->groupBy(fn (ProductVariant $v) => $v->product->name_ar)->map(fn (Collection $sizes) => $sizes->pluck('weight_label', 'id')->all())->all();
     }
 
-    /** الموردون الذين يمكن الطلب منهم. مع حجم معيّن: من عنده هذا الحجم فقط، الأرخص للقطعة أولاً */
+    /** الموردون الذين يمكن الطلب منهم. مع حجم معيّن: من عنده هذا الحجم فقط، الأرخص أولاً */
     public function sellersOf(?int $variantId = null): array
     {
         return Supplier::where('is_active', true)->whereHas('prices', fn ($q) => $q->when($variantId, fn ($q) => $q->where('product_variant_id', $variantId)))->with('prices')->get()
-            ->map(fn (Supplier $s) => ['id' => $s->id, 'name' => $s->name, 'unit' => $variantId ? $s->prices->firstWhere('product_variant_id', $variantId)?->unitPrice() : null])
+            ->map(fn (Supplier $s) => ['id' => $s->id, 'name' => $s->name, 'unit' => $variantId ? $s->prices->firstWhere('product_variant_id', $variantId)?->unit_price : null])
             ->sortBy(fn ($s) => [$s['unit'] ?? 0, $s['name']])->values()->all();
     }
 
@@ -120,12 +150,100 @@ class AdminSuppliers
             $monthly = (int) ($sold[$p->product_variant_id] ?? 0);
             $stock = (int) $p->variant->stock_quantity;
             // ما يكفي شهراً بنفس وتيرة البيع
-            $need = (int) ceil(max(0, $monthly - $stock) / $p->carton_size);
+            $need = max(0, $monthly - $stock);
             $mine = $p->product_variant_id === $wanted;
 
             return ['id' => $p->product_variant_id, 'name' => $p->variant->product->name_ar, 'size' => $p->variant->weight_label, 'stock' => $stock, 'sold' => $monthly,
-                'pack' => $p->carton_size, 'price' => $p->carton_price, 'cartons' => $mine ? max(1, $need) : 0, 'need' => $need, 'mine' => $mine, 'low' => $stock <= config('store.low_stock')];
+                'price' => $p->unit_price, 'quantity' => $mine ? max(1, $need) : 0, 'need' => $need, 'mine' => $mine, 'low' => $stock <= config('store.low_stock')];
         })->sortBy(fn ($l) => [! $l['mine'], ! $l['low'], $l['stock']])->values()->all();
+    }
+
+    // ===== صفحة المورد =====
+
+    /** ما يراه المورد من رابطه. لا تدخل هنا أسعار البيع ولا المخزون ولا الكلفة */
+    public function portal(string $token): ?array
+    {
+        $supplier = Supplier::with('prices.variant.product')->where('token', $token)->first();
+        if (! $supplier) {
+            return null;
+        }
+        $orders = $supplier->orders()->with('supplier', 'items.variant.product')
+            ->orderByRaw("CASE WHEN status = 'sent' THEN 0 WHEN status IN ('priced', 'answered') THEN 1 ELSE 2 END")->orderByDesc('id')->limit(10)->get();
+        $page = [
+            'name'   => $supplier->name,
+            'person' => $supplier->contact_name ?: $supplier->name,
+            'orders' => $orders->map(fn (SupplyOrder $o) => [
+                'id' => $o->id, 'status' => $o->status, 'label' => self::FOR_SUPPLIER[$o->status], 'date' => Arabic::time($o->created_at), 'notes' => $o->notes,
+                'total' => $this->orderRow($o)['total'] - $o->shipping_cost, 'lines' => $o->items->map(fn (SupplyOrderItem $i) => $this->line($i))->all(),
+            ])->all(),
+            'prices' => $this->priceRows($supplier),
+        ];
+
+        return $page + ['stamp' => md5(json_encode([$orders->map(fn ($o) => [$o->id, $o->status]), $page['prices']]))];
+    }
+
+    public function supplierByToken(string $token): ?int
+    {
+        return Supplier::where('token', $token)->value('id');
+    }
+
+    /** الرابط الذي يُرسل للمورد: على عنوان الإنترنت إن كان مضبوطاً */
+    private function pageUrl(Supplier $supplier): string
+    {
+        $public = config('store.public_url');
+
+        return $public ? $public . route('supplier.page', $supplier->token, false) : route('supplier.page', $supplier->token);
+    }
+
+    private function tunnel(): bool
+    {
+        return str_contains((string) config('store.public_url'), '.ngrok');
+    }
+
+    /** نفق ngrok المجاني يعرض صفحة إنكليزية قبل الموقع أول مرة */
+    private function visitNote(): string
+    {
+        return $this->tunnel() ? "\n(إذا طلعتلك صفحة إنكليزي اكبس Visit Site)" : '';
+    }
+
+    /** هل يفتح الرابط الآن على جوال المورد؟ النفق يعمل على هذا الجهاز ولوحته على المنفذ 4040 */
+    private function online(): bool
+    {
+        if (! $this->tunnel()) {
+            return (bool) config('store.public_url') || ! in_array(request()->getHost(), ['127.0.0.1', 'localhost'], true);
+        }
+        $open = @fsockopen('127.0.0.1', 4040, $code, $error, 0.2);
+
+        return $open && fclose($open);
+    }
+
+    /** بلا رقم صالح: واتساب يفتح ويختار الأدمن المورد من جهات اتصاله */
+    private function whatsapp(Supplier $supplier, string $text): string
+    {
+        return Arabic::whatsapp($supplier->phone, $text) ?? 'https://wa.me/?text=' . rawurlencode($text);
+    }
+
+    private function hello(Supplier $supplier): string
+    {
+        return 'مرحبا ' . ($supplier->contact_name ?: $supplier->name) . '، معك متجر عسل إسراء الملكي.';
+    }
+
+    /** @param ?\Closure(SupplierPrice): array $more حقول إضافية للأدمن فقط */
+    private function priceRows(Supplier $supplier, ?\Closure $more = null): array
+    {
+        return $supplier->prices->sortBy(fn ($p) => [$p->variant->product_id, $p->variant->sort_order])->map(fn (SupplierPrice $p) => [
+            'id' => $p->id, 'name' => $p->variant->product->name_ar, 'size' => $p->variant->weight_label, 'price' => $p->unit_price,
+        ] + ($more ? $more($p) : []))->values()->all();
+    }
+
+    private function line(SupplyOrderItem $i): array
+    {
+        $image = $i->variant->image_url ?: $i->variant->product->image_url;
+
+        return [
+            'id' => $i->id, 'name' => $i->variant->product->name_ar, 'size' => $i->variant->weight_label, 'image' => $image ? asset($image) : null,
+            'quantity' => $i->quantity, 'asked' => $i->asked_price, 'price' => $i->price(), 'answer' => $i->answer,
+        ];
     }
 
     private function orderRow(SupplyOrder $order): array
@@ -138,8 +256,8 @@ class AdminSuppliers
             'status'   => $order->status,
             'label'    => self::STATUSES[$order->status],
             'when'     => Arabic::ago($order->created_at),
-            'pieces'   => $lines->sum(fn (SupplyOrderItem $i) => $i->good_pieces ?? $i->cartons * $i->carton_size),
-            'total'    => $lines->sum(fn (SupplyOrderItem $i) => ($i->received_cartons ?? $i->cartons) * $i->price()) + $order->shipping_cost,
+            'jars'     => $lines->sum(fn (SupplyOrderItem $i) => $i->good_quantity ?? $i->quantity),
+            'total'    => $lines->sum(fn (SupplyOrderItem $i) => ($i->received_quantity ?? $i->quantity) * $i->price()) + $order->shipping_cost,
         ];
     }
 
@@ -152,9 +270,10 @@ class AdminSuppliers
     private function letter(SupplyOrder $order): string
     {
         $money = fn (float $n) => number_format($n, fmod($n, 1) ? 2 : 0);
-        $lines = $order->items->map(fn (SupplyOrderItem $i) => "• {$i->variant->product->name_ar} {$i->variant->weight_label}: " . Arabic::count($i->cartons, 'كرتونة', 'كرتونتين', 'كراتين') . " ({$i->carton_size} قطعة) بـ {$money($i->asked_price)} ليرة للكرتونة");
+        $lines = $order->items->map(fn (SupplyOrderItem $i) => "• {$i->variant->product->name_ar} {$i->variant->weight_label}: " . Arabic::jars($i->quantity) . "، المرطبان بـ {$money($i->asked_price)} ليرة");
 
-        return "مرحبا، معك متجر عسل إسراء الملكي.\nبدنا طلبية رقم {$order->id}:\n" . $lines->implode("\n") . ($order->notes ? "\nملاحظة: {$order->notes}" : '') . "\nمنتظر جوابك على السعر والتوفر.";
+        return "{$this->hello($order->supplier)}\nبدنا طلبية رقم {$order->id}:\n" . $lines->implode("\n") . ($order->notes ? "\nملاحظة: {$order->notes}" : '')
+            . "\n\nجاوبنا من هون، بلا تسجيل:\n" . $this->pageUrl($order->supplier) . "#order-{$order->id}" . $this->visitNote();
     }
 
     // ===== الموردون وأسعارهم =====
@@ -168,22 +287,22 @@ class AdminSuppliers
     }
 
     /** يضيف حجماً لقائمة المورد، أو يعدّل سعره إن كان موجوداً */
-    public function savePrice(int $supplierId, int $variantId, int $pack, float $price): string
+    public function savePrice(int $supplierId, int $variantId, float $price): string
     {
         Supplier::find($supplierId) ?? $this->refuse('هالمورد مو موجود.');
         $name = $this->sizeName($variantId) ?? $this->refuse('هالحجم مو موجود.');
-        SupplierPrice::updateOrCreate(['supplier_id' => $supplierId, 'product_variant_id' => $variantId], ['carton_size' => $pack, 'carton_price' => $price]);
+        SupplierPrice::updateOrCreate(['supplier_id' => $supplierId, 'product_variant_id' => $variantId], ['unit_price' => $price]);
 
         return "انحفظ سعر {$name}.";
     }
 
-    /** @param array<int, array{pack:int, price:float, remove:bool}> $rows */
+    /** @param array<int, array{price:float, remove:bool}> $rows */
     public function savePrices(int $supplierId, array $rows): string
     {
         DB::transaction(function () use ($supplierId, $rows) {
             foreach (SupplierPrice::where('supplier_id', $supplierId)->whereKey(array_keys($rows))->get() as $price) {
                 $row = $rows[$price->id];
-                $row['remove'] ? $price->delete() : $price->update(['carton_size' => $row['pack'], 'carton_price' => $row['price']]);
+                $row['remove'] ? $price->delete() : $price->update(['unit_price' => $row['price']]);
             }
         });
 
@@ -192,23 +311,22 @@ class AdminSuppliers
 
     // ===== طلب التوريد =====
 
-    /** @param array<int, array{cartons:int, price:float}> $lines الحجم ← الكمية وسعر الكرتونة */
+    /** @param array<int, array{quantity:int, price:float}> $lines الحجم ← كم مرطبان وسعر الواحد */
     public function place(int $supplierId, array $lines, ?string $notes, User $admin): int
     {
-        $lines = array_filter($lines, fn ($l) => $l['cartons'] > 0);
+        $lines = array_filter($lines, fn ($l) => $l['quantity'] > 0);
         if (! $lines) {
-            $this->refuse('اكتب عدد الكراتين لصنف واحد على الأقل.');
+            $this->refuse('اكتب كم مرطبان بدك من صنف واحد على الأقل.');
         }
 
         return DB::transaction(function () use ($supplierId, $lines, $notes, $admin) {
             $supplier = Supplier::where('is_active', true)->find($supplierId) ?? $this->refuse('هالمورد مو موجود أو موقوف.');
-            $prices = $supplier->prices()->whereIn('product_variant_id', array_keys($lines))->get()->keyBy('product_variant_id');
-            if ($prices->count() !== count($lines)) {
+            if ($supplier->prices()->whereIn('product_variant_id', array_keys($lines))->count() !== count($lines)) {
                 $this->refuse('في صنف مو موجود بقائمة أسعار هالمورد. حدّث الصفحة.');
             }
             $order = SupplyOrder::create(['supplier_id' => $supplier->id, 'created_by' => $admin->id, 'status' => 'sent', 'notes' => $notes]);
             foreach ($lines as $variantId => $line) {
-                $order->items()->create(['product_variant_id' => $variantId, 'cartons' => $line['cartons'], 'carton_size' => $prices[$variantId]->carton_size, 'asked_price' => $line['price']]);
+                $order->items()->create(['product_variant_id' => $variantId, 'quantity' => $line['quantity'], 'asked_price' => $line['price']]);
             }
 
             return $order->id;
@@ -217,37 +335,56 @@ class AdminSuppliers
 
     /**
      * جواب المورد، مرة واحدة: موافق، أو سعر آخر، أو غير متوفر لكل صنف.
+     * $from = رقم المورد إذا جاوب بنفسه من صفحته. بدونه الأدمن هو من سجّل الجواب، فالسعر الآخر متفق عليه أصلاً.
      *
      * @param array<int, array{answer:string, price:?float}> $answers
      */
-    public function answer(int $id, array $answers): string
+    public function answer(int $id, array $answers, ?int $from = null): string
     {
-        return $this->locked($id, 'sent', function (SupplyOrder $order) use ($answers) {
+        return $this->locked($id, $from ? null : 'sent', function (SupplyOrder $order) use ($answers, $from) {
+            if ($from !== null && $order->supplier_id !== $from) {
+                $this->refuse('هالطلب مو إلك.');
+            }
+            if ($order->status !== 'sent') {
+                $this->refuse($order->status === 'cancelled' ? "الطلب #{$order->id} انلغى." : "جوابك على الطلب #{$order->id} واصلنا من قبل.");
+            }
             foreach ($order->items as $item) {
-                $said = $answers[$item->id] ?? $this->refuse('سجّل جواب المورد لكل الأصناف.');
+                $said = $answers[$item->id] ?? $this->refuse('لازم جواب لكل صنف.');
                 if ($said['answer'] === 'other_price' && ! $said['price']) {
                     $this->refuse('اكتب السعر الجديد للصنف اللي سعره تغيّر.');
                 }
+                if ($said['answer'] === 'other_price' && $said['price'] === $item->asked_price) {
+                    $said['answer'] = 'agreed';   // كتب السعر المطلوب نفسه
+                }
                 $item->update(['answer' => $said['answer'], 'final_price' => match ($said['answer']) { 'agreed' => $item->asked_price, 'other_price' => $said['price'], default => null }]);
                 if ($said['answer'] !== 'unavailable') {   // قائمة المورد تبقى على آخر سعر متفق عليه
-                    SupplierPrice::where('supplier_id', $order->supplier_id)->where('product_variant_id', $item->product_variant_id)->update(['carton_price' => $item->final_price]);
+                    SupplierPrice::where('supplier_id', $order->supplier_id)->where('product_variant_id', $item->product_variant_id)->update(['unit_price' => $item->final_price]);
                 }
             }
-            if ($order->items->every(fn ($i) => $i->answer === 'unavailable')) {
-                $order->update(['status' => 'cancelled', 'answered_at' => now()]);
+            $none = $order->items->every(fn ($i) => $i->answer === 'unavailable');
+            $priced = $from !== null && $order->items->contains(fn ($i) => $i->answer === 'other_price');
+            $order->update(['status' => $none ? 'cancelled' : ($priced ? 'priced' : 'answered'), 'answered_at' => now(), 'answered_by' => $from ? 'supplier' : 'admin']);
 
-                return "ولا صنف متوفر عند {$order->supplier->name}، فانلغى الطلب #{$order->id}.";
-            }
-            $order->update(['status' => 'answered', 'answered_at' => now()]);
+            return $from === null
+                ? ($none ? "ولا صنف متوفر عند {$order->supplier->name}، فانلغى الطلب #{$order->id}." : "تسجّل جواب {$order->supplier->name}. لما توصل البضاعة سجّل الاستلام.")
+                : 'وصل جوابك للمتجر، شكرًا إلك.';
+        });
+    }
 
-            return "تسجّل جواب {$order->supplier->name}. لما توصل البضاعة سجّل الاستلام.";
+    /** الأدمن يوافق على السعر الآخر الذي طلبه المورد من صفحته */
+    public function accept(int $id): string
+    {
+        return $this->locked($id, 'priced', function (SupplyOrder $order) {
+            $order->update(['status' => 'answered']);
+
+            return "وافقت على سعر {$order->supplier->name}، وصار مكتوب عنده بصفحته. لما توصل البضاعة سجّل الاستلام.";
         });
     }
 
     /**
-     * استلام البضاعة: يزيد المخزون ويحسب كلفة القطعة.
+     * استلام البضاعة: يزيد المخزون ويحسب كلفة المرطبان.
      *
-     * @param array<int, array{cartons:int, good:int}> $lines
+     * @param array<int, array{arrived:int, good:int}> $lines كم وصل، وكم منه سليم
      */
     public function receive(int $id, array $lines, float $shipping): string
     {
@@ -255,19 +392,19 @@ class AdminSuppliers
             $items = $order->items->where('answer', '!=', 'unavailable')->keyBy('id');
             foreach ($items as $item) {
                 $got = $lines[$item->id] ?? $this->refuse('سجّل شو وصل من كل صنف.');
-                if ($got['good'] > $got['cartons'] * $item->carton_size) {
-                    $this->refuse('القطع الصالحة أكتر من يلي بالكراتين. راجع الأرقام.');
+                if ($got['good'] > $got['arrived']) {
+                    $this->refuse('السليم أكتر من اللي وصل. راجع الأرقام.');
                 }
             }
-            $costs = self::unitCosts($items->map(fn (SupplyOrderItem $i) => ['paid' => $lines[$i->id]['cartons'] * $i->price(), 'good' => $lines[$i->id]['good']])->all(), $shipping);
+            $costs = self::unitCosts($items->map(fn (SupplyOrderItem $i) => ['paid' => $lines[$i->id]['arrived'] * $i->price(), 'good' => $lines[$i->id]['good']])->all(), $shipping);
             if ($items->sum(fn ($i) => $lines[$i->id]['good']) === 0) {
-                $this->refuse('ما وصل ولا قطعة صالحة. إذا الطلبية ما وصلت ألغيها.');
+                $this->refuse('ما وصل ولا مرطبان سليم. إذا الطلبية ما وصلت ألغيها.');
             }
 
             $variants = ProductVariant::whereKey($items->pluck('product_variant_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             foreach ($items as $item) {
                 $good = $lines[$item->id]['good'];
-                $item->update(['received_cartons' => $lines[$item->id]['cartons'], 'good_pieces' => $good, 'unit_cost' => $costs[$item->id]]);
+                $item->update(['received_quantity' => $lines[$item->id]['arrived'], 'good_quantity' => $good, 'unit_cost' => $costs[$item->id]]);
                 if ($good > 0) {
                     $v = $variants[$item->product_variant_id];
                     $v->update(['cost_price' => $this->average($v, $good, $costs[$item->id]), 'stock_quantity' => $v->stock_quantity + $good]);
@@ -275,7 +412,7 @@ class AdminSuppliers
             }
             $order->update(['status' => 'received', 'received_at' => now(), 'shipping_cost' => $shipping]);
 
-            return 'انضافت ' . Arabic::count($items->sum('good_pieces'), 'قطعة', 'قطعتين', 'قطع') . ' للمخزون، وتحدّثت الكلفة.';
+            return 'زاد المخزون ' . Arabic::jars($items->sum('good_quantity')) . '، وتحدّثت الكلفة.';
         });
     }
 
@@ -292,8 +429,8 @@ class AdminSuppliers
     }
 
     /**
-     * كلفة القطعة الصالحة لكل صنف. الشحن يتوزع حسب قيمة الصنف (صنف بنصف قيمة الطلبية يحمل نصف الشحن)،
-     * والقطع التالفة ترفع كلفة الباقي لأننا دفعنا ثمنها.
+     * كلفة المرطبان السليم لكل صنف. الشحن يتوزع حسب قيمة الصنف (صنف بنصف قيمة الطلبية يحمل نصف الشحن)،
+     * والتالف يرفع كلفة الباقي لأننا دفعنا ثمنها.
      *
      * @param array<int, array{paid:float, good:int}> $lines
      * @return array<int, ?float>

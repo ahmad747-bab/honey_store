@@ -78,17 +78,6 @@ class AdminOrders
             ->map(fn (Order $order) => $this->row($order))->all();
     }
 
-    /** الطلبات الجديدة بعد رقم معيّن (للتحديث الحي) */
-    public function newerThan(int $id, int $limit = 3): array
-    {
-        $new = Order::where('id', '>', $id)->where('order_status', 'pending');
-
-        return [
-            'count'  => (clone $new)->count(),
-            'orders' => $new->with(self::RELATIONS)->orderByDesc('id')->limit($limit)->get()->map(fn (Order $order) => $this->row($order))->all(),
-        ];
-    }
-
     /** معاينة "أكّد كل المنتظرين": الجاهز للتأكيد، وما يُترك جانباً لأن دفعته لم تصل */
     public function waiting(): array
     {

@@ -1,6 +1,6 @@
 @extends('admin.layout')
 @section('title', 'الموردين')
-@section('subtitle', 'كل مورد وأسعاره بالكرتونة')
+@section('subtitle', 'كل مورد وأسعاره بالمرطبان')
 
 @php
     $open = fn (int $id) => route('admin.suppliers.list', ['supplier' => $id]);
@@ -41,42 +41,24 @@
                     <a href="{{ route('admin.suppliers.list') }}" class="ghost back" data-soft><x-admin.icon name="back" :size="18" />رجوع للقائمة</a>
                     <div class="panel-head"><h2>{{ $current['name'] }}</h2>@unless ($current['active'])<span class="pill">موقوف</span>@endunless</div>
                     @if ($current['contact'] || $current['city'] || $current['notes'])<div class="box">@if ($current['contact'])<p><strong>{{ $current['contact'] }}</strong></p>@endif @if ($current['city'])<p>{{ $current['city'] }}</p>@endif @if ($current['notes'])<p>{{ $current['notes'] }}</p>@endif</div>@endif
-                    <p class="links">
+                    @if (($current['active'] && $current['prices']) || $current['phone'])<p class="links">
                         @if ($current['active'] && $current['prices'])<a href="{{ route('admin.suppliers.create', ['supplier' => $current['id']]) }}" class="btn">اطلب منه</a>@endif
                         @if ($current['phone'])<a href="tel:{{ $current['phone'] }}" class="ghost"><x-admin.icon name="phone" :size="18" /><span dir="ltr">{{ $current['phone'] }}</span></a>@endif
-                        @if ($current['whatsapp'])<a href="{{ $current['whatsapp'] }}" class="ghost" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />واتساب</a>@endif
-                    </p>
+                    </p>@endif
 
-                    <h3>أسعاره بالكرتونة</h3>
-                    @if ($current['prices'])
-                        <form action="{{ route('admin.suppliers.prices', $current['id']) }}" method="POST" class="do" data-soft data-keep>
-                            @csrf
-                            @foreach ($current['prices'] as $price)
-                                @php $name = "rows[{$price['id']}]"; @endphp
-                                <fieldset class="size" x-data="{ pack: '{{ $price['pack'] }}', price: '{{ $price['price'] }}', gone: false }" :class="gone && 'is-off'">
-                                    <legend class="sr">{{ $price['name'] }} {{ $price['size'] }}</legend>
-                                    <div class="size-top"><strong>{{ $price['name'] }}، {{ $price['size'] }}</strong><label class="switch"><input type="checkbox" name="{{ $name }}[remove]" value="1" x-model="gone"><span>شيله</span></label></div>
-                                    <div class="pair-in">
-                                        <label>قطع بالكرتونة<x-admin.number name="{{ $name }}[pack]" value="{{ $price['pack'] }}" x-model="pack" required /></label>
-                                        <label>سعر الكرتونة<x-admin.number name="{{ $name }}[price]" value="{{ $price['price'] }}" x-model="price" required /></label>
-                                    </div>
-                                    <p class="profit" x-show="price > 0 && pack > 0" :class="{{ $price['sell'] ?: 'Infinity' }} < price / pack ? 'loss' : 'gain'">القطعة بـ <b x-text="(price / pack).toLocaleString('en', { maximumFractionDigits: 2 })"></b>، {{ $price['sell'] > 0 ? 'وبتنباع بـ ' . $money($price['sell']) : 'وما إلها سعر بيع لسا' }}</p>
-                                </fieldset>
-                            @endforeach
-                            <button type="submit" class="btn">احفظ الأسعار</button>
-                        </form>
-                    @else
-                        <p class="muted">ما في أسعار لسا. ضيف أول صنف من تحت.</p>
-                    @endif
-                    <details class="hold" @if (! $current['prices']) open @endif><summary>ضيف صنف لقائمته</summary>
-                        <form action="{{ route('admin.suppliers.price', $current['id']) }}" method="POST" class="do" data-soft>
-                            @csrf
-                            <label for="size">الصنف</label>
-                            <select id="size" name="size" required><option value="">اختار المنتج والحجم</option>@foreach ($sizes as $product => $list)<optgroup label="{{ $product }}">@foreach ($list as $id => $label)<option value="{{ $id }}">{{ $product }}، {{ $label }}</option>@endforeach</optgroup>@endforeach</select>
-                            <div class="pair-in"><label>قطع بالكرتونة<x-admin.number name="pack" value="12" required /></label><label>سعر الكرتونة<x-admin.number name="price" required /></label></div>
-                            <button type="submit" class="ghost">ضيفه</button>
-                        </form>
-                    </details>
+                    <div class="box">
+                        <p><strong>صفحته الخاصة</strong></p>
+                        <p class="muted">منها بيجاوب على طلباتك وبيعبّي أسعاره بنفسه، بلا حساب ولا كلمة سر.</p>
+                        <p class="links">
+                            <a href="{{ $current['whatsapp'] }}" class="ghost" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />ابعتها بواتساب</a>
+                            <button type="button" class="ghost" data-copy="{{ $current['url'] }}">انسخ الرابط</button>
+                            <a href="{{ $current['view'] }}" class="ghost" target="_blank" rel="noopener">شوفها</a>
+                        </p>
+                        @include('admin.suppliers.link-hint', ['reachable' => $current['reachable'], 'online' => $current['online']])
+                    </div>
+
+                    <h3>أسعاره بالمرطبان</h3>
+                    @include('supplier.prices-form', ['prices' => $current['prices'], 'save' => route('admin.suppliers.prices', $current['id']), 'add' => route('admin.suppliers.price', $current['id']), 'soft' => true])
                     @if ($current['orders'])
                         <h3>آخر طلباته</h3>
                         <ul class="ask-list">@foreach ($current['orders'] as $o)<li><a href="{{ route('admin.suppliers', ['supply' => $o['id']]) }}"><bdi>#{{ $o['id'] }}</bdi></a><span>{{ $o['label'] }}، {{ $o['when'] }}</span><b>{{ number_format($o['total']) }}</b></li>@endforeach</ul>

@@ -37,10 +37,23 @@ class Arabic
         return strtr($text, array_combine(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], range(0, 9)));
     }
 
-    /** رابط واتساب لرقم سوري 09xxxxxxxx مع رسالة جاهزة، أو null لغيره */
+    /** رابط واتساب مع رسالة جاهزة لرقم سوري 09xxxxxxxx أو دولي +964…، أو null لغيرهما */
     public static function whatsapp(?string $phone, string $text): ?string
     {
-        return preg_match('/^09\d{8}$/', (string) $phone) ? 'https://wa.me/963' . substr($phone, 1) . '?text=' . rawurlencode($text) : null;
+        $phone = preg_replace('/[\s-]/', '', (string) $phone);
+        $number = match (1) {
+            preg_match('/^09\d{8}$/', $phone)                      => '963' . substr($phone, 1),
+            preg_match('/^(?:\+|00)([1-9]\d{8,14})$/', $phone, $m) => $m[1],
+            default                                                => null,
+        };
+
+        return $number === null ? null : "https://wa.me/{$number}?text=" . rawurlencode($text);
+    }
+
+    /** وحدة التوريد: مرطبان واحد، مرطبانين، 5 مرطبانات، 100 مرطبان */
+    public static function jars(int $n): string
+    {
+        return self::count($n, 'مرطبان', 'مرطبانين', 'مرطبانات');
     }
 
     /** العدد مع المعدود: طلب واحد، طلبين، 5 طلبات، 12 طلب */

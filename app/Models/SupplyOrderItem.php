@@ -9,11 +9,11 @@ class SupplyOrderItem extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['supply_order_id', 'product_variant_id', 'cartons', 'carton_size', 'asked_price', 'answer', 'final_price', 'received_cartons', 'good_pieces', 'unit_cost'];
+    protected $fillable = ['supply_order_id', 'product_variant_id', 'quantity', 'asked_price', 'answer', 'final_price', 'received_quantity', 'good_quantity', 'unit_cost'];
 
     protected function casts(): array
     {
-        return ['cartons' => 'integer', 'carton_size' => 'integer', 'asked_price' => 'float', 'final_price' => 'float', 'received_cartons' => 'integer', 'good_pieces' => 'integer', 'unit_cost' => 'float'];
+        return ['quantity' => 'integer', 'asked_price' => 'float', 'final_price' => 'float', 'received_quantity' => 'integer', 'good_quantity' => 'integer', 'unit_cost' => 'float'];
     }
 
     public function order(): BelongsTo
@@ -26,7 +26,7 @@ class SupplyOrderItem extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
-    /** سعر الكرتونة المعتمد: بعد الجواب، أو المطلوب قبله */
+    /** سعر المرطبان المعتمد: بعد الجواب، أو المطلوب قبله */
     public function price(): float
     {
         return $this->final_price ?? $this->asked_price;

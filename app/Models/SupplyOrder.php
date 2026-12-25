@@ -6,12 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** طلب توريد من مورد: sent ← answered ← received، أو cancelled */
+/** طلب توريد من مورد: sent ← (priced إذا عطى سعراً آخر) ← answered ← received، أو cancelled */
 class SupplyOrder extends Model
 {
-    public const OPEN = ['sent', 'answered'];
+    public const OPEN = ['sent', 'priced', 'answered'];
 
-    protected $fillable = ['supplier_id', 'created_by', 'status', 'shipping_cost', 'notes', 'answered_at', 'received_at'];
+    protected $fillable = ['supplier_id', 'created_by', 'status', 'shipping_cost', 'notes', 'answered_at', 'answered_by', 'received_at'];
 
     protected function casts(): array
     {

@@ -2,8 +2,7 @@
 @php
     use App\Support\Arabic;
     $money = fn ($n) => number_format($n, fmod((float) $n, 1) ? 2 : 0);
-    $cartons = fn (int $n) => Arabic::count($n, 'كرتونة', 'كرتونتين', 'كراتين');
-    $flow = ['sent' => 0, 'answered' => 1, 'received' => 2][$order['status']] ?? -1;
+    $flow = ['sent' => 0, 'priced' => 1, 'answered' => 1, 'received' => 2][$order['status']] ?? -1;
     $coming = array_values(array_filter($order['lines'], fn ($l) => $l['answer'] !== 'unavailable'));
 @endphp
 <div class="panel-in" data-panel="{{ $order['id'] }}">
@@ -16,45 +15,52 @@
     @if ($order['notes'])<p class="said"><b>ملاحظتك:</b> {{ $order['notes'] }}</p>@endif
 
     @if ($order['status'] === 'sent')
-        <p class="links">
-            @if ($order['whatsapp'])<a href="{{ $order['whatsapp'] }}" class="btn" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />ابعت الطلبية بواتساب</a>@endif
-            @if ($order['phone'])<a href="tel:{{ $order['phone'] }}" class="ghost"><x-admin.icon name="phone" :size="18" /><span dir="ltr">{{ $order['phone'] }}</span></a>@endif
-        </p>
-        <form action="{{ route('admin.suppliers.answer', $order['id']) }}" method="POST" class="do" data-soft data-keep>
-            @csrf
+        <div class="box">
+            <p><strong>ابعتله الطلب، وهو بيجاوب بنفسه</strong></p>
+            <p class="muted">بيفتح الرابط بلا حساب، وأول ما يجاوب بترن اللوحة وبيطلع جوابه هون.</p>
+            <p class="links">
+                <a href="{{ $order['whatsapp'] }}" class="btn" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />ابعت الطلبية بواتساب</a>
+                <button type="button" class="ghost" data-copy="{{ $order['url'] }}">انسخ الرابط</button>
+                <a href="{{ $order['view'] }}" class="ghost" target="_blank" rel="noopener">شوف صفحته</a>
+            </p>
+            @include('admin.suppliers.link-hint', ['reachable' => $order['reachable'], 'online' => $order['online']])
+        </div>
+        <details class="hold"><summary>جاوبك بالتلفون؟ سجّل جوابه إنت</summary>
             <h3>شو جاوب المورد؟</h3>
+            @if ($order['phone'])<p class="links"><a href="tel:{{ $order['phone'] }}" class="ghost"><x-admin.icon name="phone" :size="18" /><span dir="ltr">{{ $order['phone'] }}</span></a></p>@endif
+            @include('supplier.answer-form', ['action' => route('admin.suppliers.answer', $order['id']), 'button' => 'سجّل الجواب', 'asked' => 'طلبتها بـ', 'soft' => true])
+        </details>
+    @elseif ($order['status'] === 'priced')
+        <p class="said"><b>{{ $order['supplier'] }}</b> جاوب من صفحته وطالب سعر تاني. إذا ناسبك وافق، وإذا لأ ألغي الطلب من تحت.</p>
+        <ul class="lines">
             @foreach ($order['lines'] as $line)
-                <fieldset class="size" x-data="{ said: 'agreed' }">
-                    <legend class="sr">{{ $line['name'] }} {{ $line['size'] }}</legend>
-                    <p class="size-top"><strong>{{ $line['name'] }}، {{ $line['size'] }}</strong></p>
-                    <p class="muted">{{ $cartons($line['cartons']) }} × {{ $line['pack'] }} قطعة، طلبتها بـ {{ $money($line['asked']) }} للكرتونة</p>
-                    <div class="chips">
-                        @foreach (['agreed' => 'موافق', 'other_price' => 'سعر تاني', 'unavailable' => 'مو متوفر'] as $value => $label)
-                            <label><input type="radio" name="answers[{{ $line['id'] }}][answer]" value="{{ $value }}" x-model="said" @checked($value === 'agreed') required><span>{{ $label }}</span></label>
-                        @endforeach
-                    </div>
-                    <label x-show="said === 'other_price'" style="display: none" class="inline-num">سعر الكرتونة عنده <x-admin.number name="answers[{{ $line['id'] }}][price]" x-bind:disabled="said !== 'other_price'" x-bind:required="said === 'other_price'" /></label>
-                </fieldset>
+                <li>@if ($line['image'])<img src="{{ $line['image'] }}" alt="" width="50" height="50" loading="lazy">@endif
+                    <div><strong>{{ $line['name'] }}، {{ $line['size'] }}</strong>
+                        @if ($line['answer'] === 'unavailable')<small>مو متوفر عنده</small>
+                        @else<small>{{ Arabic::jars($line['quantity']) }}{{ $line['sell'] > 0 ? '، المرطبان بينباع بـ ' . $money($line['sell']) : '' }}</small>@endif</div>
+                    @if ($line['answer'] !== 'unavailable')<b class="{{ $line['price'] > $line['asked'] ? 'loss' : '' }}">{{ $money($line['price']) }}@if ($line['price'] != $line['asked'])<small>بدل {{ $money($line['asked']) }}</small>@endif</b>@endif</li>
             @endforeach
-            <button type="submit" class="btn big">سجّل الجواب</button>
-        </form>
+        </ul>
+        <form action="{{ route('admin.suppliers.accept', $order['id']) }}" method="POST" class="do" data-soft>@csrf<button type="submit" class="btn big">موافق على السعر</button></form>
     @elseif ($order['status'] === 'answered')
-        @if ($order['total'] != $order['asked'])<p class="said">المجموع بعد الجواب <b>{{ $money($order['total']) }}</b> بدل {{ $money($order['asked']) }}. إذا ما ناسبك ألغي الطلب من تحت.</p>@endif
+        <p class="muted">{{ $order['by'] === 'supplier' ? 'المورد جاوب بنفسه من صفحته.' : 'الجواب مسجّل بإيدك.' }}</p>
+        {{-- سعر وافق عليه الأدمن بنفسه: ما في داعي ينبّهه عليه مرة تانية --}}
+        @if ($order['total'] != $order['asked'] && ! ($order['by'] === 'supplier' && in_array('other_price', array_column($order['lines'], 'answer'), true)))<p class="said">المجموع بعد الجواب <b>{{ $money($order['total']) }}</b> بدل {{ $money($order['asked']) }}. إذا ما ناسبك ألغي الطلب من تحت.</p>@endif
         <form action="{{ route('admin.suppliers.receive', $order['id']) }}" method="POST" class="do" data-soft data-keep
-              x-data="{ ship: '', rows: @js(array_map(fn ($l) => ['cartons' => $l['cartons'], 'good' => $l['cartons'] * $l['pack'], 'price' => $l['price'], 'sell' => $l['sell']], $coming)),
-                        cost(r) { const all = this.rows.filter((x) => +x.good > 0), value = all.reduce((s, x) => s + x.cartons * x.price, 0), paid = r.cartons * r.price; return +r.good > 0 ? (paid + (value ? (+this.ship || 0) * paid / value : 0)) / r.good : 0; } }">
+              x-data="{ ship: '', rows: @js(array_map(fn ($l) => ['arrived' => $l['quantity'], 'good' => $l['quantity'], 'price' => $l['price'], 'sell' => $l['sell']], $coming)),
+                        cost(r) { const all = this.rows.filter((x) => +x.good > 0), value = all.reduce((s, x) => s + x.arrived * x.price, 0), paid = r.arrived * r.price; return +r.good > 0 ? (paid + (value ? (+this.ship || 0) * paid / value : 0)) / r.good : 0; } }">
             @csrf
             <h3>وصلت البضاعة؟</h3>
             @foreach ($coming as $i => $line)
                 <fieldset class="size">
                     <legend class="sr">{{ $line['name'] }} {{ $line['size'] }}</legend>
                     <p class="size-top"><strong>{{ $line['name'] }}، {{ $line['size'] }}</strong></p>
-                    <p class="muted">متفقين على {{ $cartons($line['cartons']) }} × {{ $line['pack'] }} قطعة بـ {{ $money($line['price']) }} للكرتونة</p>
+                    <p class="muted">متفقين على {{ Arabic::jars($line['quantity']) }}، المرطبان بـ {{ $money($line['price']) }}</p>
                     <div class="pair-in">
-                        <label>كراتين وصلت<x-admin.number name="lines[{{ $line['id'] }}][cartons]" value="{{ $line['cartons'] }}" x-model="rows[{{ $i }}].cartons" x-on:change="rows[{{ $i }}].good = rows[{{ $i }}].cartons * {{ $line['pack'] }}" required /></label>
-                        <label>قطع صالحة<x-admin.number name="lines[{{ $line['id'] }}][good]" value="{{ $line['cartons'] * $line['pack'] }}" x-model="rows[{{ $i }}].good" required /></label>
+                        <label>كم مرطبان وصل؟<x-admin.number name="lines[{{ $line['id'] }}][arrived]" value="{{ $line['quantity'] }}" x-model="rows[{{ $i }}].arrived" x-on:change="rows[{{ $i }}].good = rows[{{ $i }}].arrived" required /></label>
+                        <label>كم واحد سليم؟<x-admin.number name="lines[{{ $line['id'] }}][good]" value="{{ $line['quantity'] }}" x-model="rows[{{ $i }}].good" required /></label>
                     </div>
-                    <p class="profit" x-show="cost(rows[{{ $i }}]) > 0" :class="rows[{{ $i }}].sell > 0 && cost(rows[{{ $i }}]) > rows[{{ $i }}].sell ? 'loss' : 'gain'">كلفة القطعة <b x-text="cost(rows[{{ $i }}]).toLocaleString('en', { maximumFractionDigits: 2 })"></b>، {{ $line['sell'] > 0 ? 'وبتنباع بـ ' . $money($line['sell']) : 'وما إلها سعر بيع لسا' }}</p>
+                    <p class="profit" x-show="cost(rows[{{ $i }}]) > 0" :class="rows[{{ $i }}].sell > 0 && cost(rows[{{ $i }}]) > rows[{{ $i }}].sell ? 'loss' : 'gain'">كلفة المرطبان <b x-text="cost(rows[{{ $i }}]).toLocaleString('en', { maximumFractionDigits: 2 })"></b>، {{ $line['sell'] > 0 ? 'وبينباع بـ ' . $money($line['sell']) : 'وما إلو سعر بيع لسا' }}</p>
                 </fieldset>
             @endforeach
             <label class="inline-num">أجرة الشحن للطلبية كلها <x-admin.number name="shipping" x-model="ship" placeholder="0" /></label>
@@ -66,10 +72,10 @@
                 <li>@if ($line['image'])<img src="{{ $line['image'] }}" alt="" width="50" height="50" loading="lazy">@endif
                     <div><strong>{{ $line['name'] }}، {{ $line['size'] }}</strong><small>
                         @if ($line['answer'] === 'unavailable')مو متوفر عنده
-                        @elseif ($line['good'] !== null)وصل {{ Arabic::count($line['good'], 'قطعة', 'قطعتين', 'قطع') }} صالحة من {{ $line['arrived'] * $line['pack'] }}، كلفة القطعة {{ $line['cost'] !== null ? $money($line['cost']) : '—' }}
-                        @else{{ $cartons($line['cartons']) }} × {{ $line['pack'] }} قطعة @endif
+                        @elseif ($line['good'] !== null)وصل {{ Arabic::jars($line['arrived']) }}{{ $line['good'] < $line['arrived'] ? '، السليم منهم ' . number_format($line['good']) : '' }}، كلفة المرطبان {{ $line['cost'] !== null ? $money($line['cost']) : '—' }}
+                        @else{{ Arabic::jars($line['quantity']) }} @endif
                     </small></div>
-                    @if ($line['answer'] !== 'unavailable')<b>{{ $money(($line['arrived'] ?? $line['cartons']) * $line['price']) }}</b>@endif</li>
+                    @if ($line['answer'] !== 'unavailable')<b>{{ $money(($line['arrived'] ?? $line['quantity']) * $line['price']) }}</b>@endif</li>
             @endforeach
         </ul>
     @endif

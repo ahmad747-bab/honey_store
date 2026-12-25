@@ -1,6 +1,6 @@
 @extends('admin.layout')
 @section('title', 'الموردين')
-@section('subtitle', 'اطلب البضاعة، سجّل الجواب، ولما توصل بيزيد المخزون وبتنحسب الكلفة')
+@section('subtitle', 'اطلب البضاعة، المورد بيجاوب من صفحته، ولما توصل بيزيد المخزون وبتنحسب الكلفة')
 
 @php
     use App\Services\Admin\AdminSuppliers;
@@ -26,7 +26,7 @@
                             <tr data-href="{{ $open($order['id']) }}" data-row="{{ $order['id'] }}" class="{{ $current && $current['id'] === $order['id'] ? 'is-current' : '' }}">
                                 <th scope="row"><a href="{{ $open($order['id']) }}" data-soft>{{ $order['supplier'] }}</a><small><bdi>#{{ $order['id'] }}</bdi>، {{ $order['when'] }}</small></th>
                                 <td><span class="pill sp-{{ $order['status'] }}">{{ $order['label'] }}</span></td>
-                                <td><strong>{{ number_format($order['total']) }}</strong><small>{{ number_format($order['pieces']) }} قطعة</small></td>
+                                <td><strong>{{ number_format($order['total']) }}</strong><small>{{ \App\Support\Arabic::jars($order['jars']) }}</small></td>
                             </tr>
                         @endforeach
                         </tbody>

@@ -1,5 +1,5 @@
 /*
- * لوحة الإدارة: تنقّل سريع، تحديث حي، ورنّة الطلب الجديد.
+ * لوحة الإدارة: تنقّل سريع، تحديث حي، والتنبيهات (الجرس والرنّة).
  *
  *   data-live="name"   جزء من الصفحة يُستبدل وحده بنسخته الجديدة من السيرفر
  *   data-soft          رابط أو نموذج يعمل بدون إعادة تحميل الصفحة
@@ -15,15 +15,16 @@
     const $ = (s, root = document) => root.querySelector(s);
     const $$ = (s, root = document) => [...root.querySelectorAll(s)];
     const body = document.body;
+    const shelf = {};   // بديل الذاكرة إذا منعها المتصفح
     const memory = {
-        get: (k) => { try { return localStorage.getItem('admin.' + k); } catch { return null; } },
-        set: (k, v) => { try { localStorage.setItem('admin.' + k, v); } catch { /* وضع خاص */ } },
+        get: (k) => { try { return localStorage.getItem('admin.' + k); } catch { return shelf[k] ?? null; } },
+        set: (k, v) => { try { localStorage.setItem('admin.' + k, v); } catch { shelf[k] = String(v); } },
     };
 
     // ===== استبدال أجزاء الصفحة =====
     // نص كل جزء كما أرسله السيرفر (Alpine يغيّر العناصر بعدها، فلا نقارن بها)
     const sent = new Map($$('[data-live]').map((el) => [el.dataset.live, el.innerHTML]));
-    const fresh = new Set();   // طلبات وصلت والصفحة مفتوحة: تُضاء في القائمة
+    const fresh = new Set();   // وصلت والصفحة مفتوحة: يُضاء سطرها في القائمة ثواني. مثل order=76
     let stamp = body.dataset.stamp;
     let loadedAt = Date.now();
     let working = 0;
@@ -31,6 +32,15 @@
 
     // قائمة + تفاصيل: data-detail = اسم المتغيّر في الرابط الذي يفتح التفاصيل
     const hasDetail = (url) => new URL(url, location.href).searchParams.has($('.orders')?.dataset.detail);
+
+    /** هل يُفتح هذا الرابط مكانه في الصفحة الحالية، بلا إعادة تحميل؟ */
+    const isHere = (url) => new URL(url, location.href).pathname === location.pathname && hasDetail(url);
+
+    /** هل تفاصيل هذا الرابط هي المفتوحة الآن؟ */
+    const isOpen = (url) => {
+        const id = (u) => new URL(u, location.href).searchParams.get($('.orders')?.dataset.detail);
+        return isHere(url) && id(url) === id(location.href);
+    };
 
     const inUse = (el) => {
         const active = document.activeElement;
@@ -53,13 +63,19 @@
         if (complete) stamp = doc.body.dataset.stamp;
         loadedAt = Date.now();
         $('.orders')?.classList.toggle('has-order', hasDetail(location.href));
+        if (force) visited();
+        hear();
         light();
         window.dispatchEvent(new CustomEvent('admin:swapped'));
         return complete;
     }
 
     function light() {
-        for (const id of fresh) $(`[data-row="${id}"]`)?.classList.add('is-fresh');
+        const here = body.dataset.page === 'admin.home' ? 'order' : $('.orders')?.dataset.detail;   // الرئيسية فيها آخر الطلبات
+        for (const row of fresh) {
+            const [name, id] = row.split('=');
+            if (name === here) $(`[data-row="${id}"]`)?.classList.add('is-fresh');
+        }
     }
 
     /** يجلب صفحة ويستبدل أجزاءها. push = خطوة جديدة في سجل المتصفح، force = حتى لو كان الأدمن يكتب */
@@ -117,7 +133,8 @@
             return;
         }
         const copy = e.target.closest('[data-copy]');
-        if (copy) return void navigator.clipboard?.writeText(copy.dataset.copy).then(() => { const was = copy.textContent; copy.textContent = 'انتسخ'; setTimeout(() => (copy.textContent = was), 1500); });
+        if (copy && !navigator.clipboard) return void window.prompt('انسخه من هون:', copy.dataset.copy);   // النسخ التلقائي بده https
+        if (copy) return void navigator.clipboard.writeText(copy.dataset.copy).then(() => { const was = copy.textContent; copy.textContent = 'انتسخ'; setTimeout(() => (copy.textContent = was), 1500); });
         const link = e.target.closest('a[data-soft]');
         if (link) { e.preventDefault(); return void go(link.href); }
         const row = e.target.closest('[data-href]');
@@ -128,14 +145,6 @@
     document.addEventListener('click', (e) => {
         const cell = e.target.closest('td.tick');
         if (cell && e.target === cell) { e.stopPropagation(); $('input', cell).click(); }
-    }, true);
-
-    // خانات الأرقام تقبل ٠-٩ أيضاً وتحوّلها فوراً (قبل أن يقرأها Alpine)
-    document.addEventListener('input', (e) => {
-        const box = e.target;
-        if (!box.matches('[data-num]')) return;
-        const clean = box.value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[^0-9.]/g, '');
-        if (clean !== box.value) box.value = clean;
     }, true);
 
     // نموذج فيه تعديل لم يُحفظ (data-keep): التحديث الحي لا يمسحه
@@ -212,10 +221,10 @@
     }
 
     // ===== الرنّة =====
-    const bell = $('#bell');
+    const bell = $('#bell'), news = $('#news'), switcher = $('#sound'), outsider = $('#outside');
     let sound = memory.get('bell') !== 'off';
     let audio = null;
-    let owed = 0;   // رنّة منعها المتصفح (قبل أول كبسة بالصفحة): تُعزف عند أول كبسة إن كانت قريبة
+    let owed = null;   // رنّة منعها المتصفح (قبل أول كبسة بالصفحة): تُعزف عند أول كبسة إن كانت قريبة
 
     function strike(at, note) {
         // ضربة جرس: نغمة أساسية مع توافقيات الجرس النحاسي، وكل واحدة تخفت أسرع
@@ -231,63 +240,184 @@
         });
     }
 
-    async function ring() {
+    /** الطلب الجديد: ثلاث نغمات مرتين. غيره: نغمتين مرة واحدة، فتعرف الفرق من الصوت */
+    async function ring(order) {
+        bell.classList.remove('is-ringing');
+        void bell.offsetWidth;
+        bell.classList.add('is-ringing');
         if (!sound) return;
         try {
             audio ??= new (window.AudioContext || window.webkitAudioContext)();
             if (audio.state === 'suspended') await Promise.race([audio.resume(), new Promise((r) => setTimeout(r, 300))]);
         } catch { return; }
-        if (audio.state !== 'running') { owed = Date.now(); drawBell(); return; }
-        owed = 0;
+        if (audio.state !== 'running') { owed = { at: Date.now(), order }; drawBell(); return; }
+        owed = null;
         const now = audio.currentTime + .03;
-        [0, 1.05].forEach((round) => [1046.5, 1318.5, 1568].forEach((note, i) => strike(now + round + i * .17, note)));
-        window.dispatchEvent(new CustomEvent('admin:rang'));
+        if (order) [0, 1.05].forEach((round) => [1046.5, 1318.5, 1568].forEach((note, i) => strike(now + round + i * .17, note)));
+        else [1318.5, 987.8].forEach((note, i) => strike(now + i * .28, note));
+        window.dispatchEvent(new CustomEvent('admin:rang', { detail: order ? 'order' : 'other' }));
         drawBell();
     }
 
     function drawBell() {
-        bell.setAttribute('aria-pressed', sound);
         bell.classList.toggle('is-off', !sound);
-        bell.classList.toggle('is-owed', sound && owed > 0);
-        $('#bell-text').textContent = !sound ? 'الرنّة مطفية' : owed ? 'اكبس لتشتغل الرنّة' : 'الرنّة شغّالة';
+        bell.classList.toggle('is-owed', sound && !!owed);
+        $('#bell-text').textContent = !sound ? 'التنبيهات بلا رنّة' : owed ? 'اكبس لتسمع الرنّة' : 'التنبيهات';
+        switcher.setAttribute('aria-pressed', sound);
+        switcher.textContent = sound ? 'الرنّة شغّالة' : 'الرنّة مطفية';
+        outsider.hidden = !('Notification' in window) || Notification.permission !== 'default';
     }
 
-    bell.addEventListener('click', () => {
-        if (owed) { ring(); return; }
+    switcher.addEventListener('click', () => {
         sound = !sound;
         memory.set('bell', sound ? 'on' : 'off');
         drawBell();
-        if (sound) {
-            ring();
-            if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
-        }
+        if (sound) ring(true);   // عيّنة ليتأكد من الصوت
     });
-    document.addEventListener('pointerdown', () => { if (owed && Date.now() - owed < 60000 && !bell.matches(':hover')) ring(); });
+    outsider.addEventListener('click', () => Notification.requestPermission().then(drawBell).catch(() => {}));
+    document.addEventListener('pointerdown', () => { if (owed && Date.now() - owed.at < 60000) ring(owed.order); });
+
+    // ===== قائمة التنبيهات =====
+    const read = new Set();
+    const waiting = () => $$('.is-new', news);
+
+    function toggleNews(open) {
+        news.hidden = !open;
+        bell.setAttribute('aria-expanded', open);
+        if (open) { $('.news-list', news).scrollTop = 0; $('#arrivals').replaceChildren(); settle(); }
+    }
+    bell.addEventListener('click', () => toggleNews(news.hidden));
+    document.addEventListener('pointerdown', (e) => { if (!news.hidden && !e.target.closest('.bell-box, .arrivals')) toggleNews(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !news.hidden) { toggleNews(false); bell.focus(); } });
+    news.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-key]');
+        if (!item || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        toggleNews(false);
+        if (isHere(item.href)) { e.preventDefault(); go(item.href); }
+    });
+
+    /** العدد على الجرس. القائمة المفتوحة قدامه = شافها كلها */
+    function settle() {
+        for (const item of waiting()) if (read.has(item.dataset.key)) item.classList.replace('is-new', 'was-new');
+        if (!news.hidden && !document.hidden) markRead(waiting());
+        const count = waiting().length, badge = $('#bell-count');
+        badge.textContent = count;
+        badge.hidden = !count;
+    }
+
+    function markRead(items) {
+        if (!items.length) return;
+        const data = new FormData();
+        data.append('_token', $('meta[name=csrf-token]').content);
+        for (const item of items) {
+            read.add(item.dataset.key);
+            data.append('keys[]', item.dataset.key);
+            item.classList.replace('is-new', 'was-new');
+        }
+        fetch(news.dataset.read, { method: 'POST', body: data, headers: { Accept: 'application/json' }, keepalive: true }).catch(() => {});
+    }
+
+    /** الأدمن فتح صفحة بنفسه: تنبيهها صار مقروءاً وبطاقتها لا تلزم */
+    function visited() {
+        markRead(waiting().filter((item) => isOpen(item.href)));
+        $$('#arrivals .arrival').filter((card) => $('a', card) && isOpen($('a', card).href)).forEach((card) => card.remove());
+    }
+
+    // كل سطر يرن مرة واحدة على هذا المتصفح
+    const title = document.title;
+    let unseen = 0;
+    const remembered = () => JSON.parse(memory.get('news') ?? 'null');
+    const told = new Set(remembered() ?? []);
+
+    function hear() {
+        settle();
+        const before = remembered();
+        const items = $$('[data-key]', news).filter((item) => !told.has(item.dataset.key));
+        if (items.length || !before) {
+            items.reverse().forEach((item) => told.add(item.dataset.key));   // الأقدم أولاً
+            memory.set('news', JSON.stringify([...told].slice(-200)));
+        }
+        const loud = items.filter((item) => 'ring' in item.dataset);
+        if (!before || !loud.length) return;   // أول فتح للوحة على هذا المتصفح: القديم ليس خبراً
+
+        const cards = loud.map((item) => ({ key: item.dataset.key, head: $('strong', item).textContent, more: $('small', item).textContent, url: item.href }));
+        for (const { url } of cards) {
+            const row = new URL(url).search.slice(1);
+            fresh.add(row);
+            setTimeout(() => fresh.delete(row), 8000);
+        }
+        // لوحتان مفتوحتان = رنّة واحدة: أول واحدة تسجّل التنبيه هي التي ترن
+        const first = cards.some((card) => !before.includes(card.key));
+        if (first) ring(cards.some((card) => card.key.startsWith('order-')));
+        const many = cards.length > 3 && { head: `وصلك ${cards.length} ${cards.length > 10 ? 'تنبيه جديد' : 'تنبيهات جديدة'}`, more: 'كلها مكتوبة عند الجرس' };
+        (many ? [many] : cards).forEach(show);
+        if (document.hidden) {
+            unseen += cards.length;
+            document.title = `(${unseen}) ${(many || cards.at(-1)).head}`;
+            if (first) outside(many || cards.at(-1));
+        }
+    }
+
+    /** إشعار من المتصفح واللوحة ورا */
+    function outside(card) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const n = new Notification(card.head, { body: card.more, icon: '/favicon-192.png', tag: card.key ?? 'many', dir: 'rtl', lang: 'ar' });
+        n.onclick = () => { window.focus(); n.close(); if (!card.url) toggleNews(true); else if (isHere(card.url)) go(card.url); else location.href = card.url; };
+    }
+
+    /** بطاقة بزاوية اللوحة تقول ليش رن، وتختفي وحدها بعد 20 ثانية من النظر. بلا رابط = تفتح القائمة */
+    function show({ head, more, url }) {
+        const box = $('#arrivals');
+        const card = document.createElement('div');
+        card.className = 'arrival';
+        const text = document.createElement('p');
+        const strong = document.createElement('strong');
+        strong.textContent = head;
+        const line = document.createElement('span');
+        line.textContent = more;
+        text.append(strong, line);
+        card.append(text);
+        if (!url || !isOpen(url)) {   // صفحته مفتوحة قدامه: السبب يكفي
+            const open = document.createElement(url ? 'a' : 'button');
+            open.className = 'btn';
+            open.textContent = url ? 'افتحه' : 'شوفهم';
+            if (url) open.href = url; else open.type = 'button';
+            open.addEventListener('click', (e) => {
+                card.remove();
+                if (!url) return toggleNews(true);
+                if (e.metaKey || e.ctrlKey || e.shiftKey || !isHere(url)) return;
+                e.preventDefault();
+                go(url);
+            });
+            card.append(open);
+        }
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'arrival-close';
+        close.setAttribute('aria-label', 'إخفاء');
+        close.textContent = '×';
+        close.addEventListener('click', () => card.remove());
+        card.append(close);
+        box.prepend(card);
+        [...box.children].slice(3).forEach((old) => old.remove());
+        const fade = () => setTimeout(() => (document.hidden ? document.addEventListener('visibilitychange', fade, { once: true }) : card.remove()), 20000);
+        fade();
+    }
     drawBell();
 
     // ===== التحديث الحي =====
     const EVERY = 4000;
-    const page = +body.dataset.newest;
-    const title = document.title;
-    let last = Math.min(+(memory.get('last') ?? page), page);
-    let unseen = 0;
     let asking = false;
-    if (memory.get('last') === null || +memory.get('last') > page) memory.set('last', page);
 
     async function ask() {
         if (asking || working) return;
         asking = true;
         try {
-            const res = await fetch(`${body.dataset.liveUrl}?since=${last}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            const res = await fetch(body.dataset.liveUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
             if (res.status === 401 || res.status === 403) { location.reload(); return; }
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const now = await res.json();
             body.classList.remove('is-offline');
-            if (now.newest > last) {
-                last = now.newest;
-                if (now.count) arrived(now);
-                else memory.set('last', last);
-            }
             // الأوقات ("منذ دقيقة") تتجدد كل دقيقة حتى لو لم يتغيّر شيء
             if (now.stamp !== stamp || Date.now() - loadedAt > 60000) await load(location.href);
         } catch {
@@ -295,54 +425,6 @@
         } finally {
             asking = false;
         }
-    }
-
-    function arrived(now) {
-        now.orders.forEach((o) => fresh.add(o.id));
-        // لوحتان مفتوحتان = رنّة واحدة: أول واحدة تسجّل الرقم هي التي ترن
-        const first = now.newest > +(memory.get('last') ?? 0);
-        memory.set('last', now.newest);
-        if (first) ring();
-        show(now);
-        if (document.hidden) {
-            document.title = `(${unseen += now.count}) طلب جديد`;
-            if (first && 'Notification' in window && Notification.permission === 'granted') {
-                const o = now.orders[0];
-                const n = new Notification(now.count > 1 ? `وصل ${now.count} طلبات جديدة` : `طلب جديد #${o.id}`, { body: `${o.name}، ${o.city}، ${o.total} ليرة`, icon: '/favicon-192.png', tag: 'order', dir: 'rtl', lang: 'ar' });
-                n.onclick = () => { window.focus(); go(o.url); n.close(); };
-            }
-        }
-    }
-
-    function show(now) {
-        const box = $('#arrivals');
-        const list = now.count > now.orders.length ? [{ many: now.count, url: now.orders[0].url }] : now.orders;
-        for (const o of list) {
-            const card = document.createElement('div');
-            card.className = 'arrival';
-            const text = document.createElement('p');
-            const head = document.createElement('strong');
-            head.textContent = o.many ? `وصل ${o.many} طلب جديد` : `طلب جديد #${o.id}`;
-            const more = document.createElement('span');
-            more.textContent = o.many ? 'وإنت بعيد عن اللوحة' : `${o.name}، ${o.city}، ${o.total} ليرة`;
-            text.append(head, more);
-            const open = document.createElement('a');
-            open.className = 'btn';
-            open.href = o.url;
-            open.textContent = 'افتحه';
-            if (o.many) { open.textContent = 'شوفهم'; open.href = o.url.split('?')[0] + '?status=pending'; }
-            if (body.dataset.page === 'admin.orders') open.dataset.soft = '';
-            open.addEventListener('click', () => card.remove());
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'arrival-close';
-            close.setAttribute('aria-label', 'إخفاء');
-            close.textContent = '×';
-            close.addEventListener('click', () => card.remove());
-            card.append(text, open, close);
-            box.prepend(card);
-        }
-        [...box.children].slice(3).forEach((card) => card.remove());
     }
 
     // المتصفح يبطّئ مؤقتات التبويب المخفي، ومؤقت الـ Worker لا: الرنّة تصل واللوحة ورا
@@ -356,8 +438,11 @@
         if (document.hidden) return;
         unseen = 0;
         document.title = title;
+        settle();
         ask();
     });
+    visited();
+    hear();
     ask();
 
     // ===== صفحة الطلبات: التحديد والعمل الجماعي =====

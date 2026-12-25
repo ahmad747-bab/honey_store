@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Models\BusinessProfile;
+use App\Models\Order;
+use App\Models\OrderStatusEvent;
+use App\Models\SupportMessage;
+use App\Models\User;
+use App\Support\Arabic;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * تنبيهات اللوحة: كل ما يصل من برّا (زبون، مورد، تاجر، مندوب). ما يفعله الأدمن بنفسه لا يُكتب هنا.
+ * تُقرأ من أحداث المتجر نفسها، ونحفظ لكل أدمن المقروء منها فقط.
+ *
+ * القاعدة: ما ينتظر جواب الأدمن يرن ويُعدّ على الجرس، وما هو للعلم فقط يُكتب بلا رنّة.
+ */
+class AdminNews
+{
+    /** النوع ← الصفحة، اسم المتغيّر في رابطها، الأيقونة، وهل يرن */
+    private const KINDS = [
+        'order'     => ['admin.orders', 'order', 'orders', true],
+        'supply'    => ['admin.suppliers', 'supply', 'suppliers', true],
+        'business'  => ['admin.business', 'account', 'business', true],
+        'message'   => ['admin.messages', 'message', 'messages', true],
+        'cancelled' => ['admin.orders', 'order', 'close', false],
+        'delivered' => ['admin.orders', 'order', 'couriers', false],
+    ];
+
+    private const SHOWN = 40;
+    private const RING_HOURS = 12;   // أقدم من هيك: يبقى رقماً على الجرس بلا رنّة
+    private const NEW_DAYS = 7;
+
+    public function __construct(private readonly AdminSuppliers $suppliers)
+    {
+    }
+
+    /** @return list<array{key:string, kind:string, icon:string, title:string, text:string, url:string, when:string, new:bool, rings:bool}> الأحدث أولاً */
+    public function list(User $admin): array
+    {
+        $read = $this->read($admin);
+
+        return collect([...$this->orders(), ...$this->supplies(), ...$this->business(), ...$this->messages(), ...$this->endings()])
+            ->sortByDesc('at')->take(self::SHOWN)
+            ->map(function (array $n) use ($read) {
+                [$page, $name, $icon, $rings] = self::KINDS[$n['kind']];
+                // جديد = يرن وينتظر الأدمن ولم يشفه بعد
+                $new = $rings && ! $n['handled'] && ! in_array($n['key'], $read, true) && $n['at']->gte(now()->subDays(self::NEW_DAYS));
+
+                return [
+                    'key' => $n['key'], 'kind' => $n['kind'], 'icon' => $icon, 'title' => $n['title'], 'text' => $n['text'],
+                    'url' => route($page, [$name => $n['id']]), 'when' => Arabic::ago($n['at']),
+                    'new' => $new, 'rings' => $new && $n['at']->gte(now()->subHours(self::RING_HOURS)),
+                ];
+            })->values()->all();
+    }
+
+    /** @param list<string> $keys */
+    public function markRead(User $admin, array $keys): void
+    {
+        Cache::forever("admin-news:{$admin->id}", array_slice(array_values(array_unique([...$this->read($admin), ...$keys])), -300));
+    }
+
+    private function read(User $admin): array
+    {
+        return Cache::get("admin-news:{$admin->id}", []);
+    }
+
+    // ===== المصادر =====
+
+    private function orders(): array
+    {
+        return Order::with('user', 'address')->latest('created_at')->limit(self::SHOWN)->get()
+            ->map(fn (Order $o) => $this->item('order', $o->id, $o->created_at, 'طلب جديد ' . $this->number($o->id),
+                $this->line([$o->user?->full_name, $o->address?->city, number_format((float) $o->total_price) . ' ليرة']), $o->order_status !== 'pending'))->all();
+    }
+
+    private function supplies(): array
+    {
+        return array_map(fn (array $a) => $this->item('supply', $a['id'], $a['at'], "جواب من {$a['name']}", "{$a['text']} ({$this->number($a['id'])})", $a['handled']), $this->suppliers->answers(self::SHOWN));
+    }
+
+    /** طلب الحساب نفسه، ثم كل رد من صاحبه، ثم كل تعديل لملفه بعد قرار */
+    private function business(): array
+    {
+        return BusinessProfile::with('user')->orderByRaw("CASE WHEN approval_status = 'pending' THEN 0 ELSE 1 END")->latest('id')->limit(self::SHOWN)->get()->flatMap(function (BusinessProfile $p) {
+            $name = $p->business_name ?: $p->user?->full_name;
+            $steps = $p->reviews ?? [];
+            $waiting = $p->approval_status === 'pending' && $p->info_requested_at === null;
+            $news = [['', $p->created_at, "{$p->typeLabel()} جديد" . ($waiting && ! $steps ? ' بدو موافقة' : ''), $this->line([$name, $name === $p->user?->full_name ? null : $p->user?->full_name])]];
+            foreach ($steps as $n => $step) {
+                if ($step['decision'] === 'reply') {
+                    $news[] = ["-r{$n}", CarbonImmutable::parse($step['at']), "رد من {$name}", 'بعت اللي ناقص بملفه' . ($waiting && $n === count($steps) - 1 ? '، وناطر قرارك' : '')];
+                }
+            }
+            if ($waiting && $steps && end($steps)['decision'] !== 'reply') {
+                $sent = max($p->application['submittedAt'] ?? '', $p->application['license']['submittedAt'] ?? '') ?: end($steps)['at'];
+                $news[] = ['-e' . count($steps), CarbonImmutable::parse($sent), "{$name} عدّل ملفه", 'بعته من جديد، وناطر قرارك'];
+            }
+
+            // الأخير وحده ينتظر القرار، وما قبله صار من الماضي
+            return array_map(fn (int $i) => $this->item('business', $p->id, $news[$i][1], $news[$i][2], $news[$i][3], ! $waiting || $i < count($news) - 1, $news[$i][0]), array_keys($news));
+        })->all();
+    }
+
+    private function messages(): array
+    {
+        return SupportMessage::latest('id')->limit(self::SHOWN)->get()
+            ->map(fn (SupportMessage $m) => $this->item('message', $m->id, $m->created_at, "رسالة من {$m->full_name}", $m->subject, $m->status !== 'new'))->all();
+    }
+
+    /** للعلم: زبون لغى طلبه، أو المندوب سلّمه من تطبيقه */
+    private function endings(): array
+    {
+        return OrderStatusEvent::with('order.user', 'order.delivery.courier')
+            ->where(fn ($q) => $q->where(['status' => 'cancelled', 'note' => 'customer'])->orWhere(fn ($q) => $q->where(['status' => 'delivered', 'note' => 'courier'])))
+            ->latest('id')->limit(self::SHOWN)->get()->map(function (OrderStatusEvent $e) {
+                $customer = $e->order->user?->full_name ?? 'الزبون';
+                [$title, $text] = $e->status === 'cancelled'
+                    ? ['انلغى الطلب ' . $this->number($e->order_id), "{$customer} لغاه قبل ما يتأكد"]
+                    : ['وصل الطلب ' . $this->number($e->order_id), $this->line([$customer, ($by = $e->order->delivery?->courier?->full_name) ? "مع {$by}" : null])];
+
+                return $this->item($e->status, $e->order_id, $e->created_at, $title, $text, true);
+            })->all();
+    }
+
+    private function item(string $kind, int $id, ?CarbonInterface $at, string $title, string $text, bool $handled, string $step = ''): array
+    {
+        return ['key' => "{$kind}-{$id}{$step}", 'kind' => $kind, 'id' => $id, 'at' => $at ?? CarbonImmutable::createFromTimestamp(0), 'title' => $title, 'text' => $text, 'handled' => $handled];
+    }
+
+    /** # تبقى قبل الرقم داخل النص العربي، وفي إشعار المتصفح أيضاً */
+    private function number(int $id): string
+    {
+        return "\u{2066}#{$id}\u{2069}";
+    }
+
+    private function line(array $parts): string
+    {
+        return implode('، ', array_filter($parts));
+    }
+}

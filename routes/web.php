@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CouriersController;
 use App\Http\Controllers\Admin\HomeController;
 use App\Http\Controllers\Admin\LiveController;
 use App\Http\Controllers\Admin\MessagesController;
+use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\Admin\OffersController;
 use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ProductsController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\AuthTierController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\SupplierPageController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -53,6 +55,15 @@ Route::view('/vision', 'vision')->name('vision');
 Route::view('/mission', 'mission')->name('mission');
 Route::view('/goals', 'goals')->name('goals');
 Route::view('/why', 'why')->name('why');
+
+// صفحة المورد: رابط خاص يصله بواتساب، بلا حساب (الرمز في الرابط هو ما يعرّفه)
+Route::controller(SupplierPageController::class)->prefix('supplier/{token}')->name('supplier.')->group(function () {
+    Route::get('/', 'show')->name('page');
+    Route::get('/stamp', 'stamp')->name('stamp');
+    Route::post('/answer/{supply}', 'answer')->whereNumber('supply')->name('answer');
+    Route::post('/price', 'price')->name('price');
+    Route::post('/prices', 'prices')->name('prices');
+});
 
 // الدخول وإنشاء الحساب (للزوار فقط)
 Route::middleware('guest')->group(function () {
@@ -116,7 +127,8 @@ Route::middleware('auth')->group(function () {
 // لوحة الإدارة: لحساب الأدمن فقط
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', HomeController::class)->name('home');
-    Route::get('/live', LiveController::class)->name('live');   // التحديث الحي والرنّة
+    Route::get('/live', LiveController::class)->name('live');   // التحديث الحي
+    Route::post('/news/read', NewsController::class)->name('news.read');   // تنبيهات الجرس
 
     Route::controller(OrdersController::class)->prefix('orders')->group(function () {
         Route::get('/', 'index')->name('orders');
@@ -178,6 +190,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/order', 'create')->name('suppliers.create');
         Route::post('/order', 'store')->name('suppliers.store');
         Route::post('/{supply}/answer', 'answer')->whereNumber('supply')->name('suppliers.answer');
+        Route::post('/{supply}/accept', 'accept')->whereNumber('supply')->name('suppliers.accept');
         Route::post('/{supply}/receive', 'receive')->whereNumber('supply')->name('suppliers.receive');
         Route::post('/{supply}/cancel', 'cancel')->whereNumber('supply')->name('suppliers.cancel');
     });

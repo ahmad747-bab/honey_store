@@ -14,7 +14,7 @@
         ['business', 'admin.business', 'التجار والصيادلة', 'business'],
         ['suppliers', 'admin.suppliers', 'الموردين', 'suppliers'],
         ['couriers', 'admin.couriers', 'المندوبين', 'couriers'],
-        ['messages', 'admin.messages', 'الرسايل', 'messages'],
+        ['messages', 'admin.messages', 'رسايل الزباين', 'messages'],
     ];
 @endphp
 <!DOCTYPE html>
@@ -31,13 +31,14 @@
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
     {{-- قبل Alpine: يحفظ نسخة الصفحة كما أرسلها السيرفر ليقارن بها عند التحديث --}}
+    <script defer src="{{ asset('js/numbers.js') }}?v={{ filemtime(public_path('js/numbers.js')) }}"></script>
     <script defer src="{{ asset('js/admin.js') }}?v={{ filemtime(public_path('js/admin.js')) }}"></script>
     <script defer src="{{ asset('vendor/alpine-3.14.1.min.js') }}"></script>
     @stack('head')
 </head>
 {{-- data-live = جزء يتحدّث وحده بدون إعادة تحميل الصفحة (public/js/admin.js) --}}
 <body x-data="{ menu: false }" @keydown.escape="menu = false" @admin:swapped.window="menu = false"
-      data-page="{{ Route::currentRouteName() }}" data-stamp="{{ $liveStamp ?? '' }}" data-newest="{{ $newestOrder ?? 0 }}" data-live-url="{{ route('admin.live') }}">
+      data-page="{{ Route::currentRouteName() }}" data-stamp="{{ $liveStamp ?? '' }}" data-live-url="{{ route('admin.live') }}">
 <div class="shell">
     <aside class="side" :class="menu && 'is-open'">
         <div class="side-top">
@@ -73,7 +74,7 @@
         <header class="page-head">
             <div class="page-title"><h1>@yield('title')</h1>@hasSection('subtitle')<p>@yield('subtitle')</p>@endif</div>
             @yield('tools')
-            <button type="button" class="bell" id="bell" aria-pressed="true" title="رنّة الطلب الجديد"><x-admin.icon name="bell" /><span id="bell-text">الرنّة شغّالة</span></button>
+            @include('admin.news')
         </header>
         <div data-live="notes" class="notes">
         @if (session('done'))<div class="note" role="status"><x-admin.icon name="done" /><span>{{ session('done') }}</span></div>@endif

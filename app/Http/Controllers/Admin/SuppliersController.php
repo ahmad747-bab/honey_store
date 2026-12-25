@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\ReadsSupplyForms;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminSuppliers;
 use Illuminate\Contracts\View\View;
@@ -11,8 +12,7 @@ use Illuminate\Http\Request;
 /** الموردون وطلبات التوريد. المنطق في AdminSuppliers */
 class SuppliersController extends Controller
 {
-    private const PRICE = ['numeric', 'gt:0', 'max:100000000'];
-    private const PACK = ['integer', 'min:1', 'max:1000'];
+    use ReadsSupplyForms;
 
     public function __construct(private readonly AdminSuppliers $suppliers)
     {
@@ -53,21 +53,17 @@ class SuppliersController extends Controller
         ], ['name.required' => 'اكتب اسم المورد.', '*.max' => 'في نص أطول من اللازم.']);
         $id = $this->suppliers->saveSupplier($supplier, $data + ['is_active' => $supplier === null || $request->boolean('is_active')]);
 
-        return redirect()->route('admin.suppliers.list', ['supplier' => $id])->with('done', $supplier === null ? "انضاف المورد {$data['name']}. ضيف أسعاره هلأ." : "انحفظت معلومات {$data['name']}.");
+        return redirect()->route('admin.suppliers.list', ['supplier' => $id])->with('done', $supplier === null ? "انضاف المورد {$data['name']}. ضيف أسعاره، أو ابعتله رابط صفحته وهو بيعبّيها." : "انحفظت معلومات {$data['name']}.");
     }
 
     public function price(Request $request, int $supplier): RedirectResponse
     {
-        $data = $request->validate(['size' => ['required', 'integer'], 'pack' => ['required', ...self::PACK], 'price' => ['required', ...self::PRICE]], $this->messages());
-
-        return back()->with('done', $this->suppliers->savePrice($supplier, (int) $data['size'], (int) $data['pack'], (float) $data['price']));
+        return back()->with('done', $this->suppliers->savePrice($supplier, ...array_values($this->readPrice($request))));
     }
 
     public function prices(Request $request, int $supplier): RedirectResponse
     {
-        $data = $request->validate(['rows' => ['required', 'array'], 'rows.*.pack' => ['required', ...self::PACK], 'rows.*.price' => ['required', ...self::PRICE], 'rows.*.remove' => ['nullable', 'boolean']], $this->messages());
-
-        return back()->with('done', $this->suppliers->savePrices($supplier, array_map(fn ($r) => ['pack' => (int) $r['pack'], 'price' => (float) $r['price'], 'remove' => (bool) ($r['remove'] ?? false)], $data['rows'])));
+        return back()->with('done', $this->suppliers->savePrices($supplier, $this->readPrices($request)));
     }
 
     /** نموذج طلب توريد. variant = وصلنا من زر "اطلب من المورد" على حجم خلص */
@@ -88,41 +84,36 @@ class SuppliersController extends Controller
     {
         $data = $request->validate([
             'supplier' => ['required', 'integer'], 'notes' => ['nullable', 'string', 'max:500'], 'lines' => ['required', 'array'],
-            'lines.*.cartons' => ['nullable', 'integer', 'min:0', 'max:1000'], 'lines.*.price' => ['required', ...self::PRICE],
+            'lines.*.quantity' => ['nullable', 'integer', 'min:0', 'max:100000'], 'lines.*.price' => ['required', ...self::PRICE],
         ], $this->messages());
-        $id = $this->suppliers->place((int) $data['supplier'], array_map(fn ($l) => ['cartons' => (int) ($l['cartons'] ?? 0), 'price' => (float) $l['price']], $data['lines']), $data['notes'] ?? null, $request->user());
+        $id = $this->suppliers->place((int) $data['supplier'], array_map(fn ($l) => ['quantity' => (int) ($l['quantity'] ?? 0), 'price' => (float) $l['price']], $data['lines']), $data['notes'] ?? null, $request->user());
 
-        return redirect()->route('admin.suppliers', ['supply' => $id])->with('done', "انحفظ طلب التوريد #{$id}. ابعته للمورد بواتساب، وبعدها سجّل جوابه.");
+        return redirect()->route('admin.suppliers', ['supply' => $id])->with('done', "انحفظ طلب التوريد #{$id}. ابعته للمورد، وأول ما يجاوب بترن اللوحة.");
     }
 
     public function answer(Request $request, int $supply): RedirectResponse
     {
-        $data = $request->validate(['answers' => ['required', 'array'], 'answers.*.answer' => ['required', 'in:agreed,other_price,unavailable'], 'answers.*.price' => ['nullable', ...self::PRICE]], $this->messages());
+        return back()->with('done', $this->suppliers->answer($supply, $this->readAnswers($request)));
+    }
 
-        return back()->with('done', $this->suppliers->answer($supply, array_map(fn ($a) => ['answer' => $a['answer'], 'price' => isset($a['price']) ? (float) $a['price'] : null], $data['answers'])));
+    /** موافق على السعر الآخر الذي طلبه المورد من صفحته */
+    public function accept(int $supply): RedirectResponse
+    {
+        return back()->with('done', $this->suppliers->accept($supply));
     }
 
     public function receive(Request $request, int $supply): RedirectResponse
     {
         $data = $request->validate([
-            'lines' => ['required', 'array'], 'lines.*.cartons' => ['required', 'integer', 'min:0', 'max:1000'], 'lines.*.good' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'lines' => ['required', 'array'], 'lines.*.arrived' => ['required', 'integer', 'min:0', 'max:100000'], 'lines.*.good' => ['required', 'integer', 'min:0', 'max:100000'],
             'shipping' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ], $this->messages());
 
-        return back()->with('done', $this->suppliers->receive($supply, array_map(fn ($l) => ['cartons' => (int) $l['cartons'], 'good' => (int) $l['good']], $data['lines']), (float) ($data['shipping'] ?? 0)));
+        return back()->with('done', $this->suppliers->receive($supply, array_map(fn ($l) => ['arrived' => (int) $l['arrived'], 'good' => (int) $l['good']], $data['lines']), (float) ($data['shipping'] ?? 0)));
     }
 
     public function cancel(int $supply): RedirectResponse
     {
         return back()->with('done', $this->suppliers->cancel($supply));
-    }
-
-    private function messages(): array
-    {
-        return [
-            'size.*' => 'اختار الحجم.', '*.pack.*' => 'عدد القطع بالكرتونة لازم يكون رقم صحيح.', 'pack.*' => 'عدد القطع بالكرتونة لازم يكون رقم صحيح.', 'rows.*.pack.*' => 'عدد القطع بالكرتونة لازم يكون رقم صحيح.',
-            'price.*' => 'سعر الكرتونة لازم يكون رقم أكبر من صفر.', 'rows.*.price.*' => 'سعر الكرتونة لازم يكون رقم أكبر من صفر.', 'lines.*.price.*' => 'سعر الكرتونة لازم يكون رقم أكبر من صفر.', 'answers.*.price.*' => 'السعر الجديد لازم يكون رقم أكبر من صفر.',
-            'answers.*.answer.*' => 'سجّل جواب المورد لكل الأصناف.', 'lines.*.cartons.*' => 'عدد الكراتين لازم يكون رقم صحيح.', 'lines.*.good.*' => 'القطع الصالحة لازم تكون رقم صحيح.', 'shipping.*' => 'أجرة الشحن لازم تكون رقم.',
-        ];
     }
 }

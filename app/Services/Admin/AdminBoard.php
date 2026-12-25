@@ -78,12 +78,13 @@ class AdminBoard
             ['key' => 'late', 'count' => $orders['late'], 'label' => 'طلبات متأخرة', 'route' => 'admin.orders', 'query' => ['status' => 'late']],
             ['key' => 'handover', 'count' => $orders['preparing'], 'label' => 'طلبات ناطرة تطلع مع مندوب', 'route' => 'admin.orders', 'query' => ['status' => 'preparing']],
             ['key' => 'business', 'count' => $waiting['business'], 'label' => 'تجار وصيادلة ناطرين موافقة', 'route' => 'admin.business', 'query' => ['status' => 'pending']],
+            ['key' => 'supply', 'count' => SupplyOrder::where('status', 'priced')->count(), 'label' => 'موردين عطوا سعر تاني', 'route' => 'admin.suppliers', 'query' => ['status' => 'priced']],
             ['key' => 'messages', 'count' => $waiting['messages'], 'label' => 'رسايل ما انقرت', 'route' => 'admin.messages', 'query' => []],
             ['key' => 'products', 'count' => $waiting['products'], 'label' => 'أحجام خلصت من المخزون', 'route' => 'admin.products', 'query' => ['status' => 'out']],
         ], fn (array $task) => $task['count'] > 0));
     }
 
-    /** رقم آخر طلب: التحديث الحي يعرف منه الطلبات الجديدة */
+    /** رقم آخر طلب: قسم الأدمن في التطبيق يعرف منه الطلبات الجديدة */
     public function newestOrder(): int
     {
         return (int) Order::max('id');
@@ -104,7 +105,7 @@ class AdminBoard
             DB::selectOne("SELECT md5(string_agg(CONCAT_WS(',', id, name_ar, image_url, is_active), ';' ORDER BY id)) AS products FROM products"),
             DB::selectOne("SELECT (SELECT MAX(id) FROM courier_settlements) AS cash, (SELECT md5(string_agg(CONCAT_WS(',', id, first_name, last_name, phone, is_active), ';' ORDER BY id)) FROM users WHERE role = 'courier') AS couriers, (SELECT CONCAT(COUNT(*), MAX(id), MAX(updated_at)) FROM support_messages) AS messages"),
             DB::selectOne("SELECT md5(string_agg(CONCAT_WS(',', id, is_active, ends_at, updated_at, starts_at <= ?, ends_at <= ?), ';' ORDER BY id)) AS offers FROM offers", [now(), now()]),
-            DB::selectOne("SELECT (SELECT md5(string_agg(CONCAT_WS(',', id, status, updated_at), ';' ORDER BY id)) FROM supply_orders) AS supply, (SELECT MAX(updated_at) FROM supplier_prices) AS prices, (SELECT CONCAT(COUNT(*), MAX(updated_at)) FROM suppliers) AS suppliers"),
+            DB::selectOne("SELECT (SELECT md5(string_agg(CONCAT_WS(',', id, status, updated_at), ';' ORDER BY id)) FROM supply_orders) AS supply, (SELECT CONCAT(COUNT(*), MAX(updated_at)) FROM supplier_prices) AS prices, (SELECT CONCAT(COUNT(*), MAX(updated_at)) FROM suppliers) AS suppliers"),
         ]));
     }
 
