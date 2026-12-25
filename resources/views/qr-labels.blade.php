@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $isAr ? 'ملصقات العبوات | عسل إسراء الملكي' : 'Jar labels | Esraa Royal Honey' }}</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=El+Messiri:wght@700&display=swap">
+    @include('partials.fonts')
     <style>
         * { box-sizing: border-box; margin: 0; }
         body { font-family: 'Cairo', sans-serif; background: #fff8ec; color: #3a1a06; padding: 28px 20px; }

@@ -71,7 +71,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'ar_SY' }}">
 <meta name="twitter:card" content="summary_large_image">
-<script src="https://cdn.tailwindcss.com"></script>
+<script src="{{ asset('vendor/tailwind-3.4.17.js') }}"></script>
 <script>
     tailwind.config = {
         theme: {
@@ -88,10 +88,8 @@
     };
 </script>
 @include('partials.cart-store')
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=El+Messiri:wght@500;600;700&display=swap" rel="stylesheet">
+<script defer src="{{ asset('vendor/alpine-3.14.1.min.js') }}"></script>
+@include('partials.fonts')
 
 <style>
     :root {

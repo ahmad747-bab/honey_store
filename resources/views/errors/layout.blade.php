@@ -11,9 +11,7 @@
     <meta name="robots" content="noindex">
     <title>@yield('code') — @yield('title_ar') | عسل إسراء الملكي</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=El+Messiri:wght@700&display=swap" rel="stylesheet">
+    @include('partials.fonts')
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         html, body { margin: 0; min-height: 100%; }
