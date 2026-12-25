@@ -28,12 +28,17 @@ class BusinessController extends Controller
             'email'           => ['required', 'email', 'max:150'],
             'phone'           => ['required', 'string', 'max:25'],
             'businessName'    => ['required', 'string', 'min:2', 'max:150'],
+            'referenceNumber' => ['required', 'string', 'min:3', 'max:60'],
             'city'            => ['required', Rule::in(array_keys(config('store.cities')))],
             'detailedAddress' => ['required', 'string', 'min:3', 'max:500'],
             'additionalInfo'  => ['nullable', 'string', 'max:1000'],
+        ], [
+            'referenceNumber.required' => __('الرقم الرسمي مطلوب لمراجعة حسابك.'),
+            'referenceNumber.min'      => __('الرقم الرسمي قصير جداً.'),
+            'businessName.*'           => __('يرجى إدخال اسم النشاط أو الصيدلية.'),
         ]);
 
-        return response()->json($this->business->submit($request->user(), $data), 201);
+        return response()->json($this->business->submit($request->user(), $data, $request->file('document')), 201);
     }
 
     public function license(Request $request): JsonResponse

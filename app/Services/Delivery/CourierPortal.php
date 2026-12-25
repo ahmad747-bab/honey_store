@@ -13,7 +13,6 @@ use App\Services\MobileApp\AppPush;
 use App\Services\Notify\PageNotices;
 use App\Support\Arabic;
 use App\Support\PublicLink;
-use Carbon\CarbonImmutable;
 
 /**
  * صفحة المندوب من رابطه الخاص، بلا حساب: طلباته، ومشاركة موقعه مع الزبون الذي يتوجه إليه الآن.
@@ -42,7 +41,7 @@ class CourierPortal
             'name'   => $courier->first_name,
             'orders' => $orders->all(),
             'ready'  => $orders->whereIn('stage', ['out_for_delivery', 'arrived'])->count(),
-            'today'  => Delivery::where('courier_id', $courier->id)->where('delivered_at', '>=', CarbonImmutable::now(config('store.timezone'))->startOfDay()->utc())->whereHas('order', fn ($q) => $q->where('order_status', 'delivered'))->count(),
+            'today'  => $this->app->deliveredToday($courier),
             'cash'   => $this->couriers->cashWith($courier->id),
             'live'   => $live ? ['id' => $live['id'], 'name' => $live['first'], 'to' => $live['to']] : null,
         ];
@@ -99,16 +98,18 @@ class CourierPortal
         $to = $this->app->destination($d);
         $place = implode('، ', array_filter([$address?->city, $address?->area, $address?->street_address]));
         $user = $order->user;
+        $name = $address?->recipientName($user) ?? (string) $user?->full_name;
+        $phone = $address?->recipientPhone($user) ?? (string) $user?->phone;
 
         return [
             'id'      => $d->id,
             'order'   => $order->id,
             'stage'   => $this->app->stage($d),
             'live'    => $this->app->tracking($d)['active'] && in_array($this->app->stage($d), ['out_for_delivery', 'arrived'], true),
-            'name'    => $user?->full_name ?: 'زبون',
-            'first'   => $user?->first_name ?: 'الزبون',
-            'phone'   => (string) $user?->phone,
-            'whatsapp' => Arabic::whatsapp($user?->phone, $this->letter($d)),
+            'name'    => $name ?: 'زبون',
+            'first'   => $address?->recipient_name ? strtok($name, ' ') : ($user?->first_name ?: 'الزبون'),
+            'phone'   => $phone,
+            'whatsapp' => Arabic::whatsapp($phone, $this->letter($d)),
             'place'   => $place,
             'details' => $address?->details,
             'notes'   => $d->delivery_notes,
@@ -124,7 +125,7 @@ class CourierPortal
     /** ما يدفعه الزبون بيده عند الاستلام (0 = دافع من قبل) */
     public static function due(Order $order): float
     {
-        return $order->payment_method === 'cash_on_delivery' && ($order->payment?->status ?? 'pending') === 'pending' ? (float) $order->total_price : 0.0;
+        return AppCourier::due($order);
     }
 
     /** رسالة المندوب للزبون: يعرّف عن نفسه ومعها رابط التتبّع */

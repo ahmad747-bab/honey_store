@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\BusinessProfile;
+use App\Models\Delivery;
+use App\Models\Order;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Services\Admin\AdminBusiness;
+use App\Services\Admin\AdminNews;
 use App\Services\MobileApp\AppCourier;
 use App\Services\MobileApp\AppId;
 use App\Services\Store\Contracts\OrderService;
@@ -81,7 +85,7 @@ class AppFeaturesTest extends TestCase
     {
         $user = $this->makeCustomer();
         $settings = ['locale' => 'en', 'theme' => 'dark', 'automaticDirection' => true, 'layoutDirection' => 'ltr'];
-        $data = $this->sample('AccountData', $this->as($user)->patchJson('/app/api/account', ['fullName' => 'ليلى الأحمد', 'phone' => '+963933445566', 'appPreferences' => $settings])->assertOk()->json());
+        $data = $this->sample('AccountData', $this->as($user)->patchJson('/app/api/account', ['fullName' => 'ليلى الأحمد', 'phone' => '+963933445566', 'currentPassword' => 'secret-pass-1', 'appPreferences' => $settings])->assertOk()->json());
 
         $this->assertSame(['ليلى الأحمد', '+963933445566', $settings], [$data['user']['fullName'], $data['user']['phone'], $data['appPreferences']]);
         $this->getJson('/app/api/account')->assertJsonPath('appPreferences.theme', 'dark');
@@ -95,11 +99,19 @@ class AppFeaturesTest extends TestCase
         $user = $this->makeCustomer();
         $this->as($user)->getJson('/app/api/account/professional-application')->assertOk()->assertJsonPath('nextStep', 'none');
 
-        $application = ['accountType' => 'pharmacist', 'fullName' => 'سامر', 'email' => $user->email, 'phone' => '0911222333', 'businessName' => 'صيدلية الشفاء', 'city' => 'homs', 'detailedAddress' => 'شارع الحضارة'];
-        $sent = $this->sample('ProfessionalApplicationResponse', $this->postJson('/app/api/account/professional-application', $application)->assertCreated()->json());
-        $this->assertSame(['pharmacist_license_upload', 'pending', 'pharmacist'], [$sent['nextStep'], $sent['application']['approvalStatus'], $sent['user']['accountType']]);
+        $application = ['accountType' => 'pharmacist', 'fullName' => 'سامر', 'email' => $user->email, 'phone' => '0911222333', 'businessName' => 'صيدلية الشفاء', 'referenceNumber' => 'N-4471', 'city' => 'homs', 'detailedAddress' => 'شارع الحضارة'];
+        $photo = fn () => UploadedFile::fake()->image('license.jpg');
+        // بلا رقم أو بلا صورة: الطلب ما بيمشي، ولا يصل للأدمن شي ناقص
+        $this->postJson('/app/api/account/professional-application', array_diff_key($application, ['referenceNumber' => 1]))->assertStatus(422);
+        $this->postJson('/app/api/account/professional-application', $application)->assertStatus(400)->assertJsonPath('code', 'DOCUMENT_REQUIRED');
+        $this->assertDatabaseMissing('business_profiles', ['user_id' => $user->id]);
 
-        $this->sample('PharmacistLicenseStatusResponse', $this->getJson('/app/api/account/pharmacist-license')->assertOk()->assertJsonPath('document', null)->json());
+        $sent = $this->sample('ProfessionalApplicationResponse', $this->post('/app/api/account/professional-application', $application + ['document' => $photo()], ['Accept' => 'application/json'])->assertCreated()->json());
+        $this->assertSame(['verification_status', 'pending', 'pharmacist', 'N-4471', true, false], [$sent['nextStep'], $sent['application']['approvalStatus'], $sent['user']['accountType'],
+            $sent['application']['referenceNumber'], $sent['application']['hasDocument'], $sent['application']['needsReply']]);
+        $this->assertDatabaseHas('business_profiles', ['user_id' => $user->id, 'reference_number' => 'N-4471', 'approval_status' => 'pending']);
+
+        $this->sample('PharmacistLicenseStatusResponse', $this->getJson('/app/api/account/pharmacist-license')->assertOk()->assertJsonPath('document.originalFilename', 'license.jpg')->json());
         $this->post('/app/api/account/pharmacist-license', ['document' => UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload')], ['Accept' => 'application/json'])->assertStatus(400);
         $this->sample('PharmacistLicenseStatusResponse', $this->post('/app/api/account/pharmacist-license', ['document' => UploadedFile::fake()->create('license.pdf', 120, 'application/pdf')], ['Accept' => 'application/json'])
             ->assertCreated()->assertJsonPath('document.originalFilename', 'license.pdf')->json());
@@ -141,10 +153,46 @@ class AppFeaturesTest extends TestCase
     public function test_merchant_can_register_from_the_app(): void
     {
         $email = 'app-merchant-' . uniqid() . '@example.test';
-        $sent = $this->postJson('/app/api/auth/register', ['accountType' => 'merchant', 'fullName' => 'أبو علي', 'email' => $email, 'phone' => '0944556677', 'city' => 'homs', 'password' => 'secret-pass-1'])
-            ->assertCreated()->assertJsonPath('user.accountType', 'merchant')->assertJsonPath('user.status', 'pending_approval')->json();
-        $this->postJson('/app/api/auth/verification/verify', ['contact' => $email, 'channel' => 'email', 'purpose' => 'registration', 'code' => $sent['verification']['developmentCode']])
-            ->assertOk()->assertJsonPath('user.accountType', 'merchant');
+        $this->postJson('/app/api/auth/register', ['accountType' => 'merchant', 'fullName' => 'أبو علي', 'email' => $email, 'phone' => '0944556677', 'city' => 'homs', 'password' => 'secret-pass-1'])
+            ->assertCreated()->assertJsonPath('user.accountType', 'merchant')->assertJsonPath('user.status', 'pending_approval')->assertJsonPath('user.city', 'حمص');
+
+        // الحساب انعمل بس البيانات لسا: التطبيق يفتح النموذج، والأدمن ما بيوصله شي
+        $user = User::firstWhere('email', $email);
+        $admin = $this->makeAdmin();
+        $keys = fn () => array_column(app(AdminNews::class)->list($admin), 'key');
+        $profile = $user->businessProfile;
+        $before = app(AdminBusiness::class)->counts()['pending'];
+        $this->as($user)->getJson('/app/api/account/professional-application')->assertJsonPath('application', null)->assertJsonPath('nextStep', 'none');
+        $this->assertNotContains("business-{$profile->id}", $keys());
+        $this->assertNull(app(AdminBusiness::class)->find($profile->id));
+
+        Storage::fake('local');
+        $application = ['accountType' => 'merchant', 'fullName' => 'أبو علي', 'email' => $email, 'phone' => '0944556677', 'businessName' => 'متجر الشام', 'referenceNumber' => 'SJ-90210', 'city' => 'homs', 'detailedAddress' => 'شارع الدبلان'];
+        $this->post('/app/api/account/professional-application', $application + ['document' => UploadedFile::fake()->image('register.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('application.referenceNumber', 'SJ-90210')->assertJsonPath('application.hasDocument', true);
+        $this->assertSame($before + 1, app(AdminBusiness::class)->counts()['pending']);
+        $this->assertContains("business-{$profile->id}", $keys());
+        $file = app(AdminBusiness::class)->find($profile->id);
+        $this->assertSame(['متجر الشام', 'SJ-90210', true, 'حمص، شارع الدبلان'], [$file['business'], $file['number'], $file['license'] !== null, $file['address']]);
+
+        // الأدمن طلب معلومة: بتوصله، وبيعدّل ويبعت من التطبيق، والرد يرجع للأدمن
+        app(AdminBusiness::class)->decide($profile->id, 'ask', $file['seen'], 'الصورة مو واضحة', $admin);
+        $this->app['auth']->forgetGuards();
+        $this->as($user)->getJson('/app/api/account/professional-application')->assertJsonPath('application.needsReply', true)->assertJsonPath('application.reviewNotes', 'الصورة مو واضحة');
+        $this->postJson('/app/api/account/professional-application', ['additionalInfo' => 'بعتت صورة أوضح'] + $application)->assertCreated()->assertJsonPath('application.needsReply', false);
+        $this->assertSame(['info', 'reply'], array_column($profile->refresh()->reviews, 'decision'));
+    }
+
+    /** سجّل كتاجر من التطبيق وما كمّل، وبعدها فتح الموقع: بيكمّل من هناك */
+    public function test_unfinished_business_can_be_completed_on_the_website(): void
+    {
+        $user = $this->makeCustomer();
+        $profile = BusinessProfile::create(['user_id' => $user->id, 'business_type' => 'merchant', 'business_name' => '', 'approval_status' => 'pending']);
+        $this->actingAs($user)->get('/account')->assertOk()->assertSee('name="business_name"', false)->assertSee('لسا ما انبعت');
+        $this->post('/account/business', ['reference_number' => 'SJ-1'])->assertSessionHasErrors('business_name', null, 'business');
+        $this->post('/account/business', ['reference_number' => 'SJ-1', 'business_name' => 'متجر النور'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(['متجر النور', 'SJ-1'], [$profile->refresh()->business_name, $profile->reference_number]);
+        $this->get('/account')->assertDontSee('name="business_name"', false);
     }
 
     public function test_notifications_follow_the_order(): void
@@ -179,6 +227,48 @@ class AppFeaturesTest extends TestCase
         $this->assertNotContains('reorder_reminder', $types());
         $this->travel(31)->days();
         $this->assertContains('reorder_reminder', $types());
+    }
+
+    public function test_courier_sees_the_money_the_note_and_the_right_person(): void
+    {
+        $user = $this->makeCustomer();
+        $orderId = $this->order($user);
+        $address = $this->getJson('/app/api/addresses')->json('addresses.0');
+        $this->patchJson("/app/api/addresses/{$address['id']}", ['recipientName' => 'أم زبون', 'phone' => '+963955111222', 'buildingApartment' => 'بناء 9 طابق 2'])
+            ->assertOk()->assertJsonPath('recipientName', 'أم زبون')->assertJsonPath('phone', '+963955111222')->assertJsonPath('details', 'بناء 9 طابق 2');
+        Delivery::where('order_id', $orderId)->update(['delivery_notes' => 'اتصل قبل ما توصل']);
+        $courier = $this->makeCustomer(['role' => 'courier']);
+        app(AppCourier::class)->assign($orderId, $courier);
+        $total = AppId::money((float) Order::find($orderId)->total_price);
+
+        $this->app['auth']->forgetGuards();
+        $this->sample('DeliveryAgentOrderDetails', $this->as($courier)->getJson('/app/api/delivery/orders/' . AppId::encode($orderId))->assertOk()
+            ->assertJsonPath('recipientName', 'أم زبون')->assertJsonPath('recipientPhone', '0955111222')->assertJsonPath('addressDetails', 'بناء 9 طابق 2')
+            ->assertJsonPath('deliveryInstructions', 'اتصل قبل ما توصل')->assertJsonPath('dueSyp', $total)->assertJsonPath('isPaid', false)->json());
+        $list = $this->sample('DeliveryAgentAssignmentListResponse', $this->getJson('/app/api/delivery/assignments')->assertOk()->assertJsonPath('cashSyp', '0.00')->assertJsonPath('deliveredToday', 0)->json());
+        foreach (['out_for_delivery', 'delivered'] as $status) {
+            $this->patchJson("/app/api/delivery/assignments/{$list['assignments'][0]['id']}/status", ['status' => $status])->assertOk();
+        }
+        $this->getJson('/app/api/delivery/assignments')->assertJsonPath('cashSyp', $total)->assertJsonPath('deliveredToday', 1);
+        $this->get("/courier/{$courier->refresh()->courier_token}")->assertOk();
+    }
+
+    public function test_address_with_orders_can_be_removed_and_the_order_keeps_it(): void
+    {
+        $user = $this->makeCustomer();
+        $orderId = $this->order($user);
+        $address = $this->getJson('/app/api/addresses')->json('addresses.0');
+        $this->deleteJson("/app/api/addresses/{$address['id']}")->assertNoContent();
+        $this->getJson('/app/api/addresses')->assertJsonPath('addresses', []);
+        $this->getJson('/app/api/orders/' . AppId::encode($orderId))->assertOk()->assertJsonPath('address.area', $address['area']);
+    }
+
+    public function test_profile_saves_the_city_and_asks_for_the_password_before_a_new_phone(): void
+    {
+        $user = $this->makeCustomer();
+        $this->as($user)->patchJson('/app/api/account', ['city' => 'homs'])->assertOk()->assertJsonPath('user.city', 'حمص');
+        $this->patchJson('/app/api/account', ['phone' => '0911000111', 'currentPassword' => 'wrong'])->assertStatus(400)->assertJsonPath('code', 'INVALID_CURRENT_PASSWORD');
+        $this->patchJson('/app/api/account', ['phone' => '0911000111', 'currentPassword' => 'secret-pass-1'])->assertOk()->assertJsonPath('user.phone', '+963911000111');
     }
 
     public function test_courier_delivers_with_live_location(): void

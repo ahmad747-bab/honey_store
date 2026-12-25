@@ -23,6 +23,7 @@ class AppBusiness
         $profile = $this->profile($user);
         $account = $this->account->publicUser($user);
         // حساب تجاري من الموقع ما مرّ بنموذج التطبيق: البيانات الناقصة من حسابه
+        $profile = $profile?->isUnfinished() ? null : $profile;   // لسا ما بعت بيانات نشاطه: التطبيق يفتح له النموذج
         $details = $profile?->application ?? [];
         $details += [
             'fullName' => $account['fullName'], 'email' => $account['email'], 'phone' => $account['phone'], 'city' => $account['city'],
@@ -37,6 +38,7 @@ class AppBusiness
                 'email'           => $details['email'],
                 'phone'           => $details['phone'],
                 'businessName'    => $profile->business_name,
+                'referenceNumber' => $profile->reference_number,
                 'city'            => $details['city'],
                 'detailedAddress' => $details['detailedAddress'],
                 'additionalInfo'  => $details['additionalInfo'] ?? null,
@@ -44,6 +46,8 @@ class AppBusiness
                 'submittedAt'     => $details['submittedAt'],
                 'reviewedAt'      => $profile->approval_status === 'pending' ? null : $profile->approved_at?->toIso8601ZuluString(),
                 'reviewNotes'     => $profile->review_note,
+                'needsReply'      => $profile->needsReply(),
+                'hasDocument'     => $profile->license_document_url !== null,
                 'reviewHistory'   => $this->history($profile),
             ],
             'nextStep'    => match (true) {
@@ -54,24 +58,41 @@ class AppBusiness
         ];
     }
 
-    public function submit(User $user, array $data): array
+    /** الطلب كامل دفعة وحدة: البيانات والرقم الرسمي وصورة الوثيقة، فلا يصل للأدمن ملف ناقص */
+    public function submit(User $user, array $data, ?UploadedFile $document = null): array
     {
-        DB::transaction(function () use ($user, $data) {
+        if ($document !== null) {
+            $this->checkFile($document);
+        }
+        DB::transaction(function () use ($user, $data, $document) {
             $profile = BusinessProfile::where('user_id', $user->id)->lockForUpdate()->first();
             if ($profile?->isApproved()) {
                 throw new AppError('APPLICATION_ALREADY_APPROVED', 409, __('حسابك التجاري معتمد من قبل.'));
             }
 
+            if ($data['accountType'] === 'pharmacist' && $document === null && ! $profile?->license_document_url) {
+                throw new AppError('DOCUMENT_REQUIRED', 400, __('صورة رخصة الصيدلية مطلوبة لمراجعة حسابك.'));
+            }
+
+            $reply = (bool) $profile?->needsReply();
             $values = [
-                'business_type'   => $data['accountType'],
-                'business_name'   => $data['businessName'],
+                'business_type'    => $data['accountType'],
+                'business_name'    => trim($data['businessName']),
+                'reference_number' => trim($data['referenceNumber']),
                 'application'     => [
                     ...($profile?->application ?? []),
                     ...array_intersect_key($data, array_flip(['fullName', 'email', 'phone', 'city', 'detailedAddress', 'additionalInfo'])),
                     'submittedAt' => now()->toIso8601ZuluString(),
                 ],
             ];
-            ($profile ?? new BusinessProfile(['user_id' => $user->id]))->fill($values)->backToReview()->save();
+            $profile = ($profile ?? new BusinessProfile(['user_id' => $user->id]))->fill($values)->backToReview();
+            if ($document !== null) {
+                $profile->attachLicense($document);
+            }
+            if ($reply) {
+                $profile->logReview('reply', trim((string) ($data['additionalInfo'] ?? '')) ?: null, $user);
+            }
+            $profile->save();
 
             $tier = CustomerTier::where('slug', $data['accountType'])->value('id');
             $user->forceFill(['role' => 'business_customer'] + ($tier ? ['tier_id' => $tier] : []))->save();
@@ -82,14 +103,14 @@ class AppBusiness
 
     public function license(User $user): array
     {
-        $profile = $this->pharmacist($user);
+        $profile = $this->business($user);
         $file = $profile->application['license'] ?? null;
 
         return [
             'document'           => $file === null || $profile->license_document_url === null ? null : [
                 'id'               => AppId::encode($profile->id),
                 'approvalId'       => AppId::encode($profile->id),
-                'documentType'     => 'pharmacist_license',
+                'documentType'     => $profile->isPharmacist() ? 'pharmacist_license' : 'commercial_register',
                 'originalFilename' => $file['name'],
                 'mimeType'         => $file['mime'],
                 'fileSizeBytes'    => $file['size'],
@@ -112,27 +133,30 @@ class AppBusiness
     /** الملف يُحفظ في مجلد خاص (storage/app/private/licenses) لا يفتحه رابط */
     public function saveLicense(User $user, ?UploadedFile $file): array
     {
-        $profile = $this->pharmacist($user);
+        $profile = $this->business($user);
         if ($profile->isApproved()) {
             throw new AppError('APPLICATION_ALREADY_APPROVED', 409, __('حسابك التجاري معتمد من قبل.'));
         }
-        if ($file === null || ! $file->isValid() || ! in_array($file->getMimeType(), self::MIME_TYPES, true)) {
-            throw new AppError('INVALID_FILE_TYPE', 400, __('ارفع الرخصة كملف PDF أو صورة JPG أو PNG.'));
-        }
-        if ($file->getSize() > self::MAX_FILE_BYTES) {
-            throw new AppError('FILE_TOO_LARGE', 413, __('حجم الملف أكبر من 10 ميغابايت.'));
-        }
+        $this->checkFile($file);
 
         $profile->attachLicense($file)->backToReview()->save();
 
         return $this->license($user->unsetRelation('businessProfile'));
     }
 
-    private function pharmacist(User $user): BusinessProfile
+    private function checkFile(?UploadedFile $file): void
     {
-        $profile = $this->profile($user);
+        if ($file === null || ! $file->isValid() || ! in_array($file->getMimeType(), self::MIME_TYPES, true)) {
+            throw new AppError('INVALID_FILE_TYPE', 400, __('ارفع الرخصة كملف PDF أو صورة JPG أو PNG.'));
+        }
+        if ($file->getSize() > self::MAX_FILE_BYTES) {
+            throw new AppError('FILE_TOO_LARGE', 413, __('حجم الملف أكبر من 10 ميغابايت.'));
+        }
+    }
 
-        return $profile?->isPharmacist() ? $profile : throw new AppError('FORBIDDEN', 403, __('رفع الرخصة خاص بحسابات الصيادلة.'));
+    private function business(User $user): BusinessProfile
+    {
+        return $this->profile($user) ?? throw new AppError('FORBIDDEN', 403, __('رفع الوثيقة خاص بحسابات التجار والصيادلة.'));
     }
 
     private function profile(User $user): ?BusinessProfile

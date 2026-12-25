@@ -6,6 +6,7 @@ use App\Services\Store\Contracts\AccountService;
 use App\Services\Store\Contracts\OrderService;
 use App\Support\AddressRules;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
@@ -49,10 +50,12 @@ class AccountController extends Controller
     public function updateBusiness(Request $request)
     {
         $data = $request->validateWithBag('business', [
+            'business_name'    => [Rule::requiredIf((bool) $request->user()->businessProfile?->isUnfinished()), 'nullable', 'string', 'min:2', 'max:150'],
             'reference_number' => ['required', 'string', 'max:60'],
             'license'          => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'message'          => ['nullable', 'string', 'max:500'],
         ], [
+            'business_name.required'    => __('يرجى إدخال اسم النشاط أو الصيدلية.'),
             'reference_number.required' => __('الرقم الرسمي مطلوب لمراجعة حسابك.'),
             'license.mimes'             => __('ارفع الرخصة كملف PDF أو صورة JPG أو PNG.'),
             'license.max'               => __('حجم الملف أكبر من 10 ميغابايت.'),
@@ -119,15 +122,7 @@ class AccountController extends Controller
 
     public function destroyAddress(Request $request, int $address)
     {
-        $result = $this->account->deleteAddress($request->user(), $address);
-        abort_if($result === AccountService::NOT_FOUND, 404);
-
-        if ($result === AccountService::IN_USE) {
-            return back()->with('flash_error', [
-                'ar' => 'لا يمكن حذف عنوان مستخدم في طلبات سابقة. يمكنك تعديله أو إضافة عنوان جديد.',
-                'en' => 'This address is used by past orders and cannot be deleted. You can edit it or add a new one.',
-            ]);
-        }
+        abort_if($this->account->deleteAddress($request->user(), $address) === AccountService::NOT_FOUND, 404);
 
         return back()->with('flash', ['ar' => 'تم حذف العنوان.', 'en' => 'Address deleted.']);
     }

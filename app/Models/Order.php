@@ -42,7 +42,7 @@ class Order extends Model
 
     public function address(): BelongsTo
     {
-        return $this->belongsTo(Address::class, 'address_id');
+        return $this->belongsTo(Address::class, 'address_id')->withTrashed();
     }
 
     public function items(): HasMany

@@ -93,11 +93,13 @@ class AdminNews
     /** طلب الحساب نفسه، ثم كل رد من صاحبه، ثم كل تعديل لملفه بعد قرار */
     private function business(): array
     {
-        return BusinessProfile::with('user')->orderByRaw("CASE WHEN approval_status = 'pending' THEN 0 ELSE 1 END")->latest('id')->limit(self::SHOWN)->get()->flatMap(function (BusinessProfile $p) {
+        return BusinessProfile::sent()->with('user')->orderByRaw("CASE WHEN approval_status = 'pending' THEN 0 ELSE 1 END")->latest('id')->limit(self::SHOWN)->get()->flatMap(function (BusinessProfile $p) {
             $name = $p->business_name ?: $p->user?->full_name;
             $steps = $p->reviews ?? [];
             $waiting = $p->approval_status === 'pending' && $p->info_requested_at === null;
-            $news = [['', $p->created_at, "{$p->typeLabel()} جديد" . ($waiting && ! $steps ? ' بدو موافقة' : ''), $this->line([$name, $name === $p->user?->full_name ? null : $p->user?->full_name])]];
+            // طلب التطبيق يبدأ من لحظة إرساله، لا من لحظة إنشاء الحساب
+            $sentAt = $steps ? null : ($p->application['submittedAt'] ?? null);
+            $news = [['', $sentAt ? CarbonImmutable::parse($sentAt) : $p->created_at, "{$p->typeLabel()} جديد" . ($waiting && ! $steps ? ' بدو موافقة' : ''), $this->line([$name, $name === $p->user?->full_name ? null : $p->user?->full_name])]];
             foreach ($steps as $n => $step) {
                 if ($step['decision'] === 'reply') {
                     $news[] = ["-r{$n}", CarbonImmutable::parse($step['at']), "رد من {$name}", 'بعت اللي ناقص بملفه' . ($waiting && $n === count($steps) - 1 ? '، وناطر قرارك' : '')];

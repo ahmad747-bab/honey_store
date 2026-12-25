@@ -13,12 +13,11 @@ interface AccountService
 {
     public const DELETED = 'deleted';
     public const NOT_FOUND = 'not_found';
-    public const IN_USE = 'in_use';
 
     /**
      * @return array{firstName:string, lastName:string, fullName:string, email:string, phone:string, memberSince:?string,
      *               businessType:?string, businessName:?string, approvalStatus:?string,
-     *               business:?array{referenceNumber:?string, hasLicense:bool, needsReply:bool, note:?string}, ordersCount:int, addressesCount:int}
+     *               business:?array{referenceNumber:?string, hasLicense:bool, needsReply:bool, note:?string, unfinished:bool}, ordersCount:int, addressesCount:int}
      */
     public function summary(User $user): array;
 
@@ -29,7 +28,7 @@ interface AccountService
      *
      * needsReply = المتجر طلب معلومة وينتظر رد صاحب الحساب، و note = رسالة المتجر (الطلب أو سبب الرفض).
      *
-     * @return array{type:string, name:?string, status:string, discountPercent:int, needsReply:bool, note:?string}|null
+     * @return array{type:string, name:?string, status:string, discountPercent:int, needsReply:bool, unfinished:bool, note:?string}|null
      */
     public function businessStatus(User $user): ?array;
 
@@ -37,7 +36,7 @@ interface AccountService
      * صاحب الحساب التجاري يكمّل ملفه أو يرد على المتجر، فيرجع الملف للمراجعة.
      * false إذا لم يكن له ملف تجاري، أو كان معتمداً.
      *
-     * @param array{reference_number:string, message?:?string} $data
+     * @param array{reference_number:string, business_name?:?string, message?:?string} $data
      */
     public function completeBusinessFile(User $user, array $data, ?UploadedFile $license): bool;
 
@@ -67,6 +66,6 @@ interface AccountService
 
     public function setDefaultAddress(User $user, int $addressId): bool;
 
-    /** DELETED | NOT_FOUND | IN_USE (مستخدم في طلبات سابقة) */
+    /** DELETED | NOT_FOUND. عنوان عليه طلبات سابقة يختفي من القائمة ويبقى في سجل الطلبات */
     public function deleteAddress(User $user, int $addressId): string;
 }

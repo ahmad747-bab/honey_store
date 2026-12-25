@@ -60,8 +60,15 @@ class AccountController extends Controller
         }
 
         $user = $signup->register($data);
+        $this->account->rememberCity($user, trim((string) $request->input('city')));
 
-        return response()->json(['user' => $this->account->publicUser($user), 'verification' => $signup->sendCode($user->email)], 201);
+        $needsCode = $signup->needsCode();
+
+        return response()->json([
+            'user'         => $this->account->publicUser($user),
+            'session'      => $needsCode ? null : $this->account->newSession($user),
+            'verification' => $needsCode ? $signup->sendCode($user->email) : null,
+        ], 201);
     }
 
     public function resendCode(Request $request, AppSignup $signup, AppPassword $password): JsonResponse
@@ -136,6 +143,8 @@ class AccountController extends Controller
         $data = $request->validate([
             'fullName'                           => ['sometimes', 'string', 'min:2', 'max:160'],
             'phone'                              => ['sometimes', 'string', 'max:25'],
+            'currentPassword'                    => ['nullable', 'string', 'max:128'],
+            'city'                               => ['sometimes', Rule::in(array_keys(config('store.cities')))],
             'preferences'                        => ['sometimes', 'array'],
             'preferences.inAppNotifications'     => ['required_with:preferences', 'boolean'],
             'preferences.emailNotifications'     => ['required_with:preferences', 'boolean'],
@@ -169,9 +178,8 @@ class AccountController extends Controller
     public function deleteAddress(Request $request, AccountService $accounts, string $addressId): Response
     {
         return match ($accounts->deleteAddress($request->user(), AppId::decode($addressId))) {
-            AccountService::DELETED   => response()->noContent(),
-            AccountService::NOT_FOUND => throw new AppError('ADDRESS_NOT_FOUND', 404),
-            default                   => throw new AppError('ADDRESS_IN_USE', 409, __('لا يمكن حذف عنوان مرتبط بطلبات سابقة.')),
+            AccountService::DELETED => response()->noContent(),
+            default                 => throw new AppError('ADDRESS_NOT_FOUND', 404),
         };
     }
 

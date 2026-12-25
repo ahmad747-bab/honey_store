@@ -138,7 +138,7 @@ class DeliveryAndTrackingTest extends TestCase
 
         $this->actingAs($user)->get('/account/orders')
             ->assertSee('استلمنا طلبك وهو قيد المراجعة')
-            ->assertSee(now()->format('m/d'));
+            ->assertSee(now(config('store.timezone'))->format('m/d'));
 
         // تغيير الحالة (لاحقاً من الداشبورد) يظهر للزبون بوقته
         $order->update(['order_status' => 'out_for_delivery']);

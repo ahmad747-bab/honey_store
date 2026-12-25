@@ -128,6 +128,7 @@ class AdminOrders
             'nth'      => $user ? Order::where('user_id', $user->id)->where('id', '<=', $order->id)->count() : 1,
             'address'  => implode('، ', array_filter([$address?->city, $address?->area, $address?->street_address])),
             'details'  => $address?->details,
+            'recipient' => $address && ($address->recipient_name || $address->recipient_phone) ? trim($address->recipientName($user) . ' ' . $address->recipientPhone($user)) : null,
             'map'      => $address?->latitude !== null && $address?->longitude !== null
                 ? "https://www.google.com/maps/search/?api=1&query={$address->latitude},{$address->longitude}" : null,
             'notes'    => $order->order_status === 'cancelled' ? null : $order->delivery?->delivery_notes,

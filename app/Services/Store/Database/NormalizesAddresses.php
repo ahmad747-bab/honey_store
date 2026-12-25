@@ -29,6 +29,8 @@ trait NormalizesAddresses
             // الموقع على الخريطة اختياري؛ إن أُرسل يجب أن يكون الإحداثيان معاً
             'latitude'       => $lat !== null && $lng !== null ? $lat : null,
             'longitude'      => $lat !== null && $lng !== null ? $lng : null,
+            // نموذج الموقع بلا مستلم: لا يلمس المستلم المحفوظ من التطبيق
+            ...array_intersect_key($data, ['recipient_name' => 1, 'recipient_phone' => 1]),
         ];
     }
 
@@ -46,6 +48,8 @@ trait NormalizesAddresses
             'area'      => $a->area,
             'street'    => $a->street_address,
             'details'   => $a->details,
+            'recipientName'  => $a->recipient_name,
+            'recipientPhone' => $a->recipient_phone,
             'lat'       => $a->latitude,
             'lng'       => $a->longitude,
             'isDefault' => (bool) $a->is_default,

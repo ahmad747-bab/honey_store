@@ -124,12 +124,16 @@ class AccountTest extends TestCase
         $this->assertTrue($b->fresh()->is_default);
     }
 
-    public function test_address_used_by_an_order_cannot_be_deleted(): void
+    public function test_address_used_by_an_order_leaves_the_list_and_stays_on_the_order(): void
     {
         $order = $this->placeOrder($user = $this->makeCustomer(), ['HONEY-05-500' => 1]);
 
-        $this->actingAs($user)->delete("/account/addresses/{$order->address_id}")->assertSessionHas('flash_error');
-        $this->assertNotNull(Address::find($order->address_id));
+        $street = $order->address->street_address;
+
+        $this->actingAs($user)->delete("/account/addresses/{$order->address_id}")->assertSessionHas('flash');
+
+        $this->assertSame(0, $user->addresses()->count());
+        $this->assertSame($street, $order->fresh()->address->street_address);
     }
 
     public function test_cannot_touch_someone_elses_address(): void

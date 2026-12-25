@@ -14,7 +14,7 @@
             $pct = $biz['discountPercent'];
             $waPhone = config('services.whatsapp.phone');
 
-            $state = $biz['needsReply'] ? 'info' : $biz['status'];
+            $state = $biz['unfinished'] ? 'unfinished' : ($biz['needsReply'] ? 'info' : $biz['status']);
             $ui = match ($state) {
                 'approved' => [
                     'class' => 'biz-bar--approved',
@@ -31,6 +31,12 @@
                     'icon'  => '⚠️',
                     'ar'    => $biz['note'] ? "لم يُعتمد حسابك التجاري: {$biz['note']}" : 'لم يُعتمد حسابك التجاري بعد — تواصل معنا لتفعيله.',
                     'en'    => $biz['note'] ? "Your business account was not approved: {$biz['note']}" : 'Your business account has not been approved yet — contact us to activate it.',
+                ],
+                'unfinished' => [
+                    'class' => 'biz-bar--pending',
+                    'icon'  => '📝',
+                    'ar'    => "طلب حساب {$typeLabel['ar']} لسا ما انبعت. كمّل بيانات نشاطك لنراجعه.",
+                    'en'    => "Your {$typeLabel['en']} request has not been sent yet. Complete your business details.",
                 ],
                 'info' => [
                     'class' => 'biz-bar--pending',
@@ -64,7 +70,7 @@
                 <p class="flex-1 min-w-0 text-[12.5px] sm:text-sm font-bold leading-snug"
                    x-text="lang === 'ar' ? @js($ui['ar']) : @js($ui['en'])">{{ app()->getLocale() === 'en' ? $ui['en'] : $ui['ar'] }}</p>
 
-                @if (in_array($state, ['info', 'rejected'], true) && ! request()->routeIs('account.profile'))
+                @if (in_array($state, ['info', 'rejected', 'unfinished'], true) && ! request()->routeIs('account.profile'))
                     <a href="{{ route('account.profile') }}#business" class="biz-bar-action shrink-0" x-text="lang === 'ar' ? 'كمّل ملفك' : 'Complete it'">{{ app()->getLocale() === 'en' ? 'Complete it' : 'كمّل ملفك' }}</a>
                 @elseif ($biz['status'] === 'rejected' && $waPhone)
                     <a href="https://wa.me/{{ $waPhone }}" target="_blank" rel="noopener"

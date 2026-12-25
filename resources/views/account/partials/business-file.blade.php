@@ -9,7 +9,9 @@
 <section id="business" class="card-honey p-6 sm:p-8 scroll-mt-28" data-no-reveal>
     <h2 class="font-display text-2xl font-bold honey-text-dark mb-1"><x-t ar="ملف حسابك التجاري" en="Your business file" /></h2>
     <p class="text-sm text-gray-500 mb-5">
-        @if ($file['needsReply'] || $rejected)
+        @if ($file['unfinished'])
+            <x-t ar="كمّل بيانات نشاطك وابعتها، ومنراجعها ونرد عليك." en="Complete your business details and send them. We will review them and reply." />
+        @elseif ($file['needsReply'] || $rejected)
             <x-t ar="عدّل المطلوب وابعته، ومنراجعه من جديد." en="Update what is needed and send it. We will review it again." />
         @else
             <x-t ar="ملفك قيد المراجعة. إذا ناقصه شي فيك تكمّله من هون." en="Your file is under review. You can complete it here if anything is missing." />
@@ -28,6 +30,12 @@
 
     <form method="POST" action="{{ route('account.business.update') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         @csrf
+        @if ($file['unfinished'])
+            <div class="sm:col-span-2">
+                <label for="business_name" class="field-label"><x-t ar="اسم المحل أو الصيدلية" en="Business name" /> <span class="text-red-600">*</span></label>
+                <input id="business_name" name="business_name" type="text" maxlength="150" required value="{{ old('business_name') }}" class="field-input">
+            </div>
+        @endif
         <div>
             <label for="reference_number" class="field-label"><x-t :ar="$numberAr" :en="$numberEn" /> <span class="text-red-600">*</span></label>
             <input id="reference_number" name="reference_number" type="text" maxlength="60" required dir="ltr" value="{{ old('reference_number', $file['referenceNumber']) }}" class="field-input text-start">

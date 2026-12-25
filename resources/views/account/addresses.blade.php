@@ -82,16 +82,14 @@
                                 </button>
                             </form>
                         @endunless
-                        @if ($address['ordersCount'] === 0)
-                            <form method="POST" action="{{ route('account.addresses.destroy', $address['id']) }}"
-                                  @submit="if (!confirm(lang === 'ar' ? 'حذف هذا العنوان؟' : 'Delete this address?')) $event.preventDefault()">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="w-full rounded-full border border-red-200 px-4 py-1.5 text-sm font-bold text-red-700 hover:bg-red-50 transition">
-                                    🗑️ <x-t ar="حذف" en="Delete" />
-                                </button>
-                            </form>
-                        @endif
+                        <form method="POST" action="{{ route('account.addresses.destroy', $address['id']) }}"
+                              @submit="if (!confirm(lang === 'ar' ? 'حذف هذا العنوان؟' : 'Delete this address?')) $event.preventDefault()">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="w-full rounded-full border border-red-200 px-4 py-1.5 text-sm font-bold text-red-700 hover:bg-red-50 transition">
+                                🗑️ <x-t ar="حذف" en="Delete" />
+                            </button>
+                        </form>
                     </div>
                 </div>
 

@@ -61,7 +61,7 @@ class HoneyFlowAppTest extends TestCase
 
         $this->sample('CheckoutSummary', $this->getJson('/app/api/checkout')->assertOk()->assertJsonPath('blockers', ['NO_ADDRESS'])->json());
         $address = $this->sample('DeliveryAddress', $this->postJson('/app/api/addresses', $this->newAddress())->assertCreated()->json());
-        $this->assertStringContainsString('المستلم: أم أحمد 0911222333', $address['details']);
+        $this->assertSame(['أم أحمد', '+963911222333', 'بناء 7'], [$address['recipientName'], $address['phone'], $address['details']]);
         $this->sample('DeliveryAddress', $this->patchJson("/app/api/addresses/{$address['id']}", ['area' => 'كفرسوسة'])->assertOk()
             ->assertJsonPath('street', 'شارع الجلاء')->json());
         // The map location is optional: it can be set, stays when another field changes, and can be removed.
@@ -97,14 +97,26 @@ class HoneyFlowAppTest extends TestCase
         $this->withoutHeader('Authorization')->actingAs($user, 'web')->get('/account/orders')->assertOk()->assertSee((string) $id);
     }
 
+    public function test_sign_up_in_the_app_opens_the_account_without_a_code(): void
+    {
+        foreach (['customer' => 'active', 'merchant' => 'pending_approval', 'pharmacist' => 'pending_approval'] as $type => $status) {
+            $done = $this->sample('RegistrationResult', $this->postJson('/app/api/auth/register', ['fullName' => 'رنا الخطيب', 'email' => "{$type}-app@test.local", 'phone' => '0944555666', 'password' => 'secret-pass-1', 'accountType' => $type])
+                ->assertCreated()->assertJsonPath('verification', null)->assertJsonPath('user.status', $status)->json());
+            $this->assertSame($type !== 'customer', $done['user']['businessFileNeeded']);
+            $this->app['auth']->forgetGuards();
+            $this->withToken($done['session']['accessToken'])->getJson('/app/api/auth/me')->assertOk()->assertJsonPath('user.email', "{$type}-app@test.local");
+            $this->postJson('/app/api/auth/verification/resend', ['contact' => "{$type}-app@test.local", 'channel' => 'email', 'purpose' => 'registration'])->assertStatus(202)->assertJsonPath('verification', null);
+        }
+    }
+
     public function test_customer_signs_up_in_the_app_and_uses_the_same_account_on_the_site(): void
     {
-        config(['store.auth_codes.show_dev_code' => true]);
+        config(['store.auth_codes.show_dev_code' => true, 'store.auth_codes.enabled' => true]);
         $form = ['fullName' => 'ليلى أحمد الخطيب', 'email' => 'Laila-App@test.local', 'phone' => '+963944555666', 'password' => 'secret-pass-1',
             'city' => 'دمشق', 'accountType' => 'customer', 'acceptedTerms' => true];
         $contact = ['contact' => 'laila-app@test.local', 'channel' => 'email', 'purpose' => 'registration'];
 
-        $first = $this->sample('RegistrationResult', $this->postJson('/app/api/auth/register', $form)->assertCreated()->json());
+        $first = $this->sample('RegistrationResult', $this->postJson('/app/api/auth/register', $form)->assertCreated()->assertJsonPath('session', null)->json());
         $this->assertSame(['ليلى أحمد الخطيب', 'customer', '+963944555666'], [$first['user']['fullName'], $first['user']['accountType'], $first['user']['phone']]);
         $this->postJson('/app/api/auth/register', $form)->assertStatus(409)->assertJsonPath('code', 'EMAIL_ALREADY_REGISTERED');
 

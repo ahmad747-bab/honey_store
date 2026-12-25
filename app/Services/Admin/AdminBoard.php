@@ -31,7 +31,7 @@ class AdminBoard
             'orders'   => Order::where('order_status', 'pending')->count(),
             'products' => ProductVariant::where('is_active', true)->where('stock_quantity', 0)
                 ->whereHas('product', fn ($q) => $q->where('is_active', true))->count(),
-            'business' => BusinessProfile::where('approval_status', 'pending')->whereNull('info_requested_at')->count(),
+            'business' => BusinessProfile::sent()->where('approval_status', 'pending')->whereNull('info_requested_at')->count(),
             'messages' => SupportMessage::where('status', 'new')->count(),
             'couriers' => Order::where('order_status', 'preparing')->whereHas('delivery', fn ($q) => $q->whereNull('courier_id'))->count(),   // عم تتجهّز بلا مندوب
             'suppliers' => SupplyOrder::whereIn('status', SupplyOrder::OPEN)->count(),   // طلبات توريد لسا مفتوحة

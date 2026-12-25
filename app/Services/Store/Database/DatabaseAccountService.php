@@ -34,7 +34,7 @@ class DatabaseAccountService implements AccountService
             'approvalStatus' => $profile?->approval_status,
             'business'       => $profile ? [
                 'referenceNumber' => $profile->reference_number, 'hasLicense' => $profile->license_document_url !== null,
-                'needsReply' => $profile->needsReply(), 'note' => $profile->review_note,
+                'needsReply' => $profile->needsReply(), 'note' => $profile->review_note, 'unfinished' => $profile->isUnfinished(),
             ] : null,
             'ordersCount'    => $user->orders()->count(),
             'addressesCount' => $user->addresses()->count(),
@@ -56,6 +56,7 @@ class DatabaseAccountService implements AccountService
             'status'          => (string) ($profile->approval_status ?: 'pending'),
             'discountPercent' => (int) round(100 * (float) config('store.business_discounts.' . $profile->business_type, 0)),
             'needsReply'      => $profile->needsReply(),
+            'unfinished'      => $profile->isUnfinished(),
             'note'            => $profile->review_note,
         ];
     }
@@ -68,6 +69,9 @@ class DatabaseAccountService implements AccountService
                 return false;
             }
             $profile->backToReview()->fill(['reference_number' => trim($data['reference_number'])]);
+            if ($profile->isUnfinished()) {
+                $profile->business_name = trim((string) ($data['business_name'] ?? ''));
+            }
             if ($license) {
                 $profile->attachLicense($license);
             }
@@ -165,14 +169,10 @@ class DatabaseAccountService implements AccountService
             return self::NOT_FOUND;
         }
 
-        // orders.address_id إلزامي: لا يُحذف عنوان مرتبط بطلبات سابقة حتى يبقى سجل الطلبات صحيحاً
-        if ($address->orders()->exists()) {
-            return self::IN_USE;
-        }
-
         DB::transaction(function () use ($user, $address) {
             $wasDefault = $address->is_default;
-            $address->delete();
+            // عليه طلبات سابقة: يُخفى فقط، ويبقى عنوان الطلب في سجله
+            $address->orders()->exists() ? $address->fill(['is_default' => false])->delete() : $address->forceDelete();
             if ($wasDefault) {
                 $user->addresses()->orderBy('id')->first()?->update(['is_default' => true]);
             }

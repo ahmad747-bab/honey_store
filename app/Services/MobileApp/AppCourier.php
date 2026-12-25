@@ -3,9 +3,12 @@
 namespace App\Services\MobileApp;
 
 use App\Models\Delivery;
+use App\Models\Order;
 use App\Models\User;
+use App\Services\Admin\AdminCouriers;
 use App\Services\Notify\PageNotices;
 use App\Services\Store\Contracts\OrderService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -48,7 +51,21 @@ class AppCourier
     {
         return ['assignments' => $this->own($courier)
             ->whereHas('order', fn ($q) => $q->whereNotIn('order_status', ['delivered', 'cancelled']))
-            ->latest('assigned_at')->get()->map(fn (Delivery $d) => $this->item($d))->values()->all()];
+            ->latest('assigned_at')->get()->map(fn (Delivery $d) => $this->item($d))->values()->all(),
+            'cashSyp'        => AppId::money(app(AdminCouriers::class)->cashWith($courier->id)),
+            'deliveredToday' => $this->deliveredToday($courier)];
+    }
+
+    public function deliveredToday(User $courier): int
+    {
+        return Delivery::where('courier_id', $courier->id)->where('delivered_at', '>=', CarbonImmutable::now(config('store.timezone'))->startOfDay()->utc())
+            ->whereHas('order', fn ($q) => $q->where('order_status', 'delivered'))->count();
+    }
+
+    /** ما يدفعه الزبون بيده عند الاستلام (0 = دافع من قبل أو شام كاش) */
+    public static function due(Order $order): float
+    {
+        return $order->payment_method === 'cash_on_delivery' && ($order->payment?->status ?? 'pending') === 'pending' ? (float) $order->total_price : 0.0;
     }
 
     public function order(User $courier, int $orderId): array
@@ -60,7 +77,7 @@ class AppCourier
             'assignmentId'         => AppId::encode($d->id),
             'buildingApartment'    => null,
             'addressDetails'       => $d->order->address?->details,
-            'deliveryInstructions' => null,
+            'deliveryInstructions' => $d->delivery_notes,
             'items'                => $d->order->items->map(fn ($i) => [
                 'nameAr'   => AppId::digits(trim($i->variant?->product?->name_ar . ' ' . $i->variant?->weight_label)),
                 'nameEn'   => trim(($i->variant?->product?->name_en ?: $i->variant?->product?->name_ar) . ' ' . $i->variant?->weight_label_en),
@@ -212,7 +229,7 @@ class AppCourier
             throw new AppError('FORBIDDEN', 403);
         }
 
-        return Delivery::with(['order.address', 'order.user', 'order.items.variant.product'])->where('courier_id', $courier->id);
+        return Delivery::with(['order.address', 'order.user', 'order.payment', 'order.items.variant.product'])->where('courier_id', $courier->id);
     }
 
     private function mine(User $courier, int $assignmentId): Delivery
@@ -235,6 +252,9 @@ class AppCourier
             'trackingStartedAt' => $tracking['startedAt'],
             'trackingEndedAt'   => $tracking['endedAt'],
             ...$this->place($d),
+            'totalSyp'          => AppId::money((float) $d->order->total_price),
+            'dueSyp'            => AppId::money(self::due($d->order)),   // ما يقبضه المندوب كاش عند الباب
+            'isPaid'            => $d->order->payment?->status === 'paid',
             'destination'       => $this->destination($d),
             'latestLocation'    => $this->location($d),
             'updatedAt'         => now()->toIso8601ZuluString(),
@@ -247,8 +267,8 @@ class AppCourier
         $city = config("store.cities.{$address?->city_code}");
 
         return [
-            'recipientName'  => (string) $d->order->user?->full_name,
-            'recipientPhone' => (string) $d->order->user?->phone,
+            'recipientName'  => $address?->recipientName($d->order->user) ?? (string) $d->order->user?->full_name,
+            'recipientPhone' => $address?->recipientPhone($d->order->user) ?? (string) $d->order->user?->phone,
             'cityAr'         => $city['ar'] ?? (string) $address?->city,
             'cityEn'         => $city['en'] ?? (string) $address?->city,
             'area'           => (string) $address?->area,

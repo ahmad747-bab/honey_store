@@ -5,6 +5,7 @@ namespace App\Services\MobileApp;
 use App\Models\User;
 use App\Services\Store\Contracts\AccountService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 
 /** الحساب والعناوين بشكل تطبيق HoneyFlow */
 class AppAccount
@@ -23,7 +24,7 @@ class AppAccount
             'fullName'           => $user->full_name,
             'email'              => (string) $user->email,
             'phone'              => $this->phone($user),
-            'city'               => (string) ($this->accounts->addresses($user)[0]['cityAr'] ?? ''),
+            'city'               => (string) ($this->saved($user)['city'] ?? $this->accounts->addresses($user)[0]['cityAr'] ?? ''),
             'accountType'        => match ($business['type'] ?? null) {
                 null         => ['courier' => 'delivery_agent', 'admin' => 'admin'][$user->role] ?? 'customer',
                 'pharmacist' => 'pharmacist',
@@ -39,6 +40,8 @@ class AppAccount
             'emailVerified'      => true,
             'phoneVerified'      => true,
             'professionalAccess' => $approval === 'approved',
+            // سجّل كتاجر أو صيدلي وما بعت بياناته بعد: التطبيق يفتح له النموذج
+            'businessFileNeeded' => (bool) ($business['unfinished'] ?? false),
             'createdAt'          => $user->created_at->toIso8601ZuluString(),
         ];
     }
@@ -81,18 +84,33 @@ class AppAccount
         if (isset($data['fullName']) || isset($data['phone'])) {
             $phone = isset($data['phone']) ? $this->local($data['phone']) : (string) $user->phone;
             if (isset($data['phone']) && ! preg_match('/^09\d{8}$/', $phone)) {
-                throw new AppError('INVALID_PHONE', 400);
+                throw new AppError('INVALID_PHONE', 400, __('اكتب رقم سوري بصيغة 09XXXXXXXX.'));
+            }
+            if (isset($data['phone']) && $phone !== $this->local((string) $user->phone) && ! Hash::check((string) ($data['currentPassword'] ?? ''), $user->password)) {
+                throw new AppError('INVALID_CURRENT_PASSWORD', 400, __('كلمة المرور الحالية غير صحيحة.'));
             }
             [$first, $last] = array_pad(preg_split('/\s+/u', trim($data['fullName'] ?? $user->full_name), 2), 2, '');
             $this->accounts->updateProfile($user, ['first_name' => mb_substr($first, 0, 100), 'last_name' => mb_substr($last, 0, 100), 'phone' => $phone]);
         }
 
+        if (isset($data['city'])) {
+            $this->rememberCity($user, $data['city']);
+        }
         $settings = array_intersect_key($data, array_flip(['preferences', 'appPreferences']));
         if ($settings !== []) {
             Cache::forever("mobile-app-settings:{$user->id}", $settings + $this->saved($user));
         }
 
         return $this->data($user->refresh());
+    }
+
+    /** المدينة التي اختارها وقت إنشاء الحساب: تكون جاهزة في أول عنوان وفي نموذج التاجر والصيدلي */
+    public function rememberCity(User $user, string $city): void
+    {
+        $name = config("store.cities.{$city}.ar") ?? collect(config('store.cities'))->first(fn ($c) => in_array($city, [$c['ar'], $c['en']], true))['ar'] ?? null;
+        if ($name !== null) {
+            Cache::forever("mobile-app-settings:{$user->id}", ['city' => $name] + $this->saved($user));
+        }
     }
 
     private function saved(User $user): array
@@ -111,8 +129,8 @@ class AppAccount
             'id'                => AppId::encode($a['id']),
             'countryCode'       => 'SY',
             'addressLabel'      => $a['label'],
-            'recipientName'     => $user->full_name,
-            'phone'             => $this->phone($user),
+            'recipientName'     => $a['recipientName'] ?: $user->full_name,
+            'phone'             => $a['recipientPhone'] ? preg_replace('/^0/', '+963', $a['recipientPhone']) : $this->phone($user),
             'cityCode'          => $a['cityCode'] ?: 'damascus',
             'cityAr'            => $a['cityAr'],
             'cityEn'            => $a['cityEn'],
@@ -140,7 +158,8 @@ class AppAccount
             'city_code'      => $data['cityCode'] ?? $old['cityCode'] ?? null,
             'area'           => $data['area'] ?? $old['area'] ?? null,
             'street_address' => $data['street'] ?? $old['street'] ?? null,
-            'details'        => $this->details($user, $data, $old),
+            'details'        => $this->details($data, $old),
+            ...$this->recipient($user, $data, $old),
             'latitude'       => array_key_exists('latitude', $data) ? $data['latitude'] : ($old['lat'] ?? null),
             'longitude'      => array_key_exists('longitude', $data) ? $data['longitude'] : ($old['lng'] ?? null),
             'is_default'     => (bool) ($data['isDefault'] ?? false),
@@ -156,16 +175,22 @@ class AppAccount
         return collect($this->addresses($user))->firstWhere('id', AppId::encode($addressId));
     }
 
-    /** البناء والتعليمات والمستلم المختلف عن صاحب الحساب: كلها ضمن "التفاصيل" عندنا، حتى يراها المتجر */
-    private function details(User $user, array $data, ?array $old): ?string
+    /** المستلم يُحفظ فقط إذا كان غير صاحب الحساب، فيتصل المندوب بالشخص الصحيح */
+    private function recipient(User $user, array $data, ?array $old): array
+    {
+        $name = array_key_exists('recipientName', $data) ? trim((string) $data['recipientName']) : (string) ($old['recipientName'] ?? '');
+        $phone = array_key_exists('phone', $data) ? $this->local(trim((string) $data['phone'])) : (string) ($old['recipientPhone'] ?? '');
+
+        return [
+            'recipient_name'  => $name !== '' && $name !== $user->full_name ? $name : null,
+            'recipient_phone' => $phone !== '' && $phone !== $this->local((string) $user->phone) ? mb_substr($phone, 0, 20) : null,
+        ];
+    }
+
+    /** البناء والتعليمات ضمن "التفاصيل" عندنا، حتى يراها المتجر والمندوب */
+    private function details(array $data, ?array $old): ?string
     {
         $parts = [array_key_exists('details', $data) ? $data['details'] : ($old['details'] ?? null), $data['buildingApartment'] ?? null, $data['instructions'] ?? null];
-
-        $name = trim((string) ($data['recipientName'] ?? ''));
-        $phone = trim((string) ($data['phone'] ?? ''));
-        if (($name !== '' && $name !== $user->full_name) || ($phone !== '' && $this->local($phone) !== $this->local((string) $user->phone))) {
-            $parts[] = 'المستلم: ' . trim(($name ?: $user->full_name) . ' ' . $this->local($phone));
-        }
 
         return mb_substr(implode(' - ', array_unique(array_filter(array_map(fn ($p) => trim((string) $p), $parts)))), 0, 500) ?: null;
     }

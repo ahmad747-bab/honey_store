@@ -5,13 +5,14 @@ namespace App\Services\MobileApp;
 use App\Models\User;
 use App\Services\Store\Contracts\AuthService;
 use App\Services\Store\Contracts\VerificationCodes;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * إنشاء حساب زبون من تطبيق HoneyFlow ثم تأكيده برمز من 4 أرقام (نفس جدول حسابات الموقع).
- * الرمز يعمل فقط لحساب أُنشئ من التطبيق قبل قليل، فلا يفتح أحد حساباً موجوداً بمعرفة بريده.
+ * إنشاء حساب من تطبيق HoneyFlow (نفس جدول حسابات الموقع)، والدخول فوراً متل الموقع.
+ * إذا تفعّلت رموز التأكيد (STORE_AUTH_CODES) يطلب التطبيق رمزاً من 4 أرقام قبل الدخول، والرمز يعمل فقط لحساب أُنشئ من التطبيق قبل قليل، فلا يفتح أحد حساباً موجوداً بمعرفة بريده.
  */
 class AppSignup
 {
@@ -21,6 +22,11 @@ class AppSignup
 
     public function __construct(private readonly AuthService $auth, private readonly VerificationCodes $codes)
     {
+    }
+
+    public function needsCode(): bool
+    {
+        return (bool) config('store.auth_codes.enabled');
     }
 
     /** @param array{accountType:string, fullName:string, email:string, phone:string, password:string} $data الهاتف بصيغة 09xxxxxxxx */
@@ -38,10 +44,12 @@ class AppSignup
                 // التاجر والصيدلي: الحساب ينتظر الموافقة، وباقي بياناته من شاشة "التسجيل المهني"
                 ...($data['accountType'] === 'customer' ? [] : ['account_category' => 'business', 'business_role' => $data['accountType'], 'business_name' => '']),
             ]);
-        } catch (ValidationException) {
+        } catch (ValidationException|UniqueConstraintViolationException) {
             throw new AppError('EMAIL_ALREADY_REGISTERED', 409);
         }
-        Cache::put($this->key($user->email), $user->id, now()->addMinutes(self::PENDING_MINUTES));
+        if ($this->needsCode()) {
+            Cache::put($this->key($user->email), $user->id, now()->addMinutes(self::PENDING_MINUTES));
+        }
 
         return $user;
     }

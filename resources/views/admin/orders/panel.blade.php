@@ -25,6 +25,7 @@
         <p>{{ $order['address'] }}</p>
         </div></div>
         @if ($order['details'])<p>{{ $order['details'] }}</p>@endif
+        @if ($order['recipient'])<p><b>بيستلمه غيره:</b> {{ $order['recipient'] }}</p>@endif
         @if ($order['notes'])<p><b>ملاحظة الزبون:</b> {{ $order['notes'] }}</p>@endif
         <p class="links">
             @if ($order['phone'])<a href="tel:{{ $order['phone'] }}" class="ghost"><x-admin.icon name="phone" :size="18" /><span dir="ltr">{{ $order['phone'] }}</span></a>@endif

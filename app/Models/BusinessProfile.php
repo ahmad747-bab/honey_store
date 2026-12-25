@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
@@ -48,6 +49,18 @@ class BusinessProfile extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /** سجّل من التطبيق كتاجر أو صيدلي ولسا ما عبّى بيانات نشاطه: مو طلب بعد، فلا يظهر للأدمن */
+    public function isUnfinished(): bool
+    {
+        return trim((string) $this->business_name) === '';
+    }
+
+    /** الطلبات المكتملة فقط، وهي التي تصل للأدمن */
+    public function scopeSent(Builder $query): Builder
+    {
+        return $query->where('business_name', '<>', '');
     }
 
     /** المتجر طلب معلومات وينتظر رد صاحب الحساب */

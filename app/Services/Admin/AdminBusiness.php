@@ -46,7 +46,7 @@ class AdminBusiness
 
     public function page(string $filter = 'all', string $search = '', int $perPage = 20): LengthAwarePaginator
     {
-        $query = BusinessProfile::with('user');
+        $query = BusinessProfile::sent()->with('user');
         if (isset(self::STATES[$filter])) {
             $this->in($query, $filter);
         }
@@ -68,14 +68,14 @@ class AdminBusiness
     {
         $n = DB::selectOne("SELECT COUNT(*) AS all, COUNT(*) FILTER (WHERE approval_status = 'pending' AND info_requested_at IS NULL) AS pending,
             COUNT(*) FILTER (WHERE approval_status = 'pending' AND info_requested_at IS NOT NULL) AS info,
-            COUNT(*) FILTER (WHERE approval_status = 'approved') AS approved, COUNT(*) FILTER (WHERE approval_status = 'rejected') AS rejected FROM business_profiles");
+            COUNT(*) FILTER (WHERE approval_status = 'approved') AS approved, COUNT(*) FILTER (WHERE approval_status = 'rejected') AS rejected FROM business_profiles WHERE business_name <> ''");
 
         return array_map('intval', (array) $n);
     }
 
     public function find(int $id): ?array
     {
-        $profile = BusinessProfile::with('user.addresses', 'approver')->find($id);
+        $profile = BusinessProfile::sent()->with('user.addresses', 'approver')->find($id);
         $user = $profile?->user;
         if (! $user) {
             return null;
@@ -94,7 +94,7 @@ class AdminBusiness
             'email'     => $user->email,
             'verified'  => $user->email_verified_at !== null,
             'whatsapp'  => Arabic::whatsapp($user->phone, "مرحبا {$user->first_name}، معك متجر عسل إسراء الملكي بخصوص حسابك التجاري «{$profile->business_name}»"),
-            'address'   => implode('، ', array_filter([$details['city'] ?? $address?->city, ...(isset($details['detailedAddress']) ? [$details['detailedAddress']] : [$address?->area, $address?->street_address])])),
+            'address'   => implode('، ', array_filter([isset($details['city']) ? config("store.cities.{$details['city']}.ar", $details['city']) : $address?->city, ...(isset($details['detailedAddress']) ? [$details['detailedAddress']] : [$address?->area, $address?->street_address])])),
             'extra'     => $details['additionalInfo'] ?? null,
             'source'    => isset($details['submittedAt']) ? 'التطبيق' : 'الموقع',
             'joined'    => Arabic::date($user->created_at),

@@ -18,10 +18,10 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
-    # App scripts (public/m) are built with a ready .gz next to each one
+    # App scripts and fonts (public/m) are built with a ready .gz next to each one
     RewriteCond %{HTTP:Accept-Encoding} gzip
     RewriteCond %{REQUEST_FILENAME}.gz -f
-    RewriteRule ^(m/_expo/.+\.js)$ $1.gz [E=APP_GZIP:1,L]
+    RewriteRule ^(m/(_expo/.+\.js|assets/.+\.ttf))$ $1.gz [E=APP_GZIP:1,L]
 
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
@@ -32,12 +32,15 @@
 <FilesMatch "\.js\.gz$">
     ForceType text/javascript
 </FilesMatch>
+<FilesMatch "\.ttf\.gz$">
+    ForceType font/ttf
+</FilesMatch>
 
 <IfModule mod_headers.c>
     Header set Content-Encoding gzip env=APP_GZIP
     Header set Content-Encoding gzip env=REDIRECT_APP_GZIP
     # Their names change with their content, so a phone keeps them
-    <FilesMatch "-[0-9a-f]{32}\.js(\.gz)?$">
+    <FilesMatch "[.-][0-9a-f]{32}\.(js|ttf|png|jpg)(\.gz)?$">
         Header set Cache-Control "public, max-age=31536000, immutable"
         Header append Vary Accept-Encoding
     </FilesMatch>
