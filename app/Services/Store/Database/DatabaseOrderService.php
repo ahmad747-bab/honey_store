@@ -146,6 +146,7 @@ class DatabaseOrderService implements OrderService
             'total_price'    => (float) $order->total_price,
             'payment_method' => $order->payment_method,
             'address'        => $this->addressView($address),
+            'track_url'      => route('track.page', $order->delivery->track_token),
             'whatsapp_url'   => $this->whatsappUrl($user, $order, $address, $lines, $data['delivery_notes'] ?? null),
             'items'          => array_map(fn ($line) => [
                 'product_variant_id' => $line['variant']->id,

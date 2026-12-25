@@ -331,7 +331,7 @@ select, .field { min-height: 46px; padding: 0 12px; border: 1.5px solid #f0d7a6;
 .totals .grand dt { font-weight: 700; } .totals .grand dd { font-size: 24px; font-weight: 800; }
 .do { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .do label { font-weight: 700; }
 .do.inline { grid-template-columns: 1fr auto; } .do.inline label { grid-column: 1 / -1; font-size: 14px; }
-.hint { font-size: 14px; color: #8c1d12; }
+.hint { font-size: 14px; color: #8c1d12; } .rings { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1a5a2c; } .rings svg { flex: none; }
 fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0; font-weight: 700; }
 .choice { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 400 !important; cursor: pointer; } .choice input { width: 18px; height: 18px; accent-color: var(--deep); }
 details > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--soft); }

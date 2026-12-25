@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\BusinessProfile;
 use App\Models\Offer;
 use App\Models\OrderStatusEvent;
+use App\Models\SupportMessage;
 use App\Services\MobileApp\AppPush;
+use App\Services\Notify\PageNotices;
 use App\Services\MobileApp\AppQuickLogin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -49,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         }
         $this->app->singleton(\App\Services\Store\SecretOffers::class);
 
+        $this->app->scoped(PageNotices::class);   // يجمع أخبار المندوب بالطلب الواحد
+
         // رموز التحقق: مخزّنة في الكاش حالياً (نفس أسلوب API HoneyFlow)
         $this->app->singleton(\App\Services\Store\Contracts\VerificationCodes::class, \App\Services\AuthCodeService::class);
     }
@@ -69,13 +74,16 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * إشعارات التطبيق وهو مغلق: بعد حفظ التغيير وبعد تجهيز الرد.
+     * إشعارات التطبيق والموقع وهو مغلق: بعد حفظ التغيير وبعد تجهيز الرد.
      */
     private function sendAppNotices(): void
     {
-        OrderStatusEvent::created(fn (OrderStatusEvent $event) => DB::afterCommit(
-            fn () => defer(fn () => app(AppPush::class)->orderChanged($event->id)),
-        ));
+        OrderStatusEvent::created(function (OrderStatusEvent $event) {
+            DB::afterCommit(fn () => defer(fn () => app(AppPush::class)->orderChanged($event->id)));
+            app(PageNotices::class)->orderChanged($event);
+        });
+        SupportMessage::created(fn (SupportMessage $message) => app(PageNotices::class)->admins("message-{$message->id}"));
+        BusinessProfile::saved(fn (BusinessProfile $profile) => app(PageNotices::class)->admins("business-{$profile->id}"));
         Offer::created(function (Offer $offer) {
             if ($offer->is_secret) {
                 DB::afterCommit(fn () => defer(fn () => app(AppPush::class)->royalOffer($offer->id)));

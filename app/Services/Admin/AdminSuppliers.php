@@ -9,6 +9,7 @@ use App\Models\SupplierPrice;
 use App\Models\SupplyOrder;
 use App\Models\SupplyOrderItem;
 use App\Models\User;
+use App\Services\Notify\PageNotices;
 use App\Support\Arabic;
 use App\Support\PublicLink;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -30,6 +31,10 @@ class AdminSuppliers
 
     /** الحالات نفسها كما يراها المورد في صفحته */
     private const FOR_SUPPLIER = ['sent' => 'بدو جوابك', 'priced' => 'ناطر موافقة المتجر', 'answered' => 'متفقين', 'received' => 'المتجر استلمها', 'cancelled' => 'ملغى'];
+
+    public function __construct(private readonly PageNotices $notices)
+    {
+    }
 
     // ===== القراءة =====
 
@@ -63,6 +68,7 @@ class AdminSuppliers
             'url'        => PublicLink::to('supplier.page', $order->supplier->token) . "#order-{$order->id}",
             'view'       => route('supplier.page', $order->supplier->token) . "#order-{$order->id}",
             'online'     => PublicLink::online(),
+            'notified'   => $this->notices->reaches(PageNotices::SUPPLIER, $order->supplier_id),
             'by'         => $order->answered_by,
             'notes'      => $order->notes,
             'shipping'   => $order->shipping_cost,
@@ -111,8 +117,10 @@ class AdminSuppliers
             'url'      => PublicLink::to('supplier.page', $supplier->token),
             'view'     => route('supplier.page', $supplier->token),
             'online'   => PublicLink::online(),
+            'notified' => $this->notices->reaches(PageNotices::SUPPLIER, $supplier->id),
             'reachable' => Arabic::whatsapp($supplier->phone, '') !== null,
-            'whatsapp' => PublicLink::whatsapp($supplier->phone, "{$this->hello($supplier)}\nهي صفحتك عنا، منها بتجاوب على طلباتنا وبتعدّل أسعارك، بلا تسجيل:\n" . PublicLink::to('supplier.page', $supplier->token) . PublicLink::visitNote()),
+            'whatsapp' => PublicLink::whatsapp($supplier->phone, "{$this->hello($supplier)}\nهي صفحتك عنا، منها بتجاوب على طلباتنا وبتعدّل أسعارك، بلا تسجيل:\n" . PublicLink::to('supplier.page', $supplier->token)
+                . "\nأول ما تفتحها اكبس «فعّل التنبيهات»، وبيرن جوالك لحاله مع كل طلبية." . PublicLink::visitNote()),
             'prices'   => $this->priceRows($supplier, fn (SupplierPrice $p) => ['sell' => (float) $p->variant->base_price]),
             'orders'   => $supplier->orders()->with('supplier', 'items')->latest('id')->limit(5)->get()->map(fn (SupplyOrder $o) => $this->orderRow($o))->all(),
         ] : null;
@@ -293,6 +301,7 @@ class AdminSuppliers
             foreach ($lines as $variantId => $line) {
                 $order->items()->create(['product_variant_id' => $variantId, 'quantity' => $line['quantity'], 'asked_price' => $line['price']]);
             }
+            $this->notices->supply($order->id, 'placed');
 
             return $order->id;
         });
@@ -329,6 +338,9 @@ class AdminSuppliers
             $none = $order->items->every(fn ($i) => $i->answer === 'unavailable');
             $priced = $from !== null && $order->items->contains(fn ($i) => $i->answer === 'other_price');
             $order->update(['status' => $none ? 'cancelled' : ($priced ? 'priced' : 'answered'), 'answered_at' => now(), 'answered_by' => $from ? 'supplier' : 'admin']);
+            if ($from !== null) {
+                $this->notices->admins("supply-{$order->id}");
+            }
 
             return $from === null
                 ? ($none ? "ولا صنف متوفر عند {$order->supplier->name}، فانلغى الطلب #{$order->id}." : "تسجّل جواب {$order->supplier->name}. لما توصل البضاعة سجّل الاستلام.")
@@ -341,6 +353,7 @@ class AdminSuppliers
     {
         return $this->locked($id, 'priced', function (SupplyOrder $order) {
             $order->update(['status' => 'answered']);
+            $this->notices->supply($order->id, 'accepted');
 
             return "وافقت على سعر {$order->supplier->name}، وصار مكتوب عنده بصفحته. لما توصل البضاعة سجّل الاستلام.";
         });
@@ -376,6 +389,7 @@ class AdminSuppliers
                 }
             }
             $order->update(['status' => 'received', 'received_at' => now(), 'shipping_cost' => $shipping]);
+            $this->notices->supply($order->id, 'received');
 
             return 'زاد المخزون ' . Arabic::jars($items->sum('good_quantity')) . '، وتحدّثت الكلفة.';
         });
@@ -388,6 +402,7 @@ class AdminSuppliers
                 $this->refuse("طلب التوريد #{$order->id} خالص، ما بينلغى.");
             }
             $order->update(['status' => 'cancelled']);
+            $this->notices->supply($order->id, 'cancelled');
 
             return "انلغى طلب التوريد #{$order->id}.";
         });

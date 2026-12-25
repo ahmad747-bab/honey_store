@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\MobileApp\AppCourier;
+use App\Services\Notify\PageNotices;
 use App\Support\Arabic;
 use App\Support\PublicLink;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,7 @@ class AdminCouriers
     /** مندوب يشتغل من رابطه فقط، بلا دخول للتطبيق: users.email مطلوب بالجدول فيأخذ عنواناً داخلياً */
     private const NO_LOGIN = '@link.local';
 
-    public function __construct(private readonly AdminOrders $orders, private readonly AppCourier $app)
+    public function __construct(private readonly AdminOrders $orders, private readonly AppCourier $app, private readonly PageNotices $notices)
     {
     }
 
@@ -64,6 +65,7 @@ class AdminCouriers
             'link'      => [
                 'url' => PublicLink::to('courier.page', $first->courier_token), 'view' => route('courier.page', $first->courier_token),
                 'whatsapp' => PublicLink::whatsapp($row['phone'], self::invite($first)), 'reachable' => Arabic::whatsapp($row['phone'], '') !== null, 'online' => PublicLink::online(),
+                'notified' => $this->notices->reaches(PageNotices::COURIER, $id),
             ],
             'orders'    => Order::with('user', 'address', 'payment', 'delivery')->whereNotIn('order_status', ['delivered', 'cancelled'])->whereHas('delivery', fn ($q) => $q->where('courier_id', $id))
                 ->orderByRaw("CASE order_status WHEN 'out_for_delivery' THEN 0 WHEN 'preparing' THEN 1 ELSE 2 END")->orderBy('id')->get()
@@ -79,7 +81,8 @@ class AdminCouriers
     {
         return "مرحبا {$courier->first_name}، معك متجر عسل إسراء الملكي.\n"
             . ($about !== '' ? $about . "\nافتح صفحتك، وأول ما تتوجه لعند الزبون اكبس «بلّشت التوصيل»:\n" : "هي صفحتك للتوصيل، بتلاقي فيها كل طلباتك. احفظها عندك، الرابط ما بيتغيّر:\n")
-            . PublicLink::to('courier.page', $courier->courier_token) . PublicLink::visitNote();
+            . PublicLink::to('courier.page', $courier->courier_token)
+            . ($about === '' ? "\nأول ما تفتحها اكبس «فعّل التنبيهات»، وبيرن جوالك لحاله مع كل طلب." : '') . PublicLink::visitNote();
     }
 
     /** الكاش الذي قبضه من الزبائن ولم يسلّمه للمتجر بعد */

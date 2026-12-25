@@ -8,6 +8,7 @@ use App\Models\OrderStatusEvent;
 use App\Models\User;
 use App\Services\Delivery\CourierPortal;
 use App\Services\MobileApp\AppCourier;
+use App\Services\Notify\PageNotices;
 use App\Services\Store\Contracts\OrderService;
 use App\Support\Arabic;
 use App\Support\PublicLink;
@@ -43,7 +44,7 @@ class AdminOrders
 
     private const RELATIONS = ['user.businessProfile', 'address', 'payment', 'delivery.courier', 'events'];
 
-    public function __construct(private readonly OrderService $orders, private readonly AppCourier $couriers)
+    public function __construct(private readonly OrderService $orders, private readonly AppCourier $couriers, private readonly PageNotices $notices)
     {
     }
 
@@ -158,7 +159,7 @@ class AdminOrders
     /**
      * التوصيل برابطين: رابط المندوب الثابت، ورابط الزبون لتتبّع هذا الطلب.
      *
-     * @return ?array{name:string, at:string, now:string, courier:string, track:string, view:string, copy:string, online:bool}
+     * @return ?array{name:string, at:string, now:string, courier:string, track:string, view:string, copy:string, online:bool, told:array{0:bool, 1:bool}}
      */
     private function road(Order $order): ?array
     {
@@ -190,6 +191,7 @@ class AdminOrders
             'view'    => route('track.page', $delivery->track_token),
             'copy'    => $track,
             'online'  => PublicLink::online(),
+            'told'    => [$this->notices->reaches(PageNotices::COURIER, $courier->id), $this->notices->reachesCustomer($order->user_id, $order->id)],
         ];
     }
 

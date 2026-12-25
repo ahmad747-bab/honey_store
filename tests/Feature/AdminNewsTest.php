@@ -81,7 +81,7 @@ class AdminNewsTest extends TestCase
         $html = $this->actingAs($this->admin)->get('/admin')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/id="bell-count"\s*>4</', $html);
         foreach ($news as $n) {
-            $this->assertMatchesRegularExpression('/data-key="' . $n['key'] . '"\s+data-ring/', $html);
+            $this->assertMatchesRegularExpression('/data-key="' . $n['key'] . '"\s+data-ring="' . ($n['kind'] === 'order' ? 'order' : 'other') . '"/', $html);
             $this->get($n['url'])->assertOk()->assertSee('data-panel="' . explode('-', $n['key'])[1] . '"', false);
         }
     }
@@ -129,12 +129,13 @@ class AdminNewsTest extends TestCase
         $this->assertSame([false, false], [$this->news()[$key]['new'], $this->news()[$key]['rings']]);
     }
 
-    public function test_cancelled_by_customer_and_delivered_by_courier_are_only_written(): void
+    public function test_cancelled_is_only_written_and_the_couriers_moves_ring_softly(): void
     {
         [$cancelled, $delivered, $mine] = [$this->order(), $this->order(), $this->order()];
         $this->actingAs($cancelled->user)->post("/account/orders/{$cancelled->id}/cancel");
         $this->assertSame('cancelled', $cancelled->fresh()->order_status);
         $orders = app(OrderService::class);
+        $orders->setStatus($delivered->id, 'out_for_delivery', 'courier');
         $orders->setStatus($delivered->id, 'delivered', 'courier');
         $orders->setStatus($mine->id, 'cancelled', 'store: كتبه الأدمن');
 
@@ -142,7 +143,15 @@ class AdminNewsTest extends TestCase
         $this->assertStringContainsString('سارة حداد لغاه', $news["cancelled-{$cancelled->id}"]['text']);
         $this->assertStringContainsString('وصل الطلب', $news["delivered-{$delivered->id}"]['title']);
         $this->assertArrayNotHasKey("cancelled-{$mine->id}", $news);   // ما فعله الأدمن بنفسه ليس خبراً
-        $this->assertSame([], array_filter($news, fn ($n) => $n['new'] || $n['rings']));
+        $this->assertStringContainsString('بلّش توصيل الطلب', $news["started-{$delivered->id}"]['title']);
+        $soft = ["delivered-{$delivered->id}", "started-{$delivered->id}"];
+        $this->assertEqualsCanonicalizing($soft, array_keys(array_filter($news, fn ($n) => $n['rings'])));
+        $this->assertSame(['soft', 'soft', null], [$news[$soft[0]]['tone'], $news[$soft[1]]['tone'], $news["cancelled-{$cancelled->id}"]['tone']]);
+        $this->assertSame([], array_filter($news, fn ($n) => $n['new']));   // للعلم: لا تُعدّ على الجرس
+        $this->assertMatchesRegularExpression('/id="bell-count"\s+hidden>0</', $this->actingAs($this->admin)->get('/admin')->getContent());
+
+        $this->travel(16)->minutes();   // فتح اللوحة بعدها: ما عاد خبراً
+        $this->assertSame([], array_filter($this->news(), fn ($n) => $n['rings']));
     }
 
     public function test_business_rings_again_only_when_the_owner_comes_back(): void

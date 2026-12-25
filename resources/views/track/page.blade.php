@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="{{ $v('vendor/leaflet/leaflet.css') }}">
     <link rel="stylesheet" href="{{ $v('css/admin.css') }}">
     <link rel="stylesheet" href="{{ $v('css/track.css') }}">
+    @include('partials.notify-assets', ['manifest' => route('track.app', $token, false), 'appName' => $t('طلبي', 'My order')])
     <script defer src="{{ $v('vendor/leaflet/leaflet.js') }}"></script>
     <script defer src="{{ $v('js/track.js') }}"></script>
 </head>
@@ -68,6 +69,10 @@
         </div>
 
         <p class="go-due" data-if="due" @if (! $state['due']) hidden @endif><span>{{ $t('المبلغ عند الاستلام', 'Cash on delivery') }}</span><b><bdi data-t="due">{{ number_format($state['due']) }}</bdi> {{ $t('ليرة', 'SYP') }}</b></p>
+
+        @unless (in_array($state['status'], ['delivered', 'cancelled'], true))
+            @include('partials.notify', ['for' => 'customer', 'url' => route('track.notify', $token, false)])
+        @endunless
 
         <details class="trk-more"><summary>{{ $t('محتويات الطلب', 'What is in the order') }}</summary>
             <ul class="go-lines">@foreach ($lines as $line)<li><b>{{ $line['qty'] }}</b> {{ $line[$lang] }}</li>@endforeach</ul>

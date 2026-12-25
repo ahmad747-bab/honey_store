@@ -4,6 +4,7 @@ namespace App\Services\MobileApp;
 
 use App\Models\Delivery;
 use App\Models\User;
+use App\Services\Notify\PageNotices;
 use App\Services\Store\Contracts\OrderService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -34,6 +35,9 @@ class AppCourier
         }
         if ($delivery->courier_id !== null && $delivery->courier_id !== $courier->id) {
             Cache::forget("courier-tracking:{$delivery->id}"); // موقع المندوب السابق لا يبقى على خريطة الزبون
+        }
+        if ($delivery->courier_id !== $courier->id) {
+            app(PageNotices::class)->courierChanged($orderId, $delivery->courier_id, $courier->id);
         }
         $delivery->update(['courier_id' => $courier->id, 'assigned_by' => $by, 'assigned_at' => now(), 'delivery_status' => $delivery->order->order_status === 'out_for_delivery' ? 'on_the_way' : 'assigned']);
 
@@ -105,6 +109,7 @@ class AppCourier
             $d->update(['delivery_status' => 'arrived']);
             $this->track($d, ['arrivedAt' => now()->toIso8601ZuluString()]);
             defer(fn () => app(AppPush::class)->courierArrived($d->order_id, $d->order->user));
+            app(PageNotices::class)->customer($d->order_id, 'arrived');
         } else {
             $this->orders->setStatus($d->order_id, $status, 'courier');
         }

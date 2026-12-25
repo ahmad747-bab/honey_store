@@ -12,7 +12,7 @@
         <div class="news-head"><h2>التنبيهات</h2><button type="button" class="ghost" id="sound" aria-pressed="true">الرنّة شغّالة</button></div>
         <div class="news-list" data-live="news">
             @forelse ($news as $n)
-                <a href="{{ $n['url'] }}" class="news-item is-{{ $n['kind'] }} {{ $n['new'] ? 'is-new' : '' }}" data-key="{{ $n['key'] }}" @if ($n['rings']) data-ring @endif>
+                <a href="{{ $n['url'] }}" class="news-item is-{{ $n['kind'] }} {{ $n['new'] ? 'is-new' : '' }}" data-key="{{ $n['key'] }}" @if ($n['rings']) data-ring="{{ $n['tone'] }}" @endif>
                     <i><x-admin.icon :name="$n['icon']" :size="20" /></i>
                     <span><strong>{{ $n['title'] }}</strong><small>{{ $n['text'] }}</small></span>
                     <time>{{ $n['when'] }}</time>
@@ -21,7 +21,7 @@
                 <div class="empty"><x-admin.icon name="bell" :size="30" /><p>ما في تنبيهات بعد.</p></div>
             @endforelse
         </div>
-        <button type="button" class="ghost" id="outside" hidden>نبّهني حتى لو كنت بصفحة تانية</button>
-        <p class="news-foot">الجرس بيرن لأربع شغلات: طلب جديد، جواب مورد، تاجر أو صيدلي بدو موافقة، ورسالة من زبون.</p>
+        @include('partials.notify', ['for' => 'admin', 'url' => route('admin.notify', [], false), 'who' => Auth::id()])
+        <p class="news-foot">الجرس بيرن للي بدو جوابك: طلب جديد، جواب مورد، تاجر أو صيدلي، ورسالة زبون. ورنّة خفيفة لما المندوب يبلّش التوصيل ولما يسلّم.</p>
     </section>
 </div>

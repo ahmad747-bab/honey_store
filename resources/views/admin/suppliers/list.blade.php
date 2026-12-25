@@ -54,6 +54,7 @@
                             <button type="button" class="ghost" data-copy="{{ $current['url'] }}">انسخ الرابط</button>
                             <a href="{{ $current['view'] }}" class="ghost" target="_blank" rel="noopener">شوفها</a>
                         </p>
+                        @include('admin.notify-state', ['on' => $current['notified'], 'thing' => 'طلب توريد'])
                         @include('admin.suppliers.link-hint', ['reachable' => $current['reachable'], 'online' => $current['online']])
                     </div>
 

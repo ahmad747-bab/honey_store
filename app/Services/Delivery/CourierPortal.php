@@ -10,6 +10,7 @@ use App\Services\Admin\AdminCouriers;
 use App\Services\MobileApp\AppCourier;
 use App\Services\MobileApp\AppError;
 use App\Services\MobileApp\AppPush;
+use App\Services\Notify\PageNotices;
 use App\Support\Arabic;
 use App\Support\PublicLink;
 use Carbon\CarbonImmutable;
@@ -20,7 +21,7 @@ use Carbon\CarbonImmutable;
  */
 class CourierPortal
 {
-    public function __construct(private readonly AppCourier $app, private readonly AdminCouriers $couriers, private readonly AppPush $push)
+    public function __construct(private readonly AppCourier $app, private readonly AdminCouriers $couriers, private readonly AppPush $push, private readonly PageNotices $notices)
     {
     }
 
@@ -66,6 +67,8 @@ class CourierPortal
         // الطلب طلع قبلاً مع غيره من الطلبات، وهلأ إجا دور هالزبون: خبر إضافي مرة واحدة
         if ($share && $wasOut && $before['startedAt'] === null) {
             defer(fn () => $this->push->courierHeading($delivery->order_id, $delivery->order->user));
+            $this->notices->customer($delivery->order_id, 'coming');
+            $this->notices->admins("started-{$delivery->order_id}");
         }
     }
 

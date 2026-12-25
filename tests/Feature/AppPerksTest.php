@@ -324,6 +324,7 @@ class AppPerksTest extends TestCase
         $user = $this->makeCustomer();
         $this->browser($user, 'https://web.push.apple.com/gone');
         Http::fake(['web.push.apple.com/*' => Http::response('', 410)]);
+        $this->travel(11)->minutes();   // جهاز جديد ما بينمسح من أول رفض
         $this->artisan('store:push', ['action' => 'test', 'email' => $user->email])->assertFailed();
         $this->assertSame(0, AppDevice::count());
     }

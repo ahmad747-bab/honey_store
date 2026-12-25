@@ -3,10 +3,12 @@
 namespace App\Services\Admin;
 
 use App\Models\BusinessProfile;
+use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderStatusEvent;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Services\MobileApp\AppCourier;
 use App\Support\Arabic;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -16,44 +18,49 @@ use Illuminate\Support\Facades\Cache;
  * تنبيهات اللوحة: كل ما يصل من برّا (زبون، مورد، تاجر، مندوب). ما يفعله الأدمن بنفسه لا يُكتب هنا.
  * تُقرأ من أحداث المتجر نفسها، ونحفظ لكل أدمن المقروء منها فقط.
  *
- * القاعدة: ما ينتظر جواب الأدمن يرن ويُعدّ على الجرس، وما هو للعلم فقط يُكتب بلا رنّة.
+ * القاعدة: ما ينتظر جواب الأدمن يرن ويُعدّ على الجرس، وحركة المندوب ترن رنّة خفيفة بلا عدّ، والباقي يُكتب فقط.
+ * ما يرن هنا يصل أيضاً إشعاراً لجهاز الأدمن واللوحة مسكّرة (PageNotices::admins).
  */
 class AdminNews
 {
-    /** النوع ← الصفحة، اسم المتغيّر في رابطها، الأيقونة، وهل يرن */
+    /** النوع ← الصفحة، اسم المتغيّر في رابطها، الأيقونة، والرنّة (order أو other: ينتظر جواباً، soft: للعلم، null: بلا رنّة) */
     private const KINDS = [
-        'order'     => ['admin.orders', 'order', 'orders', true],
-        'supply'    => ['admin.suppliers', 'supply', 'suppliers', true],
-        'business'  => ['admin.business', 'account', 'business', true],
-        'message'   => ['admin.messages', 'message', 'messages', true],
-        'cancelled' => ['admin.orders', 'order', 'close', false],
-        'delivered' => ['admin.orders', 'order', 'couriers', false],
+        'order'     => ['admin.orders', 'order', 'orders', 'order'],
+        'supply'    => ['admin.suppliers', 'supply', 'suppliers', 'other'],
+        'business'  => ['admin.business', 'account', 'business', 'other'],
+        'message'   => ['admin.messages', 'message', 'messages', 'other'],
+        'cancelled' => ['admin.orders', 'order', 'close', null],
+        'started'   => ['admin.orders', 'order', 'route', 'soft'],
+        'delivered' => ['admin.orders', 'order', 'done', 'soft'],
     ];
 
     private const SHOWN = 40;
     private const RING_HOURS = 12;   // أقدم من هيك: يبقى رقماً على الجرس بلا رنّة
+    private const SOFT_MINUTES = 15;
     private const NEW_DAYS = 7;
 
-    public function __construct(private readonly AdminSuppliers $suppliers)
+    public function __construct(private readonly AdminSuppliers $suppliers, private readonly AppCourier $couriers)
     {
     }
 
-    /** @return list<array{key:string, kind:string, icon:string, title:string, text:string, url:string, when:string, new:bool, rings:bool}> الأحدث أولاً */
+    /** @return list<array{key:string, kind:string, icon:string, title:string, text:string, url:string, when:string, new:bool, rings:bool, tone:?string}> الأحدث أولاً */
     public function list(User $admin): array
     {
         $read = $this->read($admin);
 
-        return collect([...$this->orders(), ...$this->supplies(), ...$this->business(), ...$this->messages(), ...$this->endings()])
+        return collect([...$this->orders(), ...$this->supplies(), ...$this->business(), ...$this->messages(), ...$this->endings(), ...$this->starts()])
             ->sortByDesc('at')->take(self::SHOWN)
             ->map(function (array $n) use ($read) {
-                [$page, $name, $icon, $rings] = self::KINDS[$n['kind']];
+                [$page, $name, $icon, $tone] = self::KINDS[$n['kind']];
+                $soft = $tone === 'soft';
                 // جديد = يرن وينتظر الأدمن ولم يشفه بعد
-                $new = $rings && ! $n['handled'] && ! in_array($n['key'], $read, true) && $n['at']->gte(now()->subDays(self::NEW_DAYS));
+                $new = $tone && ! $soft && ! $n['handled'] && ! in_array($n['key'], $read, true) && $n['at']->gte(now()->subDays(self::NEW_DAYS));
 
                 return [
                     'key' => $n['key'], 'kind' => $n['kind'], 'icon' => $icon, 'title' => $n['title'], 'text' => $n['text'],
                     'url' => route($page, [$name => $n['id']]), 'when' => Arabic::ago($n['at']),
-                    'new' => $new, 'rings' => $new && $n['at']->gte(now()->subHours(self::RING_HOURS)),
+                    'new' => $new, 'tone' => $tone,
+                    'rings' => $soft ? $n['at']->gte(now()->subMinutes(self::SOFT_MINUTES)) : $new && $n['at']->gte(now()->subHours(self::RING_HOURS)),
                 ];
             })->values()->all();
     }
@@ -125,6 +132,18 @@ class AdminNews
 
                 return $this->item($e->status, $e->order_id, $e->created_at, $title, $text, true);
             })->all();
+    }
+
+    /** المندوب بلّش يتوجه للزبون: من حالة الطلب، أو من مشاركة موقعه إذا الطلب كان طالع معه من قبل */
+    private function starts(): array
+    {
+        $events = OrderStatusEvent::with('order.user', 'order.address', 'order.delivery.courier')->where(['status' => 'out_for_delivery', 'note' => 'courier'])->latest('id')->limit(self::SHOWN)->get()
+            ->map(fn (OrderStatusEvent $e) => [$e->order, $e->created_at]);
+        $shared = Delivery::with('order.user', 'order.address', 'order.delivery.courier')->whereNotNull('courier_id')->whereHas('order', fn ($q) => $q->where('order_status', 'out_for_delivery'))->whereNotIn('order_id', $events->map(fn ($e) => $e[0]->id))->get()
+            ->map(fn (Delivery $d) => [$d->order, ($at = $this->couriers->tracking($d)['startedAt']) ? CarbonImmutable::parse($at) : null])->filter(fn ($e) => $e[1]);
+
+        return $events->toBase()->concat($shared)->map(fn (array $e) => $this->item('started', $e[0]->id, $e[1], ($e[0]->delivery?->courier?->first_name ?? 'المندوب') . ' بلّش توصيل الطلب ' . $this->number($e[0]->id),
+            $this->line([$e[0]->user?->full_name, $e[0]->address?->area ?: $e[0]->address?->city]), true))->all();
     }
 
     private function item(string $kind, int $id, ?CarbonInterface $at, string $title, string $text, bool $handled, string $step = ''): array

@@ -16,10 +16,15 @@
 
     @if ($order['status'] === 'sent')
         <div class="box">
-            <p><strong>ابعتله الطلب، وهو بيجاوب بنفسه</strong></p>
-            <p class="muted">بيفتح الرابط بلا حساب، وأول ما يجاوب بترن اللوحة وبيطلع جوابه هون.</p>
+            @if ($order['notified'])
+                <p><strong>الطلب عنده، وناطرين جوابه</strong></p>
+                <p class="rings"><x-admin.icon name="bell" :size="18" />التنبيهات شغّالة بجواله، فما في داعي لواتساب إلا إذا تأخر.</p>
+            @else
+                <p><strong>ابعتله الطلب، وهو بيجاوب بنفسه</strong></p>
+                <p class="muted">بيفتح الرابط بلا حساب، وأول ما يجاوب بترن اللوحة وبيطلع جوابه هون.</p>
+            @endif
             <p class="links">
-                <a href="{{ $order['whatsapp'] }}" class="btn" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />ابعت الطلبية بواتساب</a>
+                <a href="{{ $order['whatsapp'] }}" class="{{ $order['notified'] ? 'ghost' : 'btn' }}" target="_blank" rel="noopener"><x-admin.icon name="chat" :size="18" />ابعت الطلبية بواتساب</a>
                 <button type="button" class="ghost" data-copy="{{ $order['url'] }}">انسخ الرابط</button>
                 <a href="{{ $order['view'] }}" class="ghost" target="_blank" rel="noopener">شوف صفحته</a>
             </p>

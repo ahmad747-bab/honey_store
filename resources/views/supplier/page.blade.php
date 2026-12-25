@@ -23,6 +23,7 @@
     <meta name="theme-color" content="#331606">
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
+    @include('partials.notify-assets', ['manifest' => route('supplier.app', $token, false), 'appName' => 'توريد إسراء'])
     <script defer src="{{ asset('js/numbers.js') }}?v={{ filemtime(public_path('js/numbers.js')) }}"></script>
     <script defer src="{{ asset('vendor/alpine-3.14.1.min.js') }}"></script>
 </head>
@@ -42,6 +43,8 @@
     <button type="button" class="note sup-new" id="new" hidden onclick="location.reload()">في شي جديد من المتجر. اكبس لتشوفه</button>
     @if (session('done'))<div class="note" role="status"><x-admin.icon name="done" /><span>{{ session('done') }}</span></div>@endif
     @if ($errors->any())<div class="note bad" role="alert"><span>{{ $errors->first() }}</span></div>@endif
+
+    @include('partials.notify', ['for' => 'supplier', 'url' => route('supplier.notify', $token, false)])
 
     @foreach ($orders as $order)
         <section class="card panel-in" id="order-{{ $order['id'] }}" aria-labelledby="t{{ $order['id'] }}">
@@ -75,7 +78,7 @@
 (() => {
     let typing = false, asking = false;
     addEventListener('input', () => { typing = true; });
-    setInterval(async () => {
+    const look = async () => {
         if (document.hidden || asking) return;
         asking = true;
         try {
@@ -85,7 +88,9 @@
             }
         } catch { /* الاتصال مقطوع: المحاولة الجاية بعد شوي */ }
         asking = false;
-    }, 5000);
+    };
+    setInterval(look, 5000);
+    document.addEventListener('visibilitychange', look);
 })();
 </script>
 </body>

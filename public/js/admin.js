@@ -294,10 +294,13 @@
     }
 
     // ===== الرنّة =====
-    const bell = $('#bell'), news = $('#news'), switcher = $('#sound'), outsider = $('#outside');
+    const bell = $('#bell'), news = $('#news'), switcher = $('#sound'), outsider = $('notify-me', news);
     let sound = memory.get('bell') !== 'off';
     let audio = null;
-    let owed = null;   // رنّة منعها المتصفح (قبل أول كبسة بالصفحة): تُعزف عند أول كبسة إن كانت قريبة
+    // رنّة منعها المتصفح (قبل أول كبسة بالصفحة): تُعزف عند أول كبسة قريبة، ولو صارت الكبسة على رابط وانفتحت صفحة تانية
+    let owed = JSON.parse(memory.get('owed') || 'null');
+    const owe = (what) => { owed = what; memory.set('owed', what ? JSON.stringify(what) : ''); };
+    const LOUDNESS = ['order', 'other', 'soft'];
 
     function strike(at, note) {
         // ضربة جرس: نغمة أساسية مع توافقيات الجرس النحاسي، وكل واحدة تخفت أسرع
@@ -313,22 +316,26 @@
         });
     }
 
-    /** الطلب الجديد: ثلاث نغمات مرتين. غيره: نغمتين مرة واحدة، فتعرف الفرق من الصوت */
-    async function ring(order) {
+    /** الطلب الجديد: ثلاث نغمات مرتين. ما ينتظر جواباً غيره: نغمتين. حركة المندوب: نغمتين واطيات، فتعرف الفرق من الصوت */
+    async function ring(tone, since = Date.now()) {
         bell.classList.remove('is-ringing');
         void bell.offsetWidth;
         bell.classList.add('is-ringing');
         if (!sound) return;
+        owed = null;
         try {
-            audio ??= new (window.AudioContext || window.webkitAudioContext)();
+            if (!audio) {
+                audio = new (window.AudioContext || window.webkitAudioContext)();
+                audio.onstatechange = () => { if (audio.state === 'running' && owed) payOwed(); };   // الجهاز بطيء والصوت اشتغل متأخر
+            }
             if (audio.state === 'suspended') await Promise.race([audio.resume(), new Promise((r) => setTimeout(r, 300))]);
         } catch { return; }
-        if (audio.state !== 'running') { owed = { at: Date.now(), order }; drawBell(); return; }
-        owed = null;
+        if (audio.state !== 'running') { owe({ at: since, tone }); drawBell(); return 'blocked'; }
+        setTimeout(() => owe(owed), 1500);   // إذا انفتحت صفحة تانية قبل ما تخلص الرنّة، بتكمّل هونيك
         const now = audio.currentTime + .03;
-        if (order) [0, 1.05].forEach((round) => [1046.5, 1318.5, 1568].forEach((note, i) => strike(now + round + i * .17, note)));
-        else [1318.5, 987.8].forEach((note, i) => strike(now + i * .28, note));
-        window.dispatchEvent(new CustomEvent('admin:rang', { detail: order ? 'order' : 'other' }));
+        if (tone === 'order') [0, 1.05].forEach((round) => [1046.5, 1318.5, 1568].forEach((note, i) => strike(now + round + i * .17, note)));
+        else (tone === 'soft' ? [587.3, 880] : [1318.5, 987.8]).forEach((note, i) => strike(now + i * .28, note));
+        window.dispatchEvent(new CustomEvent('admin:rang', { detail: tone }));
         drawBell();
     }
 
@@ -338,17 +345,16 @@
         $('#bell-text').textContent = !sound ? 'التنبيهات بلا رنّة' : owed ? 'اكبس لتسمع الرنّة' : 'التنبيهات';
         switcher.setAttribute('aria-pressed', sound);
         switcher.textContent = sound ? 'الرنّة شغّالة' : 'الرنّة مطفية';
-        outsider.hidden = !('Notification' in window) || Notification.permission !== 'default';
     }
 
     switcher.addEventListener('click', () => {
         sound = !sound;
         memory.set('bell', sound ? 'on' : 'off');
         drawBell();
-        if (sound) ring(true);   // عيّنة ليتأكد من الصوت
+        if (sound) ring('order');   // عيّنة ليتأكد من الصوت
     });
-    outsider.addEventListener('click', () => Notification.requestPermission().then(drawBell).catch(() => {}));
-    document.addEventListener('pointerdown', () => { if (owed && Date.now() - owed.at < 60000) ring(owed.order); });
+    document.addEventListener('pointerdown', () => { if (audio?.state === 'suspended') audio.resume().catch(() => {}); payOwed(); });
+    function payOwed() { if (owed && Date.now() - owed.at < 60000) ring(owed.tone, owed.at); else if (owed) { owe(null); drawBell(); } }
 
     // ===== قائمة التنبيهات =====
     const read = new Set();
@@ -421,18 +427,22 @@
         }
         // لوحتان مفتوحتان = رنّة واحدة: أول واحدة تسجّل التنبيه هي التي ترن
         const first = cards.some((card) => !before.includes(card.key));
-        if (first) ring(cards.some((card) => card.key.startsWith('order-')));
         const many = cards.length > 3 && { head: `وصلك ${cards.length} ${cards.length > 10 ? 'تنبيه جديد' : 'تنبيهات جديدة'}`, more: 'كلها مكتوبة عند الجرس' };
         (many ? [many] : cards).forEach(show);
         if (document.hidden) {
             unseen += cards.length;
             document.title = `(${unseen}) ${(many || cards.at(-1)).head}`;
-            if (first) outside(many || cards.at(-1));
         }
+        // المتصفح منع صوت الصفحة (ما انكبس عليها شي بعد): إشعار ويندوز بيرن بدالها
+        if (first) ring(LOUDNESS.find((tone) => loud.some((item) => item.dataset.ring === tone))).then((blocked) => { if (blocked || document.hidden) outside(many || cards.at(-1)); });
     }
+
+    // كبس على إشعار السيرفر واللوحة مفتوحة
+    navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (data?.visit) { if (isHere(data.visit)) go(data.visit); else location.href = data.visit; } });
 
     /** إشعار من المتصفح واللوحة ورا */
     function outside(card) {
+        if (document.hidden && outsider?.dataset.now === 'on') return;   // بيوصله من السيرفر (sw.js)
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
         const n = new Notification(card.head, { body: card.more, icon: '/favicon-192.png', tag: card.key ?? 'many', dir: 'rtl', lang: 'ar' });
         n.onclick = () => { window.focus(); n.close(); if (!card.url) toggleNews(true); else if (isHere(card.url)) go(card.url); else location.href = card.url; };
@@ -477,6 +487,7 @@
         fade();
     }
     drawBell();
+    payOwed();
 
     // ===== التحديث الحي =====
     const EVERY = 4000;

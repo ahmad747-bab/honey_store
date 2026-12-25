@@ -88,7 +88,7 @@ class SuppliersController extends Controller
         ], $this->messages());
         $id = $this->suppliers->place((int) $data['supplier'], array_map(fn ($l) => ['quantity' => (int) ($l['quantity'] ?? 0), 'price' => (float) $l['price']], $data['lines']), $data['notes'] ?? null, $request->user());
 
-        return redirect()->route('admin.suppliers', ['supply' => $id])->with('done', "انحفظ طلب التوريد #{$id}. ابعته للمورد، وأول ما يجاوب بترن اللوحة.");
+        return redirect()->route('admin.suppliers', ['supply' => $id])->with('done', "انحفظ طلب التوريد #{$id}" . ($this->suppliers->order($id)['notified'] ? ' ورن عند المورد. ' : '. ابعته للمورد، و') . 'أول ما يجاوب بترن اللوحة.');
     }
 
     public function answer(Request $request, int $supply): RedirectResponse

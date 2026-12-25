@@ -27,6 +27,7 @@
     body.cart-is-open { overflow: hidden; }
 </style>
 
+@auth @include('partials.notify-assets') @endauth
 <div x-show="$store.cart.isOpen"
      x-cloak
      x-transition.opacity.duration.300ms
@@ -89,6 +90,9 @@
                         <span>💬</span>
                         <span x-text="lang === 'ar' ? 'إرسال ملخص الطلب عبر واتساب' : 'Send order summary via WhatsApp'"></span>
                     </a>
+                    @auth
+                        @include('partials.notify', ['for' => 'customer', 'url' => route('account.notify', [], false), 'who' => auth()->id(), 'trackJs' => '$store.cart.lastOrder.track_url'])
+                    @endauth
                     <a href="{{ url('/account/orders') }}"
                        class="w-full rounded-full border-2 border-honey-300 hover:bg-honey-50 text-honey-900 font-extrabold py-3 transition flex items-center justify-center gap-2">
                         <span>📦</span>

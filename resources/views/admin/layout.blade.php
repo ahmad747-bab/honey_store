@@ -32,6 +32,7 @@
     <meta name="theme-color" content="#331606">
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
+    @include('partials.notify-assets')
     {{-- قبل Alpine: يحفظ نسخة الصفحة كما أرسلها السيرفر ليقارن بها عند التحديث --}}
     <script defer src="{{ asset('js/numbers.js') }}?v={{ filemtime(public_path('js/numbers.js')) }}"></script>
     <script defer src="{{ asset('js/admin.js') }}?v={{ filemtime(public_path('js/admin.js')) }}"></script>

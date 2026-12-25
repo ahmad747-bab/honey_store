@@ -7,8 +7,8 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\OrderStatusEvent;
 use App\Models\User;
+use App\Services\Notify\BrowserPush;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -26,13 +26,8 @@ class AppPush
         private readonly AppNotifications $notifications,
         private readonly AppAccount $account,
         private readonly AppCatalog $catalog,
+        private readonly BrowserPush $browsers,
     ) {
-    }
-
-    /** المفتاح العام، أو null إذا لم تُنشأ المفاتيح بعد (php artisan store:push keys) */
-    public static function webKey(): ?string
-    {
-        return config('services.web_push.private') ? config('services.web_push.public') : null;
     }
 
     public function register(User $user, string $channel, string $address, ?array $keys, string $locale): void
@@ -141,59 +136,26 @@ class AppPush
     /** @param Collection<int, AppDevice> $devices @return int عدد الأجهزة التي قبلت خدمتها الإشعار */
     public function send(Collection $devices, array $item): int
     {
-        $accepted = 0;
-        foreach ($devices->chunk(50) as $chunk) {
-            $web = self::webKey() ? $chunk->where('channel', AppDevice::WEB)->values() : collect();
-            $expo = $chunk->where('channel', AppDevice::EXPO)->values();
-            if ($web->isEmpty() && $expo->isEmpty()) {
-                continue;
-            }
-
-            $answers = Http::pool(function (Pool $pool) use ($web, $expo, $item) {
-                foreach ($web as $device) {
-                    $this->toBrowser($pool->as("web{$device->id}"), $device, $item);
-                }
-                if ($expo->isNotEmpty()) {
-                    $pool->as('expo')->timeout(6)->connectTimeout(4)->acceptJson()->post(self::EXPO_URL, $expo->map(fn (AppDevice $d) => $this->expoMessage($d, $item))->all());
-                }
-            });
-
-            foreach ($web as $device) {
-                $accepted += $this->settleBrowser($device, $answers["web{$device->id}"] ?? null);
-            }
-            $accepted += $expo->isEmpty() ? 0 : $this->settleExpo($expo, $answers['expo'] ?? null);
-        }
-
-        return $accepted;
-    }
-
-    private function toBrowser($request, AppDevice $device, array $item): void
-    {
-        $push = config('services.web_push');
-        $request->timeout(6)->connectTimeout(4)->retry(2, 300, fn ($error) => $error instanceof ConnectionException, false)
-            ->withHeaders(WebPush::headers($device->address, $push['public'], $push['private'], $push['subject']))
-            ->withBody(WebPush::encrypt(json_encode($this->message($device, $item), JSON_UNESCAPED_UNICODE), $device->keys['p256dh'], $device->keys['auth']), 'application/octet-stream')
-            ->post($device->address);
-    }
-
-    private function settleBrowser(AppDevice $device, mixed $answer): int
-    {
-        if ($answer instanceof Response && $answer->successful()) {
-            return 1;
-        }
-        if ($answer instanceof Response && in_array($answer->status(), [404, 410], true)) {
-            $device->delete();   // الزبون أوقف الإشعارات أو حذف التطبيق
-        } else {
-            Log::warning('App push failed', ['device' => $device->id, 'status' => $answer instanceof Response ? $answer->status() : 'no connection']);
-        }
-
-        return 0;
+        return $this->browsers->send($devices->where('channel', AppDevice::WEB), fn (AppDevice $d) => $this->message($d, $item))
+            + $devices->where('channel', AppDevice::EXPO)->chunk(100)->sum(fn (Collection $phones) => $this->toExpo($phones->values(), $item));
     }
 
     /** @param Collection<int, AppDevice> $devices */
-    private function settleExpo(Collection $devices, mixed $answer): int
+    private function toExpo(Collection $devices, array $item): int
     {
-        $tickets = $answer instanceof Response ? (array) $answer->json('data', []) : [];
+        try {
+            $answer = Http::timeout(6)->connectTimeout(4)->acceptJson()->post(self::EXPO_URL, $devices->map(fn (AppDevice $d) => $this->expoMessage($d, $item))->all());
+        } catch (ConnectionException) {
+            $answer = null;
+        }
+
+        return $this->settleExpo($devices, $answer);
+    }
+
+    /** @param Collection<int, AppDevice> $devices */
+    private function settleExpo(Collection $devices, ?Response $answer): int
+    {
+        $tickets = (array) ($answer?->json('data') ?? []);
         $accepted = 0;
         foreach ($devices as $i => $device) {
             $error = $tickets[$i]['details']['error'] ?? null;
@@ -236,6 +198,7 @@ class AppPush
             $item['type'] === 'royal_offer'        => '/royal',
             $item['type'] === 'hive_ready'         => '/hive',
             $item['type'] === 'jar_low'            => '/cabinet',
+            $item['type'] === 'courier_order'      => '/delivery-dashboard',
             $item['type'] === 'admin_new_order'    => "/admin-orders?order={$item['relatedEntityId']}",
             $item['relatedEntityType'] === 'order' => "/order-tracking?orderId={$item['relatedEntityId']}",
             default                                => '/home',

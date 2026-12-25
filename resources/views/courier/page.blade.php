@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="{{ $v('vendor/leaflet/leaflet.css') }}">
     <link rel="stylesheet" href="{{ $v('css/admin.css') }}">
     <link rel="stylesheet" href="{{ $v('css/track.css') }}">
+    @include('partials.notify-assets', ['manifest' => route('courier.app', $token, false), 'appName' => 'توصيل إسراء'])
     <script defer src="{{ $v('vendor/leaflet/leaflet.js') }}"></script>
     <script defer src="{{ $v('js/track.js') }}"></script>
     <script defer src="{{ $v('js/courier.js') }}"></script>
@@ -33,6 +34,7 @@
     </div>
 </header>
 <div class="sup-in go-notes" id="notes" aria-live="polite"></div>
+<div class="sup-in go-ring">@include('partials.notify', ['for' => 'courier', 'url' => route('courier.notify', $token, false)])</div>
 <main class="sup-in sup-main" id="orders">@include('courier.orders')</main>
 
 <aside class="go-bar" id="live" aria-label="مشاركة الموقع" hidden>

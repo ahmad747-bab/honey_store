@@ -52,6 +52,12 @@
         <a href="{{ route('honey-types') }}" class="btn-honey !rounded-xl"><span>🍯</span><x-t ar="طلب جديد" en="New order" /></a>
     </div>
 
+    {{-- طلب ماشي: زر الإشعارات فوق الطلبات --}}
+    @php $going = collect($orders->items())->first(fn ($o) => $o['trackToken'] && ! in_array($o['status'], ['delivered', 'cancelled'], true)); @endphp
+    @if ($going)
+        <div id="notify" class="scroll-mt-28" data-no-reveal>@include('partials.notify', ['for' => 'customer', 'url' => route('account.notify', [], false), 'who' => auth()->id(), 'track' => route('track.page', $going['trackToken'])])</div>
+    @endif
+
     @forelse ($orders as $order)
         @php
             $st = $statuses[$order['status']] ?? ['ar' => $order['status'], 'en' => $order['status'], 'step' => 0];
@@ -243,6 +249,7 @@
 @endsection
 
 @push('scripts')
+@include('partials.notify-assets')
 <link rel="stylesheet" href="{{ asset('css/track.css') }}?v={{ filemtime(public_path('css/track.css')) }}">
 <script defer src="{{ asset('js/track.js') }}?v={{ filemtime(public_path('js/track.js')) }}"></script>
 <style>

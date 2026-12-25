@@ -70,7 +70,7 @@
 
 /* ===== صفحة المندوب ===== */
 .go .sup-main { margin-top: 0; padding-bottom: calc(48px + env(safe-area-inset-bottom)); } .go.is-live .sup-main { padding-bottom: 130px; }
-.go-notes { position: sticky; top: 12px; z-index: 20; min-height: 54px; } .go-notes .note { margin-top: 4px; }
+.go-notes { position: sticky; top: 12px; z-index: 20; min-height: 54px; } .go-notes .note { margin-top: 4px; } .go-ring { margin-bottom: 18px; } .go-ring:not(:has([data-now])) { display: none; }
 .go-sum div { background: #fff; border: 1px solid rgba(242, 165, 22, .22); box-shadow: var(--lift); } .go-sum dd { font-size: 20px; }
 .go-split { margin-top: 10px; font-size: 19px; color: var(--soft); }
 .go-card { display: grid; gap: 14px; padding: 18px; }

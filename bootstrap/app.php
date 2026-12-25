@@ -24,13 +24,15 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
         ]);
 
-        // المورد والمندوب يفتحون رابطهم ويضغطون بعد ساعات أحياناً: الرمز في الرابط يكفي، فلا يوقفه انتهاء الجلسة
-        $middleware->validateCsrfTokens(except: ['supplier/*', 'courier/*']);
+        // المورد والمندوب والزبون يفتحون رابطهم ويضغطون بعد ساعات أحياناً: الرمز في الرابط يكفي، فلا يوقفه انتهاء الجلسة
+        $middleware->validateCsrfTokens(except: ['supplier/*', 'courier/*', 'track/*']);
 
         // API التطبيق: اللغة من ترويسة Accept-Language
         $middleware->api(prepend: [
             \App\Http\Middleware\ApiLocale::class,
         ]);
+
+        $middleware->prepend(\App\Http\Middleware\AnswerFirst::class);
 
         $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class]);
 

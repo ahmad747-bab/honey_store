@@ -15,6 +15,7 @@ use App\Http\Controllers\AuthCodeController;
 use App\Http\Controllers\AuthTierController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CourierPageController;
+use App\Http\Controllers\NotifyController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupplierPageController;
@@ -79,6 +80,15 @@ Route::controller(TrackPageController::class)->prefix('track/{token}')->name('tr
     Route::get('/live', 'live')->name('live');
 });
 
+// تفعيل التنبيهات على الجوال من نفس هالصفحات، وملف إضافتها للشاشة الرئيسية (الآيفون بيشترطه)
+foreach (['supplier' => 'supplier', 'courier' => 'courier', 'track' => 'order'] as $page => $owner) {
+    Route::controller(NotifyController::class)->prefix("{$page}/{token}")->name("{$page}.")->group(function () use ($owner) {
+        Route::post('/notify', 'on')->defaults('owner', $owner)->name('notify');
+        Route::delete('/notify', 'off')->defaults('owner', $owner)->name('notify.off');
+        Route::get('/app.webmanifest', 'app')->defaults('owner', $owner)->name('app');
+    });
+}
+
 // الدخول وإنشاء الحساب (للزوار فقط)
 Route::middleware('guest')->group(function () {
     Route::get('/access', [AuthTierController::class, 'showAccessForm'])->name('auth.access');
@@ -126,6 +136,8 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/business', [AccountController::class, 'updateBusiness'])->middleware('throttle:10,1')->name('business.update');
         Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
+        Route::post('/notify', [NotifyController::class, 'on'])->defaults('owner', 'customer')->name('notify');
+        Route::delete('/notify', [NotifyController::class, 'off'])->defaults('owner', 'customer')->name('notify.off');
         Route::post('/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
             ->middleware('throttle:orders')
             ->whereNumber('order')
@@ -143,6 +155,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/', HomeController::class)->name('home');
     Route::get('/live', LiveController::class)->name('live');   // التحديث الحي
     Route::post('/news/read', NewsController::class)->name('news.read');   // تنبيهات الجرس
+    Route::post('/notify', [NotifyController::class, 'on'])->defaults('owner', 'admin')->name('notify');
+    Route::delete('/notify', [NotifyController::class, 'off'])->defaults('owner', 'admin')->name('notify.off');
 
     Route::controller(OrdersController::class)->prefix('orders')->group(function () {
         Route::get('/', 'index')->name('orders');
