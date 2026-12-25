@@ -46,18 +46,18 @@ class AdminController extends Controller
         return $this->one($orders->find($id), ['couriers' => $orders->couriers(), 'reasons' => AdminOrders::CANCEL_REASONS]);
     }
 
-    /** معاينة "أكّد كل المنتظرين" */
+    /** معاينة "بلّش تجهيز الكل" */
     public function waiting(AdminOrders $orders): JsonResponse
     {
         return response()->json($orders->waiting());
     }
 
-    public function confirmAll(Request $request, AdminOrders $orders): JsonResponse
+    public function prepareAll(Request $request, AdminOrders $orders): JsonResponse
     {
         $data = $request->validate(['ids' => ['required', 'array', 'max:200'], 'ids.*' => ['integer']]);
-        $result = $orders->bulk(array_map('intval', $data['ids']), 'confirm', $request->user());
+        $result = $orders->bulk(array_map('intval', $data['ids']), 'prepare', $request->user());
 
-        return $this->done('تأكّد ' . \App\Support\Arabic::count(count($result['done']), 'طلب', 'طلبين', 'طلبات') . '.' . ($result['skipped'] ? ' وانترك: ' . implode('، ', $result['skipped']) . '.' : ''));
+        return $this->done('صار قيد التجهيز ' . \App\Support\Arabic::count(count($result['done']), 'طلب', 'طلبين', 'طلبات') . '.' . ($result['skipped'] ? ' وانترك: ' . implode('، ', $result['skipped']) . '.' : ''));
     }
 
     public function advance(Request $request, int $id, AdminOrders $orders): JsonResponse

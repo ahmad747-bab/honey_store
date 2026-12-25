@@ -235,8 +235,7 @@ class PageNotices
         $cash = number_format($due);
 
         return match ($stage) {
-            'confirmed'        => ['ar' => ['تم تأكيد طلبك ✅', "الطلب رقم {$id}: نجهّز العبوات الآن."], 'en' => ['Your order is confirmed ✅', "Order {$id}: we are preparing your jars now."]],
-            'preparing'        => ['ar' => ['طلبك قيد التجهيز 🍯', "الطلب رقم {$id} سيخرج مع المندوب قريباً."], 'en' => ['Your order is being prepared 🍯', "Order {$id} will leave with the courier soon."]],
+            'preparing'        => ['ar' => ['بدأنا تجهيز طلبك 🍯', "الطلب رقم {$id} سيخرج مع المندوب قريباً."], 'en' => ['We started preparing your order 🍯', "Order {$id} will leave with the courier soon."]],
             'out_for_delivery' => ['ar' => ["طلبك خرج مع {$ar} 🚚", 'عندما يتوجه إليك ستراه على الخريطة. اضغط للمتابعة.'], 'en' => ["{$en} has your order 🚚", 'You will see the courier on the map when it is your turn.']],
             'coming'           => ['ar' => ["{$ar} في الطريق إليك 🚚", 'اضغط لتراه على الخريطة لحظة بلحظة.'], 'en' => ["{$en} is on the way to you 🚚", 'Tap to follow the courier live on the map.']],
             'arrived'          => ['ar' => ["{$ar} وصل إليك 🏡", $due > 0 ? "جهّز {$cash} ليرة نقداً." : 'طلبك مدفوع، ما عليك إلا استلامه.'], 'en' => ["{$en} has arrived 🏡", $due > 0 ? "Please have {$cash} SYP in cash ready." : 'Your order is paid. Just pick it up.']],

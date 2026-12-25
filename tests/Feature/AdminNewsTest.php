@@ -95,7 +95,7 @@ class AdminNewsTest extends TestCase
         $this->answer($supply, 'other_price', 1100);
         $this->assertStringContainsString('بدو موافقتك', $this->news()["supply-{$supply->id}"]['text']);
 
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
         $message->update(['status' => 'done']);
         $business->update(['approval_status' => 'approved']);
         app(AdminSuppliers::class)->accept($supply->id);

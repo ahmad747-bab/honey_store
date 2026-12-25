@@ -127,7 +127,7 @@ class AdminNews
             ->latest('id')->limit(self::SHOWN)->get()->map(function (OrderStatusEvent $e) {
                 $customer = $e->order->user?->full_name ?? 'الزبون';
                 [$title, $text] = $e->status === 'cancelled'
-                    ? ['انلغى الطلب ' . $this->number($e->order_id), "{$customer} لغاه قبل ما يتأكد"]
+                    ? ['انلغى الطلب ' . $this->number($e->order_id), "{$customer} لغاه قبل ما يتجهّز"]
                     : ['وصل الطلب ' . $this->number($e->order_id), $this->line([$customer, ($by = $e->order->delivery?->courier?->full_name) ? "مع {$by}" : null])];
 
                 return $this->item($e->status, $e->order_id, $e->created_at, $title, $text, true);

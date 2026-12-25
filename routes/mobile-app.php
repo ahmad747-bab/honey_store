@@ -112,7 +112,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/home', 'home');
         Route::get('/orders', 'orders');
         Route::get('/orders/waiting', 'waiting');
-        Route::post('/orders/confirm-all', 'confirmAll');
+        Route::post('/orders/prepare-all', 'prepareAll');
         Route::get('/orders/{id}', 'order');
         Route::post('/orders/{id}/advance', 'advance');
         Route::post('/orders/{id}/courier', 'courier');

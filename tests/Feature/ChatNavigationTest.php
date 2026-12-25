@@ -117,13 +117,13 @@ class ChatNavigationTest extends TestCase
         $this->postJson($cancel['url'])->assertStatus(409)->assertJsonPath('status', 'not_cancellable');
 
         // طلب مؤكَّد: لا زر إلغاء
-        $confirmed = $this->placeOrder($user, ['HONEY-01-250' => 1]);
-        app(OrderService::class)->setStatus($confirmed->id, 'confirmed');
+        $started = $this->placeOrder($user, ['HONEY-01-250' => 1]);
+        app(OrderService::class)->setStatus($started->id, 'preparing');
         $this->app['auth']->forgetGuards();
         $this->actingAs($user);
-        $response = $this->chat('الغي الطلب ' . $confirmed->id);
+        $response = $this->chat('الغي الطلب ' . $started->id);
         $this->assertNull($this->actions($response)->firstWhere('type', 'cancel_order'));
-        $this->assertSame($confirmed->id, $this->block($response, 'order')['id']);
+        $this->assertSame($started->id, $this->block($response, 'order')['id']);
     }
 
     public function test_removing_from_cart_is_not_mistaken_for_cancelling_an_order(): void

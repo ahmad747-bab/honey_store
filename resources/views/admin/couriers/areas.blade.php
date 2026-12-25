@@ -1,12 +1,12 @@
 @extends('admin.layout')
 @section('title', 'المندوبين')
-@section('subtitle', 'الطلبات المؤكدة مجمّعة حسب المنطقة، لتعطي كل منطقة لمندوب')
+@section('subtitle', 'الطلبات اللي عم تتجهّز مجمّعة حسب المنطقة، لتعطي كل منطقة لمندوب')
 
 @section('content')
 @include('admin.couriers.tabs')
 <div data-live="rows" class="areas">
     @if (! $areas)
-        <section class="card"><div class="empty"><x-admin.icon name="done" :size="34" /><p>كل الطلبات المؤكدة صار معها مندوب.</p></div></section>
+        <section class="card"><div class="empty"><x-admin.icon name="done" :size="34" /><p>كل الطلبات اللي عم تتجهّز صار معها مندوب.</p></div></section>
     @elseif (! $available)
         <section class="card"><div class="empty"><x-admin.icon name="couriers" :size="34" /><p>في طلبات ناطرة، بس ما في مندوبين لسا.</p><a href="{{ route('admin.couriers') }}" class="btn">ضيف مندوب</a></div></section>
     @else

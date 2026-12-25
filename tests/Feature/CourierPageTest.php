@@ -31,16 +31,14 @@ class CourierPageTest extends TestCase
         $this->customer = $this->makeCustomer(['first_name' => 'هبة', 'phone' => '0944000222']);
     }
 
-    /** طلب مؤكد مع المندوب، وعنوانه على الخريطة */
+    /** طلب عم يتجهّز مع المندوب، وعنوانه على الخريطة */
     private function given(string $status = 'out_for_delivery', array $extra = []): Delivery
     {
         $order = $this->placeOrder($this->customer, ['HONEY-05-500' => 2], ['latitude' => 33.51, 'longitude' => 36.27, 'delivery_notes' => 'الجرس ما بيشتغل'] + $extra);
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
         app(AdminOrders::class)->assign($order->id, $this->courier->id, $this->admin);
-        foreach (['preparing', 'out_for_delivery'] as $step) {
-            if ($status !== 'confirmed' && Order::find($order->id)->order_status !== $status) {
-                app(OrderService::class)->setStatus($order->id, $step);
-            }
+        if ($status !== 'preparing') {
+            app(OrderService::class)->setStatus($order->id, $status);
         }
         $this->app['auth']->logout();
 

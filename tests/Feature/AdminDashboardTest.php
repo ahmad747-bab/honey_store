@@ -61,14 +61,14 @@ class AdminDashboardTest extends TestCase
         $done = $order('2026-12-24 21:30:00', 'delivered');   // اليوم (00:30 بدمشق)
         $order('2026-12-24 22:10:00', 'cancelled');           // ملغى: خارج المبيعات
         $order('2026-12-24 20:00:00', 'preparing');           // مبارح (23:00 بدمشق)
-        $order('2026-12-10 10:00:00', 'confirmed');           // قبل أسبوعين
+        $order('2026-12-10 10:00:00', 'preparing');           // قبل أسبوعين
         OrderStatusEvent::create(['order_id' => Order::where('order_status', 'delivered')->value('id'), 'status' => 'delivered']);
 
         $price = (float) $this->variant('HONEY-05-1000')->base_price;
         $home = app(AdminBoard::class)->home();
 
         $this->assertSame(['sales' => 3 * $price, 'orders' => 2, 'diff' => 200], $home['today']);
-        $this->assertSame(['pending' => 1, 'confirmed' => 1, 'preparing' => 1, 'out_for_delivery' => 0, 'delivered' => 1], array_column($home['stages'], 'count', 'status'));
+        $this->assertSame(['pending' => 1, 'preparing' => 2, 'out_for_delivery' => 0, 'delivered' => 1], array_column($home['stages'], 'count', 'status'));
         $this->assertSame(['اليوم', 3 * $price], [end($home['week'])['label'], end($home['week'])['value']]);
         $week = $home['trends']['week'];
         $this->assertEquals([0, 0, 0, 0, 0, $price, 3 * $price], array_column($week['points'], 'value'));
@@ -87,7 +87,7 @@ class AdminDashboardTest extends TestCase
         SupportMessage::create(['reference' => 'S-1', 'idempotency_key' => 'k1', 'full_name' => 'زبون', 'email' => 'a@test.local', 'inquiry_type' => 'other', 'subject' => 'سؤال', 'message' => 'مرحبا', 'status' => 'new']);
 
         $this->assertSame(['orders' => 1, 'products' => 1, 'business' => 1, 'messages' => 1, 'couriers' => 0, 'suppliers' => 0], app(AdminBoard::class)->counts());
-        $this->actingAs($this->makeAdmin())->get('/admin')->assertSee('طلبات بدها تأكيد')->assertSee('data-task="business"', false)->assertDontSee('مكتبك فاضي');
+        $this->actingAs($this->makeAdmin())->get('/admin')->assertSee('طلبات جديدة ناطرة تجهيز')->assertSee('data-task="business"', false)->assertDontSee('مكتبك فاضي');
     }
 
     public function test_arabic_counting(): void

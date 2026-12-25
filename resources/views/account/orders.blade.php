@@ -9,14 +9,13 @@
     $currency = config('store.currency');
     $statusColors = [
         'pending'          => 'bg-amber-100 text-amber-900',
-        'confirmed'        => 'bg-sky-100 text-sky-800',
         'preparing'        => 'bg-violet-100 text-violet-800',
         'out_for_delivery' => 'bg-blue-100 text-blue-800',
         'delivered'        => 'bg-emerald-100 text-emerald-800',
         'cancelled'        => 'bg-stone-200 text-stone-700',
     ];
     $steps = [
-        ['pending', '📝'], ['confirmed', '✅'], ['preparing', '🍯'], ['out_for_delivery', '🚚'], ['delivered', '🏡'],
+        ['pending', '📝'], ['preparing', '🍯'], ['out_for_delivery', '🚚'], ['delivered', '🏡'],
     ];
     $paymentStatus = [
         'pending'  => ['بانتظار الدفع', 'Awaiting payment'],
@@ -34,7 +33,6 @@
     ];
     $trackingText = [
         'pending'          => ['📝', 'استلمنا طلبك وهو قيد المراجعة', 'We received your order and are reviewing it', 'سنتواصل معك لتأكيد التوفر وموعد التوصيل.', 'We will contact you to confirm availability and delivery time.'],
-        'confirmed'        => ['✅', 'تم تأكيد طلبك', 'Your order is confirmed', 'نجهّز العبوات الآن.', 'We are preparing your jars now.'],
         'preparing'        => ['🍯', 'طلبك قيد التجهيز', 'Your order is being prepared', 'سيخرج مع المندوب قريباً.', 'It will leave with the courier soon.'],
         'out_for_delivery' => ['🚚', 'المندوب في الطريق إليك', 'The courier is on the way', 'جهّز نفسك للاستلام.', 'Get ready to receive it.'],
         'delivered'        => ['🏡', 'تم توصيل طلبك', 'Your order was delivered', 'صحتين وعافية! نسعد برأيك عبر واتساب.', 'Enjoy! We would love your feedback on WhatsApp.'],

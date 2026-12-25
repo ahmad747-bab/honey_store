@@ -22,18 +22,16 @@ class AppBusiness
     {
         $profile = $this->profile($user);
         $account = $this->account->publicUser($user);
-        $details = $profile?->application;
-        if ($details !== null) {
-            // حساب من الموقع رفع رخصته من التطبيق بدون نموذج الطلب: البيانات الناقصة من حسابه
-            $details += [
-                'fullName' => $account['fullName'], 'email' => $account['email'], 'phone' => $account['phone'], 'city' => $account['city'],
-                'detailedAddress' => '', 'submittedAt' => $details['license']['submittedAt'] ?? $account['createdAt'],
-            ];
-        }
+        // حساب تجاري من الموقع ما مرّ بنموذج التطبيق: البيانات الناقصة من حسابه
+        $details = $profile?->application ?? [];
+        $details += [
+            'fullName' => $account['fullName'], 'email' => $account['email'], 'phone' => $account['phone'], 'city' => $account['city'],
+            'detailedAddress' => '', 'submittedAt' => $details['license']['submittedAt'] ?? $account['createdAt'],
+        ];
 
         return [
             'user'        => $account,
-            'application' => $profile === null || $details === null ? null : [
+            'application' => $profile === null ? null : [
                 'accountType'     => $this->type($profile),
                 'fullName'        => $details['fullName'],
                 'email'           => $details['email'],
@@ -49,9 +47,9 @@ class AppBusiness
                 'reviewHistory'   => $this->history($profile),
             ],
             'nextStep'    => match (true) {
-                $profile === null || $details === null                                  => 'none',
-                $profile->isPharmacist() && $profile->license_document_url === null      => 'pharmacist_license_upload',
-                default                                                                  => 'verification_status',
+                $profile === null                                                    => 'none',
+                $profile->isPharmacist() && ! $profile->isApproved() && $profile->license_document_url === null => 'pharmacist_license_upload',
+                default                                                              => 'verification_status',
             },
         ];
     }

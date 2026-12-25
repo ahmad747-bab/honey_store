@@ -522,7 +522,7 @@
     .account-tab:hover { background: #fff8ec; transform: translateY(-1px); }
     .account-tab.is-active { background: linear-gradient(135deg, #ffd361, #f2a516); color: #2b1405; box-shadow: 0 10px 20px -12px rgba(226, 138, 11, .95); }
     .status-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .7rem; border-radius: 999px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
-    .order-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+    .order-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
     .order-step { position: relative; text-align: center; font-size: .68rem; font-weight: 700; color: #a8a29e; }
     .order-step .dot { width: 1.75rem; height: 1.75rem; margin: 0 auto .3rem; display: grid; place-items: center; border-radius: 999px; background: #f5f5f4; border: 2px solid #e7e5e4; font-size: .8rem; transition: all .3s ease; }
     .order-step::before { content: ''; position: absolute; top: .85rem; inset-inline-end: 50%; width: 100%; height: 3px; background: #e7e5e4; z-index: 0; }

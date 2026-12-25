@@ -53,13 +53,13 @@ class MyOrdersTest extends TestCase
         $this->assertSame(100, $this->variant('HONEY-05-500')->stock_quantity);
     }
 
-    public function test_confirmed_order_cannot_be_cancelled(): void
+    public function test_order_being_prepared_cannot_be_cancelled(): void
     {
         $order = $this->placeOrder($user = $this->makeCustomer(), ['HONEY-05-500' => 1]);
-        $order->update(['order_status' => 'confirmed']);
+        $order->update(['order_status' => 'preparing']);
 
         $this->actingAs($user)->post("/account/orders/{$order->id}/cancel")->assertSessionHas('flash_error');
-        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame('preparing', $order->fresh()->order_status);
     }
 
     public function test_cannot_cancel_someone_elses_order(): void

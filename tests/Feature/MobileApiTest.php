@@ -185,7 +185,7 @@ class MobileApiTest extends TestCase
         $order = $this->placeOrder($this->makeCustomer(), ['HONEY-01-500' => 2]);
         $service = app(OrderService::class);
 
-        $this->assertSame(OrderService::STATUS_UPDATED, $service->setStatus($order->id, 'confirmed'));
+        $this->assertSame(OrderService::STATUS_UPDATED, $service->setStatus($order->id, 'preparing'));
         $this->assertSame(OrderService::STATUS_UPDATED, $service->setStatus($order->id, 'out_for_delivery'));
         $this->assertSame('on_the_way', $order->delivery()->value('delivery_status'));
         $this->assertNotNull($order->delivery()->value('assigned_at'));
@@ -193,11 +193,12 @@ class MobileApiTest extends TestCase
         $this->assertSame(OrderService::STATUS_UPDATED, $service->setStatus($order->id, 'delivered'));
         $this->assertSame('delivered', $order->delivery()->value('delivery_status'));
         $this->assertSame('paid', $order->payment()->value('status'));
-        $this->assertEqualsCanonicalizing(['pending', 'confirmed', 'out_for_delivery', 'delivered'], $order->events()->pluck('status')->all());
+        $this->assertEqualsCanonicalizing(['pending', 'preparing', 'out_for_delivery', 'delivered'], $order->events()->pluck('status')->all());
 
         $this->assertSame(OrderService::STATUS_LOCKED, $service->setStatus($order->id, 'cancelled'));
         $this->assertSame(OrderService::STATUS_INVALID, $service->setStatus($order->id, 'pending'));
-        $this->assertSame(OrderService::NOT_FOUND, $service->setStatus(999999, 'confirmed'));
+        $this->assertSame(OrderService::STATUS_INVALID, $service->setStatus($order->id, 'confirmed'));   // مرحلة انحذفت
+        $this->assertSame(OrderService::NOT_FOUND, $service->setStatus(999999, 'preparing'));
     }
 
     public function test_cancel_from_store_returns_stock_and_command_works(): void

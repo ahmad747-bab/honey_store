@@ -273,7 +273,7 @@ class AppPerksTest extends TestCase
         $this->sendDeferred();
         Http::assertNothingSent();   // هو من أنشأ الطلب الآن
 
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
         $this->sendDeferred();
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $r) => $r->url() === self::PUSH_URL && $r->hasHeader('Content-Encoding', 'aes128gcm') && str_starts_with($r->header('Authorization')[0], 'vapid t='));
@@ -286,7 +286,7 @@ class AppPerksTest extends TestCase
         $this->browser($this->makeCustomer(), self::PUSH_URL . '-other');
         $this->as($user)->patchJson('/app/api/account', ['preferences' => ['inAppNotifications' => true, 'emailNotifications' => false, 'notificationCategories' => ['orders' => false, 'delivery' => true, 'account' => true, 'offers' => false]]])->assertOk();
         $order = $this->placeOrder($user, [self::SKU => 1]);
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
         $this->sendDeferred();
         Http::assertNothingSent();
 

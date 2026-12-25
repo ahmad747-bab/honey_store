@@ -24,8 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 class AdminCouriers
 {
-    private const READY = ['confirmed', 'preparing'];
-
     /** مندوب يشتغل من رابطه فقط، بلا دخول للتطبيق: users.email مطلوب بالجدول فيأخذ عنواناً داخلياً */
     private const NO_LOGIN = '@link.local';
 
@@ -103,7 +101,7 @@ class AdminCouriers
     }
 
     /**
-     * طلبات مؤكدة بلا مندوب، مجمّعة حسب المنطقة. المندوب المقترح: من معه طلبات بنفس المنطقة، وإلا الأقل حملاً.
+     * طلبات عم تتجهّز بلا مندوب، مجمّعة حسب المنطقة. المندوب المقترح: من معه طلبات بنفس المنطقة، وإلا الأقل حملاً.
      *
      * @return list<array{name:string, orders:list<array>, total:float, suggest:?int, near:bool}>
      */
@@ -217,7 +215,7 @@ class AdminCouriers
 
     private function unassigned(): Builder
     {
-        return Order::whereIn('order_status', self::READY)->whereHas('delivery', fn ($q) => $q->whereNull('courier_id'));
+        return Order::where('order_status', 'preparing')->whereHas('delivery', fn ($q) => $q->whereNull('courier_id'));
     }
 
     private function cash(): Builder

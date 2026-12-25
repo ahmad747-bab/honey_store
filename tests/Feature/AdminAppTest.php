@@ -53,7 +53,7 @@ class AdminAppTest extends TestCase
             foreach ($urls as $url) {
                 $this->getJson("/app/api/admin/{$url}")->assertForbidden();
             }
-            foreach (['orders/1/advance', 'orders/confirm-all', 'products/1/sizes', 'business/1/decide', 'offers/1/stop', 'messages/1/reply'] as $url) {
+            foreach (['orders/1/advance', 'orders/prepare-all', 'products/1/sizes', 'business/1/decide', 'offers/1/stop', 'messages/1/reply'] as $url) {
                 $this->postJson("/app/api/admin/{$url}")->assertForbidden();
             }
         }
@@ -70,27 +70,26 @@ class AdminAppTest extends TestCase
         $this->assertCount(7, $home['week']);
 
         $this->getJson('/app/api/admin/orders?status=pending')->assertOk()->assertJsonPath('items.0.id', $order->id)->assertJsonPath('counts.pending', 1)->assertJsonPath('more', false);
-        $this->getJson("/app/api/admin/orders/{$order->id}")->assertOk()->assertJsonPath('next', 'confirmed')->assertJsonPath('couriers.0.id', $courier->id)->assertJsonPath('lines.0.qty', 2);
+        $this->getJson("/app/api/admin/orders/{$order->id}")->assertOk()->assertJsonPath('next', 'preparing')->assertJsonPath('couriers.0.id', $courier->id)->assertJsonPath('lines.0.qty', 2);
         $this->getJson('/app/api/admin/orders/999999')->assertNotFound()->assertJsonPath('code', 'NOT_FOUND');
 
         $go = fn (string $from, array $more = []) => $this->postJson("/app/api/admin/orders/{$order->id}/advance", ['from' => $from] + $more);
-        $go('pending')->assertOk()->assertJsonPath('done', "تأكّد الطلب #{$order->id}.");
+        $go('pending')->assertOk()->assertJsonPath('done', "الطلب #{$order->id} صار قيد التجهيز.");
         $go('pending')->assertUnprocessable()->assertJsonPath('code', 'VALIDATION_ERROR');   // شاشة قديمة
-        $go('confirmed')->assertOk();
         $go('preparing')->assertUnprocessable()->assertJsonPath('message', 'اختار المندوب أول.');
         $go('preparing', ['courier' => $courier->id])->assertOk();
         $go('out_for_delivery')->assertOk();
         $this->assertSame(['delivered', 'paid'], [$order->fresh()->order_status, $order->payment->fresh()->status]);
     }
 
-    public function test_confirm_all_payment_and_cancel(): void
+    public function test_prepare_all_payment_and_cancel(): void
     {
         $cash = $this->placeOrder($this->makeCustomer(), ['HONEY-05-500' => 1]);
         $sham = $this->placeOrder($this->makeCustomer(), ['HONEY-05-500' => 1], ['payment_method' => 'sham_cash']);
         $this->as($this->admin);
         $this->getJson('/app/api/admin/orders/waiting')->assertOk()->assertJsonCount(1, 'ready')->assertJsonPath('ready.0.id', $cash->id)->assertJsonPath('aside.0.id', $sham->id);
-        $this->postJson('/app/api/admin/orders/confirm-all', ['ids' => [$cash->id, $sham->id]])->assertOk();
-        $this->assertSame(['confirmed', 'pending'], [$cash->fresh()->order_status, $sham->fresh()->order_status]);
+        $this->postJson('/app/api/admin/orders/prepare-all', ['ids' => [$cash->id, $sham->id]])->assertOk();
+        $this->assertSame(['preparing', 'pending'], [$cash->fresh()->order_status, $sham->fresh()->order_status]);
         $this->postJson("/app/api/admin/orders/{$sham->id}/payment")->assertOk();
         $this->assertSame('paid', $sham->payment->fresh()->status);
         $this->postJson("/app/api/admin/orders/{$sham->id}/cancel", ['from' => 'pending', 'reason' => 'شي مو بالقائمة'])->assertUnprocessable();

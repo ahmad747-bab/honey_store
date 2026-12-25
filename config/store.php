@@ -86,18 +86,17 @@ return [
         'resend_seconds' => 60,
     ],
 
-    // حالات الطلب كما في قيد orders_order_status_check
+    // مراحل الطلب الأربعة، والإلغاء. (قيد الجدول يقبل confirmed أيضاً: مرحلة قديمة لم تعد مستعملة)
     'order_statuses' => [
         'pending'          => ['ar' => 'قيد المراجعة', 'en' => 'Under review', 'step' => 1],
-        'confirmed'        => ['ar' => 'مؤكَّد', 'en' => 'Confirmed', 'step' => 2],
-        'preparing'        => ['ar' => 'قيد التجهيز', 'en' => 'Preparing', 'step' => 3],
-        'out_for_delivery' => ['ar' => 'في الطريق إليك', 'en' => 'Out for delivery', 'step' => 4],
-        'delivered'        => ['ar' => 'تم التوصيل', 'en' => 'Delivered', 'step' => 5],
+        'preparing'        => ['ar' => 'قيد التجهيز', 'en' => 'Preparing', 'step' => 2],
+        'out_for_delivery' => ['ar' => 'في الطريق إليك', 'en' => 'Out for delivery', 'step' => 3],
+        'delivered'        => ['ar' => 'تم التوصيل', 'en' => 'Delivered', 'step' => 4],
         'cancelled'        => ['ar' => 'ملغى', 'en' => 'Cancelled', 'step' => 0],
     ],
 
     // لوحة الإدارة: كم ساعة يبقى الطلب في مرحلته قبل أن يُعتبر متأخراً
-    'late_after_hours' => ['pending' => 3, 'confirmed' => 24, 'preparing' => 24, 'out_for_delivery' => 6],
+    'late_after_hours' => ['pending' => 3, 'preparing' => 24, 'out_for_delivery' => 6],
 
     // المحافظات السورية (قائمة المدينة + مركز الخريطة؛ نفس رموز تطبيق HoneyFlow)
     'cities' => [

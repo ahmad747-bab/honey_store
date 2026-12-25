@@ -87,7 +87,7 @@
             @php $url = $link($task['route'], $task['query']); @endphp
             <div class="task {{ $task['key'] === 'late' ? 'is-late' : '' }}" data-task="{{ $task['key'] }}">
                 <{{ $url ? 'a' : 'div' }} @if ($url) href="{{ $url }}" @endif class="task-link"><b data-roll="desk-{{ $task['key'] }}">{{ $task['count'] }}</b><span>{{ $task['label'] }}</span>@if ($url)<x-admin.icon name="next" :size="18" />@endif</{{ $url ? 'a' : 'div' }}>
-                @if ($task['key'] === 'orders')<button type="button" class="btn small" data-dialog="{{ route('admin.orders.waiting') }}">أكّدهم كلهم</button>@endif
+                @if ($task['key'] === 'orders')<button type="button" class="btn small" data-dialog="{{ route('admin.orders.waiting') }}">بلّش تجهيزهم</button>@endif
                 @if ($task['key'] === 'products')<button type="button" class="btn small" data-dialog="{{ route('admin.products.refill') }}">عبّيهم</button>@endif
             </div>
         @empty

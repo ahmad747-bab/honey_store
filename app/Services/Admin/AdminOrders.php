@@ -27,18 +27,17 @@ class AdminOrders
 {
     /** أسماء الحالات من جهة المتجر: [حالة طلب واحد، اسم المرحلة للجمع] */
     public const STATUSES = [
-        'pending'          => ['بانتظار التأكيد', 'جديدة'],
-        'confirmed'        => ['مؤكَّد', 'مؤكَّدة'],
+        'pending'          => ['جديد', 'جديدة'],
         'preparing'        => ['قيد التجهيز', 'عم تتجهّز'],
         'out_for_delivery' => ['مع المندوب', 'عالطريق'],
         'delivered'        => ['تم التوصيل', 'وصلت اليوم'],
         'cancelled'        => ['ملغى', 'ملغاة'],
     ];
 
-    public const NEXT = ['pending' => 'confirmed', 'confirmed' => 'preparing', 'preparing' => 'out_for_delivery', 'out_for_delivery' => 'delivered'];
+    public const NEXT = ['pending' => 'preparing', 'preparing' => 'out_for_delivery', 'out_for_delivery' => 'delivered'];
 
     /** العمل الجماعي: الإجراء ← الحالة التي ينطبق عليها */
-    public const BULK = ['confirm' => 'pending', 'prepare' => 'confirmed', 'handover' => 'preparing'];
+    public const BULK = ['prepare' => 'pending', 'handover' => 'preparing'];
 
     public const CANCEL_REASONS = ['الزبون ما عم يرد', 'الزبون غيّر رأيه', 'المنتج مو متوفر', 'العنوان غلط أو خارج التوصيل', 'طلب مكرر أو تجربة'];
 
@@ -82,7 +81,7 @@ class AdminOrders
             ->map(fn (Order $order) => $this->row($order))->all();
     }
 
-    /** معاينة "أكّد كل المنتظرين": الجاهز للتأكيد، وما يُترك جانباً لأن دفعته لم تصل */
+    /** معاينة "بلّش تجهيز الكل": الجاهز للتجهيز، وما يُترك جانباً لأن دفعته لم تصل */
     public function waiting(): array
     {
         [$aside, $ready] = Order::with(self::RELATIONS)->where('order_status', 'pending')->orderBy('id')->get()
@@ -119,7 +118,7 @@ class AdminOrders
             'next'     => self::NEXT[$order->order_status] ?? null,
             'open'     => isset(self::NEXT[$order->order_status]),
             'steps'    => array_map(fn ($status, $i) => [
-                'label' => ['جديد', 'تأكّد', 'تجهّز', 'طلع', 'وصل'][$i],
+                'label' => ['جديد', 'التجهيز', 'عالطريق', 'وصل'][$i],
                 'done'  => $at !== false && $i <= $at,
                 'time'  => $at !== false && $i <= $at ? ($times[$status] ?? null) : null,
             ], $flow, array_keys($flow)),
@@ -144,7 +143,7 @@ class AdminOrders
                 'image' => ($image = $item->variant?->image_url ?: $item->variant?->product?->image_url) ? asset($image) : null,
             ])->all(),
             'events'   => $order->events->map(fn (OrderStatusEvent $e) => [
-                'label' => $e->status === 'pending' ? 'وصل الطلب' : (self::STATUSES[$e->status][0] ?? $e->status),
+                'label' => $e->status === 'pending' ? 'وصل الطلب' : (self::STATUSES[$e->status][0] ?? 'تأكّد'),   // confirmed بسجل الطلبات القديمة
                 'by'    => match (true) {
                     $e->status === 'pending' || $e->note === 'customer' => 'الزبون',
                     $e->note === 'courier'                              => 'المندوب',
@@ -277,7 +276,6 @@ class AdminOrders
             $this->orders->setStatus($order->id, $next);
 
             return match ($next) {
-                'confirmed'        => "تأكّد الطلب #{$order->id}.",
                 'preparing'        => "الطلب #{$order->id} صار قيد التجهيز.",
                 'out_for_delivery' => "الطلب #{$order->id} طلع مع " . $order->delivery()->with('courier')->first()?->courier?->full_name . '.',
                 'delivered'        => "تسلّم الطلب #{$order->id}.",
@@ -289,7 +287,7 @@ class AdminOrders
     public function assign(int $id, int $courierId, User $admin): string
     {
         return $this->locked($id, null, function (Order $order) use ($courierId, $admin) {
-            if (! in_array($order->order_status, ['confirmed', 'preparing', 'out_for_delivery'], true)) {
+            if (! in_array($order->order_status, ['preparing', 'out_for_delivery'], true)) {
                 $this->refuse("الطلب #{$order->id} حالته «" . self::STATUSES[$order->order_status][0] . '»، ما بيتعيّنله مندوب هلأ.');
             }
 
@@ -330,7 +328,7 @@ class AdminOrders
     public function bulk(array $ids, string $action, User $admin, ?int $courierId = null): array
     {
         $result = ['done' => [], 'skipped' => []];
-        $unpaid = $action === 'confirm' ? $this->unpaid(Order::whereKey($ids))->pluck('id')->flip() : collect();
+        $unpaid = $action === 'prepare' ? $this->unpaid(Order::whereKey($ids))->pluck('id')->flip() : collect();
 
         foreach (collect($ids)->unique()->sort() as $id) {
             if (isset($unpaid[$id])) {

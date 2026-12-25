@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  */
 class OrderTracking
 {
-    private const STEPS = ['pending' => 1, 'confirmed' => 2, 'preparing' => 3, 'out_for_delivery' => 4, 'delivered' => 5];
+    private const STEPS = ['pending' => 1, 'preparing' => 2, 'out_for_delivery' => 3, 'delivered' => 4];
 
     public function __construct(private readonly AppCourier $courier)
     {
@@ -95,8 +95,7 @@ class OrderTracking
         $en = $name ?: 'The courier';
         $cash = number_format($due);
         [$titleAr, $titleEn, $textAr, $textEn] = match ($stage) {
-            'pending'   => ['استلمنا طلبك', 'We received your order', 'نراجعه الآن ونؤكده لك قريباً.', 'We are reviewing it and will confirm it soon.'],
-            'confirmed' => ['تم تأكيد طلبك', 'Your order is confirmed', 'نجهّز العبوات الآن.', 'We are preparing your jars now.'],
+            'pending'   => ['استلمنا طلبك', 'We received your order', 'نراجعه الآن ونبدأ تجهيزه قريباً.', 'We are reviewing it and will start preparing it soon.'],
             'preparing' => ['طلبك قيد التجهيز', 'Your order is being prepared', 'سيخرج مع المندوب قريباً.', 'It will leave with the courier soon.'],
             'waiting'   => ["طلبك مع {$ar}", "Your order is with {$en}", 'عندما يتوجه إليك ستراه على الخريطة هنا.', 'When it is your turn, you will see the courier on the map here.'],
             'coming'    => ["{$ar} في الطريق إليك", "{$en} is on the way to you", $seen ? 'تابعه على الخريطة لحظة بلحظة.' : 'ننتظر أول إشارة من موقعه.', $seen ? 'Follow the courier live on the map.' : 'Waiting for the first location signal.'],

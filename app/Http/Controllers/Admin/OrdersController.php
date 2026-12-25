@@ -38,7 +38,7 @@ class OrdersController extends Controller
         ]);
     }
 
-    /** معاينة "أكّد كل المنتظرين" قبل التنفيذ */
+    /** معاينة "بلّش تجهيز الكل" قبل التنفيذ */
     public function waiting(): View
     {
         return view('admin.orders.waiting', $this->orders->waiting());
@@ -93,7 +93,7 @@ class OrdersController extends Controller
         if (! $result['done']) {
             return back()->withErrors(['order' => $skipped]);
         }
-        $said = ['confirm' => 'تأكّد ', 'prepare' => 'صار قيد التجهيز ', 'handover' => 'طلع مع المندوب '][$data['action']];
+        $said = ['prepare' => 'صار قيد التجهيز ', 'handover' => 'طلع مع المندوب '][$data['action']];
 
         return $this->done(trim($said . $count($result['done']) . '. ' . $skipped));
     }

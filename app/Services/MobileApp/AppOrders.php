@@ -34,7 +34,7 @@ class AppOrders
             'cart'                    => $cart,
             'addresses'               => $addresses,
             'deliveryMethods'         => [self::DELIVERY + [
-                'descriptionAr'     => 'رسوم التوصيل بيخبرك فيها المتجر وقت تأكيد الطلب.',
+                'descriptionAr'     => 'رسوم التوصيل بيخبرك فيها المتجر وقت مراجعة الطلب.',
                 'descriptionEn'     => 'The store confirms the delivery fee with you.',
                 'feeSyp'            => null, // المتجر يحددها لاحقاً، وليست مجانية
                 'estimatedTotalSyp' => $cart['totalSyp'],
@@ -197,7 +197,7 @@ class AppOrders
     public function tracking(User $user, int $orderId): array
     {
         $o = $this->find($user, $orderId);
-        $stage = ['confirmed' => 'assigned', 'preparing' => 'preparing', 'out_for_delivery' => 'out_for_delivery', 'delivered' => 'delivered', 'cancelled' => 'cancelled'][$o['status']] ?? null;
+        $stage = ['preparing' => 'preparing', 'out_for_delivery' => 'out_for_delivery', 'delivered' => 'delivered', 'cancelled' => 'cancelled'][$o['status']] ?? null;
         $address = $o['address'];
         $courier = in_array($o['status'], ['delivered', 'cancelled'], true) ? null : $this->courier->forOrder($orderId);
 

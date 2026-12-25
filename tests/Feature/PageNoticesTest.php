@@ -78,7 +78,7 @@ class PageNoticesTest extends TestCase
         return array_values(array_column($sent, 'title'));
     }
 
-    private function order(string $area = 'المزة', string $status = 'confirmed'): Order
+    private function order(string $area = 'المزة', string $status = 'preparing'): Order
     {
         $order = $this->placeOrder($this->customer, ['HONEY-05-500' => 1], ['area' => $area]);
         if ($status !== 'pending') {
@@ -155,7 +155,7 @@ class PageNoticesTest extends TestCase
         $this->assertEqualsCanonicalizing([['samer', "الطلب رقم {$a->id} انتقل لمندوب تاني"], ['rami', "معك طلب جديد رقم {$a->id} 🛵"]], array_map(fn ($s) => [$s['to'], $s['title']], $this->sent));
         $this->arrived();
 
-        app(AdminOrders::class)->cancel($b->id, 'confirmed', 'الزبون غيّر رأيه');
+        app(AdminOrders::class)->cancel($b->id, 'preparing', 'الزبون غيّر رأيه');
         $this->assertSame(["انلغى الطلب رقم {$b->id}"], $this->arrived('samer'));
 
         // سلّمه المتجر للمندوب وطلع بنفس الكبسة: خبر واحد
@@ -218,9 +218,9 @@ class PageNoticesTest extends TestCase
         $this->postJson("{$track}/notify", $this->phone('friend', ['again' => true, 'locale' => 'en']));   // جوال تاني معه الرابط
         $this->assertSame(['الإشعارات مفعّلة 🐝'], $this->arrived());
 
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
         $this->app->make(DeferredCallbackCollection::class)->invoke();
-        $this->assertSame([['hiba', 'تم تأكيد طلبك ✅', $track], ['friend', 'Your order is confirmed ✅', $track]], array_map(fn ($s) => [$s['to'], $s['title'], $s['url']], $this->sent));
+        $this->assertSame([['hiba', 'بدأنا تجهيز طلبك 🍯', $track], ['friend', 'We started preparing your order 🍯', $track]], array_map(fn ($s) => [$s['to'], $s['title'], $s['url']], $this->sent));
         $this->arrived();
 
         // المندوب أخذه وبلّش التوصيل بنفسه، وصل، وسلّم
@@ -271,7 +271,7 @@ class PageNoticesTest extends TestCase
         $this->sent = [];
 
         // ما يفعله الأدمن بنفسه لا يصله، وحركة المندوب تصله
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
         app(AdminOrders::class)->assign($order->id, $this->courier->id, $this->admin);
         app(OrderService::class)->setStatus($order->id, 'out_for_delivery');
         $this->assertSame([], $this->arrived('laptop'));

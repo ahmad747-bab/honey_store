@@ -25,7 +25,7 @@
             @endforeach
         </nav>
         @if ($counts['pending'])
-            <button type="button" class="btn" data-dialog="{{ route('admin.orders.waiting') }}">أكّد كل المنتظرين</button>
+            <button type="button" class="btn" data-dialog="{{ route('admin.orders.waiting') }}">بلّش تجهيز الكل</button>
         @endif
     </div>
 
@@ -72,7 +72,7 @@
     {{-- العمل الجماعي: كل زر يأخذ من المحدّد الطلبات التي تناسبه فقط --}}
     <div class="bulk" x-show="picked.length" x-cloak x-transition.opacity>
         <strong x-text="say(picked.length)"></strong>
-        @foreach (['confirm' => 'أكّد', 'prepare' => 'بلّش تجهيز'] as $action => $label)
+        @foreach (['prepare' => 'بلّش تجهيز'] as $action => $label)
             <form action="{{ route('admin.orders.bulk') }}" method="POST" data-soft x-show="fit('{{ AdminOrders::BULK[$action] }}').length">
                 @csrf<input type="hidden" name="action" value="{{ $action }}">
                 <template x-for="id in fit('{{ AdminOrders::BULK[$action] }}')" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
@@ -89,7 +89,7 @@
             </select>
             <button type="submit" class="btn"><span x-text="`سلّمهم (${fit('preparing').length})`"></span></button>
         </form>
-        <span x-show="! fit('pending').length && ! fit('confirmed').length && ! fit('preparing').length">المحدّد ما إله خطوة جماعية.</span>
+        <span x-show="! fit('pending').length && ! fit('preparing').length">المحدّد ما إله خطوة جماعية.</span>
         <button type="button" class="ghost" @click="picked = []">إلغاء التحديد</button>
     </div>
 </div>

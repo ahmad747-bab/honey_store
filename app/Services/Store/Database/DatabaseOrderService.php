@@ -245,7 +245,7 @@ class DatabaseOrderService implements OrderService
             $order->payment()->where('status', 'pending')->update(['status' => 'failed']);
             $order->delivery()->where('delivery_status', 'pending_assignment')->update([
                 'delivery_status' => 'failed',
-                'delivery_notes'  => 'ألغى الزبون الطلب قبل التأكيد.',
+                'delivery_notes'  => 'ألغى الزبون الطلب قبل التجهيز.',
             ]);
 
             return self::CANCELLED;

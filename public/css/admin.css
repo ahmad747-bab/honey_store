@@ -94,7 +94,7 @@ a.nav:hover, button.nav:hover { background: rgba(255, 211, 97, .12); color: #ffe
 .btn:active, .ghost:active, .tab:active { transform: scale(.97); }
 .btn:disabled { opacity: .5; cursor: default; }
 .pill { display: inline-block; border-radius: 99px; padding: 3px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; background: #ebe3da; color: #5f5043; }
-.st-pending { background: #ffe0a3; color: #6d3a00; } .st-confirmed { background: #dbe7fb; color: #1c4584; } .st-preparing { background: #f7dccb; color: #7d3410; }
+.st-pending { background: #ffe0a3; color: #6d3a00; } .st-preparing { background: #f7dccb; color: #7d3410; }
 .st-out_for_delivery { background: #cdebee; color: #0b525a; } .st-delivered { background: #d9f2dc; color: #1a5a2c; }
 .note { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 16px; background: #d9f2dc; color: #154d26; font-weight: 700; box-shadow: var(--lift); animation: drop-in .5s var(--ease); }
 .note svg path { stroke-dasharray: 30; animation: draw .6s .2s ease-out backwards; }
@@ -331,7 +331,9 @@ select, .field { min-height: 46px; padding: 0 12px; border: 1.5px solid #f0d7a6;
 .totals .grand dt { font-weight: 700; } .totals .grand dd { font-size: 24px; font-weight: 800; }
 .do { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .do label { font-weight: 700; }
 .do.inline { grid-template-columns: 1fr auto; } .do.inline label { grid-column: 1 / -1; font-size: 14px; }
-.hint { font-size: 14px; color: #8c1d12; } .rings { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1a5a2c; } .rings svg { flex: none; }
+.hint { font-size: 14px; color: #8c1d12; }
+.owes { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: #fdeadf; color: #7a1f10; text-align: start; } .owes svg { flex: none; margin-top: 2px; } .owes p { margin: 0; font-size: 14px; } .owes strong { display: block; font-size: 16px; }
+ .rings { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1a5a2c; } .rings svg { flex: none; }
 fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0; font-weight: 700; }
 .choice { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 400 !important; cursor: pointer; } .choice input { width: 18px; height: 18px; accent-color: var(--deep); }
 details > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--soft); }

@@ -36,7 +36,7 @@ class AssistantPageTest extends TestCase
             ->assertOk()
             ->assertSee('#' . $order->id)
             ->assertSee('#order-' . $order->id, false)
-            ->assertSeeText('المرحلة 1 من 5');
+            ->assertSeeText('المرحلة 1 من 4');
     }
 
     public function test_other_pages_offer_expand_and_the_assistant_link(): void

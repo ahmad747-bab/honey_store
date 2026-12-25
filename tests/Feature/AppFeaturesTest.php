@@ -124,6 +124,20 @@ class AppFeaturesTest extends TestCase
             ->assertJsonPath('nextStep', 'verification_status')->assertJsonPath('application.businessName', 'صيدلية النور')->assertJsonPath('application.email', $user->email)->json());
     }
 
+    /** تاجر اعتمده المتجر من الموقع يشوف حالته بالتطبيق، بدون ما يرجع يقدّم طلب */
+    public function test_business_approved_on_the_website_sees_its_status_in_the_app(): void
+    {
+        foreach (['merchant', 'pharmacist'] as $type) {
+            $user = $this->makeCustomer();
+            BusinessProfile::create(['user_id' => $user->id, 'business_type' => $type, 'business_name' => 'مركز الياسمين', 'approval_status' => 'approved', 'approved_at' => now()]);
+
+            $this->app['auth']->forgetGuards();
+            $this->sample('ProfessionalApplicationResponse', $this->as($user)->getJson('/app/api/account/professional-application')->assertOk()
+                ->assertJsonPath('nextStep', 'verification_status')->assertJsonPath('application.approvalStatus', 'approved')
+                ->assertJsonPath('application.accountType', $type)->assertJsonPath('application.phone', $user->phone === null ? null : '+963' . ltrim($user->phone, '0'))->json());
+        }
+    }
+
     public function test_merchant_can_register_from_the_app(): void
     {
         $email = 'app-merchant-' . uniqid() . '@example.test';
@@ -137,11 +151,11 @@ class AppFeaturesTest extends TestCase
     {
         $user = $this->makeCustomer();
         $orderId = $this->order($user);
-        app(OrderService::class)->setStatus($orderId, 'confirmed');
+        app(OrderService::class)->setStatus($orderId, 'preparing');
         app(OrderService::class)->setStatus($orderId, 'out_for_delivery');
 
         $list = $this->sample('AccountNotifications', $this->getJson('/app/api/account/notifications?category=orders')->assertOk()->json());
-        $this->assertSame(['order_confirmed', 'order_pending'], array_slice(array_column($list['notifications'], 'type'), -2));
+        $this->assertSame(['order_preparing', 'order_pending'], array_slice(array_column($list['notifications'], 'type'), -2));
         $delivery = $this->getJson('/app/api/account/notifications?category=delivery')->json('notifications.0');
         $this->assertSame([AppId::encode($orderId), null], [$delivery['relatedEntityId'], $delivery['readAt']]);
 

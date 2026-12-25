@@ -2,8 +2,7 @@
 @php
     use App\Services\Admin\AdminOrders;
     $needsPayment = $order['payment'] === 'waiting' && $order['open'];
-    $nextLabel = ['confirmed' => 'أكّد الطلب', 'preparing' => 'بلّش التجهيز', 'out_for_delivery' => 'سلّمه للمندوب', 'delivered' => 'وصل للزبون'][$order['next']] ?? null;
-    $canAssign = in_array($order['status'], ['confirmed', 'preparing', 'out_for_delivery'], true);
+    $nextLabel = ['preparing' => 'بلّش التجهيز', 'out_for_delivery' => 'سلّمه للمندوب', 'delivered' => 'وصل للزبون'][$order['next']] ?? null;
 @endphp
 <div class="panel-in" data-panel="{{ $order['id'] }}">
     <a href="{{ route('admin.orders', $query) }}" class="ghost back" data-soft><x-admin.icon name="back" :size="18" />رجوع للقائمة</a>
@@ -57,22 +56,23 @@
                 </select>
                 @if (! $couriers)<p class="hint">ما في مندوبين لسا.</p>@endif
             @endif
-            @if ($needsPayment && $order['next'] === 'confirmed')
+            @if ($needsPayment && $order['next'] === 'preparing')
+                <div class="owes" role="alert"><x-admin.icon name="alert" :size="24" /><p><strong>دفعة شام كاش ما تأكدت لسا</strong>شيّك إذا وصلك {{ number_format($order['total']) }} ليرة من {{ $order['name'] }} قبل ما تبلّش التجهيز.</p></div>
                 <button type="submit" name="paid" value="1" class="btn big">وصلت الدفعة، {{ $nextLabel }}</button>
-                <button type="submit" class="ghost">أكّده والدفعة بعدين</button>
+                <button type="submit" class="ghost">بلّش التجهيز والدفعة بعدين</button>
             @else
                 <button type="submit" class="btn big">{{ $nextLabel }}</button>
             @endif
         </form>
     @endif
 
-    @if ($needsPayment && $order['next'] !== 'confirmed')
+    @if ($needsPayment && $order['next'] !== 'preparing')
         <form action="{{ route('admin.orders.payment', $order['id']) }}" method="POST" class="do" data-soft>@csrf<button type="submit" class="ghost">وصلت دفعة شام كاش</button></form>
     @endif
 
-    @if ($canAssign && $order['next'] !== 'out_for_delivery')
+    @if ($order['status'] === 'out_for_delivery')
         <form action="{{ route('admin.orders.courier', $order['id']) }}" method="POST" class="do inline" data-soft>
-            @csrf<label for="courier">{{ $order['courierId'] ? 'المندوب' : 'عيّنله مندوب من هلأ' }}</label>
+            @csrf<label for="courier">المندوب</label>
             <select id="courier" name="courier" required>
                 <option value="">اختار المندوب</option>
                 @foreach ($couriers as $courier)<option value="{{ $courier['id'] }}" @selected($courier['id'] === $order['courierId'])>{{ $courier['name'] }} (معه {{ $courier['open'] }})</option>@endforeach

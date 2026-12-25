@@ -31,10 +31,10 @@ class AdminCouriersTest extends TestCase
         return $this->actingAs($this->admin)->from('/admin/couriers')->post("/admin/couriers{$url}", $data);
     }
 
-    private function confirmed(string $area = 'المزة', array $extra = []): Order
+    private function preparing(string $area = 'المزة', array $extra = []): Order
     {
         $order = $this->placeOrder($this->makeCustomer(), ['HONEY-05-500' => 1], ['area' => $area] + $extra);
-        app(OrderService::class)->setStatus($order->id, 'confirmed');
+        app(OrderService::class)->setStatus($order->id, 'preparing');
 
         return $order->fresh();
     }
@@ -72,11 +72,11 @@ class AdminCouriersTest extends TestCase
 
     public function test_orders_are_grouped_by_area_and_given_together(): void
     {
-        $a = $this->confirmed('الميدان');
-        $b = $this->confirmed('حي الميدان');
-        $c = $this->confirmed('برزة');
+        $a = $this->preparing('الميدان');
+        $b = $this->preparing('حي الميدان');
+        $c = $this->preparing('برزة');
         $this->placeOrder($this->makeCustomer(), ['HONEY-05-500' => 1]);   // جديد لم يتأكد: لا يظهر هنا
-        $busy = $this->confirmed('ميدان');
+        $busy = $this->preparing('ميدان');
         $this->act('/areas', ['orders' => [$busy->id], 'courier' => $this->courier->id])->assertSessionHas('done');
         $free = $this->makeCustomer(['role' => 'courier', 'first_name' => 'فاضي']);
 
@@ -96,9 +96,9 @@ class AdminCouriersTest extends TestCase
 
     public function test_cash_follows_the_courier_until_he_hands_it_over(): void
     {
-        $one = $this->confirmed();
-        $two = $this->confirmed();
-        $sham = $this->confirmed('المزة', ['payment_method' => 'sham_cash']);
+        $one = $this->preparing();
+        $two = $this->preparing();
+        $sham = $this->preparing('المزة', ['payment_method' => 'sham_cash']);
         $this->act('/areas', ['orders' => [$one->id, $two->id, $sham->id], 'courier' => $this->courier->id]);
         $this->assertSame(0.0, app(AdminCouriers::class)->find($this->courier->id)['cash']);
         $this->deliver($one);
@@ -120,7 +120,7 @@ class AdminCouriersTest extends TestCase
     public function test_courier_with_work_or_cash_is_not_switched_off(): void
     {
         $form = ['name' => 'سامر الجديد', 'phone' => '0933000222'];
-        $order = $this->confirmed();
+        $order = $this->preparing();
         $this->act('/areas', ['orders' => [$order->id], 'courier' => $this->courier->id]);
         $this->act("/{$this->courier->id}", $form)->assertSessionHasErrors('courier');
         $this->deliver($order);
@@ -138,7 +138,7 @@ class AdminCouriersTest extends TestCase
     public function test_order_moves_to_another_courier_from_his_page(): void
     {
         $other = $this->makeCustomer(['role' => 'courier', 'first_name' => 'تاني']);
-        $order = $this->confirmed();
+        $order = $this->preparing();
         $this->act('/areas', ['orders' => [$order->id], 'courier' => $this->courier->id]);
         $this->get("/admin/couriers?courier={$this->courier->id}")->assertSee('انقله لمندوب تاني')->assertSee("#{$order->id}");
         $this->post("/admin/orders/{$order->id}/courier", ['courier' => $other->id])->assertSessionHas('done');

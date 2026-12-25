@@ -87,7 +87,7 @@ class HoneyFlowAppTest extends TestCase
         $this->sample('MyOrders', $this->getJson('/app/api/orders')->assertOk()->assertJsonPath('orders.1.reference', "#{$id}")->json());
         $track = fn () => $this->sample('OrderTrackingSnapshot', $this->getJson("/app/api/orders/{$order['id']}/tracking")->assertOk()->json());
         $this->assertNull($track()['assignment']);
-        foreach (['confirmed' => 'assigned', 'preparing' => 'preparing', 'out_for_delivery' => 'out_for_delivery', 'delivered' => 'delivered'] as $ours => $theirs) {
+        foreach (['preparing' => 'preparing', 'out_for_delivery' => 'out_for_delivery', 'delivered' => 'delivered'] as $ours => $theirs) {
             app(OrderService::class)->setStatus($id, $ours);
             $this->assertSame($theirs, $track()['assignment']['status']);
         }

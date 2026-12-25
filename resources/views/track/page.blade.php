@@ -5,8 +5,8 @@
     $lang = $en ? 'en' : 'ar';
     $v = fn (string $file) => asset($file) . '?v=' . filemtime(public_path($file));
     $steps = [
-        1 => ['pending', 'orders', 'الطلب', 'Received'], 2 => ['confirmed', 'done', 'التأكيد', 'Confirmed'], 3 => ['preparing', 'products', 'التجهيز', 'Prepared'],
-        4 => ['out_for_delivery', 'couriers', 'الطريق', 'On the way'], 5 => ['delivered', 'home', 'التسليم', 'Delivered'],
+        1 => ['pending', 'orders', 'الطلب', 'Received'], 2 => ['preparing', 'products', 'التجهيز', 'Prepared'],
+        3 => ['out_for_delivery', 'couriers', 'الطريق', 'On the way'], 4 => ['delivered', 'home', 'التسليم', 'Delivered'],
     ];
     $phone = config('services.whatsapp.phone');
 @endphp

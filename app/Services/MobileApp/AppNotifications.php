@@ -28,8 +28,8 @@ class AppNotifications
     private const REORDER_DAYS = 30;
 
     private const ORDER_TEXTS = [
-        'pending'          => ['orders', 'استلمنا طلبك', 'We received your order', 'رح نراجعه ونأكّده بأقرب وقت.', 'We will review and confirm it soon.'],
-        'confirmed'        => ['orders', 'تأكّد طلبك ✅', 'Your order is confirmed ✅', 'طلبك مؤكَّد وصار بالدور للتجهيز.', 'It is confirmed and next in line to be prepared.'],
+        'pending'          => ['orders', 'استلمنا طلبك', 'We received your order', 'رح نراجعه ونبلّش تجهيزه بأقرب وقت.', 'We will review it and start preparing it soon.'],
+        'confirmed'        => ['orders', 'تأكّد طلبك ✅', 'Your order is confirmed ✅', 'طلبك مؤكَّد وصار بالدور للتجهيز.', 'It is confirmed and next in line to be prepared.'],   // مرحلة قديمة: للطلبات السابقة فقط
         'preparing'        => ['orders', 'عم نجهّز طلبك 🍯', 'We are preparing your order 🍯', 'فريقنا عم يغلّف العبوات هلأ.', 'Our team is packing your jars now.'],
         'out_for_delivery' => ['delivery', 'طلبك بالطريق 🚚', 'Your order is on the way 🚚', 'المندوب طلع باتجاهك، افتح التتبع لتشوفه.', 'The courier is heading to you. Open tracking to follow.'],
         'delivered'        => ['delivery', 'وصل طلبك 🎉', 'Your order has arrived 🎉', 'صحة وعافية! شكراً لاختيارك عسل إسراء الملكي.', 'Enjoy! Thank you for choosing Esraa Royal Honey.'],

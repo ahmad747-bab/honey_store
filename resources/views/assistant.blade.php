@@ -269,8 +269,8 @@
                                 </span>
                             </div>
                             @if ($latestOrder['status'] !== 'cancelled')
-                                <div class="ai-progress mt-3"><i style="width: {{ max(8, $orderStep * 20) }}%"></i></div>
-                                <p class="ai-note mt-1"><x-t :ar="'المرحلة ' . $orderStep . ' من 5'" :en="'Step ' . $orderStep . ' of 5'" /></p>
+                                <div class="ai-progress mt-3"><i style="width: {{ max(8, $orderStep * 25) }}%"></i></div>
+                                <p class="ai-note mt-1"><x-t :ar="'المرحلة ' . $orderStep . ' من 4'" :en="'Step ' . $orderStep . ' of 4'" /></p>
                             @endif
                             <div class="grid grid-cols-2 gap-2 mt-3">
                                 <button type="button" class="ai-btn ai-btn-gold" @click="window.honeyChat && honeyChat.ask(lang === 'ar' ? 'وين طلبي؟' : 'Where is my order?')"

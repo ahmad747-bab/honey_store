@@ -58,7 +58,7 @@ class AdminOrdersTest extends TestCase
             $this->get("/admin/{$url}")->assertForbidden();
         }
         foreach ($posts as $url) {
-            $this->post("/admin/{$url}", ['from' => 'pending', 'action' => 'confirm', 'ids' => [$order->id]])->assertForbidden();
+            $this->post("/admin/{$url}", ['from' => 'pending', 'action' => 'prepare', 'ids' => [$order->id]])->assertForbidden();
         }
         $this->assertSame('pending', $order->fresh()->order_status);
     }
@@ -68,8 +68,7 @@ class AdminOrdersTest extends TestCase
         $order = $this->order();
         $courier = $this->courier();
 
-        $this->act("{$order->id}/advance", ['from' => 'pending'])->assertRedirect('/admin/orders')->assertSessionHas('done', "تأكّد الطلب #{$order->id}.");
-        $this->act("{$order->id}/advance", ['from' => 'confirmed'])->assertSessionHas('done');
+        $this->act("{$order->id}/advance", ['from' => 'pending'])->assertRedirect('/admin/orders')->assertSessionHas('done', "الطلب #{$order->id} صار قيد التجهيز.");
         // بدون مندوب ما بيطلع
         $this->act("{$order->id}/advance", ['from' => 'preparing'])->assertSessionHasErrors(['order' => 'اختار المندوب أول.']);
         $this->assertSame('preparing', $order->fresh()->order_status);
@@ -80,12 +79,12 @@ class AdminOrdersTest extends TestCase
 
         $this->act("{$order->id}/advance", ['from' => 'out_for_delivery'])->assertSessionHas('done');
         $this->assertSame(['delivered', 'paid'], [$order->fresh()->order_status, $order->payment->fresh()->status]);
-        $this->assertSame(['pending', 'confirmed', 'preparing', 'out_for_delivery', 'delivered'], OrderStatusEvent::where('order_id', $order->id)->orderBy('id')->pluck('status')->all());
+        $this->assertSame(['pending', 'preparing', 'out_for_delivery', 'delivered'], OrderStatusEvent::where('order_id', $order->id)->orderBy('id')->pluck('status')->all());
 
         $this->act("{$order->id}/cancel", ['from' => 'out_for_delivery', 'reason' => AdminOrders::CANCEL_REASONS[0]])->assertSessionHasErrors('order');
     }
 
-    /** الأدمن شايف "بانتظار التأكيد"، والزبون لغى قبله بلحظة */
+    /** الأدمن شايف الطلب جديد، والزبون لغى قبله بلحظة */
     public function test_stale_page_cannot_change_an_order_that_moved(): void
     {
         $order = $this->order();
@@ -104,7 +103,7 @@ class AdminOrdersTest extends TestCase
         $order = $this->order();
         $this->act("{$order->id}/advance", ['from' => 'pending']);
         $this->act("{$order->id}/advance", ['from' => 'pending'])->assertSessionHasErrors('order');
-        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame('preparing', $order->fresh()->order_status);
     }
 
     public function test_cancel_returns_stock_and_keeps_the_reason(): void
@@ -130,24 +129,24 @@ class AdminOrdersTest extends TestCase
         $this->assertSame('pending', $cash->payment->fresh()->status);
 
         $sham = $this->order(['payment_method' => 'sham_cash']);
-        $this->actingAs($this->admin)->get("/admin/orders?order={$sham->id}")->assertSee('وصلت الدفعة، أكّد الطلب')->assertSee('أكّده والدفعة بعدين');
+        $this->actingAs($this->admin)->get("/admin/orders?order={$sham->id}")->assertSee('دفعة شام كاش ما تأكدت لسا')->assertSee('وصلت الدفعة، بلّش التجهيز')->assertSee('بلّش التجهيز والدفعة بعدين');
         $this->act("{$sham->id}/advance", ['from' => 'pending', 'paid' => '1'])->assertSessionHas('done');
-        $this->assertSame(['confirmed', 'paid'], [$sham->fresh()->order_status, $sham->payment->fresh()->status]);
+        $this->assertSame(['preparing', 'paid'], [$sham->fresh()->order_status, $sham->payment->fresh()->status]);
         $this->act("{$sham->id}/payment")->assertSessionHasErrors('order');   // مؤكدة من قبل
     }
 
-    public function test_confirm_all_leaves_unpaid_transfers_aside(): void
+    public function test_prepare_all_leaves_unpaid_transfers_aside(): void
     {
         $ready = [$this->order()->id, $this->order()->id];
         $sham = $this->order(['payment_method' => 'sham_cash']);
 
-        $this->actingAs($this->admin)->get('/admin/orders/waiting')->assertSee('أكّد طلبين؟')->assertSee('على جنب: طلب واحد');
-        $this->act('bulk', ['action' => 'confirm', 'ids' => [...$ready, $sham->id]])
-            ->assertSessionHas('done', "تأكّد طلبين. تخطّينا طلب واحد: #{$sham->id} دفعته ما تأكدت.");
-        $this->assertSame(['confirmed', 'confirmed', 'pending'], Order::orderBy('id')->pluck('order_status')->all());
+        $this->actingAs($this->admin)->get('/admin/orders/waiting')->assertSee('بلّش تجهيز طلبين؟')->assertSee('على جنب: طلب واحد');
+        $this->act('bulk', ['action' => 'prepare', 'ids' => [...$ready, $sham->id]])
+            ->assertSessionHas('done', "صار قيد التجهيز طلبين. تخطّينا طلب واحد: #{$sham->id} دفعته ما تأكدت.");
+        $this->assertSame(['preparing', 'preparing', 'pending'], Order::orderBy('id')->pluck('order_status')->all());
 
-        $this->act('bulk', ['action' => 'confirm', 'ids' => [$sham->id]])->assertSessionHasErrors('order')->assertSessionMissing('done');
-        $this->act('bulk', ['action' => 'confirm'])->assertSessionHasErrors('ids');
+        $this->act('bulk', ['action' => 'prepare', 'ids' => [$sham->id]])->assertSessionHasErrors('order')->assertSessionMissing('done');
+        $this->act('bulk', ['action' => 'prepare'])->assertSessionHasErrors('ids');
         $this->act('bulk', ['action' => 'delete', 'ids' => $ready])->assertSessionHasErrors('action');
     }
 
@@ -155,8 +154,8 @@ class AdminOrdersTest extends TestCase
     {
         [$a, $b, $c] = [$this->order(), $this->order(), $this->order()];
         $courier = $this->courier();
-        $this->act('bulk', ['action' => 'confirm', 'ids' => [$a->id, $b->id]]);
-        $this->act('bulk', ['action' => 'prepare', 'ids' => [$a->id, $b->id, $c->id]])->assertSessionHas('done');
+        $this->act('bulk', ['action' => 'prepare', 'ids' => [$a->id, $b->id]])->assertSessionHas('done');
+        $this->act('bulk', ['action' => 'handover', 'ids' => [$c->id], 'courier' => $courier->id])->assertSessionHasErrors('order');   // لسا جديد
         $this->assertSame(['preparing', 'preparing', 'pending'], Order::orderBy('id')->pluck('order_status')->all());
 
         $this->act('bulk', ['action' => 'handover', 'ids' => [$a->id, $b->id]])->assertSessionHasErrors('courier');
@@ -169,10 +168,10 @@ class AdminOrdersTest extends TestCase
     {
         $order = $this->order();
         [$first, $second] = [$this->courier(), $this->courier('أحمد')];
-        $this->act("{$order->id}/courier", ['courier' => $first->id])->assertSessionHasErrors('order');   // لسا ما تأكد
+        $this->act("{$order->id}/courier", ['courier' => $first->id])->assertSessionHasErrors('order');   // لسا ما بلّش تجهيزه
         $this->act("{$order->id}/advance", ['from' => 'pending']);
         $this->act("{$order->id}/courier", ['courier' => $first->id])->assertSessionHas('done');
-        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame('preparing', $order->fresh()->order_status);
 
         $key = 'courier-tracking:' . $order->delivery()->value('id');
         Cache::put($key, ['active' => true]);
@@ -181,7 +180,6 @@ class AdminOrdersTest extends TestCase
         $this->assertNull(Cache::get($key));
 
         // المندوب معيّن من قبل: التسليم ما بيحتاج اختيار جديد
-        $this->act("{$order->id}/advance", ['from' => 'confirmed']);
         $this->act("{$order->id}/advance", ['from' => 'preparing'])->assertSessionHas('done', "الطلب #{$order->id} طلع مع أحمد ديب.");
     }
 
@@ -248,7 +246,7 @@ class AdminOrdersTest extends TestCase
         OrderStatusEvent::where('order_id', $sham->id)->update(['created_at' => now()->subDay()]);
 
         $this->assertSame(['orders' => 2, 'unpaid' => 1, 'late' => 1], array_column(app(AdminBoard::class)->desk(), 'count', 'key'));
-        $this->actingAs($this->admin)->get('/admin')->assertSee('أكّدهم كلهم')->assertSee('مكتبي')->assertSee(route('admin.orders', ['status' => 'late']), false);
+        $this->actingAs($this->admin)->get('/admin')->assertSee('بلّش تجهيزهم')->assertSee('مكتبي')->assertSee(route('admin.orders', ['status' => 'late']), false);
     }
 
     public function test_list_does_not_query_per_order(): void

@@ -10,7 +10,6 @@ use Illuminate\Console\Command;
  * تغيير حالة طلب من التيرمنال (حتى تُبنى لوحة الإدارة) — يظهر التغيير في "طلباتي" بالموقع وفي التطبيق.
  *
  *   php artisan store:order-status                       ← آخر الطلبات وحالاتها
- *   php artisan store:order-status 49 confirmed          ← مؤكَّد
  *   php artisan store:order-status 49 preparing          ← قيد التجهيز
  *   php artisan store:order-status 49 out_for_delivery   ← في الطريق
  *   php artisan store:order-status 49 delivered          ← تم التوصيل
@@ -20,7 +19,7 @@ class ChangeOrderStatus extends Command
 {
     protected $signature = 'store:order-status
                             {order? : رقم الطلب}
-                            {status? : confirmed | preparing | out_for_delivery | delivered | cancelled}
+                            {status? : preparing | out_for_delivery | delivered | cancelled}
                             {--note= : ملاحظة تُسجَّل مع التغيير}';
 
     protected $description = 'عرض الطلبات وتغيير حالة طلب (تتبع الطلب في الموقع والتطبيق)';

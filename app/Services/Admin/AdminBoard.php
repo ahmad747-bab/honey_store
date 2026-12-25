@@ -33,7 +33,7 @@ class AdminBoard
                 ->whereHas('product', fn ($q) => $q->where('is_active', true))->count(),
             'business' => BusinessProfile::where('approval_status', 'pending')->whereNull('info_requested_at')->count(),
             'messages' => SupportMessage::where('status', 'new')->count(),
-            'couriers' => Order::whereIn('order_status', ['confirmed', 'preparing'])->whereHas('delivery', fn ($q) => $q->whereNull('courier_id'))->count(),   // مؤكدة بلا مندوب
+            'couriers' => Order::where('order_status', 'preparing')->whereHas('delivery', fn ($q) => $q->whereNull('courier_id'))->count(),   // عم تتجهّز بلا مندوب
             'suppliers' => SupplyOrder::whereIn('status', SupplyOrder::OPEN)->count(),   // طلبات توريد لسا مفتوحة
         ];
     }
@@ -69,7 +69,7 @@ class AdminBoard
         $waiting = $this->counts();
 
         return array_values(array_filter([
-            ['key' => 'orders', 'count' => $orders['pending'], 'label' => 'طلبات بدها تأكيد', 'route' => 'admin.orders', 'query' => ['status' => 'pending']],
+            ['key' => 'orders', 'count' => $orders['pending'], 'label' => 'طلبات جديدة ناطرة تجهيز', 'route' => 'admin.orders', 'query' => ['status' => 'pending']],
             ['key' => 'unpaid', 'count' => $orders['unpaid'], 'label' => 'دفعات شام كاش بدها تأكيد', 'route' => 'admin.orders', 'query' => ['status' => 'unpaid']],
             ['key' => 'late', 'count' => $orders['late'], 'label' => 'طلبات متأخرة', 'route' => 'admin.orders', 'query' => ['status' => 'late']],
             ['key' => 'handover', 'count' => $orders['preparing'], 'label' => 'طلبات ناطرة تطلع مع مندوب', 'route' => 'admin.orders', 'query' => ['status' => 'preparing']],

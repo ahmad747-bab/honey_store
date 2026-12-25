@@ -13,7 +13,7 @@
         : new HtmlString('<span x-text="lang === \'ar\' ? ' . e(Js::from($ar)) . ' : ' . e(Js::from($en)) . '">' . e(app()->getLocale() === 'en' ? $en : $ar) . '</span>');
     $title = $t(['supplier' => 'خلّي طلبات المتجر ترن بجوالك', 'admin' => 'خلّيها ترن واللوحة مسكّرة'][$for] ?? 'خلّي الطلبات ترن بجوالك', 'نبّهني بأخبار طلبي', 'Notify me about my order');
     $about = $t($for === 'admin' ? 'إشعار على هالجهاز بكل شي بيرن هون، بس كروم يكون شغّال.' : ($for === 'supplier' ? 'أول ما المتجر يطلب منك شي' : 'أول ما يصير معك طلب') . ' بيجيك تنبيه، ولو الصفحة مسكّرة والجوال مقفول.',
-        'يصلك إشعار عند تأكيد طلبك وخروجه ووصول المندوب، حتى لو أغلقت الموقع.', 'A notification when your order is confirmed, leaves and arrives, even with the site closed.');
+        'يصلك إشعار عند تجهيز طلبك وخروجه ووصول المندوب، حتى لو أغلقت الموقع.', 'A notification when your order is prepared, leaves and arrives, even with the site closed.');
     $elsewhere = isset($track) || isset($trackJs);
 @endphp
 @if ($key = BrowserPush::key())

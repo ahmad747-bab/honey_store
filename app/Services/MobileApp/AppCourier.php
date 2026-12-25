@@ -23,7 +23,7 @@ class AppCourier
     {
     }
 
-    /** يعيّن المندوب للطلب، ويؤكد الطلب إن كان ما زال قيد المراجعة. $by = الأدمن الذي عيّنه */
+    /** يعيّن المندوب للطلب، ويبدأ تجهيز الطلب إن كان ما زال قيد المراجعة. $by = الأدمن الذي عيّنه */
     public function assign(int $orderId, User $courier, ?int $by = null): bool
     {
         $delivery = Delivery::with('order')->where('order_id', $orderId)->first();
@@ -31,7 +31,7 @@ class AppCourier
             return false;
         }
         if ($delivery->order->order_status === 'pending') {
-            $this->orders->setStatus($orderId, 'confirmed', 'courier');
+            $this->orders->setStatus($orderId, 'preparing', 'courier');
         }
         if ($delivery->courier_id !== null && $delivery->courier_id !== $courier->id) {
             Cache::forget("courier-tracking:{$delivery->id}"); // موقع المندوب السابق لا يبقى على خريطة الزبون
