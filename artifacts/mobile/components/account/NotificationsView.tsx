@@ -73,7 +73,7 @@ function navigateToNotification(item: AccountNotification, locale: Locale, accou
     return;
   }
   if (item.category === 'offers' && item.type !== 'reorder_reminder') {
-    router.push({ pathname: '/home', params: { lang: locale } });
+    router.push('/offers' as never);
     return;
   }
   // The store's answer is the notification itself.

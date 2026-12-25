@@ -15,7 +15,7 @@ import { useCabinet, useHive, useRoyalOffer } from '@/lib/perks';
 import { useShake } from '@/lib/shake';
 
 /** Shown while a royal offer is hiding; a shake of the phone on the home screen opens it too. */
-function RoyalTeaser() {
+export function RoyalTeaser() {
   const { t, row, edge, align, writing } = usePerkText();
   const focused = useIsFocused();
   const offer = useRoyalOffer();

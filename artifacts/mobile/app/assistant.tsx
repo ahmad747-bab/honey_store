@@ -226,6 +226,7 @@ export default function AssistantScreen() {
       orders: account('orders'),
       order: account('order', { orderId: orderId ?? '' }),
       addresses: account('addresses'),
+      offers: '/offers',
       account: account('profile'),
       about: account('about'),
       home: '/home',

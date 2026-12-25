@@ -1,4 +1,6 @@
 import { formatSypAmount, useListProducts, type CatalogProduct } from '@workspace/api-client-react';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Animated, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Countdown } from '@/components/Countdown';
 import { PressableScale } from '@/components/motion/PressableScale';
@@ -100,6 +102,15 @@ export function OffersStrip({
           );
         })}
       </ScrollView>
+      <PressableScale
+        accessibilityRole="button"
+        onPress={() => router.push('/offers' as never)}
+        style={[styles.all, { flexDirection: row }]}
+        testID="home-all-offers"
+      >
+        <Text style={styles.allText}>{isArabic ? 'شوف كل العروض' : 'See all offers'}</Text>
+        <MaterialCommunityIcons color="#ffd361" name={isArabic ? 'arrow-left' : 'arrow-right'} size={18} />
+      </PressableScale>
     </View>
   );
 }
@@ -110,6 +121,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'ElMessiri_700Bold', fontSize: 17, lineHeight: 26, color: '#ffd361' },
   subtitle: { fontFamily: 'Cairo_400Regular', fontSize: 11, lineHeight: 17, color: '#ffefcc' },
   list: { paddingHorizontal: 14, gap: 10 },
+  all: { alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 42, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,211,97,0.45)', marginHorizontal: 14, marginTop: 12 },
+  allText: { fontFamily: 'Cairo_700Bold', fontSize: 13, lineHeight: 21, color: '#ffd361' },
   card: { width: 124, borderRadius: 18, padding: 8, alignItems: 'center' },
   image: { width: '100%', height: 96, borderRadius: 13 },
   badge: { position: 'absolute', top: 13, left: 13, backgroundColor: '#b91c1c', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
