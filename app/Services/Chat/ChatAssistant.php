@@ -156,6 +156,12 @@ class ChatAssistant
         if ($answer = $this->compareIntent($message, $catalog, $en)) {
             return $answer;
         }
+        if ($answer = $this->tradeIntent($user, $message, $catalog, $en)) {
+            return $answer;
+        }
+        if ($answer = $this->royalIntent($user, $message, $page, $en)) {
+            return $answer;
+        }
         if ($answer = $this->offersIntent($user, $message, $catalog, $en)) {
             return $answer;
         }
@@ -234,6 +240,8 @@ class ChatAssistant
             'offers'    => ['url' => route('offers'), 'ar' => '🔥 صفحة العروض', 'en' => '🔥 Offers page', 'login' => false, 'words' => ['صفحه العروض', 'offers page']],
             'home'      => ['url' => url('/'), 'ar' => '🏠 الرئيسية', 'en' => '🏠 Home', 'login' => false, 'words' => ['الرئيسيه', 'الصفحه الرئيسيه', 'home page', 'homepage', 'home']],
             'about'     => ['url' => url('/about'), 'ar' => 'ℹ️ من نحن', 'en' => 'ℹ️ About us', 'login' => false, 'words' => ['من نحن', 'عنكم', 'about us', 'about']],
+            // مبني داخل public/m، وقد لا يكون موجوداً على نسخة مطوّر
+            ...(is_file(public_path('m/index.html')) ? ['app' => ['url' => url('/m') . '/', 'ar' => '📱 افتح التطبيق', 'en' => '📱 Open the app', 'login' => false, 'words' => ['التطبيق', 'mobile app', 'the app']]] : []),
             'login'     => ['url' => route('auth.access', ['return' => $return]), 'ar' => '🔑 تسجيل الدخول', 'en' => '🔑 Log in', 'login' => false, 'words' => ['تسجيل الدخول', 'تسجيل دخول', 'سجل دخول', 'سجلني دخول', 'login', 'log in', 'sign in']],
             'register'  => ['url' => route('auth.access', ['mode' => 'register', 'return' => $return]), 'ar' => '✍️ إنشاء حساب', 'en' => '✍️ Create account', 'login' => false, 'words' => ['انشاء حساب', 'حساب جديد', 'افتح حساب', 'سجلني', 'register', 'sign up', 'create account']],
             'cart'      => ['url' => '', 'ar' => '🛒 السلة', 'en' => '🛒 Cart', 'login' => false, 'words' => ['السله', 'cart', 'basket']],
@@ -477,6 +485,63 @@ class ChatAssistant
         $k = $this->knowledge;
 
         return preg_split('/[\s\p{P}\p{S}]+/u', $k->normalizeArabic($message), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    /** "أنا تاجر، قديش خصمي؟" → خصم حسابه هو إن كان تجارياً، وإلا النسب العادية وكيف يفتح حساباً تجارياً */
+    private function tradeIntent(?User $user, string $message, array $catalog, bool $en): ?array
+    {
+        $words = $this->words($message);
+        $business = $user?->businessProfile;
+        $trade = array_intersect($words, ['تاجر', 'التاجر', 'للتاجر', 'تجار', 'التجار', 'للتجار', 'صيدلي', 'الصيدلي', 'للصيدلي', 'صيدلاني', 'صيدليه', 'الصيدليه', 'للصيدليات', 'الصيادله', 'للصيادله', 'جمله', 'الجمله',
+            'تجاري', 'التجاري', 'merchant', 'merchants', 'pharmacist', 'pharmacists', 'pharmacy', 'wholesale', 'trade', 'business']);
+        $price = array_intersect($words, ['خصم', 'الخصم', 'خصمي', 'بخصم', 'حسم', 'الحسم', 'حسمي', 'نسبه', 'النسبه', 'نسبتي', 'سعر', 'اسعار', 'الاسعار', 'اسعاري', 'عرض', 'عروض', 'discount', 'discounts', 'percent', 'percentage', 'price', 'prices', 'offer', 'offers']);
+        $mine = $business && array_intersect($words, ['خصمي', 'حسمي', 'نسبتي', 'اسعاري', 'discount']);
+        if (! ($trade && $price) && ! $mine || $this->mentionedCards($message, $catalog)) {
+            return null;
+        }
+
+        if ($business?->isApproved()) {
+            $percent = $business->discountPercent();
+
+            return $this->result(match (true) {
+                $percent > 0 && $en => "Your account gets {$percent}% off every product, and the prices you see already include it 💼\nIf a product has a better offer, you get the offer price. The two are not added together.",
+                $percent > 0        => "حسابك عليه حسم {$percent}% على كل المنتجات، والأسعار اللي بتشوفها محسوبة فيه 💼\nوإذا نزل عرض أوفر على منتج بتاخد سعر العرض، وما بينجمعوا.",
+                $en                 => 'Your business account is active, and you currently buy at the regular prices. Contact us if you have a question about that.',
+                default             => 'حسابك التجاري مفعّل، وهلأ بتشتري بالسعر العادي. إذا عندك سؤال عن الخصم تواصل معنا.',
+            }, [$this->actions(array_filter([$this->navAction('honey', $user, $this->currentPage), $percent > 0 ? null : $this->whatsappAction()]))]);
+        }
+
+        if ($business) {
+            return $this->result(
+                $en ? 'Your business account is not approved yet, so you see the regular prices. Your discount starts automatically once the store approves it.'
+                    : 'حسابك التجاري لسا مو معتمد، فبتشوف الأسعار العادية. أول ما يوافق المتجر بيشتغل خصمك لحاله.',
+                [$this->actions(array_filter([$this->navAction('profile', $user, $this->currentPage), $this->whatsappAction()]))]
+            );
+        }
+
+        $rate = fn (string $type) => (int) round(100 * (float) config("store.business_discounts.{$type}"));
+
+        return $this->result(
+            $en ? "Business accounts get a discount on every product: {$rate('pharmacist')}% for pharmacists and {$rate('merchant')}% for merchants 💼\nCreate a business account with your syndicate or commercial register number. The discount starts once the store approves it."
+                : "الحساب التجاري إله خصم على كل المنتجات: الصيدلي {$rate('pharmacist')}% والتاجر {$rate('merchant')}% 💼\nافتح حساب تجاري واكتب رقم القيد بالنقابة أو السجل التجاري، وأول ما يوافق المتجر بيشتغل الخصم لحاله.",
+            [$this->actions(array_filter([$user ? null : $this->navAction('register', $user, $this->currentPage), $this->whatsappAction()]))]
+        );
+    }
+
+    /** "شو العرض الملكي؟" → شو هو، وهل موجود هلأ، بدون كشف منتجه */
+    private function royalIntent(?User $user, string $message, ?string $page, bool $en): ?array
+    {
+        if (! $this->knowledge->containsAny($message, ['العرض الملكي', 'عرض ملكي', 'العرض المخبى', 'العرض المخفي', 'العرض السري', 'royal offer', 'secret offer', 'hidden offer'])) {
+            return null;
+        }
+        $about = $en ? 'The Royal Offer is our strongest deal: a hidden product at a special price, for a short time only 👑' : 'العرض الملكي أقوى عرض عنا: منتج مخبّى بسعر خاص ولوقت قصير 👑';
+        $now = match (true) {
+            (bool) $user?->businessProfile?->hasTradePrices() => $en ? 'It is for regular prices. Your trade discount already applies to every product.' : 'هو للأسعار العادية، وإنت خصمك التجاري شغّال على كل المنتجات.',
+            $this->catalogService->secretOffer($user) !== null => $en ? 'There is one right now! Break the wax on the Offers page with 3 taps, or shake your phone in the app.' : 'في واحد هلأ! اكسر الشمع بصفحة العروض بـ3 كبسات، أو هزّ جوالك بالتطبيق.',
+            default => $en ? 'There is none right now. Check the Offers page from time to time.' : 'هلأ ما في عرض ملكي، طلّ على صفحة العروض كل فترة.',
+        };
+
+        return $this->result("{$about}\n{$now}", [$this->actions(array_filter([$this->navAction('offers', $user, $page)]))]);
     }
 
     /** "شو العروض؟" / "عسل السدر عليه عرض؟" → بطاقات المنتجات التي عليها عرض فعلاً لهذا الزبون */
@@ -1286,7 +1351,7 @@ class ChatAssistant
     private function systemPrompt(?User $user, string $message, array $cartView, ?string $page, array $knowledge, bool $en): string
     {
         $storeName = (string) data_get($knowledge, 'store_name', 'متجر العسل');
-        $context = $this->knowledge->buildRelevantKnowledge($knowledge, $message, 14000);
+        $context = $this->knowledge->buildRelevantKnowledge($knowledge, $message, 16000);
 
         $who = 'زائر غير مسجّل دخول (يستطيع الإضافة للسلة، ويسجّل الدخول عند إتمام الطلب).';
         if ($user) {
@@ -1321,7 +1386,7 @@ class ChatAssistant
             . "أعد ردك بصيغة JSON فقط، بدون أي نص خارجه، بهذا الشكل:\n"
             . '{"reply": "نص الرد", "products": [{"slug": "sidr-honey", "grams": 500, "qty": 2}], "quick_replies": ["خيار قصير"], "navigate": null}' . "\n"
             . "products فارغة [] إن لم تذكر منتجاً محدداً (حد أقصى 4). grams و qty قيمتها null إن لم تُذكر. quick_replies حتى 3 خيارات قصيرة يضغطها الزبون كرسالة، أو [].\n"
-            . "navigate: إذا كان مفيداً أن تقترح صفحة، ضع واحداً فقط من: orders, addresses, profile, honey, hive, offers, home, about, login, register, cart, checkout (وإلا null). يظهر للزبون زر، ولا تنقله بنفسك.\n\n"
+            . "navigate: إذا كان مفيداً أن تقترح صفحة، ضع واحداً فقط من: orders, addresses, profile, honey, hive, offers, home, about, app, login, register, cart, checkout (وإلا null). يظهر للزبون زر، ولا تنقله بنفسك.\n\n"
             . "عن الزبون: {$who}\n"
             . "سلته الحالية: {$cartText}\n"
             . ($this->budget ? "ميزانية الزبون: {$this->budget} ليرة. اقترح عبوات سعر كل منها لا يتجاوز الميزانية، واذكر أنك التزمت بها.\n" : '')
@@ -1511,6 +1576,18 @@ class ChatAssistant
             'account' => [['حساب', 'انشاء حساب', 'account', 'register', 'sign up'],
                 [data_get($knowledge, 'account.required'), data_get($knowledge, 'account.how_to_register')],
                 'You can browse and fill your cart without an account; to place an order you need to log in. Signing up takes your name, email, Syrian mobile number and a password.'],
+            'app' => [['تطبيق', 'موبايل', 'mobile app', 'the app'],
+                [data_get($knowledge, 'mobile_app.about')],
+                'Yes, we have a mobile app with the same account, products and prices. Open the store address with /m at the end on your phone, then add it to your home screen.'],
+            'map' => [['خريطه', 'موقعي', 'my location', 'on the map'],
+                [data_get($knowledge, 'delivery.map')],
+                'You can pick your delivery place on the map, or use the “My location” button, when you enter your address.'],
+            'tracking' => [['تتبع', 'المندوب', 'track', 'courier'],
+                [data_get($knowledge, 'delivery.tracking'), data_get($knowledge, 'delivery.failed_delivery')],
+                'Order stages are in “My orders”. Once the courier sets off you can follow them live on the map.'],
+            'hive' => [['خليتي', 'مكافا', 'my hive', 'reward'],
+                [data_get($knowledge, 'rewards.my_hive')],
+                '“My Hive” is the app reward: every delivered order fills a cell, and 6 cells earn 15% off one order in the app.'],
         ];
         $lines = [];
         foreach ($topics as [$words, $ar, $enLine]) {
