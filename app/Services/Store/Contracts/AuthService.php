@@ -10,8 +10,8 @@ use App\Models\User;
  */
 interface AuthService
 {
-    /** المستخدم إذا كانت البيانات صحيحة (حتى لو كان الحساب معطّلاً — يقرر الكونترولر)، وإلا null */
-    public function verifyCredentials(string $email, string $password): ?User;
+    /** $login بريد أو رقم جوال. المستخدم إذا كانت البيانات صحيحة (حتى لو كان الحساب معطّلاً — يقرر الكونترولر)، وإلا null */
+    public function verifyCredentials(string $login, string $password): ?User;
 
     /** ينشئ حساباً (فردي أو تجاري) ويُرجع المستخدم */
     public function register(array $data): User;

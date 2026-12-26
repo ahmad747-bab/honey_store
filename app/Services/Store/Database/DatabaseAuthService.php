@@ -6,6 +6,8 @@ use App\Models\BusinessProfile;
 use App\Models\CustomerTier;
 use App\Models\User;
 use App\Services\Store\Contracts\AuthService;
+use App\Support\Arabic;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -19,11 +21,11 @@ class DatabaseAuthService implements AuthService
     /** الحقل الذي يحمل الرقم الرسمي لكل نوع حساب */
     private const REFERENCE_FIELDS = ['pharmacist' => 'syndicate_id', 'merchant' => 'commercial_register', 'other_business' => 'other_reference_code'];
 
-    public function verifyCredentials(string $email, string $password): ?User
+    public function verifyCredentials(string $login, string $password): ?User
     {
-        $user = $this->findByEmail($email);
+        $users = str_contains($login, '@') ? collect([$this->findByEmail($login)])->filter() : $this->findByPhone($login);
 
-        return $user && Hash::check($password, $user->password) ? $user : null;
+        return $users->first(fn (User $user) => Hash::check($password, $user->password));
     }
 
     public function register(array $data): User
@@ -108,6 +110,16 @@ class DatabaseAuthService implements AuthService
     public function markEmailVerified(User $user): void
     {
         $user->forceFill(['email_verified_at' => now()])->save();
+    }
+
+    /** 09xxxxxxxx أو +963… أو 00963…، بفراغات أو بلاها. الرقم ممكن يكون لأكثر من حساب: كلمة المرور تحسم، والأحدث أولاً */
+    private function findByPhone(string $phone): Collection
+    {
+        if (! preg_match('/^(?:00963|963)?0?(9\d{8})$/', preg_replace('/\D/', '', Arabic::digits($phone)), $m)) {
+            return collect();
+        }
+
+        return User::whereRaw("RIGHT(REGEXP_REPLACE(phone, '\\D', '', 'g'), 9) = ?", [$m[1]])->orderByDesc('is_active')->latest('id')->limit(5)->get();
     }
 
     private function findByEmail(string $email): ?User

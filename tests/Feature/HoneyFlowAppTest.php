@@ -41,6 +41,24 @@ class HoneyFlowAppTest extends TestCase
             'buildingApartment' => 'بناء 7', 'latitude' => 33.5, 'longitude' => 36.25, 'isDefault' => true];
     }
 
+    public function test_sign_in_with_the_phone_number_as_the_screen_says(): void
+    {
+        $user = $this->makeCustomer(['phone' => '0944555666']);
+        $try = fn (string $login, string $password = 'secret-pass-1') => $this->postJson('/app/api/auth/login', ['identifier' => $login, 'password' => $password]);
+        foreach (['0944555666', '+963 944 555 666', '00963944555666', '٠٩٤٤٥٥٥٦٦٦', " {$user->email} "] as $login) {
+            $try($login)->assertOk()->assertJsonPath('user.email', $user->email);
+        }
+        $try('0944555666', 'wrong')->assertUnauthorized();
+        $try('0944555667')->assertUnauthorized();
+        $try('944')->assertUnauthorized();
+        $try('')->assertUnauthorized();
+
+        // رقم واحد لحسابين: كلمة المرور تحدد صاحبها
+        $other = $this->makeCustomer(['phone' => '0944555666', 'password' => 'other-pass-2']);
+        $try('0944555666', 'other-pass-2')->assertOk()->assertJsonPath('user.email', $other->email);
+        $try('0944 555 666')->assertOk()->assertJsonPath('user.email', $user->email);
+    }
+
     public function test_full_journey_from_login_to_tracking(): void
     {
         $user = $this->makeCustomer();
