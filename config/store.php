@@ -9,7 +9,7 @@ return [
     |
     | نسبة الخصم على السعر الأساسي للحسابات التجارية **المعتمدة فقط**
     | (approval_status = approved)، وتُستخدم فقط عندما لا يوجد سعر مخصص
-    | للمنتج في جدول tier_prices.
+    | للمنتج في جدول tier_prices، ولا خصم خاص للحساب (business_profiles.discount_percent).
     |
     */
 

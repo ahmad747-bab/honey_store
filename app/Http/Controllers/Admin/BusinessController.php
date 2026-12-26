@@ -4,15 +4,23 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminBusiness;
+use App\Support\Arabic;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** التجار والصيادلة: الملف الكامل والقرار. المنطق في AdminBusiness */
 class BusinessController extends Controller
 {
+    private const RATE_MESSAGES = [
+        'rate.*'              => 'اختار النسبة العادية أو نسبة خاصة.',
+        'percent.required_if' => 'اكتب النسبة الخاصة لهالحساب.',
+        'percent.*'           => 'النسبة الخاصة رقم صحيح من 0 لـ ' . AdminBusiness::MAX_PERCENT . '.',
+    ];
+
     public function __construct(private readonly AdminBusiness $business)
     {
     }
@@ -49,7 +57,7 @@ class BusinessController extends Controller
             'checked'  => ['accepted_if:decision,approve'],
             'reason'   => ['nullable', 'required_if:decision,reject', Rule::in(AdminBusiness::REJECT_REASONS)],
             'note'     => ['nullable', 'string', 'max:500', 'required_if:decision,ask,withdraw'],
-        ], [
+        ] + $this->rateRules($request, 'sometimes'), self::RATE_MESSAGES + [
             'checked.accepted_if' => 'علّم إنك راجعت الملف قبل الموافقة.',
             'reason.required_if'  => 'اختار سبب الرفض.',
             'note.required_if'    => 'اكتب رسالتك لصاحب الحساب.',
@@ -57,6 +65,40 @@ class BusinessController extends Controller
         ]);
         $note = trim(implode('. ', array_filter([$data['reason'] ?? null, trim((string) ($data['note'] ?? ''))]))) ?: null;
 
-        return back()->with('done', $this->business->decide($account, $data['decision'], $data['seen'], $note, $request->user()));
+        return back()->with('done', $this->business->decide($account, $data['decision'], $data['seen'], $note, $request->user(), $this->percent($data)));
+    }
+
+    /** تغيير خصم حساب معتمد */
+    public function discount(Request $request, int $account): RedirectResponse
+    {
+        $data = $request->validate(['seen' => ['required', 'string']] + $this->rateRules($request, 'required'), self::RATE_MESSAGES);
+
+        return back()->with('done', $this->business->setDiscount($account, $this->percent($data), $data['seen'], $request->user()));
+    }
+
+    /** أثر النسبة التي يكتبها الأدمن الآن، قبل الحفظ */
+    public function price(Request $request, int $account): View
+    {
+        $bad = Validator::make($request->all(), $this->rateRules($request, 'required'), self::RATE_MESSAGES);
+
+        return view('admin.business.effect', $bad->fails()
+            ? ['effect' => null, 'message' => $bad->errors()->first()]
+            : ['effect' => $this->business->tryPercent($account, $this->percent($bad->validated())) ?? abort(404)]);
+    }
+
+    /** rate: standard = النسبة العادية لنوع النشاط، special = نسبة خاصة مكتوبة في percent */
+    private function rateRules(Request $request, string $presence): array
+    {
+        $request->merge(['percent' => $request->input('rate') === 'special' ? Arabic::digits(trim((string) $request->input('percent'))) : null]);
+
+        return [
+            'rate'    => [$presence, Rule::in(['standard', 'special'])],
+            'percent' => ['nullable', 'required_if:rate,special', 'integer', 'between:0,' . AdminBusiness::MAX_PERCENT],
+        ];
+    }
+
+    private function percent(array $data): ?int
+    {
+        return ($data['rate'] ?? null) === 'special' ? (int) $data['percent'] : null;
     }
 }

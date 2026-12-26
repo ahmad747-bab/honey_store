@@ -28,6 +28,7 @@ class BusinessProfile extends Model
         'review_note',
         'info_requested_at',
         'reviews',
+        'discount_percent',   // خصم خاص لهذا الحساب، فارغ = النسبة العادية لنوعه
     ];
 
     protected function casts(): array
@@ -38,6 +39,7 @@ class BusinessProfile extends Model
             'info_requested_at' => 'datetime',
             'reviews' => 'array',     // سجل القرارات والردود
             'created_at'  => 'datetime',
+            'discount_percent' => 'integer',
         ];
     }
 
@@ -69,7 +71,7 @@ class BusinessProfile extends Model
         return $this->approval_status === 'pending' && $this->info_requested_at !== null;
     }
 
-    /** يضيف سطراً لسجل المراجعة. $decision: approved | rejected | withdrawn | info | reply */
+    /** يضيف سطراً لسجل المراجعة. $decision: approved | rejected | withdrawn | info | reply | discount */
     public function logReview(string $decision, ?string $note, ?User $by = null): static
     {
         $this->reviews = [...($this->reviews ?? []), ['decision' => $decision, 'note' => $note, 'by' => $by?->id, 'at' => now()->toIso8601ZuluString()]];
@@ -104,6 +106,24 @@ class BusinessProfile extends Model
     public function isApproved(): bool
     {
         return $this->approval_status === 'approved';
+    }
+
+    /** النسبة العادية لنوع النشاط (صيدلي، تاجر...) */
+    public function standardPercent(): int
+    {
+        return (int) round(100 * (float) config("store.business_discounts.{$this->business_type}", 0));
+    }
+
+    /** خصم هذا الحساب: نسبته الخاصة إن حدّدها الأدمن، وإلا النسبة العادية */
+    public function discountPercent(): int
+    {
+        return $this->discount_percent ?? $this->standardPercent();
+    }
+
+    /** معتمد وله خصم فعلاً. خصم 0% = أسعار الزبون العادي */
+    public function hasTradePrices(): bool
+    {
+        return $this->isApproved() && $this->discountPercent() > 0;
     }
 
     public function isMerchant(): bool

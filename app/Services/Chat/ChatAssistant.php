@@ -188,8 +188,8 @@ class ChatAssistant
         $lines = [$en ? "Hi {$name} 👋 Great to see you again!" : "أهلين {$name} 👋 نوّرت!"];
 
         $business = $user->businessProfile;
-        if ($business && $business->approval_status === 'approved') {
-            $pct = (int) round(100 * (float) config('store.business_discounts.' . $business->business_type, 0));
+        if ($business?->hasTradePrices()) {
+            $pct = $business->discountPercent();
             $lines[] = $en ? "✅ Your trade prices ({$pct}% off) are active." : "✅ أسعارك التجارية (حسم {$pct}%) مفعّلة.";
         }
 
@@ -505,7 +505,7 @@ class ChatAssistant
         }
 
         if (! $withOffer) {
-            $tradeBetter = $user?->businessProfile?->isApproved() && Offer::running()->exists();
+            $tradeBetter = $user?->businessProfile?->hasTradePrices() && Offer::running()->exists();
 
             return $this->result(
                 $tradeBetter
@@ -1293,7 +1293,7 @@ class ChatAssistant
             $who = 'زبون مسجّل باسم ' . $user->first_name . '.';
             $business = $user->businessProfile;
             if ($business) {
-                $pct = (int) round(100 * (float) config('store.business_discounts.' . $business->business_type, 0));
+                $pct = $business->discountPercent();
                 $who .= match ($business->approval_status) {
                     'approved' => " حساب تجاري معتمد ({$business->business_type}) بحسم {$pct}%: الأسعار في البطاقات هي أسعاره التجارية.",
                     'rejected' => ' حساب تجاري لم يُعتمد بعد (أسعاره عادية، ينصح بالتواصل مع المتجر).',

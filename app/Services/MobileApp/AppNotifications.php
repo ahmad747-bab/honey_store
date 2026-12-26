@@ -162,10 +162,16 @@ class AppNotifications
     private function business(User $user): array
     {
         $profile = BusinessProfile::where('user_id', $user->id)->first();
+        $percent = $profile?->discountPercent() ?? 0;
         [$type, $titleAr, $titleEn, $bodyAr, $bodyEn, $at] = match (true) {
             $profile === null                          => null,
+            $profile->isApproved() && data_get(last($profile->reviews ?? []), 'decision') === 'discount' => ['business_approved', 'تغيّر خصم حسابك التجاري 💼', 'Your business discount has changed 💼',
+                $percent > 0 ? "صار خصمك {$percent}% على كل المنتجات. طلباتك القديمة بقيت بأسعارها." : 'صارت أسعارك متل السعر العادي. طلباتك القديمة بقيت بأسعارها.',
+                $percent > 0 ? "You now get {$percent}% off every product. Your earlier orders keep their prices." : 'You now pay the regular prices. Your earlier orders keep their prices.',
+                Carbon::parse(last($profile->reviews)['at'])],
             $profile->isApproved()                     => ['business_approved', 'تم اعتماد حسابك التجاري 🎉', 'Your business account is approved 🎉',
-                'صارت أسعارك الخاصة ظاهرة على كل المنتجات.', 'Your trade prices now show on every product.', $profile->approved_at],
+                $percent > 0 ? 'صارت أسعارك الخاصة ظاهرة على كل المنتجات.' : 'صار حسابك مفعّل كنشاط تجاري.',
+                $percent > 0 ? 'Your trade prices now show on every product.' : 'Your business account is now active.', $profile->approved_at],
             $profile->needsReply()                     => ['business_info', 'محتاجين معلومة منك لحسابك التجاري', 'We need more details for your business account',
                 (string) $profile->review_note, (string) $profile->review_note, $profile->info_requested_at],
             $profile->approval_status === 'rejected'   => ['business_rejected', 'ما تم اعتماد حسابك التجاري', 'Your business account was not approved',

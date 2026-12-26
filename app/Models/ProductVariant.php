@@ -87,8 +87,8 @@ class ProductVariant extends Model
     /**
      * سعر الوحدة لمستخدم معيّن وكمية معيّنة = أفضل (أقل) سعر من:
      * - السعر الأساسي.
-     * - السعر التجاري للحساب المعتمد: سعر شريحته من tier_prices (أعلى حد كمية ينطبق)،
-     *   وإلا نسبة الحسم المعرّفة في config/store.php.
+     * - السعر التجاري للحساب المعتمد: خصمه الخاص إن حدّده الأدمن (business_profiles.discount_percent)،
+     *   وإلا سعر شريحته من tier_prices (أعلى حد كمية ينطبق)، وإلا نسبة نوعه في config/store.php.
      * - العرض الساري على المنتج كله أو على هذه العبوة.
      * لا تراكم: العرض والحسم التجاري لا يُجمعان، يُطبَّق الأفضل للزبون فقط.
      */
@@ -154,6 +154,9 @@ class ProductVariant extends Model
         if (! $profile || ! $profile->isApproved()) {
             return null;
         }
+        if ($profile->discount_percent !== null) {
+            return self::percentOff((float) $this->base_price, $profile->discount_percent);
+        }
 
         $tierPrice = $this->relationLoaded('tierPrices')
             ? $this->tierPrices
@@ -171,9 +174,13 @@ class ProductVariant extends Model
             return round((float) $tierPrice, 2);
         }
 
-        $discount = (float) config('store.business_discounts.' . $profile->business_type, 0);
+        return self::percentOff((float) $this->base_price, $profile->standardPercent());
+    }
 
-        return $discount > 0 ? self::roundPrice((float) $this->base_price, (float) $this->base_price * (1 - $discount)) : null;
+    /** السعر بعد خصم تجاري بهذه النسبة (null = بلا خصم) */
+    private static function percentOff(float $basePrice, int $percent): ?float
+    {
+        return $percent > 0 ? self::roundPrice($basePrice, $basePrice * (100 - $percent) / 100) : null;
     }
 
     /**

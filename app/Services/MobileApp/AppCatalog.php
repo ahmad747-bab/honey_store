@@ -116,7 +116,7 @@ class AppCatalog
     {
         $user?->loadMissing('businessProfile');
 
-        return (bool) $user?->businessProfile?->isApproved();
+        return (bool) $user?->businessProfile?->hasTradePrices();
     }
 
     private function view(array $product, array $variant, array $category, bool $trade, bool $popular): array

@@ -54,7 +54,7 @@ class DatabaseAccountService implements AccountService
             'type'            => (string) $profile->business_type,
             'name'            => $profile->business_name,
             'status'          => (string) ($profile->approval_status ?: 'pending'),
-            'discountPercent' => (int) round(100 * (float) config('store.business_discounts.' . $profile->business_type, 0)),
+            'discountPercent' => $profile->discountPercent(),
             'needsReply'      => $profile->needsReply(),
             'unfinished'      => $profile->isUnfinished(),
             'note'            => $profile->review_note,

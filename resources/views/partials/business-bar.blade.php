@@ -1,7 +1,7 @@
 {{--
     شريط حالة الحساب التجاري (صيدلي / تاجر): يظهر تحت الهيدر في كل الصفحات للحساب التجاري فقط.
     يتغيّر حسب الحالة: قيد المراجعة / معتمد / لم يُعتمد. يمكن إغلاقه، ويعود في الجلسة التالية
-    أو إذا تغيّرت حالة الحساب (مفتاح الإغلاق يتضمن الحالة).
+    أو إذا تغيّرت حالة الحساب أو خصمه (مفتاح الإغلاق يتضمنهما).
 --}}
 @auth
     @php
@@ -21,10 +21,10 @@
                     'icon'  => '💼',
                     'ar'    => $pct > 0
                         ? "حساب {$typeLabel['ar']} معتمد · حسم {$pct}% مفعّل على كل الأسعار"
-                        : "حساب {$typeLabel['ar']} معتمد · أسعارك التجارية مفعّلة",
+                        : "حساب {$typeLabel['ar']} معتمد",
                     'en'    => $pct > 0
                         ? "Approved {$typeLabel['en']} account · {$pct}% off all prices is active"
-                        : "Approved {$typeLabel['en']} account · your trade prices are active",
+                        : "Approved {$typeLabel['en']} account",
                 ],
                 'rejected' => [
                     'class' => 'biz-bar--rejected',
@@ -55,7 +55,7 @@
                         : "Your business account ({$typeLabel['en']}) is under review — your trade prices activate once approved.",
                 ],
             };
-            $dismissKey = 'bizbar:' . $state . ($biz['note'] ? ':' . substr(md5($biz['note']), 0, 6) : '');
+            $dismissKey = 'bizbar:' . $state . ':' . $pct . ($biz['note'] ? ':' . substr(md5($biz['note']), 0, 6) : '');
         @endphp
 
         <div x-data="{ shown: sessionStorage.getItem(@js($dismissKey)) !== '1' }"

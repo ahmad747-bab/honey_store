@@ -409,6 +409,12 @@ textarea { width: 100%; padding: 10px 14px; border: 1.5px solid #f0d7a6; border-
 .fine { color: #1a5a2c; }
 .facts { display: grid; gap: 6px; margin: 0; font-size: 15px; } .facts div { display: flex; justify-content: space-between; gap: 12px; } .facts dt { color: var(--soft); } .facts dd { margin: 0; font-weight: 600; text-align: end; }
 .effect { padding: 12px 16px; border-radius: 16px; background: #eaf7ec; color: #154d26; font-size: 15px; }
+.effect.is-low { background: #fff3d6; color: #6d3a00; } .effect .low { display: flex; gap: 8px; margin-top: 4px; font-weight: 700; } .effect .low svg { flex: none; margin-top: 3px; }
+.effect:has(+ details[open]) { display: none; }
+.special { display: inline-block !important; margin-top: 3px; padding: 0 9px; border-radius: 99px; background: #fff0c9; color: #6d3a00 !important; font-weight: 700; }
+.rate { display: grid; gap: 10px; } .rate .kinds { margin-top: 6px; } .rate .kinds label { position: relative; } .rate .kinds b { font-size: 17px; }
+.rate-own { display: none; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; } .rate:has(input[value=special]:checked) .rate-own { display: flex; }
+.rate-box { display: flex; align-items: center; gap: 8px; font-size: 18px; } .rate-box input { width: 84px; min-height: 46px; padding: 0 12px; border: 1.5px solid #f0d7a6; border-radius: 12px; background: #fffdf8; color: var(--ink); font-size: 18px; font-weight: 800; text-align: center; }
 
 /* ===== المنتجات ===== */
 .bad { background: #fbdcd3; color: #8c1d12; } .gain { color: #1a5a2c; } .loss { color: #a01c1c !important; }

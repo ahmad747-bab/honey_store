@@ -53,7 +53,7 @@ class ManageBusinessAccounts extends Command
         }
 
         $before = $profile->approval_status;
-        $profile->update(['approval_status' => self::ACTIONS[$action], 'approved_at' => self::ACTIONS[$action] === 'approved' ? now() : null]);
+        $profile->update(['approval_status' => self::ACTIONS[$action], 'approved_at' => self::ACTIONS[$action] === 'approved' ? now() : null, 'discount_percent' => null]);
 
         $this->info("✔ {$user->full_name} ({$profile->business_type}): {$before} → {$profile->approval_status}");
 

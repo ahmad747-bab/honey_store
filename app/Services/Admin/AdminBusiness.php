@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * حسابات التجار والصيادلة من جهة الأدمن: ملف كامل قبل القرار، ثم موافقة أو رفض أو طلب معلومة أو سحب.
  * الموافقة تشغّل أسعار الجملة فوراً (ProductVariant::pricing يقرأ approval_status).
+ * الخصم: النسبة العادية لنوع النشاط، أو نسبة خاصة يحددها الأدمن لهذا الحساب عند الموافقة أو بعدها.
  * seen = بصمة الملف كما رآه الأدمن: لو عدّل صاحبه بياناته قبل القرار بلحظة يُرفض القرار.
  */
 class AdminBusiness
@@ -26,6 +27,9 @@ class AdminBusiness
     public const STATES = ['pending' => 'بانتظار القرار', 'info' => 'ناطرين رده', 'approved' => 'معتمد', 'rejected' => 'غير معتمد'];
 
     public const REJECT_REASONS = ['الرقم مو صحيح أو مو موجود', 'صورة الرخصة مو واضحة أو منتهية', 'الاسم بالرخصة غير اسم الحساب', 'النشاط ما إله علاقة ببيع العسل', 'حساب مكرر'];
+
+    /** أعلى خصم خاص يقدر الأدمن يعطيه لحساب */
+    public const MAX_PERCENT = 50;
 
     /** القرار ← الحالات التي يصح منها */
     private const ALLOWED = [
@@ -99,7 +103,7 @@ class AdminBusiness
             'source'    => isset($details['submittedAt']) ? 'التطبيق' : 'الموقع',
             'joined'    => Arabic::date($user->created_at),
             'orders'    => $this->orders($user),
-            'effect'    => $this->effect($profile, $user),
+            'effect'    => $this->effect($profile, $user, $profile->discount_percent),
             'checks'    => $this->checks($profile, $user, $license),
             'history'   => $this->history($profile),
         ];
@@ -129,6 +133,7 @@ class AdminBusiness
             'number'    => $profile->reference_number,
             'state'     => $state,
             'stateText' => self::STATES[$state],
+            'special'   => $state === 'approved' ? $profile->discount_percent : null,   // نسبته الخاصة، null = النسبة العادية
             'when'      => match ($state) {
                 'approved', 'rejected' => Arabic::ago($profile->approved_at),
                 'info'                 => Arabic::ago($profile->info_requested_at),
@@ -173,15 +178,27 @@ class AdminBusiness
             'last' => $n->last ? Arabic::date(\Illuminate\Support\Carbon::parse($n->last)) : null];
     }
 
-    /** ماذا تغيّر الموافقة: نسبة الخصم، ومثال بسعر حقيقي */
-    private function effect(BusinessProfile $profile, User $user): array
+    /** نفس الأثر لنسبة يجرّبها الأدمن قبل الحفظ ($percent = null: النسبة العادية) */
+    public function tryPercent(int $id, ?int $percent): ?array
+    {
+        $profile = BusinessProfile::sent()->with('user')->find($id);
+
+        return $profile?->user ? $this->effect($profile, $profile->user, $this->special($profile, $percent)) : null;
+    }
+
+    /** ماذا تغيّر الموافقة: نسبة الخصم، ومثال بسعر حقيقي، وهل في أحجام تنباع تحت كلفتها */
+    private function effect(BusinessProfile $profile, User $user, ?int $special): array
     {
         $variant = ProductVariant::with('product')->where('sku', self::SAMPLE_SKU)->first();
-        $as = (clone $user)->forceFill($this->trade($profile))->setRelation('businessProfile', (clone $profile)->fill(['approval_status' => 'approved']));
+        $trade = (clone $profile)->fill(['approval_status' => 'approved', 'discount_percent' => $special]);
+        $as = (clone $user)->forceFill($this->trade($profile))->setRelation('businessProfile', $trade);
 
         return [
-            'percent' => (int) round(100 * (float) config("store.business_discounts.{$profile->business_type}", 0)),
-            'sample'  => $variant ? ['name' => $variant->product->name_ar . ' ' . $variant->weight_label, 'from' => (float) $variant->base_price, 'to' => $variant->tradePriceFor($as)] : null,
+            'percent'  => $trade->discountPercent(),
+            'standard' => $profile->standardPercent(),
+            'special'  => $special,
+            'below'    => ProductVariant::where('is_active', true)->where('base_price', '>', 0)->get()->filter(fn (ProductVariant $v) => $v->tradePriceFor($as) < $v->cost())->count(),
+            'sample'   => $variant ? ['name' => $variant->product->name_ar . ' ' . $variant->weight_label, 'from' => (float) $variant->base_price, 'to' => $variant->tradePriceFor($as)] : null,
         ];
     }
 
@@ -224,7 +241,7 @@ class AdminBusiness
 
     private function history(BusinessProfile $profile): array
     {
-        $said = ['approved' => 'اعتماد', 'rejected' => 'رفض', 'withdrawn' => 'سحب الاعتماد', 'info' => 'طلب معلومة', 'reply' => 'رد صاحب الحساب'];
+        $said = ['approved' => 'اعتماد', 'rejected' => 'رفض', 'withdrawn' => 'سحب الاعتماد', 'info' => 'طلب معلومة', 'reply' => 'رد صاحب الحساب', 'discount' => 'تغيير الخصم'];
         $lines = collect($profile->reviews ?? [])->map(fn (array $r) => ['text' => $said[$r['decision']] ?? $r['decision'], 'note' => $r['note'], 'at' => Arabic::time(\Illuminate\Support\Carbon::parse($r['at']))]);
 
         return $lines->prepend(['text' => 'فتح الحساب', 'note' => null, 'at' => Arabic::time($profile->created_at)])->all();
@@ -232,30 +249,31 @@ class AdminBusiness
 
     // ===== القرار =====
 
-    /** @param string $decision approve | reject | ask | withdraw. @return string رسالة النجاح */
-    public function decide(int $id, string $decision, string $seen, ?string $note, User $admin): string
+    /**
+     * @param string $decision approve | reject | ask | withdraw
+     * @param int|null $percent مع الموافقة فقط: خصم خاص لهذا الحساب، null = النسبة العادية
+     * @return string رسالة النجاح
+     */
+    public function decide(int $id, string $decision, string $seen, ?string $note, User $admin, ?int $percent = null): string
     {
-        $message = DB::transaction(function () use ($id, $decision, $seen, $note, $admin) {
-            $profile = BusinessProfile::whereKey($id)->lockForUpdate()->with('user')->first() ?? $this->refuse('هالحساب مو موجود.');
-            if ($this->fingerprint($profile) !== $seen) {
-                $this->refuse('الملف تغيّر قبل لحظة. راجعه من جديد وبعدها خود القرار.');
-            }
+        $message = DB::transaction(function () use ($id, $decision, $seen, $note, $admin, $percent) {
+            $profile = $this->locked($id, $seen);
             if (! in_array($this->state($profile), self::ALLOWED[$decision], true)) {
                 $this->refuse("حالة الحساب «{$this->row($profile)['stateText']}»، وهالقرار ما بيمشي منها.");
             }
             $name = "«{$profile->business_name}»";
 
             match ($decision) {
-                'approve'  => $this->approve($profile, $note, $admin),
+                'approve'  => $this->approve($profile, $note, $admin, $percent),
                 'ask'      => $profile->backToReview()->fill(['review_note' => $note, 'info_requested_at' => now()])->logReview('info', $note, $admin),
-                default    => $profile->fill(['approval_status' => 'rejected', 'approved_at' => now(), 'approved_by' => $admin->id, 'info_requested_at' => null, 'review_note' => $note])
+                default    => $profile->fill(['approval_status' => 'rejected', 'approved_at' => now(), 'approved_by' => $admin->id, 'info_requested_at' => null, 'review_note' => $note, 'discount_percent' => null])
                     ->logReview($decision === 'withdraw' ? 'withdrawn' : 'rejected', $note, $admin),
             };
             $profile->save();
             DB::afterCommit(fn () => defer(fn () => $this->push->businessReviewed($profile->user->fresh())));
 
             return match ($decision) {
-                'approve'  => "انعتمد حساب {$name}، وأسعاره الخاصة اشتغلت.",
+                'approve'  => "انعتمد حساب {$name}، " . ($profile->hasTradePrices() ? "وخصمه {$profile->discountPercent()}% اشتغل." : 'وبيشتري بالسعر العادي.'),
                 'ask'      => "وصل طلبك لصاحب حساب {$name}. لما يرد بيرجع لقائمة القرار.",
                 'reject'   => "ما انعتمد حساب {$name}، والسبب ظاهر عنده.",
                 'withdraw' => "انسحب اعتماد حساب {$name}، ورجعت أسعاره عادية.",
@@ -265,8 +283,48 @@ class AdminBusiness
         return $message;
     }
 
-    private function approve(BusinessProfile $profile, ?string $note, User $admin): void
+    /** تغيير خصم حساب معتمد. يسري على طلباته الجديدة فقط: سعر كل طلب محفوظ فيه. $percent = null: النسبة العادية */
+    public function setDiscount(int $id, ?int $percent, string $seen, User $admin): string
     {
+        return DB::transaction(function () use ($id, $percent, $seen, $admin) {
+            $profile = $this->locked($id, $seen);
+            if (! $profile->isApproved()) {
+                $this->refuse('الخصم بيتغيّر للحساب المعتمد بس.');
+            }
+            $before = $profile->discountPercent();
+            $profile->discount_percent = $this->special($profile, $percent);
+            $now = $profile->discountPercent();
+            if ($now === $before) {
+                $this->refuse("خصم هالحساب {$now}% أصلاً، ما تغيّر شي.");
+            }
+            $profile->logReview('discount', "من {$before}% لـ {$now}%", $admin)->save();
+            DB::afterCommit(fn () => defer(fn () => $this->push->businessReviewed($profile->user->fresh())));
+
+            return "صار خصم «{$profile->business_name}» {$now}%. طلباته القديمة بقيت بأسعارها.";
+        });
+    }
+
+    /** الملف مقفولاً للتعديل، بشرط أن يكون كما رآه الأدمن */
+    private function locked(int $id, string $seen): BusinessProfile
+    {
+        $profile = BusinessProfile::whereKey($id)->lockForUpdate()->with('user')->first() ?? $this->refuse('هالحساب مو موجود.');
+        if ($this->fingerprint($profile) !== $seen) {
+            $this->refuse('الملف تغيّر قبل لحظة. راجعه من جديد وبعدها خود القرار.');
+        }
+
+        return $profile;
+    }
+
+    /** نسبة تساوي النسبة العادية مو نسبة خاصة */
+    private function special(BusinessProfile $profile, ?int $percent): ?int
+    {
+        return $percent === $profile->standardPercent() ? null : $percent;
+    }
+
+    private function approve(BusinessProfile $profile, ?string $note, User $admin, ?int $percent): void
+    {
+        $profile->discount_percent = $this->special($profile, $percent);
+        $note ??= $profile->discount_percent === null ? null : "بخصم خاص {$profile->discount_percent}%";
         $profile->fill(['approval_status' => 'approved', 'approved_at' => now(), 'approved_by' => $admin->id, 'info_requested_at' => null, 'review_note' => null])
             ->logReview('approved', $note, $admin);
         $profile->user->forceFill($this->trade($profile))->save();

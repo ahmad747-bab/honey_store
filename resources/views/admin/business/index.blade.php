@@ -34,7 +34,7 @@
                         <tbody>
                         @foreach ($accounts as $account)
                             <tr data-href="{{ $open($account['id']) }}" data-row="{{ $account['id'] }}" class="{{ $current && $current['id'] === $account['id'] ? 'is-current' : '' }}">
-                                <th scope="row"><div class="person"><x-admin.avatar :name="$account['business']" /><div><a href="{{ $open($account['id']) }}" data-soft>{{ $account['business'] }}</a><small>{{ $account['type'] }}، {{ $account['person'] }}</small></div></div></th>
+                                <th scope="row"><div class="person"><x-admin.avatar :name="$account['business']" /><div><a href="{{ $open($account['id']) }}" data-soft>{{ $account['business'] }}</a><small>{{ $account['type'] }}، {{ $account['person'] }}</small>@if ($account['special'] !== null)<small class="special">خصم خاص {{ $account['special'] }}%</small>@endif</div></div></th>
                                 <td><span class="pill ac-{{ $account['state'] }}">{{ $account['stateText'] }}</span><small>{{ $account['when'] }}</small></td>
                                 <td>@if ($account['number'])<bdi>{{ $account['number'] }}</bdi>@else<span class="late">ناقص</span>@endif</td>
                             </tr>

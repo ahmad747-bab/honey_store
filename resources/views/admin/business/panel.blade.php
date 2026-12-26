@@ -3,7 +3,6 @@
     use App\Services\Admin\AdminBusiness;
     use App\Support\Arabic;
     $can = fn (string $what) => in_array($what, $account['can'], true);
-    $effect = $account['effect'];
 @endphp
 <div class="panel-in" data-panel="{{ $account['id'] }}">
     <a href="{{ route('admin.business', $query) }}" class="ghost back" data-soft><x-admin.icon name="back" :size="18" />رجوع للقائمة</a>
@@ -58,14 +57,23 @@
         @if ($account['orders']['count'])<div><dt></dt><dd><a href="{{ route('admin.orders', ['q' => $account['phone']]) }}">شوف طلباته</a></dd></div>@endif
     </dl>
 
-    <div class="effect">
-        <p><b>{{ $account['state'] === 'approved' ? 'خصمه هلأ' : 'إذا وافقت، بياخد خصم' }} {{ $effect['percent'] }}%</b> على كل المنتجات.</p>
-        @if ($effect['sample'])<p>مثال: {{ $effect['sample']['name'] }} بـ <b>{{ number_format($effect['sample']['to']) }}</b> بدل {{ number_format($effect['sample']['from']) }} ليرة.</p>@endif
-    </div>
+    @if ($account['state'] === 'approved')
+        @include('admin.business.effect', ['effect' => $account['effect'], 'now' => true])
+        <details class="hold" @if ($errors->hasAny(['rate', 'percent'])) open @endif>
+            <summary>غيّر خصمه</summary>
+            <form action="{{ route('admin.business.discount', $account['id']) }}" method="POST" class="do" data-soft data-keep data-preview="{{ route('admin.business.price', $account['id']) }}">
+                @csrf<input type="hidden" name="seen" value="{{ $account['seen'] }}">
+                @include('admin.business.rate')
+                <p class="muted">بيمشي على طلباته الجديدة. القديمة بتبقى بأسعارها.</p>
+                <button type="submit" class="btn">احفظ الخصم</button>
+            </form>
+        </details>
+    @endif
 
     @if ($can('approve'))
-        <form action="{{ route('admin.business.decide', $account['id']) }}" method="POST" class="do" data-soft>
+        <form action="{{ route('admin.business.decide', $account['id']) }}" method="POST" class="do" data-soft data-keep data-preview="{{ route('admin.business.price', $account['id']) }}">
             @csrf<input type="hidden" name="seen" value="{{ $account['seen'] }}"><input type="hidden" name="decision" value="approve">
+            @include('admin.business.rate')
             <label class="choice"><input type="checkbox" name="checked" value="1" required> {{ $account['number'] ? "راجعت {$account['label']} وتأكدت منه" : 'موافق بلا رقم رسمي، على مسؤوليتي' }}</label>
             <button type="submit" class="btn big">اعتمد الحساب</button>
         </form>

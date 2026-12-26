@@ -61,7 +61,7 @@ class AppHive
     {
         $user->loadMissing('businessProfile');
 
-        return (bool) $user->businessProfile?->isApproved();
+        return (bool) $user->businessProfile?->hasTradePrices();
     }
 
     private function delivered(User $user): int

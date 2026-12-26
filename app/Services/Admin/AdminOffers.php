@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\BusinessProfile;
 use App\Models\Offer;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -273,7 +274,7 @@ class AdminOffers
         foreach ($this->open()->where('is_secret', false)->whereIn('product_id', $products->keys())->get() as $o) {
             $notes[] = "{$products[$o->product_id]->name_ar} عليه عرض تاني ({$this->discount($o)}). الزبون بياخد الأوفر، ما بينجمعوا.";
         }
-        $trade = 100 * max(config('store.business_discounts'));
+        $trade = max(100 * max(config('store.business_discounts')), (int) BusinessProfile::where('approval_status', 'approved')->max('discount_percent'));
         if ($offers->first()->discount_type === Offer::PERCENT && $offers->first()->discount_value <= $trade) {
             $notes[] = "التجار عندهم حسم لحد {$trade}% أصلاً، فهالعرض للزباين العاديين.";
         }

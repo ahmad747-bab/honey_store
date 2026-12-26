@@ -243,6 +243,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/', 'index')->name('business');
         Route::get('/{account}/license', 'license')->whereNumber('account')->name('business.license');
         Route::post('/{account}/decide', 'decide')->whereNumber('account')->name('business.decide');
+        Route::post('/{account}/discount', 'discount')->whereNumber('account')->name('business.discount');
+        Route::get('/{account}/price', 'price')->whereNumber('account')->name('business.price');
     });
 });
 
