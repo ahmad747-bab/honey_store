@@ -45,17 +45,22 @@ export async function pickDocument(from: 'camera' | 'photos' | 'files'): Promise
   return checked({ uri: asset.uri, name: asset.fileName ?? `document.${mimeType === 'image/png' ? 'png' : 'jpg'}`, mimeType, size: asset.fileSize ?? null });
 }
 
+/** The browser sends the file itself, a phone sends its address. */
+export async function appendDocument(form: FormData, document: BusinessDocument): Promise<void> {
+  if (Platform.OS === 'web') {
+    form.append('document', document.file ?? (await (await fetch(document.uri)).blob()), document.name);
+  } else {
+    form.append('document', { uri: document.uri, name: document.name, type: document.mimeType } as unknown as Blob);
+  }
+}
+
 /** Sends the whole application at once, so the store never receives half a file. */
 export async function sendApplication(data: ProfessionalApplicationRequest, document: BusinessDocument | null, accessToken: string): Promise<ProfessionalApplicationResponse> {
   const form = new FormData();
   Object.entries(data).forEach(([key, value]) => {
     if (value) form.append(key, String(value));
   });
-  if (document && Platform.OS === 'web') {
-    form.append('document', document.file ?? (await (await fetch(document.uri)).blob()), document.name);
-  } else if (document) {
-    form.append('document', { uri: document.uri, name: document.name, type: document.mimeType } as unknown as Blob);
-  }
+  if (document) await appendDocument(form, document);
   const response = await fetch(`${getApiOrigin()}/api/account/professional-application`, {
     method: 'POST',
     headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}`, 'ngrok-skip-browser-warning': '1' },

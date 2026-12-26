@@ -32,8 +32,12 @@ export type OrderRow = {
   label: string;
   late: boolean;
   payment: Payment;
+  /** The customer says the Sham Cash transfer was made; the store has not confirmed it. */
+  sent: boolean;
   courier: string | null;
   arrived: boolean;
+  /** The courier could not deliver it; the store decides what is next. */
+  failed: { reason: string; note: string | null; time: string } | null;
 };
 
 export type OrderFile = OrderRow & {
@@ -48,6 +52,7 @@ export type OrderFile = OrderRow & {
   map: string | null;
   notes: string | null;
   method: string;
+  transfer: { state: string; number: string | null; when: string | null; receipt: { url: string; image: boolean } | null } | null;
   courierId: number | null;
   discount: number;
   lines: Array<{ name: string; size: string; qty: number; sum: number; image: string | null }>;

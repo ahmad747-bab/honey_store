@@ -1669,7 +1669,17 @@ export const OrderDetailsCurrencyCode = {
   SYP: 'SYP',
 } as const;
 
+/** Paying by Sham Cash. `account` is null until the store fills it in. */
+export interface ShamCashPayment {
+  state: 'due' | 'sent' | 'again' | 'paid';
+  account: { name: string; number: string; address: string | null; qr: string | null } | null;
+  reference: string | null;
+  sentAt: string | null;
+}
+
 export interface OrderDetails {
+  /** Null for other payment methods and for cancelled orders. */
+  shamCash: ShamCashPayment | null;
   stage: OrderStage;
   /** When each stage was reached. */
   stageTimes: Partial<Record<OrderStage, string>>;
@@ -1763,7 +1773,18 @@ export interface DeliveryLocationSnapshot {
   isStale: boolean;
 }
 
+/** The courier could not hand the order over. The order stays open until the store decides. */
+export interface DeliveryFailure {
+  reasonAr: string;
+  reasonEn: string;
+  /** @nullable */
+  note: string | null;
+  at: string;
+}
+
 export interface OrderTrackingAssignment {
+  /** What the customer reads when the courier could not deliver. */
+  failed?: { customerAr: string; customerEn: string; at: string } | null;
   id: string;
   status: DeliveryAssignmentStatus;
   trackingActive: boolean;
@@ -1800,6 +1821,7 @@ export interface OrderTrackingSnapshot {
 
 export interface DeliveryAgentAssignmentItem {
   id: string;
+  failed?: DeliveryFailure | null;
   assignedAt: string;
   orderId: string;
   orderReference: string;
@@ -1884,6 +1906,7 @@ export interface DeliveryAgentOrderItem {
 
 export interface DeliveryAgentOrderDetails {
   orderId: string;
+  failed?: DeliveryFailure | null;
   assignmentId: string;
   orderReference: string;
   orderStatus: OrderStatus;
@@ -1942,10 +1965,14 @@ export const UpdateDeliveryAssignmentStatusRequestStatus = {
   out_for_delivery: 'out_for_delivery',
   arrived: 'arrived',
   delivered: 'delivered',
+  failed: 'failed',
 } as const;
 
 export interface UpdateDeliveryAssignmentStatusRequest {
   status: UpdateDeliveryAssignmentStatusRequestStatus;
+  /** Only with status "failed". */
+  reason?: string;
+  note?: string;
 }
 
 export interface AssignOrderDeliveryRequest {

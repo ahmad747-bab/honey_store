@@ -55,9 +55,12 @@ export function DeliveryAssignmentCard({
   const statusTone =
     assignment.status === 'delivered'
       ? { backgroundColor: colors.success, color: colors.successForeground }
+      : assignment.failed
+        ? { backgroundColor: colors.muted, color: colors.destructive }
       : assignment.status === 'cancelled' || assignment.orderStatus === 'cancelled'
         ? { backgroundColor: colors.muted, color: colors.mutedForeground }
         : { backgroundColor: colors.secondary, color: colors.secondaryForeground };
+  const statusLabel = assignment.failed ? (isArabic ? 'ما تسلّم' : 'Not delivered') : assignmentStatusLabel(assignment.status, locale);
   const city = isArabic ? assignment.cityAr : assignment.cityEn;
   const location = [city, assignment.area].filter(Boolean).join(' · ');
 
@@ -66,8 +69,8 @@ export function DeliveryAssignmentCard({
       accessibilityRole="button"
       accessibilityLabel={
         isArabic
-          ? `الطلب ${assignment.orderReference}، ${assignmentStatusLabel(assignment.status, locale)}، عرض التفاصيل`
-          : `Order ${assignment.orderReference}, ${assignmentStatusLabel(assignment.status, locale)}, view details`
+          ? `الطلب ${assignment.orderReference}، ${statusLabel}، عرض التفاصيل`
+          : `Order ${assignment.orderReference}, ${statusLabel}, view details`
       }
       onPress={onPress}
       style={[
@@ -85,7 +88,7 @@ export function DeliveryAssignmentCard({
         </Text>
         <View style={[styles.statusBadge, { backgroundColor: statusTone.backgroundColor }]}>
           <Text style={[styles.statusText, { color: statusTone.color }]}>
-            {assignmentStatusLabel(assignment.status, locale)}
+            {statusLabel}
           </Text>
         </View>
       </View>

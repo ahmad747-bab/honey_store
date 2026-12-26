@@ -47,6 +47,7 @@ const copy = {
     etaFallback: 'بيظهر الوقت لما ينطلق المندوب',
     etaOnTheWay: 'المندوب بالطريق لعندك',
     etaArrived: 'المندوب وصل لعندك',
+    etaFailed: 'ما قدرنا نسلّمك الطلب',
     etaDelivered: 'تم تسليم الطلب',
     etaCancelled: 'تم إلغاء الطلب',
     etaMinutes: (minutes: number) => `خلال ${minutes} دقيقة تقريبًا`,
@@ -103,6 +104,7 @@ const copy = {
     etaFallback: 'Shown once the courier sets off',
     etaOnTheWay: 'The courier is on the way to you',
     etaArrived: 'The courier has arrived',
+    etaFailed: 'We could not deliver your order',
     etaDelivered: 'Order delivered',
     etaCancelled: 'Order cancelled',
     etaMinutes: (minutes: number) => `About ${minutes} min`,
@@ -422,7 +424,9 @@ export default function OrderTrackingScreen() {
       : isDelivered
         ? text.statusBanner.delivered
         : snapshot.assignment
-          ? text.statusBanner[snapshot.assignment.status]
+          ? snapshot.assignment.failed
+            ? text.etaFailed
+            : text.statusBanner[snapshot.assignment.status]
           : text.statusBanner.pending_confirmation
     : '';
 
@@ -705,6 +709,17 @@ export default function OrderTrackingScreen() {
               </View>
             ) : null}
 
+            {snapshot.assignment?.failed ? (
+              <View
+                style={[styles.noticeBox, { backgroundColor: colors.accent, borderColor: colors.destructive }]}
+                testID="order-tracking-failed"
+              >
+                <Text style={[styles.helperText, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
+                  {isArabic ? snapshot.assignment.failed.customerAr : snapshot.assignment.failed.customerEn}
+                </Text>
+              </View>
+            ) : null}
+
             {/* Estimated arrival card */}
             <View
               style={[
@@ -742,6 +757,8 @@ export default function OrderTrackingScreen() {
                     ? text.etaCancelled
                     : isDelivered
                       ? text.etaDelivered
+                      : snapshot.assignment?.failed
+                        ? text.etaFailed
                       : snapshot.assignment?.status === 'arrived'
                         ? text.etaArrived
                       : snapshot.etaAvailable &&

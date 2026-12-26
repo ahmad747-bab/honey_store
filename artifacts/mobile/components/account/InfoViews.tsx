@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { AccountData } from '@workspace/api-client-react';
 import { HoneyFlowMark } from '@/components/HoneyFlowMark';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
+import { ABOUT } from '@/lib/about';
 import { Button, Card, MenuRow, Notice, SectionHeader, s, useDir, type AccountSection, type Locale } from './shared';
 
 const faq: Array<{ qAr: string; qEn: string; aAr: string; aEn: string; link?: AccountSection }> = [
@@ -204,6 +205,7 @@ export function AboutView({
 }) {
   const c = useOnboardingColors();
   const d = useDir(locale);
+  const [open, setOpen] = useState<string | null>(ABOUT[0].key);
   const version = Constants.expoConfig?.version ?? '—';
   const appName = d.t('عسل إسراء الملكي', 'Esraa Royal Honey');
   return (
@@ -218,8 +220,34 @@ export function AboutView({
             'Natural honey and hive products for individuals, retailers and pharmacies, since 1994.',
           )}
         </Text>
-        <Text style={[s.hint, { color: c.mutedForeground }]}>{d.t(`الإصدار ${version}`, `Version ${version}`)}</Text>
       </Card>
+      <Card>
+        {ABOUT.map((part, i) => {
+          const { title, lines } = part[locale];
+          const shown = open === part.key;
+          return (
+            <View key={part.key} style={{ borderBottomWidth: i === ABOUT.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} onPress={() => setOpen(shown ? null : part.key)} testID={`about-${part.key}`}
+                style={{ flexDirection: d.row, alignItems: 'center', gap: 12, padding: 16 }}>
+                <MaterialCommunityIcons name={part.icon} size={21} color={c.primary} />
+                <Text style={[s.sectionTitle, { flex: 1, color: c.foreground, textAlign: d.textAlign }]}>{title}</Text>
+                <MaterialCommunityIcons name={shown ? 'chevron-up' : 'chevron-down'} size={18} color={c.foreground} />
+              </Pressable>
+              {shown ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 9 }}>
+                  {lines.map((line) => (
+                    <View key={line} style={{ flexDirection: d.row, gap: 8 }}>
+                      {part.list ? <MaterialCommunityIcons name="hexagon" size={11} color={c.primary} style={{ marginTop: 7 }} /> : null}
+                      <Text style={[s.body, { flex: 1, color: c.foreground, textAlign: d.textAlign, writingDirection: d.writingDirection }]}>{line}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </Card>
+      <Text style={[s.hint, { color: c.mutedForeground, textAlign: 'center' }]}>{d.t(`الإصدار ${version}`, `Version ${version}`)}</Text>
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Choices, Facts, Fold, LinkButton, Pill, Row, T, Thumb, type Tone } from '@/components/admin/AdminKit';
@@ -20,8 +21,8 @@ function OrderLine({ order }: { order: OrderRow }) {
       </Row>
       <Row gap={6} style={{ flexWrap: 'wrap' }}>
         <Pill label={order.arrived ? 'المندوب عالباب' : order.label} tone={STATUS[order.status]} />
-        {order.late ? <Pill icon="clock-alert-outline" label="متأخر" tone="red" /> : null}
-        {order.payment !== 'cash' && order.payment !== 'failed' ? <Pill label={PAY[order.payment][0]} tone={PAY[order.payment][1]} /> : null}
+        {order.failed ? <Pill icon="alert-circle-outline" label="ما قدر يسلّمه" tone="red" /> : order.late ? <Pill icon="clock-alert-outline" label="متأخر" tone="red" /> : null}
+        {order.payment !== 'cash' && order.payment !== 'failed' ? <Pill label={order.sent ? 'حوّل، بدها تأكيد' : PAY[order.payment][0]} tone={PAY[order.payment][1]} /> : null}
         {order.type ? <Pill label={order.type} /> : null}
       </Row>
       <T numberOfLines={1} size={12} soft>
@@ -52,6 +53,23 @@ function Steps({ steps }: { steps: OrderFile['steps'] }) {
   );
 }
 
+/** What the customer sent about the transfer, to compare with the store's own account. */
+function Transfer({ order, transfer, act, busy }: { order: OrderFile; transfer: NonNullable<OrderFile['transfer']>; act: Act; busy: boolean }) {
+  if (transfer.state === 'again') return <Card testID="order-transfer"><T size={13}>ما لقيت تحويله. خبّرناه، وناطرين يبعته من جديد.</T></Card>;
+  return (
+    <Card testID="order-transfer">
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T size={15} weight="bold">الزبون حوّل شام كاش</T>
+        <T size={11} soft>{transfer.when}</T>
+      </Row>
+      {transfer.number ? <Facts rows={[['رقم العملية', transfer.number]]} /> : null}
+      {transfer.receipt?.image ? <Image accessibilityLabel="صورة التحويل" contentFit="contain" source={{ uri: transfer.receipt.url, headers: { 'ngrok-skip-browser-warning': '1' } }} style={{ width: '100%', height: 220, borderRadius: 14 }} /> : null}
+      {transfer.receipt ? <LinkButton icon="open-in-new" label="افتح صورة التحويل" testID="order-receipt" url={transfer.receipt.url} /> : null}
+      {order.sent && order.open ? <Button disabled={busy} icon="alert-circle-outline" kind="danger" label="ما لقيت التحويل، خبّر الزبون" onPress={() => void act(`orders/${order.id}/payment/not-found`)} testID="order-payment-missing" /> : null}
+    </Card>
+  );
+}
+
 function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: boolean }) {
   const [courier, setCourier] = useState<number | null>(order.courierId);
   const [reason, setReason] = useState<string | null>(null);
@@ -70,6 +88,22 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
       </View>
       {order.status !== 'cancelled' ? <Steps steps={order.steps} /> : null}
 
+      {order.transfer ? <Transfer act={act} busy={busy} order={order} transfer={order.transfer} /> : null}
+
+      {order.failed ? (
+        <Card testID="order-failed">
+          <Row gap={10} style={{ alignItems: 'flex-start' }}>
+            <MaterialCommunityIcons color="#b3261e" name="alert-circle-outline" size={24} />
+            <View style={{ flex: 1 }}>
+              <T size={15} weight="bold">{`${order.courier} ما قدر يسلّمه`}</T>
+              <T size={13}>{[order.failed.reason, order.failed.note].filter(Boolean).join('، ')}</T>
+              <T size={12} soft>{`${order.failed.time}. احكي مع الزبون، وبعدها قرّر.`}</T>
+            </View>
+          </Row>
+          <Button busy={busy} icon="moped-outline" label={`خلّي ${order.courier} يجرّب مرة تانية`} onPress={() => void act(`orders/${order.id}/courier`, { courier: order.courierId })} testID="order-try-again" />
+        </Card>
+      ) : null}
+
       {order.next ? (
         <Card>
           {handover ? (
@@ -83,7 +117,7 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
               <Row gap={10} style={{ alignItems: 'flex-start' }}>
                 <MaterialCommunityIcons color="#b3261e" name="alert-circle-outline" size={24} />
                 <View style={{ flex: 1 }} testID="order-owes">
-                  <T size={15} weight="bold">دفعة شام كاش ما تأكدت لسا</T>
+                  <T size={15} weight="bold">{order.sent ? 'تأكد من التحويل بحسابك' : 'دفعة شام كاش ما تأكدت لسا'}</T>
                   <T size={12.5} soft>{`شيّك إذا وصلك ${money(order.total)} ليرة من ${order.name} قبل ما تبلّش التجهيز.`}</T>
                 </View>
               </Row>
@@ -91,7 +125,7 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
               <Button disabled={busy} kind="quiet" label="بلّش التجهيز والدفعة بعدين" onPress={() => void advance()} testID="order-advance" />
             </>
           ) : (
-            <Button busy={busy} disabled={handover && courier === null} icon="check-bold" label={NEXT[order.next] ?? 'الخطوة التالية'} onPress={() => void advance()} testID="order-advance" />
+            <Button busy={busy} disabled={handover && courier === null} icon="check-bold" kind={order.failed ? 'quiet' : undefined} label={NEXT[order.next] ?? 'الخطوة التالية'} onPress={() => void advance()} testID="order-advance" />
           )}
           {owes && order.next !== 'preparing' ? <Button disabled={busy} icon="cash-check" kind="quiet" label="وصلت دفعة شام كاش" onPress={() => void act(`orders/${order.id}/payment`)} testID="order-payment" /> : null}
         </Card>
@@ -166,6 +200,7 @@ export default function AdminOrdersScreen() {
       file={(order, { act, busy }) => <OrderDetails act={act} busy={busy} key={`${order.status}-${order.courierId}`} order={order} />}
       filters={[
         { key: 'all', label: 'الكل' },
+        { key: 'failed', label: 'ما تسلّمت', alert: true },
         { key: 'late', label: 'متأخرة', alert: true },
         { key: 'unpaid', label: 'دفعات ناطرة', alert: true },
         { key: 'pending', label: 'جديدة' },

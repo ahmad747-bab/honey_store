@@ -25,6 +25,7 @@ const SECTIONS: Array<{ key: Section; label: string; icon: Icon }> = [
 const DESK: Record<string, { section: Section; icon: Icon; tone: Tone }> = {
   orders: { section: 'orders', icon: 'clipboard-check-outline', tone: 'amber' },
   unpaid: { section: 'orders', icon: 'cash-clock', tone: 'teal' },
+  failed: { section: 'orders', icon: 'alert-circle-outline', tone: 'red' },
   late: { section: 'orders', icon: 'clock-alert-outline', tone: 'red' },
   handover: { section: 'orders', icon: 'moped-outline', tone: 'clay' },
   business: { section: 'business', icon: 'store-clock-outline', tone: 'blue' },

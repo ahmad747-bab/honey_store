@@ -22,9 +22,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FailedNotice, FailureForm } from '@/components/delivery/DeliveryFailure';
 import { TrackingMap } from '@/components/tracking/TrackingMap';
 import { useOnboardingColors } from '@/hooks/useOnboardingColors';
 import { startSharing, stopSharing, useCourierSharing } from '@/lib/courier-sharing';
+import type { DeliveryFailureKey } from '@/lib/delivery-failure';
 import { resolveCatalogImage } from '@/lib/guestHomeCatalog';
 import { useAppPreferences } from '@/providers/AppPreferencesProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -215,6 +217,7 @@ export default function DeliveryDetailsScreen() {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId);
   const authenticated = isSessionReady && Boolean(accessToken);
   const [confirmDelivery, setConfirmDelivery] = useState(false);
+  const [askingWhy, setAskingWhy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
@@ -227,7 +230,8 @@ export default function DeliveryDetailsScreen() {
   const [startingShare, setStartingShare] = useState(false);
   const data = detailsQuery.data;
   const sharingHere = Boolean(data && sharing.assignmentId === data.assignmentId);
-  const onTheRoad = data?.status === 'out_for_delivery' || data?.status === 'arrived';
+  const failed = data?.failed ?? null;
+  const onTheRoad = !failed && (data?.status === 'out_for_delivery' || data?.status === 'arrived');
 
   // The app was closed and opened again on the way: continue without asking.
   const resumeId = data?.trackingActive && onTheRoad ? data.assignmentId : null;
@@ -340,7 +344,25 @@ export default function DeliveryDetailsScreen() {
     }
   };
 
-  const next = data ? nextStage(data.status) : null;
+  const reportFailure = async (reason: DeliveryFailureKey, note: string) => {
+    if (!data) return;
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      await statusMutation.mutateAsync({ assignmentId: data.assignmentId, data: { status: 'failed', reason, note } });
+      stopSharing();
+      setAskingWhy(false);
+    } catch (error) {
+      setActionError(
+        getErrorStatus(error) === 409
+          ? isArabic ? 'الطلب تغيّر من المتجر قبل لحظة. شوف حالته هلأ.' : 'The store changed this order a moment ago. Check it now.'
+          : isArabic ? 'ما وصل الخبر للمتجر. جرّب كمان مرة.' : 'The store was not told. Please try again.',
+      );
+    }
+    await Promise.all([detailsQuery.refetch(), queryClient.invalidateQueries({ queryKey: getListDeliveryAssignmentsQueryKey() })]);
+  };
+
+  const next = data ? (failed ? 'out_for_delivery' : nextStage(data.status)) : null;
   const isCancelled = data?.status === 'cancelled' || data?.orderStatus === 'cancelled';
   const isDelivered = data?.status === 'delivered';
   const destinationPoint = data?.destination ?? null;
@@ -448,7 +470,9 @@ export default function DeliveryDetailsScreen() {
               <Text style={[styles.statusText, { color: isCancelled ? colors.destructive : isDelivered ? colors.successForeground : colors.secondaryForeground }]}>
                 {isCancelled
                   ? isArabic ? 'ملغي' : 'Cancelled'
-                  : stageCopy[data.status][locale]}
+                  : failed
+                    ? isArabic ? 'ما تسلّم' : 'Not delivered'
+                    : stageCopy[data.status][locale]}
               </Text>
             </View>
           </View>
@@ -600,6 +624,8 @@ export default function DeliveryDetailsScreen() {
               <Text style={[styles.feedbackText, { color: colors.destructive }]}>{actionError}</Text>
             </View>
           ) : null}
+          {failed ? <FailedNotice failed={failed} locale={locale} /> : null}
+          {askingWhy && onTheRoad ? <FailureForm busy={statusMutation.isPending} locale={locale} onCancel={() => setAskingWhy(false)} onSend={(reason, note) => void reportFailure(reason, note)} /> : null}
           {confirmDelivery ? (
             <View style={[styles.confirmCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
               <Text style={[styles.confirmTitle, { color: colors.foreground, textAlign: isArabic ? 'right' : 'left' }]}>
@@ -648,10 +674,10 @@ export default function DeliveryDetailsScreen() {
               ) : null}
             </View>
           ) : null}
-          {next && !isCancelled && !isDelivered && !confirmDelivery ? (
+          {next && !isCancelled && !isDelivered && !confirmDelivery && !(askingWhy && onTheRoad) ? (
             <>
               <ActionButton
-                label={stageActionLabel(data.status, locale)}
+                label={failed ? (isArabic ? 'رايح أجرّب مرة تانية' : 'I am trying again') : stageActionLabel(data.status, locale)}
                 loading={statusMutation.isPending}
                 onPress={() =>
                   next === 'delivered'
@@ -660,7 +686,7 @@ export default function DeliveryDetailsScreen() {
                 }
                 testID={`delivery-details-next-${next}`}
               />
-              {next === 'arrived' ? (
+              {next === 'arrived' || failed ? (
                 <ActionButton
                   label={isArabic ? 'سلّمت الطلب' : 'I delivered it'}
                   variant="outline"
@@ -668,6 +694,11 @@ export default function DeliveryDetailsScreen() {
                   onPress={() => setConfirmDelivery(true)}
                   testID="delivery-details-next-delivered"
                 />
+              ) : null}
+              {onTheRoad ? (
+                <Pressable accessibilityRole="button" disabled={statusMutation.isPending} onPress={() => { setActionMessage(null); setAskingWhy(true); }} style={styles.missButton} testID="delivery-details-failed">
+                  <Text style={[styles.missText, { color: colors.destructive }]}>{isArabic ? 'ما قدرت سلّم' : 'I could not deliver it'}</Text>
+                </Pressable>
               ) : null}
             </>
           ) : isDelivered ? (
@@ -937,6 +968,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  missButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  missText: { fontFamily: 'Cairo_700Bold', fontSize: 12.5, textDecorationLine: 'underline' },
   actionButtonText: { fontFamily: 'Cairo_700Bold', fontSize: 12, textAlign: 'center' },
   stateCard: {
     minHeight: 190,
