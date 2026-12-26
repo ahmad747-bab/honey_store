@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Services\Delivery\CourierPortal;
+use App\Services\Delivery\FailedDelivery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
+use Illuminate\Validation\Rule;
 
 /**
  * صفحة المندوب من رابطه الخاص، بلا حساب. الأزرار تعمل بدون إعادة تحميل الصفحة، لأن إعادة التحميل
@@ -37,6 +39,10 @@ class CourierPageController extends Controller
         match ($step) {
             'start' => $this->portal->start($courier, $delivery, $request->boolean('share')),
             'stop', 'arrived', 'delivered' => $this->portal->{$step}($courier, $delivery),
+            'failed' => (function () use ($request, $courier, $delivery) {
+                $why = $request->validate(['reason' => ['required', Rule::in(array_keys(FailedDelivery::REASONS))], 'note' => ['nullable', 'string', 'max:200']]);
+                $this->portal->failed($courier, $delivery, $why['reason'], $why['note'] ?? null);
+            })(),
         };
 
         return $this->answer($token);

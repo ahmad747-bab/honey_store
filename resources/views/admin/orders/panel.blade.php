@@ -11,6 +11,7 @@
         <h2>الطلب <bdi>#{{ $order['id'] }}</bdi></h2>
         @if ($order['late'])<span class="late">متأخر</span>@endif
         <span class="pill st-{{ $order['status'] }}">{{ $order['label'] }}</span>
+        <a href="{{ route('admin.orders.invoice', $order['id']) }}" class="ghost" target="_blank" rel="noopener"><x-admin.icon name="print" :size="18" />الفاتورة</a>
     </div>
 
     @if ($order['status'] !== 'cancelled')
@@ -18,6 +19,8 @@
             @foreach ($order['steps'] as $step)<li class="{{ $step['done'] ? 'done' : '' }}"><span>{{ $step['label'] }}</span><small>{{ $step['time'] }}</small></li>@endforeach
         </ol>
     @endif
+
+    @if ($order['failed'])@include('admin.orders.failed')@endif
 
     <div class="box">
         <div class="person"><x-admin.avatar :name="$order['name']" /><div>
@@ -43,8 +46,10 @@
     <dl class="totals">
         @if ($order['discount'] > 0)<div><dt>خصم خليتي</dt><dd dir="ltr">-{{ number_format($order['discount']) }}</dd></div>@endif
         <div class="grand"><dt>الإجمالي</dt><dd>{{ number_format($order['total']) }} ليرة</dd></div>
-        <div><dt>الدفع</dt><dd>{{ $order['method'] }} @if ($order['payment'] !== 'cash')@include('admin.orders.pay', ['payment' => $order['payment']])@endif</dd></div>
+        <div><dt>الدفع</dt><dd>@if ($order['payment'] !== 'waiting'){{ $order['method'] }} @endif @if ($order['payment'] !== 'cash')@include('admin.orders.pay', ['payment' => $order['payment'], 'sent' => $order['sent']])@endif</dd></div>
     </dl>
+
+    @if ($order['transfer'])@include('admin.orders.transfer', ['transfer' => $order['transfer']])@endif
 
     @if ($order['next'])
         <form action="{{ route('admin.orders.advance', $order['id']) }}" method="POST" class="do" data-soft id="advance">
@@ -58,17 +63,21 @@
                 @if (! $couriers)<p class="hint">ما في مندوبين لسا.</p>@endif
             @endif
             @if ($needsPayment && $order['next'] === 'preparing')
-                <div class="owes" role="alert"><x-admin.icon name="alert" :size="24" /><p><strong>دفعة شام كاش ما تأكدت لسا</strong>شيّك إذا وصلك {{ number_format($order['total']) }} ليرة من {{ $order['name'] }} قبل ما تبلّش التجهيز.</p></div>
+                <div class="owes" role="alert"><x-admin.icon name="alert" :size="24" /><p><strong>{{ $order['sent'] ? 'تأكد من التحويل بحسابك' : 'دفعة شام كاش ما تأكدت لسا' }}</strong>شيّك إذا وصلك {{ number_format($order['total']) }} ليرة من {{ $order['name'] }} قبل ما تبلّش التجهيز.</p></div>
                 <button type="submit" name="paid" value="1" class="btn big">وصلت الدفعة، {{ $nextLabel }}</button>
                 <button type="submit" class="ghost">بلّش التجهيز والدفعة بعدين</button>
             @else
-                <button type="submit" class="btn big">{{ $nextLabel }}</button>
+                <button type="submit" class="{{ $order['failed'] ? 'ghost' : 'btn big' }}">{{ $nextLabel }}</button>
             @endif
         </form>
     @endif
 
     @if ($needsPayment && $order['next'] !== 'preparing')
         <form action="{{ route('admin.orders.payment', $order['id']) }}" method="POST" class="do" data-soft>@csrf<button type="submit" class="ghost">وصلت دفعة شام كاش</button></form>
+    @endif
+
+    @if ($order['sent'] && $order['open'])
+        <form action="{{ route('admin.orders.payment.missing', $order['id']) }}" method="POST" class="do" data-soft>@csrf<button type="submit" class="ghost danger">ما لقيت التحويل، خبّر الزبون</button></form>
     @endif
 
     @if ($order['status'] === 'out_for_delivery')
@@ -87,7 +96,7 @@
     @endif
 
     @if ($order['open'])
-        <details class="hold cancel">
+        <details class="hold cancel" id="cancel-order">
             <summary>إلغاء الطلب</summary>
             <form action="{{ route('admin.orders.cancel', $order['id']) }}" method="POST" class="do" data-soft>
                 @csrf<input type="hidden" name="from" value="{{ $order['status'] }}">

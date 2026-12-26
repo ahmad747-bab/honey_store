@@ -16,6 +16,7 @@
         ['suppliers', 'admin.suppliers', 'الموردين', 'suppliers'],
         ['couriers', 'admin.couriers', 'المندوبين', 'couriers'],
         ['messages', 'admin.messages', 'رسايل الزباين', 'messages'],
+        ['wallet', 'admin.sham-cash', 'حساب شام كاش', null],
     ];
     $here = collect($sections)->first(fn ($s) => request()->routeIs($s[1], $s[1] . '.*'))[0] ?? 'home';
 @endphp

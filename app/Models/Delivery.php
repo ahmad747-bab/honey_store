@@ -21,6 +21,9 @@ class Delivery extends Model
         'assigned_at',
         'delivered_at',
         'delivery_notes',
+        'failed_at',
+        'failed_reason',
+        'failed_note',
     ];
 
     /** رابط التتبّع الذي يصل الزبون بواتساب */
@@ -34,6 +37,7 @@ class Delivery extends Model
         return [
             'assigned_at'  => 'datetime',
             'delivered_at' => 'datetime',
+            'failed_at'    => 'datetime',
         ];
     }
 

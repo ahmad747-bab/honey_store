@@ -10,6 +10,7 @@ use App\Services\Admin\AdminOffers;
 use App\Services\Admin\AdminOrders;
 use App\Services\Admin\AdminProducts;
 use App\Services\MobileApp\AppError;
+use App\Services\Store\ShamCash;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,12 @@ class AdminController extends Controller
 
     public function order(int $id, AdminOrders $orders): JsonResponse
     {
-        return $this->one($orders->find($id), ['couriers' => $orders->couriers(), 'reasons' => AdminOrders::CANCEL_REASONS]);
+        $file = $orders->find($id);
+        if ($file && $file['transfer'] && $file['transfer']['receipt']) {
+            $file['transfer']['receipt']['url'] = URL::temporarySignedRoute('app.admin.receipt', now()->addMinutes(10), ['id' => $id]);
+        }
+
+        return $this->one($file, ['couriers' => $orders->couriers(), 'reasons' => AdminOrders::CANCEL_REASONS]);
     }
 
     /** معاينة "بلّش تجهيز الكل" */
@@ -75,6 +81,16 @@ class AdminController extends Controller
     public function payment(Request $request, int $id, AdminOrders $orders): JsonResponse
     {
         return $this->done($orders->confirmPayment($id, $request->user()));
+    }
+
+    public function paymentNotFound(int $id, AdminOrders $orders): JsonResponse
+    {
+        return $this->done($orders->paymentNotFound($id));
+    }
+
+    public function receipt(int $id, ShamCash $shamCash): StreamedResponse
+    {
+        return $shamCash->receipt($id) ?? throw new AppError('NOT_FOUND', 404);
     }
 
     public function cancel(Request $request, int $id, AdminOrders $orders): JsonResponse

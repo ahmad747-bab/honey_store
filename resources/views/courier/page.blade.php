@@ -53,6 +53,19 @@
     </div>
 </dialog>
 
+<dialog id="miss" aria-labelledby="miss-title">
+    <form class="ask" method="dialog">
+        <h2 id="miss-title">ليش ما قدرت تسلّم؟</h2>
+        <p>منخبّر المتجر و<span data-name></span>، وبيضل الطلب معك لحتى يرد عليك المتجر.</p>
+        <div class="go-reasons">
+            @foreach (\App\Services\Delivery\FailedDelivery::REASONS as $key => [$reason])<label class="choice"><input type="radio" name="reason" value="{{ $key }}" required> {{ $reason }}</label>@endforeach
+        </div>
+        <label for="miss-note" class="sr">ملاحظة للمتجر</label>
+        <input id="miss-note" name="note" class="field" maxlength="200" placeholder="بدك تضيف شي؟ مثلاً: قال تعا بكرا العصر" autocomplete="off">
+        <div class="ask-end"><button type="submit" class="btn big" data-step="fail">خبّر المتجر</button><button type="button" class="ghost" data-close>رجوع</button></div>
+    </form>
+</dialog>
+
 <dialog id="gps" aria-labelledby="gps-title">
     <div class="ask">
         <h2 id="gps-title">الموقع مسكّر</h2>

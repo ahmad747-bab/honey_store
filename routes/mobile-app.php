@@ -87,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [ShopController::class, 'placeOrder'])->middleware('throttle:orders');
     Route::get('/orders/{orderId}', [ShopController::class, 'order']);
     Route::post('/orders/{orderId}/cancel', [ShopController::class, 'cancelOrder']);
+    Route::post('/orders/{orderId}/payment', [ShopController::class, 'sendTransfer'])->middleware('throttle:20,1,transfers');
     Route::get('/orders/{orderId}/tracking', [ShopController::class, 'tracking']);
 
     Route::get('/wishlist', [ExtrasController::class, 'wishlist']);
@@ -117,6 +118,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/orders/{id}/advance', 'advance');
         Route::post('/orders/{id}/courier', 'courier');
         Route::post('/orders/{id}/payment', 'payment');
+        Route::post('/orders/{id}/payment/not-found', 'paymentNotFound');
         Route::post('/orders/{id}/cancel', 'cancel');
         Route::get('/business', 'businesses');
         Route::get('/business/{id}', 'business');
@@ -142,5 +144,6 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::get('/admin/license/{id}', [AdminController::class, 'license'])->whereNumber('id')->middleware('signed')->name('app.admin.license');
+Route::get('/admin/receipt/{id}', [AdminController::class, 'receipt'])->whereNumber('id')->middleware('signed')->name('app.admin.receipt');
 
 Route::any('/{any}', [ExtrasController::class, 'notLinked'])->where('any', '.*');

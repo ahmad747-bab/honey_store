@@ -232,4 +232,82 @@ class CourierPageTest extends TestCase
         $this->step($d, 'delivered')->assertOk();
         $this->assertNull($road());
     }
+
+    public function test_courier_who_could_not_deliver_leaves_the_decision_to_the_store(): void
+    {
+        $d = $this->given();
+        $this->step($d, 'start', ['share' => true])->assertOk();
+        $this->step($d, 'location', ['lat' => 33.52, 'lng' => 36.28])->assertOk();
+        $this->step($d, 'failed')->assertUnprocessable();
+        $this->step($d, 'failed', ['reason' => 'because'])->assertUnprocessable();
+        $this->step($d, 'failed', ['reason' => 'later', 'note' => 'بكرا العصر'])->assertOk()->assertJsonPath('live', null)->assertJsonPath('html', fn (string $html) => str_contains($html, 'ما تسلّم'));
+        $this->step($d, 'failed', ['reason' => 'later'])->assertStatus(409);   // كبسة تانية
+        $this->step($d, 'location', ['lat' => 33.52, 'lng' => 36.28])->assertStatus(409);
+
+        // الزبون يعرف بلا موقع، والطلب مفتوح وبلا كاش محسوب
+        $now = $this->sees($d);
+        $this->assertSame(['failed', false, null, 'سنتواصل معك لنحدد الموعد المناسب لك.'], [$now['stage'], $now['live'], $now['at'], $now['text']['ar']]);
+        $this->assertSame('out_for_delivery', $d->order->fresh()->order_status);
+        $this->assertEquals(0, app(AdminCouriers::class)->cashWith($this->courier->id));
+
+        // المتجر: تنبيه يرن، ومكتبي، والطلب نفسه
+        $news = collect(app(\App\Services\Admin\AdminNews::class)->list($this->admin))->firstWhere('kind', 'failed');
+        $this->assertTrue($news['new'] && $news['rings']);
+        $this->assertStringContainsString('الزبون بدو ياه بوقت تاني، بكرا العصر', $news['text']);
+        $this->assertSame(1, app(AdminOrders::class)->counts()['failed']);
+        $this->actingAs($this->admin)->get("/admin/orders?status=failed&order={$d->order_id}")->assertOk()->assertSee('سامر ديب ما قدر يسلّمه')->assertSee('بكرا العصر')->assertSee('يجرّب مرة تانية');
+        $this->get('/admin')->assertSee('طلبات ما قدر المندوب يسلّمها');
+
+        // نفس المندوب يجرّب من جديد: يرجع الطلب عادياً، والتنبيه ما عاد ينتظر
+        $this->post("/admin/orders/{$d->order_id}/courier", ['courier' => $this->courier->id])->assertSessionHas('done', "خبّرنا سامر ديب يجرّب الطلب #{$d->order_id} مرة تانية.");
+        $this->assertSame(['waiting', 0], [$this->sees($d)['stage'], app(AdminOrders::class)->counts()['failed']]);
+        $this->assertFalse(collect(app(\App\Services\Admin\AdminNews::class)->list($this->admin))->firstWhere('kind', 'failed')['new']);
+        $this->step($d, 'start', ['share' => true])->assertOk();
+        $this->assertSame('coming', $this->sees($d)['stage']);
+        $this->step($d, 'delivered')->assertOk();
+        $this->assertSame('delivered', $d->order->fresh()->order_status);
+        $this->step($d, 'failed', ['reason' => 'later'])->assertStatus(409);
+    }
+
+    public function test_courier_can_go_back_by_himself_or_the_store_cancels(): void
+    {
+        $d = $this->given();
+        $this->step($d, 'failed', ['reason' => 'no_answer'])->assertOk();
+        $this->step($d, 'start', ['share' => false])->assertOk();
+        $this->assertSame('on_the_way', $d->fresh()->delivery_status);
+        $this->step($d, 'failed', ['reason' => 'refused'])->assertOk();
+        $this->assertSame(2, \App\Models\OrderStatusEvent::where(['order_id' => $d->order_id, 'status' => 'failed'])->count());
+        app(AdminOrders::class)->cancel($d->order_id, 'out_for_delivery', AdminOrders::CANCEL_REASONS[0]);
+        $this->assertSame('cancelled', $this->sees($d)['stage']);
+        $this->assertSame(0, app(AdminOrders::class)->counts()['failed']);
+
+        // ولا ينقال عن طلب لسا بالمتجر
+        $this->step($this->given('preparing'), 'failed', ['reason' => 'later'])->assertStatus(409);
+    }
+
+    public function test_app_courier_does_the_same_and_the_customer_hears(): void
+    {
+        $d = $this->given();
+        $id = \App\Services\MobileApp\AppId::encode($d->id);
+        $order = \App\Services\MobileApp\AppId::encode($d->order_id);
+        \Laravel\Sanctum\Sanctum::actingAs($this->courier);
+        $this->patchJson("/app/api/delivery/assignments/{$id}/status", ['status' => 'failed', 'reason' => 'x'])->assertStatus(409);
+        $this->patchJson("/app/api/delivery/assignments/{$id}/status", ['status' => 'failed', 'reason' => 'not_home', 'note' => ' '])->assertOk()
+            ->assertJsonPath('status', 'out_for_delivery')->assertJsonPath('failed.reasonAr', 'ما في حدا بالعنوان')->assertJsonPath('failed.note', null);
+        \Laravel\Sanctum\Sanctum::actingAs($this->customer);
+        $this->getJson("/app/api/orders/{$order}/tracking")->assertOk()->assertJsonPath('assignment.failed.customerEn', 'The courier found nobody at the address. We will contact you to set a new time.')->assertJsonPath('assignment.trackingActive', false);
+        $this->assertContains('order_failed', array_column($this->getJson('/app/api/account/notifications')->assertOk()->json('notifications'), 'type'));
+        \Laravel\Sanctum\Sanctum::actingAs($this->courier);
+        $this->patchJson("/app/api/delivery/assignments/{$id}/status", ['status' => 'out_for_delivery'])->assertOk()->assertJsonPath('failed', null);
+    }
+
+    public function test_invoice_prints_the_order_with_its_tracking_code(): void
+    {
+        $d = $this->given();
+        $this->get("/admin/orders/{$d->order_id}/invoice")->assertRedirect();
+        $this->actingAs($this->admin)->get("/admin/orders/{$d->order_id}/invoice")->assertOk()->assertSee("#{$d->order_id}")->assertSee("/track/{$d->track_token}")
+            ->assertSee(number_format($d->order->total_price) . ' ليرة')->assertSee('المطلوب عند الاستلام')->assertSee('0944000222');
+        $this->get('/admin/orders/999999/invoice')->assertNotFound();
+        $this->get("/admin/orders?order={$d->order_id}")->assertSee(route('admin.orders.invoice', $d->order_id));
+    }
 }

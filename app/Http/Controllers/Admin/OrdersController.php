@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminOrders;
+use App\Services\Store\ShamCash;
 use App\Support\Arabic;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** طلبات المتجر في لوحة الإدارة. المنطق في AdminOrders، وأي رفض منه يرجع كرسالة خطأ في الصفحة */
 class OrdersController extends Controller
@@ -65,6 +67,23 @@ class OrdersController extends Controller
     public function payment(Request $request, int $order): RedirectResponse
     {
         return $this->done($this->orders->confirmPayment($order, $request->user()));
+    }
+
+    public function paymentNotFound(int $order): RedirectResponse
+    {
+        return $this->done($this->orders->paymentNotFound($order));
+    }
+
+    /** صورة التحويل التي أرسلها الزبون */
+    public function receipt(int $order, ShamCash $shamCash): StreamedResponse
+    {
+        return $shamCash->receipt($order) ?? abort(404);
+    }
+
+    /** فاتورة جاهزة للطباعة */
+    public function invoice(int $order): View
+    {
+        return view('admin.orders.invoice', ['order' => $this->orders->invoice($order) ?? abort(404)]);
     }
 
     public function cancel(Request $request, int $order): RedirectResponse

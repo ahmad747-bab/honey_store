@@ -85,6 +85,10 @@
                     </p>
                     <p class="text-xs text-gray-500 max-w-sm mx-auto"
                        x-text="lang === 'ar' ? 'ستقوم الشركة بمراجعة الطلب وتأكيد التوفر وتفاصيل التوصيل. لتسريع التأكيد أرسل ملخص الطلب عبر واتساب.' : 'We will review your order and confirm availability and delivery. To speed things up, send the order summary via WhatsApp.'"></p>
+                    <template x-if="$store.cart.lastOrder.pay_url">
+                        <a :href="$store.cart.lastOrder.pay_url" class="btn-honey w-full justify-center !py-3.5"
+                           x-text="lang === 'ar' ? 'ادفع الآن بشام كاش' : 'Pay now with Sham Cash'"></a>
+                    </template>
                     <a :href="$store.cart.lastOrder.whatsapp_url" target="_blank" rel="noopener"
                        class="w-full rounded-full bg-gradient-to-br from-green-500 to-green-700 hover:brightness-110 active:scale-[.98] text-white font-extrabold py-3.5 shadow-lg shadow-green-700/30 transition flex items-center justify-center gap-2">
                         <span>💬</span>

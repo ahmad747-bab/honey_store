@@ -59,8 +59,10 @@ class OrderTracking
         $out = $order->order_status === 'out_for_delivery';
         $live = $out ? $this->courier->forOrder($order->id) : null;
         $active = (bool) ($live['active'] ?? false);
+        $failed = FailedDelivery::of($d, $order);
         $stage = match (true) {
             ! $out                                     => $order->order_status,
+            $failed !== null                           => 'failed',
             $d->delivery_status === 'arrived'          => 'arrived',
             $active                                    => 'coming',
             default                                    => 'waiting',
@@ -77,7 +79,7 @@ class OrderTracking
             'step'    => self::STEPS[$order->order_status] ?? 0,
             'times'   => (object) $order->events->mapWithKeys(fn ($e) => [$e->status => $e->created_at->copy()->timezone(config('store.timezone'))->format('H:i')])->all(),
             'live'    => $active,
-            ...$this->words($stage, $name, $point !== null, $due),
+            ...$this->words($stage, $name, $point !== null, $due, $failed),
             'minutes' => $stage === 'coming' && ! ($point['isStale'] ?? true) ? $live['minutes'] : null,
             'courier' => $out && $d->courier ? ['name' => $d->courier->full_name, 'phone' => (string) $d->courier->phone, 'whatsapp' => Arabic::whatsapp($d->courier->phone, "مرحبا {$name}، بخصوص الطلب رقم {$order->id}")] : null,
             'at'      => $point ? ['lat' => $point['latitude'], 'lng' => $point['longitude'], 'accuracy' => $point['accuracy']] : null,
@@ -89,7 +91,7 @@ class OrderTracking
     }
 
     /** @return array{title: array{ar:string, en:string}, text: array{ar:string, en:string}} */
-    private function words(string $stage, ?string $name, bool $seen, float $due): array
+    private function words(string $stage, ?string $name, bool $seen, float $due, ?array $failed): array
     {
         $ar = $name ? "المندوب {$name}" : 'المندوب';
         $en = $name ?: 'The courier';
@@ -100,6 +102,7 @@ class OrderTracking
             'waiting'   => ["طلبك مع {$ar}", "Your order is with {$en}", 'عندما يتوجه إليك ستراه على الخريطة هنا.', 'When it is your turn, you will see the courier on the map here.'],
             'coming'    => ["{$ar} في الطريق إليك", "{$en} is on the way to you", $seen ? 'تابعه على الخريطة لحظة بلحظة.' : 'ننتظر أول إشارة من موقعه.', $seen ? 'Follow the courier live on the map.' : 'Waiting for the first location signal.'],
             'arrived'   => ["{$ar} وصل إليك", "{$en} has arrived", $due > 0 ? "جهّز {$cash} ليرة نقداً." : 'طلبك مدفوع، ما عليك إلا استلامه.', $due > 0 ? "Please have {$cash} SYP in cash ready." : 'Your order is paid. Just pick it up.'],
+            'failed'    => ['لم نتمكن من تسليم طلبك', 'We could not deliver your order', $failed['customer']['ar'], $failed['customer']['en']],
             'delivered' => ['وصل طلبك', 'Your order was delivered', 'صحتين وعافية! شكراً لاختيارك عسل إسراء الملكي.', 'Enjoy! Thank you for choosing Esraa Royal Honey.'],
             default     => ['أُلغي هذا الطلب', 'This order was cancelled', 'إن كان بالغلط، تواصل معنا على واتساب.', 'If this was a mistake, contact us on WhatsApp.'],
         };

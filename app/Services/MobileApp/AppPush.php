@@ -74,6 +74,29 @@ class AppPush
         ]);
     }
 
+    /** زبون بعت تحويل شام كاش: الأدمن يشيّك حسابه */
+    public function transferSent(int $orderId): void
+    {
+        $order = Order::with('user')->find($orderId);
+        $devices = AppDevice::whereHas('user', fn ($q) => $q->where('role', 'admin')->where('is_active', true))->get();
+        if (! $order || $devices->isEmpty()) {
+            return;
+        }
+        $total = number_format((float) $order->total_price);
+        $this->send($devices, [
+            'id'      => 'admin-payment-' . $orderId, 'type' => 'admin_new_order', 'relatedEntityType' => null, 'relatedEntityId' => (string) $orderId,
+            'titleAr' => "تحويل شام كاش للطلب #{$orderId} 💸", 'titleEn' => "Sham Cash transfer for order #{$orderId} 💸",
+            'bodyAr'  => implode('، ', array_filter([$order->user?->full_name, "{$total} ليرة", 'شيّك حسابك وأكّد'])), 'bodyEn' => implode(', ', array_filter([$order->user?->full_name, "{$total} SYP"])),
+        ]);
+    }
+
+    public function transferAnswered(int $orderId, bool $found): void
+    {
+        if ($customer = Order::with('user')->find($orderId)?->user) {
+            $this->sendNewest($customer, $found ? 'payment_confirmed' : 'payment_not_found', AppId::encode($orderId));
+        }
+    }
+
     public function courierArrived(int $orderId, User $customer): void
     {
         $this->sendNewest($customer, 'courier_arrived', AppId::encode($orderId));

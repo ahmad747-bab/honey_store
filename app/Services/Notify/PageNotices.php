@@ -12,6 +12,7 @@ use App\Models\SupplyOrderItem;
 use App\Models\User;
 use App\Services\Admin\AdminNews;
 use App\Services\Delivery\CourierPortal;
+use App\Services\Delivery\FailedDelivery;
 use App\Services\MobileApp\AppPush;
 use App\Support\Arabic;
 use Illuminate\Support\Collection;
@@ -125,6 +126,12 @@ class PageNotices
         });
     }
 
+    /** ما قدر يسلّمه، والمتجر بدّه ياه يجرّب مرة تانية */
+    public function courierAgain(int $orderId, int $courierId): void
+    {
+        DB::afterCommit(fn () => $this->tellCourier($courierId, $orderId, 'again'));
+    }
+
     private function tellCourier(int $courierId, int $orderId, string $what): void
     {
         // أخذه وطلع فيه بنفس الكبسة: خبر واحد يكفي
@@ -177,6 +184,7 @@ class PageNotices
         return match ($what) {
             'given'     => ["معك طلب جديد رقم {$id} 🛵", "{$who}. " . ($due > 0 ? 'بتستلم ' . number_format($due) . ' ليرة كاش.' : 'ما بتاخد كاش.')],
             'ready'     => ["الطلب رقم {$id} جاهز للتوصيل 🛵", "{$who}. استلمه وبلّش التوصيل."],
+            'again'     => ["ارجع جرّب الطلب رقم {$id} 🛵", "{$who}. المتجر بدّه ياك توصّله مرة تانية."],
             'moved'     => ["الطلب رقم {$id} انتقل لمندوب تاني", "{$who}. ما عاد عليك توصّله."],
             'cancelled' => ["انلغى الطلب رقم {$id}", "{$who}. لا توصّله."],
         };
@@ -194,6 +202,7 @@ class PageNotices
             }
             $news = match (true) {
                 $event->status === 'pending' => 'order',
+                $event->status === 'failed'  => 'failed',
                 $event->note !== 'courier'   => null,   // الأدمن غيّرها بنفسه
                 default                      => ['out_for_delivery' => 'started', 'delivered' => 'delivered'][$event->status] ?? null,
             };
@@ -207,7 +216,7 @@ class PageNotices
         });
     }
 
-    /** $stage: حالات الطلب، و coming المندوب متوجه إليه الآن، و arrived وصل للعنوان */
+    /** $stage: حالات الطلب، و paid وصلت دفعته، و unpaid ما لقينا تحويله، و coming المندوب متوجه إليه الآن، و arrived وصل للعنوان، و failed ما قدر يسلّمه */
     public function customer(int $orderId, string $stage): void
     {
         defer(function () use ($orderId, $stage) {
@@ -217,7 +226,7 @@ class PageNotices
             }
             $devices = $this->devices(self::CUSTOMER, $d->order->user_id)->concat($this->devices(self::ORDER, $orderId))->unique('address_hash');
             if ($devices->isNotEmpty()) {
-                $this->send($devices, ['tag' => "order-{$orderId}", 'url' => route('track.page', $d->track_token, false)] + $this->customerWords($stage, $d));
+                $this->send($devices, ['tag' => "order-{$orderId}", 'url' => $stage === 'unpaid' ? route('account.orders.pay', $orderId, false) : route('track.page', $d->track_token, false)] + $this->customerWords($stage, $d));
             }
             if (in_array($stage, ['delivered', 'cancelled'], true)) {
                 PageDevice::where('owner', self::ORDER)->where('owner_id', $orderId)->delete();   // خلص الطلب
@@ -239,6 +248,9 @@ class PageNotices
             'out_for_delivery' => ['ar' => ["طلبك خرج مع {$ar} 🚚", 'عندما يتوجه إليك ستراه على الخريطة. اضغط للمتابعة.'], 'en' => ["{$en} has your order 🚚", 'You will see the courier on the map when it is your turn.']],
             'coming'           => ['ar' => ["{$ar} في الطريق إليك 🚚", 'اضغط لتراه على الخريطة لحظة بلحظة.'], 'en' => ["{$en} is on the way to you 🚚", 'Tap to follow the courier live on the map.']],
             'arrived'          => ['ar' => ["{$ar} وصل إليك 🏡", $due > 0 ? "جهّز {$cash} ليرة نقداً." : 'طلبك مدفوع، ما عليك إلا استلامه.'], 'en' => ["{$en} has arrived 🏡", $due > 0 ? "Please have {$cash} SYP in cash ready." : 'Your order is paid. Just pick it up.']],
+            'paid'             => ['ar' => ['وصلتنا دفعتك ✅', "طلبك رقم {$id} مدفوع، وسنبدأ تجهيزه قريباً."], 'en' => ['We received your payment ✅', "Order {$id} is paid. We will start preparing it soon."]],
+            'unpaid'           => ['ar' => ['لم نجد تحويلك بعد', "الطلب رقم {$id}: تأكد من رقم العملية وأرسله من جديد."], 'en' => ['We could not find your transfer yet', "Order {$id}: check the transaction number and send it again."]],
+            'failed'           => ['ar' => ['لم نتمكن من تسليم طلبك', FailedDelivery::REASONS[$d->failed_reason][2]], 'en' => ['We could not deliver your order', FailedDelivery::REASONS[$d->failed_reason][3]]],
             'delivered'        => ['ar' => ['وصل طلبك 🎉', 'صحتين وعافية! شكراً لاختيارك عسل إسراء الملكي.'], 'en' => ['Your order was delivered 🎉', 'Enjoy! Thank you for choosing Esraa Royal Honey.']],
             'cancelled'        => ['ar' => ["أُلغي طلبك رقم {$id}", 'إن كان بالغلط، تواصل معنا على واتساب.'], 'en' => ["Your order {$id} was cancelled", 'If this was a mistake, contact us on WhatsApp.']],
         };

@@ -1438,6 +1438,7 @@
                         '🎉 تم طلبك #' + order.id + ' بنجاح! المجموع ' + money(order.total_price) + ' ' + cur() + '.\nالمتجر رح يراجعه ويتواصل معك لتأكيد التوصيل والدفع.',
                         '🎉 Your order #' + order.id + ' is placed! Total ' + money(order.total_price) + ' ' + cur() + '.\nThe store will review it and contact you to confirm delivery and payment.'
                     ), { blocks: [{ type: 'actions', items: [
+                        order.pay_url ? { type: 'link', url: order.pay_url, labelAr: '📱 ادفع بشام كاش', labelEn: '📱 Pay with Sham Cash' } : null,
                         order.whatsapp_url ? { type: 'link', url: order.whatsapp_url, labelAr: '💬 ابعت الملخص واتساب', labelEn: '💬 Send summary on WhatsApp' } : null,
                         order.track_url ? { type: 'link', url: order.track_url, labelAr: '🔔 نبّهني بطلبي', labelEn: '🔔 Notify me' } : null,
                         { type: 'ask', labelAr: '📦 تابع طلبي', labelEn: '📦 Track my order', text: 'وين طلبي؟', textEn: 'Where is my order?' },

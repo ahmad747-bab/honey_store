@@ -6,8 +6,10 @@ use App\Models\BusinessProfile;
 use App\Models\HoneyJar;
 use App\Models\Offer;
 use App\Models\OrderStatusEvent;
+use App\Models\Payment;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Services\Store\ShamCash;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -25,6 +27,7 @@ class AppNotifications
     private const HIVE = 5_000_000_000;
     private const JAR = 6_000_000_000;
     private const SUPPORT = 7_000_000_000;
+    private const PAYMENT = 8_000_000_000;
     private const REORDER_DAYS = 30;
 
     private const ORDER_TEXTS = [
@@ -32,6 +35,7 @@ class AppNotifications
         'confirmed'        => ['orders', 'تأكّد طلبك ✅', 'Your order is confirmed ✅', 'طلبك مؤكَّد وصار بالدور للتجهيز.', 'It is confirmed and next in line to be prepared.'],   // مرحلة قديمة: للطلبات السابقة فقط
         'preparing'        => ['orders', 'عم نجهّز طلبك 🍯', 'We are preparing your order 🍯', 'فريقنا عم يغلّف العبوات هلأ.', 'Our team is packing your jars now.'],
         'out_for_delivery' => ['delivery', 'طلبك بالطريق 🚚', 'Your order is on the way 🚚', 'المندوب طلع باتجاهك، افتح التتبع لتشوفه.', 'The courier is heading to you. Open tracking to follow.'],
+        'failed'           => ['delivery', 'ما قدرنا نسلّمك طلبك', 'We could not deliver your order', 'رح نتواصل معك لنحدد وقت تاني.', 'We will contact you to set a new time.'],
         'delivered'        => ['delivery', 'وصل طلبك 🎉', 'Your order has arrived 🎉', 'صحة وعافية! شكراً لاختيارك عسل إسراء الملكي.', 'Enjoy! Thank you for choosing Esraa Royal Honey.'],
         'cancelled'        => ['orders', 'تم إلغاء الطلب', 'Your order was cancelled', 'إذا كان بالغلط، اطلبه من جديد أو تواصل معنا.', 'If this was a mistake, order again or contact us.'],
     ];
@@ -83,7 +87,7 @@ class AppNotifications
         $prefs = $this->account->preferences($user)['notificationCategories'];
         $state = $this->state($user);
 
-        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->offers($user), ...$this->business($user), ...$this->support($user), ...$this->hiveReady($user), ...$this->jarsLow($user), ...$this->reorder($user)])
+        return collect([...$this->arrived($user), ...$this->orders($user), ...$this->payments($user), ...$this->offers($user), ...$this->business($user), ...$this->support($user), ...$this->hiveReady($user), ...$this->jarsLow($user), ...$this->reorder($user)])
             ->filter(fn ($n) => ($prefs[$n['category']] ?? true) && ! isset($state['hidden'][$n['id']]))
             ->sortByDesc('createdAt')
             ->take(100)
@@ -104,6 +108,23 @@ class AppNotifications
 
                 return $this->item($event->id, $category, 'order_' . $event->status, $titleAr, $titleEn,
                     "الطلب #{$event->order_id}: {$bodyAr}", "Order #{$event->order_id}: {$bodyEn}", $event->created_at, 'order', AppId::encode($event->order_id));
+            })->all();
+    }
+
+    /** جواب المتجر على تحويل شام كاش */
+    private function payments(User $user): array
+    {
+        return Payment::where('payment_method', ShamCash::METHOD)->whereHas('order', fn ($q) => $q->where('user_id', $user->id)->where('order_status', '<>', 'cancelled'))
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('status', 'paid')->whereNotNull('paid_at'))->orWhere(fn ($q) => $q->where('status', 'pending')->whereNotNull('not_found_at')))
+            ->latest('id')->limit(20)->get()
+            ->map(function (Payment $p) {
+                $paid = $p->status === 'paid';
+                $at = $paid ? $p->paid_at : $p->not_found_at;
+                $id = self::PAYMENT + $at->timestamp % 1000 * 1_000_000 + $p->id;   // كل جواب جديد إشعار جديد
+
+                return $paid
+                    ? $this->item($id, 'orders', 'payment_confirmed', 'وصلتنا دفعتك ✅', 'We received your payment ✅', "الطلب #{$p->order_id} مدفوع، ومنبلّش تجهيزه قريباً.", "Order #{$p->order_id} is paid. We will start preparing it soon.", $at, 'order', AppId::encode($p->order_id))
+                    : $this->item($id, 'orders', 'payment_not_found', 'ما لقينا تحويلك لسا', 'We could not find your transfer yet', "الطلب #{$p->order_id}: تأكد من رقم العملية وابعته من جديد.", "Order #{$p->order_id}: check the transaction number and send it again.", $at, 'order', AppId::encode($p->order_id));
             })->all();
     }
 

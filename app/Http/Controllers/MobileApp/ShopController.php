@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\MobileApp\AppCart;
 use App\Services\MobileApp\AppId;
 use App\Services\MobileApp\AppOrders;
+use App\Services\Store\ShamCash;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -101,6 +102,13 @@ class ShopController extends Controller
     public function cancelOrder(Request $request, string $orderId): JsonResponse
     {
         return response()->json($this->orders->cancel($request->user(), AppId::decode($orderId)));
+    }
+
+    public function sendTransfer(Request $request, string $orderId): JsonResponse
+    {
+        $data = $request->validate(['reference' => ['nullable', 'string', 'max:100'], 'document' => ShamCash::RECEIPT_RULES]);
+
+        return response()->json($this->orders->sendTransfer($request->user(), AppId::decode($orderId), $data['reference'] ?? null, $request->file('document')));
     }
 
     public function tracking(Request $request, string $orderId): JsonResponse

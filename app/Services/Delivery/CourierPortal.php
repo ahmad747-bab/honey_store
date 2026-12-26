@@ -33,9 +33,9 @@ class CourierPortal
     /** كل ما تعرضه الصفحة. stamp يتغيّر عندما يتغيّر شيء يستحق إعادة الرسم (الموقع لا يغيّره) */
     public function page(User $courier): array
     {
-        $rank = ['arrived' => 1, 'out_for_delivery' => 2, 'preparing' => 3, 'assigned' => 4];
+        $rank = ['arrived' => 1, 'out_for_delivery' => 2, 'failed' => 3, 'preparing' => 4, 'assigned' => 5];
         $orders = $this->app->openDeliveries($courier)->map(fn (Delivery $d) => $this->row($d))
-            ->sortBy(fn ($o) => [$o['live'] ? 0 : $rank[$o['stage']], $o['id']])->values();
+            ->sortBy(fn ($o) => [$o['live'] ? 0 : $rank[$o['failed'] ? 'failed' : $o['stage']], $o['id']])->values();
         $live = $orders->firstWhere('live', true);
         $page = [
             'name'   => $courier->first_name,
@@ -55,7 +55,7 @@ class CourierPortal
         $delivery = $this->app->openDeliveries($courier)->firstWhere('id', $id) ?? throw new AppError('ASSIGNMENT_NOT_FOUND', 404);
         $before = $this->app->tracking($delivery);
         $wasOut = $this->app->stage($delivery) === 'out_for_delivery';
-        if (in_array($this->app->stage($delivery), ['assigned', 'preparing'], true)) {
+        if (in_array($this->app->stage($delivery), ['assigned', 'preparing'], true) || FailedDelivery::of($delivery, $delivery->order)) {
             $this->app->setStatus($courier, $id, 'out_for_delivery');
         }
         if ($share) {
@@ -86,6 +86,11 @@ class CourierPortal
         $this->app->setStatus($courier, $id, 'delivered');
     }
 
+    public function failed(User $courier, int $id, string $reason, ?string $note): void
+    {
+        $this->app->fail($courier, $id, $reason, $note);
+    }
+
     public function locate(User $courier, int $id, float $latitude, float $longitude, ?float $accuracy): void
     {
         $this->app->saveLocation($courier, $id, $latitude, $longitude, $accuracy);
@@ -106,6 +111,7 @@ class CourierPortal
             'order'   => $order->id,
             'stage'   => $this->app->stage($d),
             'live'    => $this->app->tracking($d)['active'] && in_array($this->app->stage($d), ['out_for_delivery', 'arrived'], true),
+            'failed'  => ($failed = FailedDelivery::of($d, $order)) ? ['reason' => $failed['ar'], 'note' => $failed['note'], 'time' => Arabic::time($failed['at'])] : null,
             'name'    => $name ?: 'زبون',
             'first'   => $address?->recipient_name ? strtok($name, ' ') : ($user?->first_name ?: 'الزبون'),
             'phone'   => $phone,

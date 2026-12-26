@@ -22,6 +22,9 @@ class Payment extends Model
         'collected_by',
         'settlement_id',
         'paid_at',
+        'receipt_path',
+        'sent_at',
+        'not_found_at',
     ];
 
     protected function casts(): array
@@ -29,6 +32,8 @@ class Payment extends Model
         return [
             'amount'  => 'decimal:2',
             'paid_at' => 'datetime',
+            'sent_at' => 'datetime',
+            'not_found_at' => 'datetime',
         ];
     }
 

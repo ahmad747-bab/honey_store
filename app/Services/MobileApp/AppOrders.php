@@ -4,6 +4,8 @@ namespace App\Services\MobileApp;
 
 use App\Models\User;
 use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\ShamCash;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +19,7 @@ class AppOrders
         private readonly AppCart $cart,
         private readonly AppAccount $account,
         private readonly AppCourier $courier,
+        private readonly ShamCash $shamCash,
     ) {
     }
 
@@ -147,10 +150,16 @@ class AppOrders
             'stage'                   => $o['status'],
             'stageTimes'              => (object) array_map(fn ($at) => $at->toIso8601ZuluString(), array_filter($o['events']) + ['pending' => $o['createdAt']]),
             'paymentStatus'           => $this->paymentStatus($o['paymentStatus']),
-            'paymentConfirmedAt'      => $o['paymentStatus'] === 'paid' ? ($o['events']['delivered'] ?? null)?->toIso8601ZuluString() : null,
+            'paymentConfirmedAt'      => $o['paymentStatus'] === 'paid' ? ($o['paidAt'] ?? $o['events']['delivered'] ?? null)?->toIso8601ZuluString() : null,
             'paymentMethodCode'       => $o['paymentMethod'],
             'paymentMethodNameAr'     => config("store.payment_methods.{$o['paymentMethod']}.ar", $o['paymentMethod']),
             'paymentMethodNameEn'     => config("store.payment_methods.{$o['paymentMethod']}.en", $o['paymentMethod']),
+            'shamCash'                => $o['transfer'] === null ? null : [
+                'state'     => $o['transfer']['state'],
+                'account'   => $this->shamCash->account(),
+                'reference' => $o['transfer']['number'],
+                'sentAt'    => $o['transfer']['at']?->toIso8601ZuluString(),
+            ],
             'deliveryMethodCode'      => self::DELIVERY['code'],
             'deliveryMethodNameAr'    => self::DELIVERY['nameAr'],
             'deliveryMethodNameEn'    => self::DELIVERY['nameEn'],
@@ -182,6 +191,17 @@ class AppOrders
             ], $o['items']),
             'createdAt'               => $o['createdAt']->toIso8601ZuluString(),
         ];
+    }
+
+    /** الزبون حوّل شام كاش وبعت رقم العملية أو صورتها */
+    public function sendTransfer(User $user, int $orderId, ?string $number, ?UploadedFile $receipt): array
+    {
+        $this->find($user, $orderId);
+        if (! $this->shamCash->send($user, $orderId, $number, $receipt)) {
+            throw new AppError('PAYMENT_NOT_DUE', 409, __('هالطلب ما بقى عليه دفعة.'));
+        }
+
+        return $this->details($user, $orderId);
     }
 
     public function cancel(User $user, int $orderId): array
@@ -218,6 +238,7 @@ class AppOrders
                 'trackingEndedAt'   => $courier['endedAt'] ?? null,
                 'agentName'         => $courier['name'] ?? (app()->getLocale() === 'en' ? 'Esraa Royal Honey delivery' : 'توصيل عسل إسراء الملكي'),
                 'agentPhone'        => $courier['phone'] ?? null,
+                'failed'            => ($failed = $courier['failed'] ?? null) ? collect($failed)->only('customerAr', 'customerEn', 'at')->all() : null,
                 'destination'       => $address['lat'] !== null ? ['latitude' => (float) $address['lat'], 'longitude' => (float) $address['lng']] : null,
                 'updatedAt'         => ($o['events'][$o['status']] ?? $o['createdAt'])->toIso8601ZuluString(),
             ],

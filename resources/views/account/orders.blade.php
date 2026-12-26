@@ -199,6 +199,12 @@
                                 @php $ps = $paymentStatus[$order['paymentStatus']] ?? [$order['paymentStatus'], $order['paymentStatus']]; @endphp
                                 <p class="text-xs text-gray-500"><x-t :ar="$ps[0]" :en="$ps[1]" /></p>
                             @endif
+                            @if (in_array($order['transfer']['state'] ?? null, ['due', 'again', 'sent'], true))
+                                @php $due = $order['transfer']['state'] !== 'sent'; @endphp
+                                <a href="{{ route('account.orders.pay', $order['id']) }}" class="{{ $due ? 'btn-honey !rounded-xl !py-2.5 !px-5 text-sm' : 'text-sm font-bold text-honey-800 underline' }} mt-2 inline-flex">
+                                    @if ($due)<x-t ar="ادفع الآن بشام كاش" en="Pay now with Sham Cash" />@else<x-t ar="وصلنا تحويلك، ونتأكد منه" en="We got your transfer and are checking it" />@endif
+                                </a>
+                            @endif
                         </div>
                     </div>
 

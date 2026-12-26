@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\ShamCash;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,10 @@ use Illuminate\Validation\ValidationException;
 class DatabaseOrderService implements OrderService
 {
     use NormalizesAddresses;
+
+    public function __construct(private readonly ShamCash $shamCash)
+    {
+    }
 
     public function place(User $user, array $data): array
     {
@@ -147,6 +152,7 @@ class DatabaseOrderService implements OrderService
             'payment_method' => $order->payment_method,
             'address'        => $this->addressView($address),
             'track_url'      => route('track.page', $order->delivery->track_token),
+            'pay_url'        => $order->payment_method === ShamCash::METHOD ? route('account.orders.pay', $order->id) : null,
             'whatsapp_url'   => $this->whatsappUrl($user, $order, $address, $lines, $data['delivery_notes'] ?? null),
             'items'          => array_map(fn ($line) => [
                 'product_variant_id' => $line['variant']->id,
@@ -195,6 +201,8 @@ class DatabaseOrderService implements OrderService
             'discount'       => (float) $order->discount_amount,
             'paymentMethod'  => $order->payment_method,
             'paymentStatus'  => $order->payment?->status,
+            'paidAt'         => $order->payment?->paid_at,
+            'transfer'       => $this->shamCash->transfer($order),   // شام كاش فقط
             'deliveryStatus' => $order->delivery?->delivery_status,
             'trackToken'     => $order->delivery?->track_token,
             'canCancel'      => $order->order_status === 'pending',

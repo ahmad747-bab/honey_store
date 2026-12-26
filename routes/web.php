@@ -10,12 +10,14 @@ use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\Admin\OffersController;
 use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ProductsController;
+use App\Http\Controllers\Admin\ShamCashController;
 use App\Http\Controllers\Admin\SuppliersController;
 use App\Http\Controllers\AuthCodeController;
 use App\Http\Controllers\AuthTierController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CourierPageController;
 use App\Http\Controllers\NotifyController;
+use App\Http\Controllers\OrderPaymentController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupplierPageController;
@@ -59,6 +61,9 @@ Route::view('/mission', 'mission')->name('mission');
 Route::view('/goals', 'goals')->name('goals');
 Route::view('/why', 'why')->name('why');
 
+// باركود حساب المتجر على شام كاش (نفسه للموقع والتطبيق)
+Route::get('/sham-cash/qr', [OrderPaymentController::class, 'qr'])->name('sham-cash.qr');
+
 // صفحة المورد: رابط خاص يصله بواتساب، بلا حساب (الرمز في الرابط هو ما يعرّفه)
 Route::controller(SupplierPageController::class)->prefix('supplier/{token}')->name('supplier.')->group(function () {
     Route::get('/', 'show')->name('page');
@@ -73,7 +78,7 @@ Route::controller(CourierPageController::class)->prefix('courier/{token}')->name
     Route::get('/', 'show')->name('page');
     Route::get('/state', 'state')->name('state');
     Route::post('/{delivery}/location', 'locate')->whereNumber('delivery')->name('locate');
-    Route::post('/{delivery}/{step}', 'step')->whereNumber('delivery')->whereIn('step', ['start', 'stop', 'arrived', 'delivered'])->name('step');
+    Route::post('/{delivery}/{step}', 'step')->whereNumber('delivery')->whereIn('step', ['start', 'stop', 'arrived', 'delivered', 'failed'])->name('step');
 });
 Route::controller(TrackPageController::class)->prefix('track/{token}')->name('track.')->group(function () {
     Route::get('/', 'show')->name('page');
@@ -138,6 +143,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
         Route::post('/notify', [NotifyController::class, 'on'])->defaults('owner', 'customer')->name('notify');
         Route::delete('/notify', [NotifyController::class, 'off'])->defaults('owner', 'customer')->name('notify.off');
+        Route::get('/orders/{order}/pay', [OrderPaymentController::class, 'show'])->whereNumber('order')->name('orders.pay');
+        Route::post('/orders/{order}/pay', [OrderPaymentController::class, 'send'])->middleware('throttle:20,1,transfers')->whereNumber('order')->name('orders.pay.send');
         Route::post('/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
             ->middleware('throttle:orders')
             ->whereNumber('order')
@@ -165,6 +172,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::post('/{order}/advance', 'advance')->whereNumber('order')->name('orders.advance');
         Route::post('/{order}/courier', 'courier')->whereNumber('order')->name('orders.courier');
         Route::post('/{order}/payment', 'payment')->whereNumber('order')->name('orders.payment');
+        Route::post('/{order}/payment/not-found', 'paymentNotFound')->whereNumber('order')->name('orders.payment.missing');
+        Route::get('/{order}/receipt', 'receipt')->whereNumber('order')->name('orders.receipt');
+        Route::get('/{order}/invoice', 'invoice')->whereNumber('order')->name('orders.invoice');
         Route::post('/{order}/cancel', 'cancel')->whereNumber('order')->name('orders.cancel');
     });
 
@@ -221,6 +231,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::post('/{supply}/accept', 'accept')->whereNumber('supply')->name('suppliers.accept');
         Route::post('/{supply}/receive', 'receive')->whereNumber('supply')->name('suppliers.receive');
         Route::post('/{supply}/cancel', 'cancel')->whereNumber('supply')->name('suppliers.cancel');
+    });
+
+    // حساب المتجر على شام كاش: الرقم والباركود
+    Route::controller(ShamCashController::class)->prefix('sham-cash')->group(function () {
+        Route::get('/', 'show')->name('sham-cash');
+        Route::post('/', 'save')->name('sham-cash.save');
     });
 
     Route::controller(BusinessController::class)->prefix('business')->group(function () {

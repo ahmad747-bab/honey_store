@@ -7,9 +7,11 @@ use App\Models\OrderItem;
 use App\Models\OrderStatusEvent;
 use App\Models\User;
 use App\Services\Delivery\CourierPortal;
+use App\Services\Delivery\FailedDelivery;
 use App\Services\MobileApp\AppCourier;
 use App\Services\Notify\PageNotices;
 use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\ShamCash;
 use App\Support\Arabic;
 use App\Support\PublicLink;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,13 +45,13 @@ class AdminOrders
 
     private const RELATIONS = ['user.businessProfile', 'address', 'payment', 'delivery.courier', 'events'];
 
-    public function __construct(private readonly OrderService $orders, private readonly AppCourier $couriers, private readonly PageNotices $notices)
+    public function __construct(private readonly OrderService $orders, private readonly AppCourier $couriers, private readonly PageNotices $notices, private readonly ShamCash $shamCash)
     {
     }
 
     // ===== القراءة =====
 
-    /** @param string $filter all أو حالة أو late (متأخرة) أو unpaid (دفعات شام كاش ناطرة) */
+    /** @param string $filter all أو حالة أو late (متأخرة) أو unpaid (دفعات شام كاش ناطرة) أو failed (المندوب ما قدر يسلّمها) */
     public function page(string $filter = 'all', string $search = '', int $perPage = 20): LengthAwarePaginator
     {
         $query = Order::with(self::RELATIONS);
@@ -57,6 +59,7 @@ class AdminOrders
             isset(self::STATUSES[$filter]) => $query->where('order_status', $filter),
             $filter === 'late'             => $this->late($query),
             $filter === 'unpaid'           => $this->unpaid($query),
+            $filter === 'failed'           => $this->failed($query),
             default                        => null,
         };
 
@@ -71,7 +74,7 @@ class AdminOrders
 
         return ['all' => (int) $by->sum()]
             + collect(self::STATUSES)->map(fn ($label, $status) => (int) ($by[$status] ?? 0))->all()
-            + ['late' => $this->late(Order::query())->count(), 'unpaid' => $this->unpaid(Order::query())->count()];
+            + ['late' => $this->late(Order::query())->count(), 'unpaid' => $this->unpaid(Order::query())->count(), 'failed' => $this->failed(Order::query())->count()];
     }
 
     /** آخر الطلبات للصفحة الرئيسية */
@@ -133,6 +136,7 @@ class AdminOrders
                 ? "https://www.google.com/maps/search/?api=1&query={$address->latitude},{$address->longitude}" : null,
             'notes'    => $order->order_status === 'cancelled' ? null : $order->delivery?->delivery_notes,
             'method'   => config("store.payment_methods.{$order->payment_method}.ar", $order->payment_method),
+            'transfer' => $this->transfer($order),
             'courierId' => $order->delivery?->courier_id,
             'road'      => $this->road($order),
             'discount' => (float) $order->discount_amount,
@@ -144,13 +148,13 @@ class AdminOrders
                 'image' => ($image = $item->variant?->image_url ?: $item->variant?->product?->image_url) ? asset($image) : null,
             ])->all(),
             'events'   => $order->events->map(fn (OrderStatusEvent $e) => [
-                'label' => $e->status === 'pending' ? 'وصل الطلب' : (self::STATUSES[$e->status][0] ?? 'تأكّد'),   // confirmed بسجل الطلبات القديمة
+                'label' => ['pending' => 'وصل الطلب', 'failed' => 'ما قدر يسلّمه'][$e->status] ?? (self::STATUSES[$e->status][0] ?? 'تأكّد'),   // confirmed بسجل الطلبات القديمة
                 'by'    => match (true) {
                     $e->status === 'pending' || $e->note === 'customer' => 'الزبون',
-                    $e->note === 'courier'                              => 'المندوب',
+                    str_starts_with((string) $e->note, 'courier')       => 'المندوب',
                     default                                             => 'المتجر',
                 },
-                'reason' => str_starts_with((string) $e->note, 'store: ') ? mb_substr($e->note, 7) : null,
+                'reason' => preg_match('/^(?:store|courier): (.+)$/su', (string) $e->note, $why) ? $why[1] : null,
                 'time'   => Arabic::time($e->created_at),
             ])->all(),
         ];
@@ -172,6 +176,7 @@ class AdminOrders
         $tracking = $this->couriers->tracking($delivery);
         $at = match (true) {
             ! $out                                    => 'store',
+            FailedDelivery::of($delivery, $order) !== null => 'failed',
             $delivery->delivery_status === 'arrived'  => 'arrived',
             $tracking['active']                       => 'coming',
             default                                   => 'waiting',
@@ -184,7 +189,7 @@ class AdminOrders
         return [
             'name'    => $courier->full_name,
             'at'      => $at,
-            'now'     => ['store' => 'الطلب لسا بالمتجر.', 'waiting' => 'الطلب معه، ولسا ما بلّش يتوجه لعند الزبون.', 'coming' => 'عم يتوجه لعند الزبون من ' . Arabic::time(Carbon::parse($tracking['startedAt'] ?? 'now')) . '.', 'arrived' => 'وصل لعند الزبون.'][$at],
+            'now'     => ['store' => 'الطلب لسا بالمتجر.', 'waiting' => 'الطلب معه، ولسا ما بلّش يتوجه لعند الزبون.', 'coming' => 'عم يتوجه لعند الزبون من ' . Arabic::time(Carbon::parse($tracking['startedAt'] ?? 'now')) . '.', 'arrived' => 'وصل لعند الزبون.', 'failed' => 'ما قدر يسلّمه، والطلب لسا معه.'][$at],
             'courier' => PublicLink::whatsapp($courier->phone, AdminCouriers::invite($courier, $about)),
             'track'   => PublicLink::whatsapp($order->user?->phone, "مرحبا {$order->user?->first_name}، طلبك رقم {$order->id} من عسل إسراء الملكي " . ($out ? "طلع مع المندوب {$courier->first_name}.\nتابعه عالخريطة من هون، بلا تسجيل:" : "عم يتجهّز.\nتابعه من هون بلا تسجيل، وبس يطلع المندوب بتشوفه عالخريطة:")
                 . "\n{$track}" . PublicLink::visitNote()),
@@ -195,12 +200,48 @@ class AdminOrders
         ];
     }
 
+    /** فاتورة للطباعة: الطلب كما هو، مع رابط تتبّعه للباركود */
+    public function invoice(int $id): ?array
+    {
+        $file = $this->find($id);
+        $order = $file ? Order::with('user.businessProfile', 'delivery', 'payment')->find($id) : null;
+        if (! $order) {
+            return null;
+        }
+        $profile = $order->user?->businessProfile;
+
+        return $file + [
+            'date'     => $order->created_at->copy()->timezone(config('store.timezone'))->format('Y/m/d'),
+            'business' => $profile?->isApproved() ? $profile->business_name : null,
+            'due'      => $order->order_status === 'cancelled' ? 0.0 : CourierPortal::due($order),
+            'before'   => (float) $order->items()->sum('subtotal'),
+            'track'    => $order->delivery ? PublicLink::to('track.page', $order->delivery->track_token) : null,
+        ];
+    }
+
+    /** ما أرسله الزبون عن تحويل شام كاش، ليقارنه الأدمن بحسابه قبل التأكيد */
+    private function transfer(Order $order): ?array
+    {
+        $payment = $order->payment;
+        if ($order->payment_method !== ShamCash::METHOD || ! $payment || ($payment->sent_at === null && $payment->not_found_at === null)) {
+            return null;
+        }
+
+        return [
+            'state'   => $this->shamCash->state($payment),
+            'number'  => $payment->transaction_ref,
+            'when'    => $payment->sent_at ? Arabic::time($payment->sent_at) : null,
+            'receipt' => $payment->receipt_path ? ['url' => route('admin.orders.receipt', $order->id), 'image' => $this->shamCash->receiptIsImage($payment)] : null,
+        ];
+    }
+
     /** سطر الطلب كما يظهر في القوائم */
     private function row(Order $order): array
     {
         $since = $order->events->where('status', $order->order_status)->last()?->created_at ?? $order->created_at;
         $lateAfter = config("store.late_after_hours.{$order->order_status}");
         $profile = $order->user?->businessProfile;
+        $failed = FailedDelivery::of($order->delivery, $order);
 
         return [
             'id'      => $order->id,
@@ -219,8 +260,10 @@ class AdminOrders
                 $order->payment_method === 'cash_on_delivery'                            => 'cash',
                 default                                                                  => 'waiting',
             },
+            'sent'    => $order->payment?->status === 'pending' && $order->payment->sent_at !== null,   // الزبون حوّل وناطر التأكيد
             'courier' => $order->delivery?->courier?->full_name,
             'arrived' => $order->order_status === 'out_for_delivery' && $order->delivery?->delivery_status === 'arrived',
+            'failed'  => $failed ? ['reason' => $failed['ar'], 'note' => $failed['note'], 'time' => Arabic::time($failed['at'])] : null,   // المندوب ما قدر يسلّمه
         ];
     }
 
@@ -255,6 +298,11 @@ class AdminOrders
     {
         return $query->where('order_status', '<>', 'cancelled')->where('payment_method', '<>', 'cash_on_delivery')
             ->whereHas('payment', fn ($q) => $q->where('status', 'pending'));
+    }
+
+    private function failed(Builder $query): Builder
+    {
+        return $query->where('order_status', 'out_for_delivery')->whereHas('delivery', fn ($q) => $q->where('delivery_status', 'failed')->whereNotNull('failed_reason'));
     }
 
     // ===== التغيير =====
@@ -292,7 +340,10 @@ class AdminOrders
                 $this->refuse("الطلب #{$order->id} حالته «" . self::STATUSES[$order->order_status][0] . '»، ما بيتعيّنله مندوب هلأ.');
             }
 
-            return "الطلب #{$order->id} صار مع " . $this->give($order, $courierId, $admin)->full_name . '.';
+            $again = $order->delivery?->courier_id === $courierId && FailedDelivery::of($order->delivery, $order);
+            $courier = $this->give($order, $courierId, $admin);
+
+            return $again ? "خبّرنا {$courier->full_name} يجرّب الطلب #{$order->id} مرة تانية." : "الطلب #{$order->id} صار مع {$courier->full_name}.";
         });
     }
 
@@ -301,8 +352,24 @@ class AdminOrders
     {
         return $this->locked($id, null, function (Order $order) use ($admin) {
             $this->receive($order, $admin);
+            $this->shamCash->tellCustomer($order->id, true);
 
             return "تسجّلت دفعة الطلب #{$order->id}.";
+        });
+    }
+
+    /** الأدمن فتّش بحسابه وما لقى التحويل: الزبون يصله خبر ليتأكد ويبعته من جديد */
+    public function paymentNotFound(int $id): string
+    {
+        return $this->locked($id, null, function (Order $order) {
+            $updated = $order->order_status === 'cancelled' ? 0
+                : $order->payment()->where('status', 'pending')->whereNotNull('sent_at')->update(['sent_at' => null, 'not_found_at' => now()]);
+            if (! $updated) {
+                $this->refuse("ما في تحويل ناطر جواب للطلب #{$order->id}.");
+            }
+            $this->shamCash->tellCustomer($order->id, false);
+
+            return "خبّرنا الزبون إنه تحويل الطلب #{$order->id} ما وصل، ليتأكد ويبعته من جديد.";
         });
     }
 

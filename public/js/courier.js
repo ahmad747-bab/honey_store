@@ -71,6 +71,7 @@
         start: (d) => d.share ? `الموقع شغّال، و${d.first} بيشوفك عالخريطة` : 'تسجّل إنك بلّشت، بس بلا خريطة',
         stop: () => 'وقفت مشاركة الموقع',
         arrived: (d) => `وصل خبر لـ${d.first} إنك عالعنوان`,
+        failed: () => 'وصل خبر للمتجر، ورح يرد عليك',
         delivered: (d) => `تسلّم الطلب رقم ${d.order}، يعطيك العافية`,
     };
 
@@ -80,7 +81,7 @@
         turn++;
         button?.classList.add('is-busy');
         try {
-            apply(await call(`/${data.id}/${name}`, { share: !! data.share }));
+            apply(await call(`/${data.id}/${name}`, { share: !! data.share, reason: data.reason, note: data.note }));
             say(DONE[name](data));
             if (name === 'delivered') window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
@@ -127,6 +128,19 @@
             return void box.showModal();
         }
         if (name === 'give') { const box = $('#give'); box.close(); return void step('delivered', box.pending); }
+        if (name === 'miss') {
+            const box = $('#miss');
+            box.pending = data;
+            $('form', box).reset();
+            $('[data-name]', box).textContent = card.dataset.first;
+            return void box.showModal();
+        }
+        if (name === 'fail') {
+            const box = $('#miss'), form = $('form', box);
+            if (! form.reportValidity()) return;
+            box.close();
+            return void step('failed', { ...box.pending, reason: form.elements.reason.value, note: form.elements.note.value.trim() });
+        }
         if (name === 'retry') { const box = $('#gps'); box.close(); return void start(box.pending); }
         if (name === 'blind') { const box = $('#gps'); box.close(); return void step('start', { ...box.pending, share: false }); }
         if (name === 'allow') return void permission().then((a) => { if (a === 'ok') { denied = false; watchOff(); watchOn(); status(); } else { $('#gps').dataset.why = a; $('#gps').pending = { id: live.id, first: live.name }; $('#gps').showModal(); } });

@@ -71,6 +71,7 @@ class AdminBoard
         return array_values(array_filter([
             ['key' => 'orders', 'count' => $orders['pending'], 'label' => 'طلبات جديدة ناطرة تجهيز', 'route' => 'admin.orders', 'query' => ['status' => 'pending']],
             ['key' => 'unpaid', 'count' => $orders['unpaid'], 'label' => 'دفعات شام كاش بدها تأكيد', 'route' => 'admin.orders', 'query' => ['status' => 'unpaid']],
+            ['key' => 'failed', 'count' => $orders['failed'], 'label' => 'طلبات ما قدر المندوب يسلّمها', 'route' => 'admin.orders', 'query' => ['status' => 'failed']],
             ['key' => 'late', 'count' => $orders['late'], 'label' => 'طلبات متأخرة', 'route' => 'admin.orders', 'query' => ['status' => 'late']],
             ['key' => 'handover', 'count' => $orders['preparing'], 'label' => 'طلبات ناطرة تطلع مع مندوب', 'route' => 'admin.orders', 'query' => ['status' => 'preparing']],
             ['key' => 'business', 'count' => $waiting['business'], 'label' => 'تجار وصيادلة ناطرين موافقة', 'route' => 'admin.business', 'query' => ['status' => 'pending']],
@@ -95,7 +96,7 @@ class AdminBoard
             $this->counts(),
             OrderStatusEvent::max('id'),
             $this->courier->lastMove(),
-            DB::selectOne("SELECT COUNT(*) FILTER (WHERE status <> 'pending') AS n FROM payments"),
+            DB::selectOne("SELECT COUNT(*) FILTER (WHERE status <> 'pending') AS n, MAX(sent_at) AS sent, MAX(not_found_at) AS missing FROM payments"),
             DB::selectOne("SELECT MAX(assigned_at) AS at, COUNT(courier_id) AS n, COUNT(*) FILTER (WHERE delivery_status = 'arrived') AS here FROM deliveries"),
             DB::selectOne("SELECT COUNT(*) AS n, COUNT(license_document_url) AS files, SUM(jsonb_array_length(COALESCE(reviews, '[]'))) AS steps, MAX(application->>'submittedAt') AS sent, md5(string_agg(COALESCE(reference_number, ''), ',' ORDER BY id)) AS numbers FROM business_profiles"),
             DB::selectOne("SELECT md5(string_agg(CONCAT_WS(',', id, base_price, stock_quantity, cost_price, is_active), ';' ORDER BY id)) AS sizes FROM product_variants"),

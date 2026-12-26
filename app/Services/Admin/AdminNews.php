@@ -6,8 +6,10 @@ use App\Models\BusinessProfile;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderStatusEvent;
+use App\Models\Payment;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Services\Delivery\FailedDelivery;
 use App\Services\MobileApp\AppCourier;
 use App\Support\Arabic;
 use Carbon\CarbonImmutable;
@@ -26,10 +28,12 @@ class AdminNews
     /** النوع ← الصفحة، اسم المتغيّر في رابطها، الأيقونة، والرنّة (order أو other: ينتظر جواباً، soft: للعلم، null: بلا رنّة) */
     private const KINDS = [
         'order'     => ['admin.orders', 'order', 'orders', 'order'],
+        'payment'   => ['admin.orders', 'order', 'wallet', 'other'],
         'supply'    => ['admin.suppliers', 'supply', 'suppliers', 'other'],
         'business'  => ['admin.business', 'account', 'business', 'other'],
         'message'   => ['admin.messages', 'message', 'messages', 'other'],
         'cancelled' => ['admin.orders', 'order', 'close', null],
+        'failed'    => ['admin.orders', 'order', 'alert', 'other'],
         'started'   => ['admin.orders', 'order', 'route', 'soft'],
         'delivered' => ['admin.orders', 'order', 'done', 'soft'],
     ];
@@ -48,7 +52,7 @@ class AdminNews
     {
         $read = $this->read($admin);
 
-        return collect([...$this->orders(), ...$this->supplies(), ...$this->business(), ...$this->messages(), ...$this->endings(), ...$this->starts()])
+        return collect([...$this->orders(), ...$this->payments(), ...$this->supplies(), ...$this->business(), ...$this->messages(), ...$this->failures(), ...$this->endings(), ...$this->starts()])
             ->sortByDesc('at')->take(self::SHOWN)
             ->map(function (array $n) use ($read) {
                 [$page, $name, $icon, $tone] = self::KINDS[$n['kind']];
@@ -85,6 +89,14 @@ class AdminNews
                 $this->line([$o->user?->full_name, $o->address?->city, number_format((float) $o->total_price) . ' ليرة']), $o->order_status !== 'pending'))->all();
     }
 
+    /** زبون حوّل شام كاش. كل إرسال جديد تنبيه جديد */
+    private function payments(): array
+    {
+        return Payment::with('order.user')->whereNotNull('sent_at')->latest('sent_at')->limit(self::SHOWN)->get()
+            ->map(fn (Payment $p) => $this->item('payment', $p->order_id, $p->sent_at, 'تحويل شام كاش للطلب ' . $this->number($p->order_id),
+                $this->line([$p->order->user?->full_name, number_format((float) $p->amount) . ' ليرة', $p->status === 'pending' ? 'شيّك حسابك وأكّد' : null]), $p->status !== 'pending', '-r' . $p->sent_at->timestamp))->all();
+    }
+
     private function supplies(): array
     {
         return array_map(fn (array $a) => $this->item('supply', $a['id'], $a['at'], "جواب من {$a['name']}", "{$a['text']} ({$this->number($a['id'])})", $a['handled']), $this->suppliers->answers(self::SHOWN));
@@ -119,6 +131,21 @@ class AdminNews
     {
         return SupportMessage::latest('id')->limit(self::SHOWN)->get()
             ->map(fn (SupportMessage $m) => $this->item('message', $m->id, $m->created_at, "رسالة من {$m->full_name}", $m->subject, $m->status !== 'new'))->all();
+    }
+
+    /** المندوب ما قدر يسلّم: ناطر الأدمن يقرر. كل محاولة تنبيه، والأخيرة وحدها تنتظر */
+    private function failures(): array
+    {
+        $last = [];
+
+        return OrderStatusEvent::with('order.user', 'order.delivery.courier')->where('status', 'failed')->latest('id')->limit(self::SHOWN)->get()
+            ->map(function (OrderStatusEvent $e) use (&$last) {
+                $waiting = ! isset($last[$e->order_id]) && FailedDelivery::of($e->order->delivery, $e->order);
+                $last[$e->order_id] = true;
+
+                return $this->item('failed', $e->order_id, $e->created_at, ($e->order->delivery?->courier?->first_name ?? 'المندوب') . ' ما قدر يسلّم الطلب ' . $this->number($e->order_id),
+                    $this->line([$e->order->user?->full_name, mb_substr((string) $e->note, 9)]), ! $waiting, "-r{$e->id}");
+            })->all();
     }
 
     /** للعلم: زبون لغى طلبه، أو المندوب سلّمه من تطبيقه */

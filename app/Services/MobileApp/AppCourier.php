@@ -4,14 +4,17 @@ namespace App\Services\MobileApp;
 
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\OrderStatusEvent;
 use App\Models\User;
 use App\Services\Admin\AdminCouriers;
+use App\Services\Delivery\FailedDelivery;
 use App\Services\Notify\PageNotices;
 use App\Services\Store\Contracts\OrderService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * مندوب التوصيل في التطبيق: طلباته، تغيير المرحلة، ومشاركة موقعه أثناء التوصيل فقط.
@@ -41,6 +44,8 @@ class AppCourier
         }
         if ($delivery->courier_id !== $courier->id) {
             app(PageNotices::class)->courierChanged($orderId, $delivery->courier_id, $courier->id);
+        } elseif (FailedDelivery::of($delivery, $delivery->order)) {
+            app(PageNotices::class)->courierAgain($orderId, $courier->id);
         }
         $delivery->update(['courier_id' => $courier->id, 'assigned_by' => $by, 'assigned_at' => now(), 'delivery_status' => $delivery->order->order_status === 'out_for_delivery' ? 'on_the_way' : 'assigned']);
 
@@ -115,9 +120,34 @@ class AppCourier
         ];
     }
 
+    /** ما قدر يسلّمه: الطلب يبقى معه، والمتجر يصله الخبر ويقرر، والزبون لا يرى موقعه بعدها */
+    public function fail(User $courier, int $assignmentId, string $reason, ?string $note = null): array
+    {
+        DB::transaction(function () use ($courier, $assignmentId, $reason, $note) {
+            Delivery::whereKey($assignmentId)->lockForUpdate()->first();   // كبستين ورا بعض = خبر واحد
+            $d = $this->mine($courier, $assignmentId);
+            if (! isset(FailedDelivery::REASONS[$reason]) || ! in_array($this->stage($d), ['out_for_delivery', 'arrived'], true) || FailedDelivery::of($d, $d->order)) {
+                throw new AppError('INVALID_STATUS_TRANSITION', 409, __('لا يمكن الانتقال إلى هذه المرحلة الآن.'));
+            }
+            $note = mb_substr(trim((string) $note), 0, 200) ?: null;
+            $d->update(['delivery_status' => 'failed', 'failed_at' => now(), 'failed_reason' => $reason, 'failed_note' => $note]);
+            OrderStatusEvent::create(['order_id' => $d->order_id, 'status' => 'failed', 'note' => 'courier: ' . implode('، ', array_filter([FailedDelivery::REASONS[$reason][0], $note]))]);
+        });
+        $d = $this->mine($courier, $assignmentId);
+        $this->track($d, ['active' => false, 'startedAt' => null, 'endedAt' => now()->toIso8601ZuluString(), 'arrivedAt' => null, 'location' => null]);
+        $this->moved();
+
+        return $this->item($d);
+    }
+
     public function setStatus(User $courier, int $assignmentId, string $status): array
     {
         $d = $this->mine($courier, $assignmentId);
+        if ($status === 'out_for_delivery' && FailedDelivery::of($d, $d->order)) {
+            $this->again($d);
+
+            return $this->item($d);
+        }
         if (! in_array($status, self::NEXT[$this->stage($d)] ?? [], true)) {
             throw new AppError('INVALID_STATUS_TRANSITION', 409, __('لا يمكن الانتقال إلى هذه المرحلة الآن.'));
         }
@@ -142,6 +172,9 @@ class AppCourier
         $d = $this->mine($courier, $assignmentId);
         if (! in_array($this->stage($d), ['out_for_delivery', 'arrived'], true)) {
             throw new AppError('TRACKING_NOT_ALLOWED', 409, __('ابدأ التوصيل أولاً ثم شارك موقعك.'));
+        }
+        if (FailedDelivery::of($d, $d->order)) {
+            $this->again($d);
         }
         // المندوب يتوجه لزبون واحد: البقية لا يرون موقعه وهو رايح لغيرهم
         foreach ($this->own($courier)->whereKeyNot($d->id)->whereHas('order', fn ($q) => $q->where('order_status', 'out_for_delivery'))->get() as $other) {
@@ -188,6 +221,7 @@ class AppCourier
 
         return [
             'stage'     => $this->stage($d),
+            'failed'    => $this->failed($d),
             'name'      => $d->courier->full_name,
             'phone'     => $d->courier->phone,
             'active'    => $tracking['active'],
@@ -216,6 +250,13 @@ class AppCourier
     public function lastMove(): ?string
     {
         return Cache::get('courier-last-move');
+    }
+
+    /** رجع يجرّب بعد «ما قدرت سلّم» */
+    private function again(Delivery $d): void
+    {
+        $d->update(['delivery_status' => 'on_the_way']);
+        $this->moved();
     }
 
     private function moved(): void
@@ -248,6 +289,7 @@ class AppCourier
             'orderReference'    => '#' . $d->order_id,
             'orderStatus'       => ['delivered' => 'fulfilled', 'cancelled' => 'cancelled'][$d->order->order_status] ?? 'pending_confirmation',
             'status'            => $this->stage($d),
+            'failed'            => $this->failed($d),
             'trackingActive'    => $tracking['active'],
             'trackingStartedAt' => $tracking['startedAt'],
             'trackingEndedAt'   => $tracking['endedAt'],
@@ -259,6 +301,14 @@ class AppCourier
             'latestLocation'    => $this->location($d),
             'updatedAt'         => now()->toIso8601ZuluString(),
         ];
+    }
+
+    /** المرحلة تبقى out_for_delivery حتى لا تتعطل نسخة قديمة من التطبيق، وهذا الحقل يقول إن التسليم ما صار */
+    private function failed(Delivery $d): ?array
+    {
+        $failed = FailedDelivery::of($d, $d->order);
+
+        return $failed === null ? null : ['reasonAr' => $failed['ar'], 'reasonEn' => $failed['en'], 'note' => $failed['note'], 'customerAr' => $failed['customer']['ar'], 'customerEn' => $failed['customer']['en'], 'at' => $failed['at']->toIso8601ZuluString()];
     }
 
     private function place(Delivery $d): array

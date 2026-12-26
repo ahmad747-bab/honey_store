@@ -1,7 +1,7 @@
 {{-- بطاقات المندوب (تنبدّل مكانها بلا إعادة تحميل). المتغيرات من CourierPortal::page --}}
 @php
     use App\Support\Arabic;
-    $label = fn ($o) => $o['stage'] === 'arrived' ? 'وصلت عالعنوان' : ($o['live'] ? 'بالطريق' : ($o['stage'] === 'out_for_delivery' ? 'معك' : 'لسا بالمتجر'));
+    $label = fn ($o) => $o['failed'] ? 'ما تسلّم' : ($o['stage'] === 'arrived' ? 'وصلت عالعنوان' : ($o['live'] ? 'بالطريق' : ($o['stage'] === 'out_for_delivery' ? 'معك' : 'لسا بالمتجر')));
     $shop = false;
 @endphp
 <dl class="trio go-sum">
@@ -20,7 +20,7 @@
         <div class="go-head">
             <x-admin.avatar :name="$o['name']" />
             <div><h2 id="t{{ $o['id'] }}">{{ $o['name'] }}</h2><small>طلب <bdi>#{{ $o['order'] }}</bdi> <span data-away></span></small></div>
-            <span class="pill go-{{ $o['stage'] === 'arrived' ? 'here' : ($o['live'] ? 'on' : ($o['stage'] === 'out_for_delivery' ? 'with' : 'shop')) }}">{{ $label($o) }}</span>
+            <span class="pill go-{{ $o['failed'] ? 'back' : ($o['stage'] === 'arrived' ? 'here' : ($o['live'] ? 'on' : ($o['stage'] === 'out_for_delivery' ? 'with' : 'shop'))) }}">{{ $label($o) }}</span>
         </div>
 
         @if ($o['live'])
@@ -28,6 +28,7 @@
         @endif
 
         <div class="go-place"><x-admin.icon name="pin" :size="20" /><p>{{ $o['place'] ?: 'بلا عنوان، اتصل بالزبون' }}@if ($o['details'])<small>{{ $o['details'] }}</small>@endif</p></div>
+        @if ($o['failed'])<p class="said go-why"><b>{{ $o['failed']['reason'] }}</b>@if ($o['failed']['note'])، {{ $o['failed']['note'] }}@endif<small>خبّرنا المتجر {{ $o['failed']['time'] }}. خلّي الطلب معك لحتى يرد عليك.</small></p>@endif
         @if ($o['notes'])<p class="said"><b>ملاحظة الزبون:</b> {{ $o['notes'] }}</p>@endif
 
         <div class="go-acts">
@@ -46,7 +47,10 @@
         </details>
 
         <div class="go-do">
-            @if ($o['stage'] === 'arrived')
+            @if ($o['failed'])
+                <button type="button" class="btn big" data-step="start"><x-admin.icon name="route" />رايح أجرّب مرة تانية</button>
+                <button type="button" class="ghost" data-step="ask">سلّمت الطلب</button>
+            @elseif ($o['stage'] === 'arrived')
                 <button type="button" class="btn big" data-step="ask"><x-admin.icon name="done" />سلّمت الطلب</button>
             @elseif ($o['live'])
                 <button type="button" class="btn big" data-step="arrived"><x-admin.icon name="pin" />وصلت عالعنوان</button>
@@ -56,6 +60,9 @@
                 <button type="button" class="ghost" data-step="ask">سلّمت الطلب</button>
             @else
                 <button type="button" class="btn big" data-step="start"><x-admin.icon name="route" />استلمته وبلّشت التوصيل</button>
+            @endif
+            @if (! $o['failed'] && in_array($o['stage'], ['out_for_delivery', 'arrived'], true))
+                <button type="button" class="go-miss" data-step="miss">ما قدرت سلّم</button>
             @endif
         </div>
     </section>
