@@ -80,7 +80,7 @@ const copy = {
     backToOrder: 'تفاصيل الطلب',
     home: 'العودة للرئيسية',
     cancel: 'إلغاء الطلب',
-    cancelPrompt: 'متأكد بدك تلغي الطلب؟',
+    cancelPrompt: 'متأكد بدك تلغي الطلب؟ إذا كنت دافع حقه، منرجّعلك ياه.',
     cancelError: 'تعذر إلغاء الطلب.',
     loading: 'جارٍ تحميل بيانات التتبع...',
     missing: 'لم يتم العثور على رقم الطلب.',
@@ -137,7 +137,7 @@ const copy = {
     backToOrder: 'Order details',
     home: 'Back to home',
     cancel: 'Cancel order',
-    cancelPrompt: 'Cancel this order and restore its reserved stock?',
+    cancelPrompt: 'Cancel this order? If you already paid for it, we return the money.',
     cancelError: 'The order could not be cancelled.',
     loading: 'Loading tracking data...',
     missing: 'An order reference is missing.',
@@ -685,7 +685,7 @@ export default function OrderTrackingScreen() {
                     },
                   ]}
                 >
-                  {text.cancelledNotice}
+                  {[text.cancelledNotice, isArabic ? snapshot?.paymentNoteAr : snapshot?.paymentNoteEn].filter(Boolean).join('\n')}
                 </Text>
               </View>
             ) : isDelivered ? (

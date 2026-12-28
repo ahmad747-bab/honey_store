@@ -34,6 +34,8 @@ export type OrderRow = {
   payment: Payment;
   /** The customer says the Sham Cash transfer was made; the store has not confirmed it. */
   sent: boolean;
+  /** A cancelled order: `owed` = its money must go back, `check` = the customer says they paid, nobody checked yet. */
+  refund?: 'owed' | 'check' | null;
   courier: string | null;
   arrived: boolean;
   /** The courier could not deliver it; the store decides what is next. */
@@ -55,6 +57,8 @@ export type OrderFile = OrderRow & {
   transfer: { state: string; number: string | null; when: string | null; receipt: { url: string; image: boolean } | null } | null;
   courierId: number | null;
   discount: number;
+  /** Part of the total. Null: an order without a fixed fee. */
+  deliveryFee: number | null;
   lines: Array<{ name: string; size: string; qty: number; sum: number; image: string | null }>;
   events: Array<{ label: string; by: string; reason: string | null; time: string }>;
   couriers: Array<{ id: number; name: string; open: number }>;

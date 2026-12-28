@@ -69,7 +69,7 @@ const POLICY = [
   { ar: ['مين بيشوفها', 'فريق المتجر، والمندوب بيشوف الاسم والرقم والعنوان للطلب اللي معه بس. ما منبيع بياناتك. والأسئلة اللي بتكتبها للمساعد بتمر على خدمة ذكاء اصطناعي ليقدر يجاوبك.'], en: ['Who sees it', 'The store team. The courier sees only the name, number and address of the order they carry. We do not sell your data. Questions you type to the assistant go through an AI service so it can answer.'] },
   { ar: ['الموقع والكاميرا', 'موقعك منستعمله بس لما تختاره للعنوان، والكاميرا بس لما تمسح عبوة أو تصوّر وثيقة.'], en: ['Location and camera', 'We use your location only when you pick it for an address, and the camera only when you scan a jar or photograph a document.'] },
   { ar: ['بدك تعدّل أو تحذف', 'عدّل بياناتك من حسابك، وإذا بدك نحذف الحساب راسلنا من «تواصل معنا».'], en: ['Change or delete', 'Edit your details in your account. To delete the account, write to us from “Contact Us”.'] },
-  { ar: ['شروط الطلب', 'فيك تلغي الطلب قبل ما نبلّش نجهّزه. رسوم التوصيل بيخبرك فيها المتجر، والدفع كاش عند الاستلام أو شام كاش.'], en: ['Order terms', 'You can cancel before we start preparing. The store tells you the delivery fee. Payment is cash on delivery or Sham Cash.'] },
+  { ar: ['شروط الطلب', 'فيك تلغي الطلب قبل ما نبلّش نجهّزه. رسوم التوصيل حسب المحافظة، وبتبين بالفاتورة قبل ما تأكّد الطلب، والدفع كاش عند الاستلام أو شام كاش.'], en: ['Order terms', 'You can cancel before we start preparing. The delivery fee depends on your governorate and shows on the bill before you confirm. Payment is cash on delivery or Sham Cash.'] },
 ];
 
 export function PrivacyView({ locale, onBack }: { locale: Locale; onBack: () => void }) {

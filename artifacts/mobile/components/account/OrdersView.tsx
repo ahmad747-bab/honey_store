@@ -491,6 +491,7 @@ export function OrderDetailView({
   const [addedCount, setAddedCount] = useState(0);
   const [needsPriceReview, setNeedsPriceReview] = useState(false);
   const order = q.data;
+  const moneyNote = order?.refundState || order?.status === 'cancelled' ? (d.isArabic ? order.paymentNoteAr : order.paymentNoteEn) : null;
 
   const reorder = async () => {
     if (!order || running.current) return;
@@ -574,7 +575,7 @@ export function OrderDetailView({
               {order.items.length ? order.items.map((item, index) => <ProductRow key={`${item.slug}-${index}`} locale={locale} item={item} index={index} />) : <Text style={[s.body, { color: c.mutedForeground, textAlign: d.textAlign }]}>{d.t('لا توجد منتجات مسجلة لهذا الطلب.', 'No recorded products for this order.')}</Text>}
               <View style={[detailStyles.separator, { backgroundColor: c.border }]} />
               <DetailLine locale={locale} title={d.t('المجموع الفرعي', 'Subtotal')} value={formatSyp(order.subtotalSyp, locale)} />
-              <DetailLine locale={locale} title={d.t('رسوم التوصيل', 'Delivery fee')} value={Number(order.deliveryFeeSyp) === 0 ? d.t('بيخبرك فيها المتجر', 'The store tells you') : formatSyp(order.deliveryFeeSyp, locale)} />
+              <DetailLine locale={locale} title={d.t('رسوم التوصيل', 'Delivery fee')} value={Number(order.deliveryFeeSyp) > 0 ? formatSyp(order.deliveryFeeSyp, locale) : order.deliveryFeeKnown ? d.t('مجاني', 'Free') : d.t('بيخبرك فيها المتجر', 'The store tells you')} />
               {Number(order.discountSyp) > 0 ? <DetailLine locale={locale} title={d.t('الخصم', 'Discount')} value={`−${formatSyp(order.discountSyp, locale)}`} /> : null}
               <View style={[detailStyles.totalRow, { borderTopColor: c.border, flexDirection: d.row }]}>
                 <Text style={[detailStyles.totalLabel, { color: c.foreground, textAlign: d.textAlign }]}>{d.t('الإجمالي', 'Total')}</Text>
@@ -609,6 +610,7 @@ export function OrderDetailView({
               <DetailLine locale={locale} title={d.t('حالة الدفع', 'Payment status')} value={paymentStatusCopy(order.paymentStatus, locale)} />
               {order.paymentConfirmedAt ? <DetailLine locale={locale} title={d.t('وقت تأكيد استلام المبلغ', 'Payment receipt confirmed')} value={formatOrderDateTime(order.paymentConfirmedAt, locale)} /> : null}
               {order.paymentStatus === 'unpaid' && order.status !== 'cancelled' && order.paymentMethodCode === 'cash_on_delivery' ? <Notice locale={locale} text={d.t('بتدفع كاش للمندوب لما يوصلك الطلب.', 'You pay the courier in cash when the order arrives.')} /> : null}
+              {moneyNote ? <Notice locale={locale} text={moneyNote} tone={order.refundState === 'returned' ? 'success' : 'info'} /> : null}
               <ShamCashSteps order={order} locale={locale} />
             </Card>
 

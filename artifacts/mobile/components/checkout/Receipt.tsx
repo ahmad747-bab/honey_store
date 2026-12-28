@@ -48,7 +48,7 @@ export function Receipt({
           good: true,
         }]
       : []),
-    { key: 'delivery', label: t('التوصيل', 'Delivery'), value: deliveryFee === null ? t('بيحدده المتجر', 'Set by the store') : money(deliveryFee) },
+    { key: 'delivery', label: t('التوصيل', 'Delivery'), value: deliveryFee === null ? t('بيحدده المتجر', 'Set by the store') : Number(deliveryFee) === 0 ? t('مجاني', 'Free') : money(deliveryFee) },
   ];
 
   return (

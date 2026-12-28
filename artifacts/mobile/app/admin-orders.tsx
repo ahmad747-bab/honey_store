@@ -9,7 +9,8 @@ import { count, money, type OrderFile, type OrderRow, type Payment } from '@/lib
 
 const STATUS: Record<string, Tone> = { pending: 'amber', preparing: 'clay', out_for_delivery: 'teal', delivered: 'green', cancelled: 'red' };
 const NEXT: Record<string, string> = { preparing: 'بلّش التجهيز', out_for_delivery: 'سلّمه للمندوب', delivered: 'وصل للزبون' };
-const PAY: Record<Payment, [string, Tone]> = { cash: ['عند الاستلام', 'plain'], waiting: ['الدفعة ناطرة', 'amber'], paid: ['مدفوع', 'green'], refunded: ['مسترد', 'red'], failed: ['بلا دفع', 'plain'] };
+const PAY: Record<Payment, [string, Tone]> = { cash: ['عند الاستلام', 'plain'], waiting: ['الدفعة ناطرة', 'amber'], paid: ['مدفوع', 'green'], refunded: ['رجعت مصاريه', 'plain'], failed: ['بلا دفع', 'plain'] };
+const REFUND: Record<'owed' | 'check', string> = { owed: 'لازم ترجع مصاريه', check: 'قال إنه حوّل، شيّك حسابك' };
 
 function OrderLine({ order }: { order: OrderRow }) {
   return (
@@ -22,7 +23,8 @@ function OrderLine({ order }: { order: OrderRow }) {
       <Row gap={6} style={{ flexWrap: 'wrap' }}>
         <Pill label={order.arrived ? 'المندوب عالباب' : order.label} tone={STATUS[order.status]} />
         {order.failed ? <Pill icon="alert-circle-outline" label="ما قدر يسلّمه" tone="red" /> : order.late ? <Pill icon="clock-alert-outline" label="متأخر" tone="red" /> : null}
-        {order.payment !== 'cash' && order.payment !== 'failed' ? <Pill label={order.sent ? 'حوّل، بدها تأكيد' : PAY[order.payment][0]} tone={PAY[order.payment][1]} /> : null}
+        {order.refund ? <Pill icon="cash-refund" label={REFUND[order.refund]} tone="amber" />
+          : order.payment !== 'cash' && order.payment !== 'failed' ? <Pill label={order.sent ? 'حوّل، بدها تأكيد' : PAY[order.payment][0]} tone={PAY[order.payment][1]} /> : null}
         {order.type ? <Pill label={order.type} /> : null}
       </Row>
       <T numberOfLines={1} size={12} soft>
@@ -65,7 +67,26 @@ function Transfer({ order, transfer, act, busy }: { order: OrderFile; transfer: 
       {transfer.number ? <Facts rows={[['رقم العملية', transfer.number]]} /> : null}
       {transfer.receipt?.image ? <Image accessibilityLabel="صورة التحويل" contentFit="contain" source={{ uri: transfer.receipt.url, headers: { 'ngrok-skip-browser-warning': '1' } }} style={{ width: '100%', height: 220, borderRadius: 14 }} /> : null}
       {transfer.receipt ? <LinkButton icon="open-in-new" label="افتح صورة التحويل" testID="order-receipt" url={transfer.receipt.url} /> : null}
-      {order.sent && order.open ? <Button disabled={busy} icon="alert-circle-outline" kind="danger" label="ما لقيت التحويل، خبّر الزبون" onPress={() => void act(`orders/${order.id}/payment/not-found`)} testID="order-payment-missing" /> : null}
+      {order.sent && order.status !== 'cancelled' ? <Button disabled={busy} icon="alert-circle-outline" kind="danger" label="ما لقيت التحويل، خبّر الزبون" onPress={() => void act(`orders/${order.id}/payment/not-found`)} testID="order-payment-missing" /> : null}
+    </Card>
+  );
+}
+
+/** A cancelled order whose money is with the store, or may be. */
+function Refund({ order, act, busy }: { order: OrderFile; act: Act; busy: boolean }) {
+  const owed = order.refund === 'owed';
+  const amount = `${money(order.total)} ليرة`;
+  return (
+    <Card testID="order-refund">
+      <Row gap={10} style={{ alignItems: 'flex-start' }}>
+        <MaterialCommunityIcons color="#b3261e" name="cash-refund" size={24} />
+        <View style={{ flex: 1 }}>
+          <T size={15} weight="bold">{owed ? `رجّع ${amount} لـ${order.name}` : `شيّك إذا وصلك ${amount} من ${order.name}`}</T>
+          <T size={12.5} soft>{owed ? 'الطلب انلغى بعد ما اندفع. رجّعله المبلغ من تطبيق شام كاش، وبعدها اكبس الزر ليوصله خبر.' : 'قال إنه حوّل، وانلغى الطلب قبل ما تتأكد الدفعة. إذا وصل المبلغ رجّعله ياه.'}</T>
+        </View>
+      </Row>
+      <Button busy={busy} icon="check-bold" label={owed ? 'رجّعت المبلغ' : 'وصل ورجّعته'} onPress={() => void act(`orders/${order.id}/refund`)} testID="order-refunded" />
+      {owed ? null : <Button disabled={busy} kind="danger" label="ما وصل شي، خبّر الزبون" onPress={() => void act(`orders/${order.id}/payment/not-found`)} testID="order-nothing-came" />}
     </Card>
   );
 }
@@ -74,9 +95,11 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
   const [courier, setCourier] = useState<number | null>(order.courierId);
   const [reason, setReason] = useState<string | null>(null);
   const couriers = order.couriers.map((c) => ({ value: c.id, label: c.name, hint: `معه ${c.open}` }));
-  const owes = order.payment === 'waiting' && order.open;
+  const owes = order.payment === 'waiting' && order.status !== 'cancelled';
   const handover = order.next === 'out_for_delivery';
-  const advance = (paid = false) => act(`orders/${order.id}/advance`, { from: order.status, paid, ...(handover ? { courier } : {}) });
+  const asksPayment = owes && (handover || order.next === 'preparing');   // before it is prepared, and before it leaves the store
+  const label = NEXT[order.next ?? ''] ?? 'الخطوة التالية';
+  const advance = (answer: { paid?: true; unpaid?: true } = {}) => act(`orders/${order.id}/advance`, { from: order.status, ...answer, ...(handover ? { courier } : {}) });
   return (
     <>
       <View style={{ gap: 5 }}>
@@ -88,6 +111,7 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
       </View>
       {order.status !== 'cancelled' ? <Steps steps={order.steps} /> : null}
 
+      {order.refund ? <Refund act={act} busy={busy} order={order} /> : null}
       {order.transfer ? <Transfer act={act} busy={busy} order={order} transfer={order.transfer} /> : null}
 
       {order.failed ? (
@@ -112,24 +136,24 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
               {couriers.length ? <Choices onChange={setCourier} options={couriers} testID="courier" value={courier} /> : <T size={12} soft>ما في مندوبين لسا. ضيفهم من لوحة الموقع.</T>}
             </>
           ) : null}
-          {owes && order.next === 'preparing' ? (
+          {asksPayment ? (
             <>
               <Row gap={10} style={{ alignItems: 'flex-start' }}>
                 <MaterialCommunityIcons color="#b3261e" name="alert-circle-outline" size={24} />
                 <View style={{ flex: 1 }} testID="order-owes">
                   <T size={15} weight="bold">{order.sent ? 'تأكد من التحويل بحسابك' : 'دفعة شام كاش ما تأكدت لسا'}</T>
-                  <T size={12.5} soft>{`شيّك إذا وصلك ${money(order.total)} ليرة من ${order.name} قبل ما تبلّش التجهيز.`}</T>
+                  <T size={12.5} soft>{`شيّك إذا وصلك ${money(order.total)} ليرة من ${order.name} قبل ما ${handover ? 'يطلع الطلب من المتجر، لأنه المندوب ما بياخد منه كاش' : 'تبلّش التجهيز'}.`}</T>
                 </View>
               </Row>
-              <Button busy={busy} icon="cash-check" label="وصلت الدفعة، بلّش التجهيز" onPress={() => void advance(true)} testID="order-advance-paid" />
-              <Button disabled={busy} kind="quiet" label="بلّش التجهيز والدفعة بعدين" onPress={() => void advance()} testID="order-advance" />
+              <Button busy={busy} disabled={handover && courier === null} icon="cash-check" label={`وصلت الدفعة، ${label}`} onPress={() => void advance({ paid: true })} testID="order-advance-paid" />
+              <Button disabled={busy || (handover && courier === null)} kind="quiet" label={`${label} والدفعة بعدين`} onPress={() => void advance({ unpaid: true })} testID="order-advance" />
             </>
           ) : (
-            <Button busy={busy} disabled={handover && courier === null} icon="check-bold" kind={order.failed ? 'quiet' : undefined} label={NEXT[order.next] ?? 'الخطوة التالية'} onPress={() => void advance()} testID="order-advance" />
+            <Button busy={busy} disabled={handover && courier === null} icon="check-bold" kind={order.failed ? 'quiet' : undefined} label={label} onPress={() => void advance()} testID="order-advance" />
           )}
-          {owes && order.next !== 'preparing' ? <Button disabled={busy} icon="cash-check" kind="quiet" label="وصلت دفعة شام كاش" onPress={() => void act(`orders/${order.id}/payment`)} testID="order-payment" /> : null}
         </Card>
       ) : null}
+      {owes && !asksPayment ? <Button disabled={busy} icon="cash-check" kind="quiet" label="وصلت دفعة شام كاش" onPress={() => void act(`orders/${order.id}/payment`)} testID="order-payment" /> : null}
 
       <Card>
         <Row>
@@ -158,7 +182,7 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
             <T weight="bold">{money(line.sum)}</T>
           </Row>
         ))}
-        <Facts rows={[['خصم خليتي', order.discount > 0 ? `${money(order.discount)} ليرة` : null], ['الدفع', order.payment === 'cash' ? order.method : `${order.method}، ${PAY[order.payment][0]}`]]} />
+        <Facts rows={[['خصم خليتي', order.discount > 0 ? `${money(order.discount)} ليرة` : null], ['التوصيل', order.deliveryFee == null ? null : order.deliveryFee > 0 ? `${money(order.deliveryFee)} ليرة` : 'مجاني'], ['الدفع', order.payment === 'cash' ? order.method : `${order.method}، ${order.refund ? REFUND[order.refund] : PAY[order.payment][0]}`]]} />
         <Row style={{ justifyContent: 'space-between' }}>
           <T size={15} weight="bold">الإجمالي</T>
           <T size={18} weight="bold">{`${money(order.total)} ليرة`}</T>
@@ -185,7 +209,8 @@ function OrderDetails({ order, act, busy }: { order: OrderFile; act: Act; busy: 
         <Fold danger icon="close-circle-outline" testID="order-cancel-open" title="إلغاء الطلب">
           <T size={12} soft>شو السبب؟</T>
           <Choices onChange={setReason} options={order.reasons.map((value) => ({ value, label: value }))} testID="reason" value={reason} />
-          {order.payment === 'paid' ? <T size={12} soft>{`الزبون دافع ${money(order.total)} ليرة. رجّعله المبلغ قبل الإلغاء.`}</T> : null}
+          {order.payment === 'paid' ? <T size={12} soft>{`الزبون دافع ${money(order.total)} ليرة. بعد الإلغاء رجّعله المبلغ، واكبس «رجّعت المبلغ» ليوصله خبر.`}</T>
+            : order.sent ? <T size={12} soft>الزبون قال إنه حوّل. بعد الإلغاء شيّك حسابك: إذا وصل المبلغ رجّعله ياه.</T> : null}
           <Button busy={busy} disabled={reason === null} kind="danger" label="ألغِ الطلب ورجّع الكمية للمخزون" onPress={() => void act(`orders/${order.id}/cancel`, { from: order.status, reason })} testID="order-cancel" />
         </Fold>
       ) : null}
@@ -203,6 +228,7 @@ export default function AdminOrdersScreen() {
         { key: 'failed', label: 'ما تسلّمت', alert: true },
         { key: 'late', label: 'متأخرة', alert: true },
         { key: 'unpaid', label: 'دفعات ناطرة', alert: true },
+        { key: 'refund', label: 'لازم ترجع مصاريها', alert: true },
         { key: 'pending', label: 'جديدة' },
         { key: 'preparing', label: 'عم تتجهز' },
         { key: 'out_for_delivery', label: 'مع المندوب' },

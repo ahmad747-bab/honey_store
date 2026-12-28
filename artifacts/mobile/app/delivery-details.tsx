@@ -363,6 +363,8 @@ export default function DeliveryDetailsScreen() {
   };
 
   const next = data ? (failed ? 'out_for_delivery' : nextStage(data.status)) : null;
+  // Paid by Sham Cash and not confirmed: it stays in the store until the admin answers.
+  const held = Boolean(data?.awaitsPayment) && !failed && next === 'out_for_delivery';
   const isCancelled = data?.status === 'cancelled' || data?.orderStatus === 'cancelled';
   const isDelivered = data?.status === 'delivered';
   const destinationPoint = data?.destination ?? null;
@@ -512,19 +514,21 @@ export default function DeliveryDetailsScreen() {
 
         {!isCancelled && !isDelivered ? (
           <View
-            style={[styles.dueCard, { backgroundColor: due ? colors.secondary : colors.success, borderColor: due ? colors.primary : colors.border, flexDirection: isArabic ? 'row-reverse' : 'row' }]}
+            style={[styles.dueCard, { backgroundColor: due || held ? colors.secondary : colors.success, borderColor: due || held ? colors.primary : colors.border, flexDirection: isArabic ? 'row-reverse' : 'row' }]}
             testID="delivery-details-due"
           >
-            <MaterialCommunityIcons name={due ? 'cash' : 'check-circle-outline'} size={26} color={due ? colors.primary : colors.successForeground} />
+            <MaterialCommunityIcons name={due ? 'cash' : held ? 'cash-clock' : 'check-circle-outline'} size={26} color={due || held ? colors.primary : colors.successForeground} />
             <View style={styles.recipientCopy}>
-              <Text style={[styles.dueLabel, { color: due ? colors.secondaryForeground : colors.successForeground, textAlign: isArabic ? 'right' : 'left' }]}>
+              <Text style={[styles.dueLabel, { color: due || held ? colors.secondaryForeground : colors.successForeground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {due
                   ? isArabic ? 'بتستلم من الزبون كاش' : 'Collect in cash'
                   : data.isPaid
                     ? isArabic ? 'الطلب مدفوع' : 'Already paid'
-                    : isArabic ? 'الدفع شام كاش للمتجر' : 'Paid to the store by Sham Cash'}
+                    : held
+                      ? isArabic ? 'دفعته ما تأكدت لسا' : 'Its payment is not confirmed yet'
+                      : isArabic ? 'الدفع شام كاش للمتجر' : 'Paid to the store by Sham Cash'}
               </Text>
-              <Text style={[styles.dueAmount, { color: due ? colors.foreground : colors.successForeground, textAlign: isArabic ? 'right' : 'left' }]}>
+              <Text style={[styles.dueAmount, { color: due || held ? colors.foreground : colors.successForeground, textAlign: isArabic ? 'right' : 'left' }]}>
                 {due ? formatSypAmount(data.dueSyp, locale) : isArabic ? 'ما بتاخد كاش' : 'Take no cash'}
               </Text>
             </View>
@@ -674,7 +678,14 @@ export default function DeliveryDetailsScreen() {
               ) : null}
             </View>
           ) : null}
-          {next && !isCancelled && !isDelivered && !confirmDelivery && !(askingWhy && onTheRoad) ? (
+          {held && !isCancelled ? (
+            <View style={[styles.feedback, { backgroundColor: colors.secondary }]} testID="delivery-details-held">
+              <MaterialCommunityIcons name="cash-clock" size={17} color={colors.secondaryForeground} />
+              <Text style={[styles.feedbackText, { color: colors.secondaryForeground }]}>
+                {isArabic ? 'لا تاخده هلأ: ناطرين المتجر يأكد وصول دفعته. بس تتأكد بيطلعلك زر التوصيل هون.' : 'Do not take it yet: the store is still confirming its payment. The delivery button shows here after that.'}
+              </Text>
+            </View>
+          ) : next && !isCancelled && !isDelivered && !confirmDelivery && !(askingWhy && onTheRoad) ? (
             <>
               <ActionButton
                 label={failed ? (isArabic ? 'رايح أجرّب مرة تانية' : 'I am trying again') : stageActionLabel(data.status, locale)}

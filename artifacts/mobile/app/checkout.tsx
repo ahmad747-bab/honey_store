@@ -294,6 +294,7 @@ export default function CheckoutScreen() {
             selectedPaymentCode as CreateOrderRequest['paymentMethodCode'],
           idempotencyKey,
           acceptPriceChanges,
+          ...(selectedMethod.estimatedTotalSyp ? { expectedTotalSyp: selectedMethod.estimatedTotalSyp } : {}),
         },
       });
       idempotencyKeyRef.current = null;

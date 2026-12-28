@@ -275,9 +275,9 @@ export default function AssistantScreen() {
       }
       case 'cancel_order':
         try {
-          await cancelOrder.mutateAsync({ orderId: action.orderId });
+          const cancelled = await cancelOrder.mutateAsync({ orderId: action.orderId });
           void queryClient.invalidateQueries({ queryKey: getListMyOrdersQueryKey() });
-          say(t('✅ تم إلغاء الطلب.', '✅ The order was cancelled.'));
+          say([t('✅ تم إلغاء الطلب.', '✅ The order was cancelled.'), t(cancelled.paymentNoteAr ?? '', cancelled.paymentNoteEn ?? '')].filter(Boolean).join('\n'));
           return true;
         } catch {
           say(

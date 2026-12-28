@@ -24,8 +24,8 @@ import {
 import { getAuthErrorMessage } from '@/lib/authErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
 
-const OTP_LENGTH = 4;
-const RESEND_DELAY_SECONDS = 45;
+const OTP_LENGTH = 6;
+const RESEND_DELAY_SECONDS = 60;
 
 function normalizeDigits(value: string) {
   const westernDigits = value
@@ -86,7 +86,7 @@ export default function OtpVerificationScreen() {
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const cardWidth = Math.min(Math.max(width * 0.68, 320), 420, width - 32);
-  const boxSize = Math.max(50, Math.min(66, (cardWidth - 48 - 36) / 4));
+  const boxSize = Math.min(52, (cardWidth - 48 - (OTP_LENGTH - 1) * 8) / OTP_LENGTH);
   const resolvedContactType =
     pendingVerification?.channel ?? (contactType === 'email' ? 'email' : 'phone');
   const displayedContact = pendingVerification
@@ -95,7 +95,7 @@ export default function OtpVerificationScreen() {
       ? '•• ••• ••••'
       : '••••••@••••.com';
 
-  const [digits, setDigits] = useState<string[]>(['', '', '', '']);
+  const [digits, setDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [feedbackType, setFeedbackType] = useState<
@@ -166,8 +166,8 @@ export default function OtpVerificationScreen() {
     if (code.length !== OTP_LENGTH) {
       setFeedback(
         isArabic
-          ? 'أدخل الأرقام الأربعة لإكمال التحقق.'
-          : 'Enter all four digits to continue.',
+          ? 'أدخل الأرقام الستة لإكمال التحقق.'
+          : 'Enter all six digits to continue.',
       );
       setFeedbackType('error');
       return;
@@ -357,8 +357,8 @@ export default function OtpVerificationScreen() {
               ]}
             >
               {isArabic
-                ? `أدخل رمز التحقق المكوّن من 4 أرقام لـ\n${displayedContact}`
-                : `Enter the 4-digit code for\n${displayedContact}`}
+                ? `أدخل رمز التحقق المكوّن من 6 أرقام لـ\n${displayedContact}`
+                : `Enter the 6-digit code for\n${displayedContact}`}
             </Text>
             {/* The server sends the code here only while the store has no real e-mail connected. */}
             {pendingVerification?.delivery?.developmentCode ? (
@@ -379,7 +379,7 @@ export default function OtpVerificationScreen() {
 
             <View
               accessibilityLabel={
-                isArabic ? 'أربعة أرقام لرمز التحقق' : 'Four-digit verification code'
+                isArabic ? 'ستة أرقام لرمز التحقق' : 'Six-digit verification code'
               }
               style={styles.codeRow}
               testID="otp-code-inputs"
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 8,
   },
   digitInput: {
     borderWidth: 1,

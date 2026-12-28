@@ -1616,6 +1616,8 @@ export interface CreateOrderRequest {
      */
   idempotencyKey: string;
   acceptPriceChanges?: boolean;
+  /** The total the customer saw, delivery included. The server answers PRICE_CHANGED when it is no longer right. */
+  expectedTotalSyp?: string;
 }
 
 export interface OrderItem {
@@ -1680,6 +1682,13 @@ export interface ShamCashPayment {
 export interface OrderDetails {
   /** Null for other payment methods and for cancelled orders. */
   shamCash: ShamCashPayment | null;
+  /** One ready sentence about the money: when to pay before, or what happens to it after a cancellation. */
+  paymentNoteAr?: string | null;
+  paymentNoteEn?: string | null;
+  /** An unpaid Sham Cash order is cancelled by itself after this moment. */
+  payBefore?: string | null;
+  /** The money of a cancelled order: the store owes it, is checking for it, returned it, or found none. */
+  refundState?: 'owed' | 'check' | 'returned' | 'nothing' | null;
   stage: OrderStage;
   /** When each stage was reached. */
   stageTimes: Partial<Record<OrderStage, string>>;
@@ -1707,6 +1716,8 @@ export interface OrderDetails {
   itemCount: number;
   subtotalSyp: string;
   deliveryFeeSyp: string;
+  /** False: the store tells the customer the fee (deliveryFeeSyp is then 0.00, which does not mean free). */
+  deliveryFeeKnown?: boolean;
   /**
      * @minimum 0
      * @nullable
@@ -1817,6 +1828,9 @@ export interface OrderTrackingSnapshot {
   /** @nullable */
   etaMinutes: number | null;
   serverTime: string;
+  /** Same sentence as in `OrderDetails`. */
+  paymentNoteAr?: string | null;
+  paymentNoteEn?: string | null;
 }
 
 export interface DeliveryAgentAssignmentItem {
@@ -1838,6 +1852,8 @@ export interface DeliveryAgentAssignmentItem {
   /** Cash the agent collects at the door. "0.00" when nothing is due. */
   dueSyp: string;
   isPaid: boolean;
+  /** Paid by Sham Cash and not confirmed yet: the store must agree before it leaves. */
+  awaitsPayment?: boolean;
   cityAr: string;
   cityEn: string;
   area: string;
@@ -1925,6 +1941,8 @@ export interface DeliveryAgentOrderDetails {
   /** Cash the agent collects at the door. "0.00" when nothing is due. */
   dueSyp: string;
   isPaid: boolean;
+  /** Paid by Sham Cash and not confirmed yet: the store must agree before it leaves. */
+  awaitsPayment?: boolean;
   cityAr: string;
   cityEn: string;
   area: string;

@@ -31,6 +31,7 @@ export function ShamCashSteps({ order, locale }: { order: OrderDetails; locale: 
   if (!pay || pay.state === 'paid') return null;
 
   const amount = formatSypAmount(order.totalSyp, locale);
+  const deadline = order.payBefore ? (ar ? order.paymentNoteAr : order.paymentNoteEn) : null;
   const row = ar ? 'row-reverse' : 'row';
   const text = { color: c.foreground, textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const;
   const account = pay.account;
@@ -99,6 +100,7 @@ export function ShamCashSteps({ order, locale }: { order: OrderDetails; locale: 
       ) : (
         <>
           <Text style={[st.title, text]}>{t(`باقي تدفع ${amount} شام كاش`, `${amount} left to pay by Sham Cash`)}</Text>
+          {deadline ? <Text style={[st.body, text]} testID="sham-cash-deadline">{deadline}</Text> : null}
           {pay.state === 'again' ? (
             <Text accessibilityRole="alert" style={[st.body, text, { color: c.destructive, fontFamily: 'Cairo_700Bold' }]} testID="sham-cash-again">
               {t('ما لقينا تحويلك بحسابنا. تأكد إنه اكتمل، وابعت رقم العملية من جديد.', 'We could not find your transfer. Check that it went through, then send the number again.')}

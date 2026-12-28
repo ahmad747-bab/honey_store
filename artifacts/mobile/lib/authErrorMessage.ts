@@ -83,8 +83,8 @@ const translations: Record<string, { ar: string; en: string }> = {
     en: 'Message delivery is not configured for this environment.',
   },
   EMAIL_SENDER_NOT_CONFIGURED: {
-    ar: 'لم يتم إعداد بريد إرسال رمز التحقق. تواصل مع الدعم لإكمال الإعداد.',
-    en: 'The verification sender is not configured. Contact support for setup.',
+    ar: 'استعادة كلمة المرور من هنا غير متاحة حالياً. راسلنا على واتساب لنساعدك.',
+    en: 'Password reset is not available here right now. Message us on WhatsApp and we will help you.',
   },
   VERIFICATION_DELIVERY_MISCONFIGURED: {
     ar: 'إعدادات إرسال الرسائل غير مكتملة.',
