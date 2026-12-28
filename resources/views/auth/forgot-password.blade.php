@@ -8,6 +8,7 @@
 @endsection
 
 @section('content')
+    @if ($open)
     <p class="text-center text-sm text-gray-600 leading-relaxed">
         <x-t ar="أدخل بريدك الإلكتروني المسجّل وسنرسل لك رمزاً من 6 أرقام لتعيين كلمة مرور جديدة."
              en="Enter your registered email and we'll send you a 6-digit code to set a new password." />
@@ -22,6 +23,15 @@
         </div>
         <button type="submit" class="btn-honey w-full !rounded-xl !py-3.5"><x-t ar="إرسال الرمز" en="Send code" /></button>
     </form>
+    @else
+    {{-- لا إيميل حقيقي بعد: المتجر يعطي الرمز بنفسه من جهازه، بعد أن يتأكد من صاحب الحساب --}}
+    <p class="text-center text-sm text-gray-600 leading-relaxed">
+        <x-t ar="راسلنا على واتساب من رقمك المسجّل لدينا، ونرسل لك رمزاً من 6 أرقام لتعيين كلمة مرور جديدة."
+             en="Message us on WhatsApp from the number on your account and we'll send you a 6-digit code to set a new password." />
+    </p>
+    <a href="https://wa.me/{{ config('services.whatsapp.phone') }}?text={{ rawurlencode('مرحباً، نسيت كلمة مرور حسابي وأريد رمزاً لتعيين كلمة مرور جديدة.') }}" target="_blank" rel="noopener"
+       class="flex justify-center rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold px-5 py-3.5 transition"><x-t ar="راسلنا على واتساب" en="Message us on WhatsApp" /></a>
+    @endif
 
     <div class="flex items-center justify-between text-sm">
         <a href="{{ route('password.reset') }}" class="font-bold text-honey-700 hover:text-honey-900 transition">

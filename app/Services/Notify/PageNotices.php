@@ -13,7 +13,9 @@ use App\Models\User;
 use App\Services\Admin\AdminNews;
 use App\Services\Delivery\CourierPortal;
 use App\Services\Delivery\FailedDelivery;
+use App\Services\Delivery\OrderTracking;
 use App\Services\MobileApp\AppPush;
+use App\Services\Store\ShamCash;
 use App\Support\Arabic;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +45,7 @@ class PageNotices
     public function ownerId(string $owner, ?string $token, ?User $user): ?int
     {
         return match ($owner) {
-            self::SUPPLIER => Supplier::where('token', $token)->value('id'),
+            self::SUPPLIER => Supplier::where('is_active', true)->where('token', $token)->value('id'),
             self::COURIER  => User::where('role', 'courier')->where('is_active', true)->where('courier_token', $token)->value('id'),
             self::ORDER    => Delivery::where('track_token', $token)->value('order_id'),
             default        => $user?->id,
@@ -203,6 +205,7 @@ class PageNotices
             $news = match (true) {
                 $event->status === 'pending' => 'order',
                 $event->status === 'failed'  => 'failed',
+                $event->status === 'cancelled' && $event->note === 'customer' => 'refund',   // يصل فقط إذا بقيت للزبون مصاري عندنا
                 $event->note !== 'courier'   => null,   // الأدمن غيّرها بنفسه
                 default                      => ['out_for_delivery' => 'started', 'delivered' => 'delivered'][$event->status] ?? null,
             };
@@ -211,12 +214,19 @@ class PageNotices
             }
             // الزبون نفسه أنشأ الطلب أو ألغاه الآن: لا داعي لإشعار
             if ($event->status !== 'pending' && $event->note !== 'customer') {
-                $this->customer($event->order_id, $event->status === 'out_for_delivery' && $event->note === 'courier' ? 'coming' : $event->status);
+                $this->customer($event->order_id, match (true) {
+                    $event->status === 'out_for_delivery' && $event->note === 'courier' => 'coming',
+                    ShamCash::expired(collect([$event]))                                => 'expired',
+                    default                                                             => $event->status,
+                });
             }
         });
     }
 
-    /** $stage: حالات الطلب، و paid وصلت دفعته، و unpaid ما لقينا تحويله، و coming المندوب متوجه إليه الآن، و arrived وصل للعنوان، و failed ما قدر يسلّمه */
+    /**
+     * $stage: حالات الطلب، و coming المندوب متوجه إليه الآن، و arrived وصل للعنوان، و failed ما قدر يسلّمه، و expired ألغي وحده لأنه لم يُدفع،
+     * وأخبار المصاري من ShamCash::tellCustomer: paid وصلت دفعته، و unpaid ما لقينا تحويله، و refunded رجعت مصاري طلبه الملغى، و nothing ما وصل شي لطلبه الملغى.
+     */
     public function customer(int $orderId, string $stage): void
     {
         defer(function () use ($orderId, $stage) {
@@ -228,7 +238,7 @@ class PageNotices
             if ($devices->isNotEmpty()) {
                 $this->send($devices, ['tag' => "order-{$orderId}", 'url' => $stage === 'unpaid' ? route('account.orders.pay', $orderId, false) : route('track.page', $d->track_token, false)] + $this->customerWords($stage, $d));
             }
-            if (in_array($stage, ['delivered', 'cancelled'], true)) {
+            if (in_array($stage, ['delivered', 'cancelled', 'expired'], true)) {
                 PageDevice::where('owner', self::ORDER)->where('owner_id', $orderId)->delete();   // خلص الطلب
             }
         });
@@ -240,19 +250,22 @@ class PageNotices
         $id = $d->order_id;
         $name = $d->courier?->first_name;
         [$ar, $en] = [$name ? "المندوب {$name}" : 'المندوب', $name ?: 'The courier'];
-        $due = CourierPortal::due($d->order);
-        $cash = number_format($due);
+        $door = OrderTracking::atDoor($d->order);
+        $amount = number_format((float) $d->order->payment?->amount);
 
         return match ($stage) {
             'preparing'        => ['ar' => ['بدأنا تجهيز طلبك 🍯', "الطلب رقم {$id} سيخرج مع المندوب قريباً."], 'en' => ['We started preparing your order 🍯', "Order {$id} will leave with the courier soon."]],
             'out_for_delivery' => ['ar' => ["طلبك خرج مع {$ar} 🚚", 'عندما يتوجه إليك ستراه على الخريطة. اضغط للمتابعة.'], 'en' => ["{$en} has your order 🚚", 'You will see the courier on the map when it is your turn.']],
             'coming'           => ['ar' => ["{$ar} في الطريق إليك 🚚", 'اضغط لتراه على الخريطة لحظة بلحظة.'], 'en' => ["{$en} is on the way to you 🚚", 'Tap to follow the courier live on the map.']],
-            'arrived'          => ['ar' => ["{$ar} وصل إليك 🏡", $due > 0 ? "جهّز {$cash} ليرة نقداً." : 'طلبك مدفوع، ما عليك إلا استلامه.'], 'en' => ["{$en} has arrived 🏡", $due > 0 ? "Please have {$cash} SYP in cash ready." : 'Your order is paid. Just pick it up.']],
+            'arrived'          => ['ar' => ["{$ar} وصل إليك 🏡", $door['ar']], 'en' => ["{$en} has arrived 🏡", $door['en']]],
             'paid'             => ['ar' => ['وصلتنا دفعتك ✅', "طلبك رقم {$id} مدفوع، وسنبدأ تجهيزه قريباً."], 'en' => ['We received your payment ✅', "Order {$id} is paid. We will start preparing it soon."]],
             'unpaid'           => ['ar' => ['لم نجد تحويلك بعد', "الطلب رقم {$id}: تأكد من رقم العملية وأرسله من جديد."], 'en' => ['We could not find your transfer yet', "Order {$id}: check the transaction number and send it again."]],
             'failed'           => ['ar' => ['لم نتمكن من تسليم طلبك', FailedDelivery::REASONS[$d->failed_reason][2]], 'en' => ['We could not deliver your order', FailedDelivery::REASONS[$d->failed_reason][3]]],
             'delivered'        => ['ar' => ['وصل طلبك 🎉', 'صحتين وعافية! شكراً لاختيارك عسل إسراء الملكي.'], 'en' => ['Your order was delivered 🎉', 'Enjoy! Thank you for choosing Esraa Royal Honey.']],
             'cancelled'        => ['ar' => ["أُلغي طلبك رقم {$id}", 'إن كان بالغلط، تواصل معنا على واتساب.'], 'en' => ["Your order {$id} was cancelled", 'If this was a mistake, contact us on WhatsApp.']],
+            'expired'          => ['ar' => ["أُلغي طلبك رقم {$id}", ShamCash::expiredWords()['ar']], 'en' => ["Your order {$id} was cancelled", ShamCash::expiredWords()['en']]],
+            'refunded'         => ['ar' => ['أعدنا إليك المبلغ 💸', "{$amount} ليرة عن الطلب رقم {$id}، على حسابك في شام كاش."], 'en' => ['We returned your money 💸', "{$amount} SYP for order {$id}, to your Sham Cash account."]],
+            'nothing'          => ['ar' => ["لم نجد تحويلاً للطلب رقم {$id}", 'إن كنت حوّلت المبلغ، راسلنا على واتساب.'], 'en' => ["We found no transfer for order {$id}", 'If you sent the money, message us on WhatsApp.']],
         };
     }
 

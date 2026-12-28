@@ -11,6 +11,7 @@ use App\Services\MobileApp\AppCourier;
 use App\Services\MobileApp\AppError;
 use App\Services\MobileApp\AppPush;
 use App\Services\Notify\PageNotices;
+use App\Services\Store\ShamCash;
 use App\Support\Arabic;
 use App\Support\PublicLink;
 
@@ -124,7 +125,8 @@ class CourierPortal
             'total'   => (float) $order->total_price,
             'due'     => self::due($order),
             'paid'    => $order->payment?->status === 'paid',
-            'lines'   => $order->items->map(fn (OrderItem $i) => ['name' => $i->variant?->product?->name_ar ?? 'منتج', 'size' => (string) $i->variant?->weight_label, 'qty' => (int) $i->quantity])->all(),
+            'waits'   => ShamCash::waits($order),
+            'lines'   => $order->items->map(fn (OrderItem $i) => ['name' => $i->name_ar ?? 'منتج', 'size' => (string) $i->size_ar, 'qty' => (int) $i->quantity])->all(),
         ];
     }
 

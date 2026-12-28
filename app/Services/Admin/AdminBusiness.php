@@ -172,7 +172,7 @@ class AdminBusiness
     private function orders(User $user): array
     {
         $n = Order::where('user_id', $user->id)->selectRaw("COUNT(*) AS n, COUNT(*) FILTER (WHERE order_status = 'cancelled') AS cancelled,
-            COALESCE(SUM(total_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS total, MAX(created_at) AS last")->toBase()->first();
+            COALESCE(SUM(total_price - COALESCE(delivery_fee, 0)) FILTER (WHERE order_status <> 'cancelled'), 0) AS total, MAX(created_at) AS last")->toBase()->first();
 
         return ['count' => (int) $n->n, 'cancelled' => (int) $n->cancelled, 'total' => (float) $n->total,
             'last' => $n->last ? Arabic::date(\Illuminate\Support\Carbon::parse($n->last)) : null];

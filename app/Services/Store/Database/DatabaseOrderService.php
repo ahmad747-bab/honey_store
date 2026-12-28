@@ -12,6 +12,8 @@ use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\DeliveryFees;
+use App\Services\Store\PriceChanged;
 use App\Services\Store\ShamCash;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,7 @@ class DatabaseOrderService implements OrderService
 {
     use NormalizesAddresses;
 
-    public function __construct(private readonly ShamCash $shamCash)
+    public function __construct(private readonly ShamCash $shamCash, private readonly DeliveryFees $fees)
     {
     }
 
@@ -41,8 +43,11 @@ class DatabaseOrderService implements OrderService
         }
 
         $paymentMethod = $data['payment_method'] ?? 'cash_on_delivery';
+        $this->cancelUnpaid();   // كميات الطلبات التي لم تُدفع ترجع قبل فحص المخزون
 
         [$order, $address, $lines] = DB::transaction(function () use ($user, $data, $quantities, $paymentMethod) {
+            $this->checkLimit($user, array_sum($quantities));
+
             $variants = ProductVariant::with(['product.runningOffers', 'tierPrices'])
                 ->whereIn('id', array_keys($quantities))
                 ->orderBy('id') // نفس ترتيب القفل دائماً، فلا يعلق طلبان متزامنان ببعضهما
@@ -100,21 +105,28 @@ class DatabaseOrderService implements OrderService
             $reward = empty($data['hive_reward_id']) ? null
                 : HiveReward::where('user_id', $user->id)->whereNull('order_id')->lockForUpdate()->find($data['hive_reward_id']);
             $discount = $reward?->discountOn($totalPrice) ?? 0.0;
+            $fee = $this->fees->of($address->city_code);
+            $total = round($totalPrice - $discount + (float) $fee, 2);
+
+            if (isset($data['expected_total']) && abs((float) $data['expected_total'] - $total) >= 0.01) {
+                throw new PriceChanged($total, collect($lines)->mapWithKeys(fn ($l) => [$l['variant']->id => ['price' => $l['unitPrice'], 'base' => (float) $l['variant']->base_price]])->all(), $fee);
+            }
 
             $order = Order::create([
                 'user_id'        => $user->id,
                 'address_id'     => $address->id,
                 'quote_id'       => $quoteId,
                 'total_items'    => $totalItems,
-                'total_price'    => round($totalPrice - $discount, 2),
+                'total_price'    => $total,
                 'discount_amount' => $discount,
+                'delivery_fee'   => $fee,
                 'payment_method' => $paymentMethod,
                 'order_status'   => 'pending',
             ]);
             $reward?->update(['order_id' => $order->id]);
 
             foreach ($lines as $line) {
-                OrderItem::create([
+                OrderItem::create(OrderItem::names($line['variant']) + [
                     'order_id'           => $order->id,
                     'product_variant_id' => $line['variant']->id,
                     'quantity'           => $line['qty'],
@@ -149,6 +161,7 @@ class DatabaseOrderService implements OrderService
             'id'             => $order->id,
             'total_items'    => (int) $order->total_items,
             'total_price'    => (float) $order->total_price,
+            'delivery_fee'   => $order->delivery_fee,
             'payment_method' => $order->payment_method,
             'address'        => $this->addressView($address),
             'track_url'      => route('track.page', $order->delivery->track_token),
@@ -199,10 +212,14 @@ class DatabaseOrderService implements OrderService
             'totalItems'     => (int) $order->total_items,
             'totalPrice'     => (float) $order->total_price,
             'discount'       => (float) $order->discount_amount,
+            'deliveryFee'    => $order->delivery_fee,   // داخلة في المجموع. null: المتجر يخبر الزبون بها
             'paymentMethod'  => $order->payment_method,
             'paymentStatus'  => $order->payment?->status,
             'paidAt'         => $order->payment?->paid_at,
             'transfer'       => $this->shamCash->transfer($order),   // شام كاش فقط
+            'payBefore'      => $this->shamCash->payBefore($order),
+            'refund'         => $this->shamCash->refund($order),
+            'paymentNote'    => $this->shamCash->note($order),
             'deliveryStatus' => $order->delivery?->delivery_status,
             'trackToken'     => $order->delivery?->track_token,
             'canCancel'      => $order->order_status === 'pending',
@@ -218,10 +235,10 @@ class DatabaseOrderService implements OrderService
 
                 return [
                     'variantId' => (int) $item->product_variant_id,   // لـ "رجّعلي طلبي الماضي" بالمساعد
-                    'nameAr'    => $product?->name_ar ?? '—',
-                    'nameEn'    => $product?->name_en,
-                    'sizeAr'    => $variant?->weight_label ?? '',
-                    'sizeEn'    => $variant?->weight_label_en,
+                    'nameAr'    => $item->name_ar ?? '—',
+                    'nameEn'    => $item->name_en,
+                    'sizeAr'    => $item->size_ar ?? '',
+                    'sizeEn'    => $item->size_en,
                     'quantity'  => (int) $item->quantity,
                     'unitPrice' => (float) $item->unit_price,
                     'subtotal'  => (float) $item->subtotal,
@@ -250,7 +267,7 @@ class DatabaseOrderService implements OrderService
             $order->update(['order_status' => 'cancelled']);
             $this->returnReward($order);
             OrderStatusEvent::create(['order_id' => $order->id, 'status' => 'cancelled', 'note' => 'customer']);
-            $order->payment()->where('status', 'pending')->update(['status' => 'failed']);
+            $this->dropUnpaid($order);
             $order->delivery()->where('delivery_status', 'pending_assignment')->update([
                 'delivery_status' => 'failed',
                 'delivery_notes'  => 'ألغى الزبون الطلب قبل التجهيز.',
@@ -297,7 +314,7 @@ class DatabaseOrderService implements OrderService
                     foreach ($order->items->sortBy('product_variant_id') as $item) {
                         ProductVariant::whereKey($item->product_variant_id)->lockForUpdate()->increment('stock_quantity', $item->quantity);
                     }
-                    $order->payment()->where('status', 'pending')->update(['status' => 'failed']);
+                    $this->dropUnpaid($order);
                     $order->delivery()->whereNotIn('delivery_status', ['delivered', 'failed'])->update(['delivery_status' => 'failed']);
                 })(),
                 default => null,
@@ -305,6 +322,44 @@ class DatabaseOrderService implements OrderService
 
             return self::STATUS_UPDATED;
         });
+    }
+
+    public function cancelUnpaid(): int
+    {
+        $hours = (int) config('store.order_limits.unpaid_hours');
+        $late = Order::where('order_status', 'pending')->where('payment_method', ShamCash::METHOD)
+            ->whereHas('payment', fn ($q) => $q->where('status', 'pending')->whereNull('sent_at')->whereRaw('COALESCE(payments.not_found_at, orders.created_at) <= ?', [now()->subHours($hours)]))
+            ->orderBy('id')->pluck('id');
+
+        return $late->filter(fn (int $id) => DB::transaction(function () use ($id, $hours) {
+            $order = Order::whereKey($id)->lockForUpdate()->first();
+            $before = $order ? $this->shamCash->payBefore($order) : null;
+
+            // حوّل أو تغيّر الطلب قبل لحظة: لا نلمسه
+            return $before?->isPast() && $this->setStatus($id, 'cancelled', ShamCash::EXPIRED . "ما وصل تحويل شام كاش خلال {$hours} ساعة") === self::STATUS_UPDATED;
+        }))->count();
+    }
+
+    /** زبون عادي: عدد محدود من القطع بكل طلباته الناطرة مراجعة. الحساب التجاري المعتمد يطلب ما يشاء */
+    private function checkLimit(User $user, int $pieces): void
+    {
+        if ($user->businessProfile?->isApproved()) {
+            return;
+        }
+        User::whereKey($user->id)->lockForUpdate()->value('id');   // طلبين بنفس اللحظة: واحد ورا التاني
+        $limit = (int) config('store.order_limits.pieces');
+        $waiting = (int) $user->orders()->where('order_status', 'pending')->sum('total_items');
+        if ($waiting + $pieces > $limit) {
+            throw ValidationException::withMessages(['limit' => [$pieces > $limit
+                ? __('أقصى كمية في الطلب الواحد :limit قطعة. للكميات الأكبر راسلنا على واتساب أو افتح حساباً تجارياً.', ['limit' => $limit])
+                : __('قطع طلباتك التي تنتظر المراجعة: :waiting، والحد الأقصى :limit. انتظر حتى نبدأ بتجهيزها، أو راسلنا على واتساب.', ['waiting' => $waiting, 'limit' => $limit])]]);
+        }
+    }
+
+    /** طلب ملغى: دفعته التي لم تصل تسقط. من قال إنه حوّل تبقى دفعته ناطرة حتى يفتّش المتجر حسابه (ShamCash::refund) */
+    private function dropUnpaid(Order $order): void
+    {
+        $order->payment()->where('status', 'pending')->whereNull('sent_at')->update(['status' => 'failed']);
     }
 
     /** طلب ملغى: مكافأة الخلية ترجع للزبون */
@@ -396,6 +451,11 @@ class DatabaseOrderService implements OrderService
         if ($order->discount_amount > 0) {
             $text[] = 'خصم خليتي: -' . number_format($order->discount_amount) . " {$currency}";
         }
+        $text[] = 'التوصيل: ' . match (true) {
+            $order->delivery_fee === null => 'يحدده المتجر',
+            $order->delivery_fee > 0      => number_format($order->delivery_fee) . " {$currency}",
+            default                       => 'مجاني',
+        };
         $text[] = 'الإجمالي: ' . number_format((float) $order->total_price) . " {$currency}";
 
         return 'https://wa.me/' . config('services.whatsapp.phone') . '?text=' . rawurlencode(implode("\n", $text));

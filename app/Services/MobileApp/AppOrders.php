@@ -4,6 +4,8 @@ namespace App\Services\MobileApp;
 
 use App\Models\User;
 use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\DeliveryFees;
+use App\Services\Store\PriceChanged;
 use App\Services\Store\ShamCash;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -20,13 +22,18 @@ class AppOrders
         private readonly AppAccount $account,
         private readonly AppCourier $courier,
         private readonly ShamCash $shamCash,
+        private readonly DeliveryFees $fees,
     ) {
     }
 
-    public function checkout(User $user): array
+    /** @param int $addressId العنوان المختار بالشاشة (0: الافتراضي)، ومنه رسوم التوصيل */
+    public function checkout(User $user, int $addressId = 0): array
     {
         $cart = $this->cart->result($user, $this->cart->lines($user));
         $addresses = $this->account->addresses($user);
+        $city = $this->account->cityOf($user, $addressId);
+        $fee = $this->fees->of($city);
+        $words = DeliveryFees::words($fee, config("store.cities.{$city}") ?? ['ar' => '', 'en' => '']);
         $blockers = array_values(array_unique(array_merge(
             $cart['items'] === [] ? ['EMPTY_CART'] : [],
             $addresses === [] ? ['NO_ADDRESS'] : [],
@@ -37,10 +44,10 @@ class AppOrders
             'cart'                    => $cart,
             'addresses'               => $addresses,
             'deliveryMethods'         => [self::DELIVERY + [
-                'descriptionAr'     => 'رسوم التوصيل بيخبرك فيها المتجر وقت مراجعة الطلب.',
-                'descriptionEn'     => 'The store confirms the delivery fee with you.',
-                'feeSyp'            => null, // المتجر يحددها لاحقاً، وليست مجانية
-                'estimatedTotalSyp' => $cart['totalSyp'],
+                'descriptionAr'     => $words['ar'],
+                'descriptionEn'     => $words['en'],
+                'feeSyp'            => $fee === null ? null : AppId::money($fee), // null: المتجر يحددها لاحقاً، وليست مجانية
+                'estimatedTotalSyp' => AppId::money((float) $cart['totalSyp'] + (float) $fee),
                 'currencyCode'      => 'SYP',
                 'kind'              => 'standard_city',
                 'isAvailable'       => $addresses !== [],
@@ -67,11 +74,11 @@ class AppOrders
     }
 
     /** idempotencyKey: لو أعاد التطبيق نفس الطلب (نت ضعيف) يرجع الطلب الأول ولا يتكرر */
-    public function place(User $user, int $addressId, string $paymentMethod, string $idempotencyKey, bool $acceptPriceChanges): array
+    public function place(User $user, int $addressId, string $paymentMethod, string $idempotencyKey, bool $acceptPriceChanges, ?float $expectedTotal = null): array
     {
         $key = "mobile-app-order:{$user->id}:" . sha1($idempotencyKey);
 
-        return Cache::lock("{$key}:lock", 30)->block(20, function () use ($user, $addressId, $paymentMethod, $key, $acceptPriceChanges) {
+        return Cache::lock("{$key}:lock", 30)->block(20, function () use ($user, $addressId, $paymentMethod, $key, $acceptPriceChanges, $expectedTotal) {
             if ($existing = Cache::get($key)) {
                 return $this->details($user, $existing);
             }
@@ -92,14 +99,17 @@ class AppOrders
                 $order = $this->orders->place($user, [
                     'address_id'     => $addressId,
                     'payment_method' => $paymentMethod,
+                    'expected_total' => $expectedTotal,
                     'hive_reward_id' => AppId::decode($cart['hiveReward']['id'] ?? null) ?: null,
                     'items'          => array_map(fn ($item) => [
                         'product_variant_id' => AppId::decode($item['productId']),
                         'quantity'           => $item['quantity'],
                     ], $cart['items']),
                 ]);
+            } catch (PriceChanged) {
+                throw new AppError('PRICE_CHANGED');
             } catch (ValidationException $e) {
-                throw new AppError('INSUFFICIENT_STOCK', 409, collect($e->errors())->flatten()->implode(' '));
+                throw new AppError(isset($e->errors()['limit']) ? 'ORDER_LIMIT' : 'INSUFFICIENT_STOCK', 409, collect($e->errors())->flatten()->implode(' '));
             }
 
             Cache::put($key, $order['id'], now()->addDay());
@@ -160,6 +170,11 @@ class AppOrders
                 'reference' => $o['transfer']['number'],
                 'sentAt'    => $o['transfer']['at']?->toIso8601ZuluString(),
             ],
+            // جملة جاهزة عن مصاري الطلب: آخر موعد للتحويل، أو مبلغ طلب ملغى لازم يرجع (owed, check, returned, nothing)
+            'paymentNoteAr'           => $o['paymentNote']['ar'] ?? null,
+            'paymentNoteEn'           => $o['paymentNote']['en'] ?? null,
+            'payBefore'               => $o['payBefore']?->toIso8601ZuluString(),
+            'refundState'             => $o['refund'],
             'deliveryMethodCode'      => self::DELIVERY['code'],
             'deliveryMethodNameAr'    => self::DELIVERY['nameAr'],
             'deliveryMethodNameEn'    => self::DELIVERY['nameEn'],
@@ -170,8 +185,9 @@ class AppOrders
             'pickupLocation'          => null,
             'address'                 => collect($this->account->addressView($user, $o['address']))->except(['latitude', 'longitude', 'isDefault'])->all(),
             'itemCount'               => $o['totalItems'],
-            'subtotalSyp'             => AppId::money($o['totalPrice'] + $o['discount']),
-            'deliveryFeeSyp'          => AppId::money(0),
+            'subtotalSyp'             => AppId::money($o['totalPrice'] + $o['discount'] - (float) $o['deliveryFee']),
+            'deliveryFeeSyp'          => AppId::money((float) $o['deliveryFee']),
+            'deliveryFeeKnown'        => $o['deliveryFee'] !== null,   // false: المتجر يخبر الزبون بها، مو مجاني
             'deliveryDistanceKm'      => null,
             'deliveryDistanceMethod'  => null,
             'deliveryPricingMode'     => null,
@@ -247,6 +263,8 @@ class AppOrders
             'etaAvailable'             => ($courier['minutes'] ?? null) !== null,
             'etaMinutes'               => $courier['minutes'] ?? null,
             'serverTime'               => now()->toIso8601ZuluString(),
+            'paymentNoteAr'            => $o['paymentNote']['ar'] ?? null,
+            'paymentNoteEn'            => $o['paymentNote']['en'] ?? null,
         ];
     }
 

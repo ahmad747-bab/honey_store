@@ -93,6 +93,63 @@ class VerificationCodesTest extends TestCase
             ->assertOk()->assertSee('dev-code', false)->assertSee('sh•••@test.local');
     }
 
+    public function test_reset_code_is_shown_only_on_the_store_computer(): void
+    {
+        $this->makeCustomer(['email' => 'victim@test.local']);
+        $ask = fn () => $this->post('/forgot-password', ['email' => 'victim@test.local']);
+
+        // من النفق (ngrok يضيف الترويسة لكل زائر) ومن جهاز آخر على نفس الشبكة: لا رمز، ولا كلام عن رسالة لن تصل
+        $this->withHeader('X-Forwarded-For', '5.133.20.9');
+        $ask()->assertSessionHasErrors('email')->assertSessionMissing('dev_code');
+        $this->get('/forgot-password')->assertOk()->assertSee('wa.me')->assertDontSee('name="email"', false);
+        $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => '192.168.1.20']);
+        $ask()->assertSessionHasErrors('email')->assertSessionMissing('dev_code');
+        $this->assertFalse($this->codes->hasActiveCode('victim@test.local', VerificationCodes::PURPOSE_RESET));
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $this->get('/forgot-password')->assertOk()->assertSee('name="email"', false);
+        $ask()->assertRedirect('/reset-password')->assertSessionHas('dev_code');
+    }
+
+    public function test_the_store_gives_the_code_from_its_computer_and_the_customer_uses_it_from_outside(): void
+    {
+        $user = $this->makeCustomer(['email' => 'forgot@test.local']);
+        $this->post('/forgot-password', ['email' => 'forgot@test.local']);
+        $code = session('dev_code');
+
+        $this->withHeader('X-Forwarded-For', '5.133.20.9')
+            ->post('/reset-password', ['email' => 'forgot@test.local', 'code' => $code, 'password' => 'new-pass-123', 'password_confirmation' => 'new-pass-123'])
+            ->assertRedirect(route('auth.access'));
+        $this->assertTrue(Hash::check('new-pass-123', $user->fresh()->password));
+    }
+
+    public function test_admin_password_is_reset_from_the_store_computer_only(): void
+    {
+        $admin = $this->makeCustomer(['email' => 'boss@test.local', 'role' => 'admin']);
+        $form = ['email' => 'boss@test.local', 'password' => 'new-pass-123', 'password_confirmation' => 'new-pass-123'];
+
+        // حتى مع إيميل حقيقي، وحتى لو عرف أحد الرمز
+        config(['mail.default' => 'smtp', 'store.auth_codes.show_dev_code' => false]);
+        $this->withHeader('X-Forwarded-For', '5.133.20.9')->post('/forgot-password', ['email' => 'boss@test.local'])->assertRedirect('/reset-password');
+        $this->assertFalse($this->codes->hasActiveCode('boss@test.local', VerificationCodes::PURPOSE_RESET));
+
+        // الرمز من شاشة كمبيوتر المتجر
+        config(['mail.default' => 'array', 'store.auth_codes.show_dev_code' => true]);
+        $code = function () {
+            $this->travel(61)->seconds();
+            $this->flushHeaders()->post('/forgot-password', ['email' => 'boss@test.local'])->assertRedirect('/reset-password');
+
+            return session('dev_code');
+        };
+        $known = $code();
+        $this->withHeader('X-Forwarded-For', '5.133.20.9')->post('/reset-password', $form + ['code' => $known])->assertSessionHasErrors('code');
+        $this->assertTrue(Hash::check('secret-pass-1', $admin->fresh()->password));
+
+        $known = $code();
+        $this->post('/reset-password', $form + ['code' => $known])->assertRedirect(route('auth.access'));
+        $this->assertTrue(Hash::check('new-pass-123', $admin->fresh()->password));
+    }
+
     public function test_password_reset_with_code(): void
     {
         $user = $this->makeCustomer(['email' => 'reset@test.local']);

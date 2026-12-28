@@ -10,6 +10,7 @@ use App\Services\Admin\AdminCouriers;
 use App\Services\Delivery\FailedDelivery;
 use App\Services\Notify\PageNotices;
 use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\ShamCash;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -84,8 +85,8 @@ class AppCourier
             'addressDetails'       => $d->order->address?->details,
             'deliveryInstructions' => $d->delivery_notes,
             'items'                => $d->order->items->map(fn ($i) => [
-                'nameAr'   => AppId::digits(trim($i->variant?->product?->name_ar . ' ' . $i->variant?->weight_label)),
-                'nameEn'   => trim(($i->variant?->product?->name_en ?: $i->variant?->product?->name_ar) . ' ' . $i->variant?->weight_label_en),
+                'nameAr'   => AppId::digits(trim("{$i->name_ar} {$i->size_ar}")),
+                'nameEn'   => trim(($i->name_en ?: $i->name_ar) . ' ' . $i->size_en),
                 'quantity' => (int) $i->quantity,
                 'imageRef' => ($image = $i->variant?->image_url ?: $i->variant?->product?->image_url) ? asset($image) : null,
             ])->values()->all(),
@@ -150,6 +151,10 @@ class AppCourier
         }
         if (! in_array($status, self::NEXT[$this->stage($d)] ?? [], true)) {
             throw new AppError('INVALID_STATUS_TRANSITION', 409, __('لا يمكن الانتقال إلى هذه المرحلة الآن.'));
+        }
+
+        if ($status === 'out_for_delivery' && ShamCash::waits($d->order)) {
+            throw new AppError('PAYMENT_NOT_CONFIRMED', 409, __('دفعة هالطلب ما تأكدت لسا. احكي مع المتجر قبل ما تاخده.'));
         }
 
         if ($status === 'arrived') {
@@ -297,6 +302,7 @@ class AppCourier
             'totalSyp'          => AppId::money((float) $d->order->total_price),
             'dueSyp'            => AppId::money(self::due($d->order)),   // ما يقبضه المندوب كاش عند الباب
             'isPaid'            => $d->order->payment?->status === 'paid',
+            'awaitsPayment'     => ShamCash::waits($d->order),   // شام كاش لم يتأكد: لا يطلع به من المتجر قبل ما يأكد الأدمن
             'destination'       => $this->destination($d),
             'latestLocation'    => $this->location($d),
             'updatedAt'         => now()->toIso8601ZuluString(),

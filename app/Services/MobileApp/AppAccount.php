@@ -51,7 +51,7 @@ class AppAccount
         return [
             'accessToken' => $user->createToken('honeyflow-app')->plainTextToken,
             'tokenType'   => 'Bearer',
-            'expiresAt'   => now()->addYear()->toIso8601ZuluString(),
+            'expiresAt'   => now()->addMinutes((int) config('sanctum.expiration'))->toIso8601ZuluString(),
         ];
     }
 
@@ -121,6 +121,14 @@ class AppAccount
     public function addresses(User $user): array
     {
         return array_map(fn ($a) => $this->addressView($user, $a), $this->accounts->addresses($user));
+    }
+
+    /** محافظة العنوان كما هي محفوظة (null لعنوان قديم بلا محافظة)، أو الافتراضي إذا لم يُحدد عنوان */
+    public function cityOf(User $user, int $addressId): ?string
+    {
+        $all = collect($this->accounts->addresses($user));
+
+        return ($all->firstWhere('id', $addressId) ?? $all->first())['cityCode'] ?? null;
     }
 
     public function addressView(User $user, array $a): array

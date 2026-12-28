@@ -1,3 +1,3 @@
-{{-- شارة الدفع: $payment = cash | waiting | paid | refunded | failed، و $sent: الزبون حوّل وناطر التأكيد --}}
-@php [$text, $class] = ['cash' => ['عند الاستلام', ''], 'waiting' => [($sent ?? false) ? 'شام كاش: حوّل، بدها تأكيد' : 'شام كاش: ما وصلت', 'pay-waiting'], 'paid' => ['مدفوع', 'pay-paid'], 'refunded' => ['دفعة مستردة', ''], 'failed' => ['بلا دفع', '']][$payment]; @endphp
+{{-- شارة الدفع: $payment = cash | waiting | paid | refunded | failed، و $sent: الزبون حوّل وناطر التأكيد، و $refund: طلب ملغى مصاريه لازم ترجع (owed) أو لازم نفتّش عليها (check) --}}
+@php [$text, $class] = ['owed' => ['لازم ترجع مصاريه', 'pay-waiting'], 'check' => ['قال إنه حوّل، شيّك حسابك', 'pay-waiting']][$refund ?? ''] ?? ['cash' => ['عند الاستلام', ''], 'waiting' => [($sent ?? false) ? 'شام كاش: حوّل، بدها تأكيد' : 'شام كاش: ما وصلت', 'pay-waiting'], 'paid' => ['مدفوع', 'pay-paid'], 'refunded' => ['رجعت مصاريه', ''], 'failed' => ['بلا دفع', '']][$payment]; @endphp
 <span class="pay {{ $class }}">{{ $text }}</span>

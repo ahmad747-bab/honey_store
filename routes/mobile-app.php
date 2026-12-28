@@ -83,9 +83,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cart/merge', [ShopController::class, 'merge']);
 
     Route::get('/checkout', [ShopController::class, 'checkout']);
-    Route::get('/orders', [ShopController::class, 'orders']);
+    Route::get('/orders', [ShopController::class, 'orders'])->middleware('unpaid');
     Route::post('/orders', [ShopController::class, 'placeOrder'])->middleware('throttle:orders');
-    Route::get('/orders/{orderId}', [ShopController::class, 'order']);
+    Route::get('/orders/{orderId}', [ShopController::class, 'order'])->middleware('unpaid');
     Route::post('/orders/{orderId}/cancel', [ShopController::class, 'cancelOrder']);
     Route::post('/orders/{orderId}/payment', [ShopController::class, 'sendTransfer'])->middleware('throttle:20,1,transfers');
     Route::get('/orders/{orderId}/tracking', [ShopController::class, 'tracking']);
@@ -109,7 +109,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // قسم الأدمن: لحساب الأدمن فقط
-    Route::prefix('admin')->middleware('admin')->controller(AdminController::class)->whereNumber('id')->group(function () {
+    Route::prefix('admin')->middleware(['admin', 'unpaid'])->controller(AdminController::class)->whereNumber('id')->group(function () {
         Route::get('/home', 'home');
         Route::get('/orders', 'orders');
         Route::get('/orders/waiting', 'waiting');
@@ -119,6 +119,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/orders/{id}/courier', 'courier');
         Route::post('/orders/{id}/payment', 'payment');
         Route::post('/orders/{id}/payment/not-found', 'paymentNotFound');
+        Route::post('/orders/{id}/refund', 'refund');
         Route::post('/orders/{id}/cancel', 'cancel');
         Route::get('/business', 'businesses');
         Route::get('/business/{id}', 'business');

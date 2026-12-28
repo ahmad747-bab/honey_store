@@ -19,7 +19,7 @@ class OffersController extends Controller
 
     public function index(Request $request): View
     {
-        $filter = (string) $request->query('status', 'running');
+        $filter = $request->text('status', 'running');
         $filter = isset(AdminOffers::STATES[$filter]) ? $filter : 'running';
         $current = $request->integer('offer') ?: null;
 

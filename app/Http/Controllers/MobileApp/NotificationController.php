@@ -16,10 +16,10 @@ class NotificationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $category = $request->query('category', 'all');
+        $category = $request->text('category', 'all');
 
         return response()->json($this->notifications->list(
-            $request->user(), $category === 'all' ? null : $category, $request->query('cursor'), min(50, max(1, (int) $request->query('limit', 20))),
+            $request->user(), $category === 'all' ? null : $category, $request->text('cursor') ?: null, min(50, max(1, (int) $request->query('limit', 20))),
         ));
     }
 

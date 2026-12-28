@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\Store\Contracts\VerificationCodes;
+use App\Support\ThisComputer;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -16,33 +17,52 @@ use Illuminate\Support\Str;
  *
  * - الرمز يُخزَّن مُجزّأً (HMAC) وليس نصاً صريحاً.
  * - صلاحيته محدودة وعدد المحاولات محدود، ويُحذف بعد الاستخدام.
+ * - رمز كلمة المرور يظهر على الشاشة من كمبيوتر المتجر فقط: من يطلبه من برّا قد لا يكون صاحب الحساب.
  */
 class AuthCodeService implements VerificationCodes
 {
     // الثوابت (PURPOSE_*, OK, INVALID, EXPIRED, TOO_MANY) معرّفة في الواجهة VerificationCodes
+
+    /** صاحب حساب جديد يؤكد حسابه وهو داخل إليه: رمز التجربة يظهر له أينما كان */
+    private const OWN_NEW_ACCOUNT = [self::PURPOSE_VERIFY, self::PURPOSE_APP_SIGNUP];
+
+    public function canDeliver(string $purpose): bool
+    {
+        return ! in_array(config('mail.default'), ['log', 'array'], true) || $this->showsCode($purpose);
+    }
 
     /**
      * يُصدر رمزاً جديداً (يلغي أي رمز سابق لنفس الغرض).
      *
      * @return array{dev_code: ?string, expires_in: int}
      */
-    public function issue(string $email, string $purpose, int $digits = 6): array
+    public function issue(string $email, string $purpose): array
     {
-        $code = str_pad((string) random_int(0, 10 ** $digits - 1), $digits, '0', STR_PAD_LEFT);
+        $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
         $ttl = (int) config('store.auth_codes.ttl_minutes', 5) * 60;
 
         Cache::put($this->key($email, $purpose), [
             'hash'     => $this->hash($code),
             'attempts' => 0,
         ], $ttl);
-        Cache::put($this->cooldownKey($email, $purpose), now()->timestamp, (int) config('store.auth_codes.resend_seconds', 60));
+        $this->hold($email, $purpose);
 
         $this->deliver($email, $purpose, $code);
 
         return [
-            'dev_code'   => config('store.auth_codes.show_dev_code') ? $code : null,
+            'dev_code'   => $this->showsCode($purpose) ? $code : null,
             'expires_in' => $ttl,
         ];
+    }
+
+    public function hold(string $email, string $purpose): void
+    {
+        Cache::put($this->cooldownKey($email, $purpose), now()->timestamp, (int) config('store.auth_codes.resend_seconds', 60));
+    }
+
+    private function showsCode(string $purpose): bool
+    {
+        return config('store.auth_codes.show_dev_code') && (in_array($purpose, self::OWN_NEW_ACCOUNT, true) || ThisComputer::opened());
     }
 
     public function verify(string $email, string $purpose, string $code): string

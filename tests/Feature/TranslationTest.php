@@ -38,13 +38,14 @@ class TranslationTest extends TestCase
     {
         $user = $this->makeCustomer();
         $this->getJson('/lang/en');
-
-        $message = $this->actingAs($user)->postJson('/orders', [
+        $this->variant('HONEY-05-500')->update(['stock_quantity' => 10]);
+        $errors = fn (int $quantity) => $this->actingAs($user)->postJson('/orders', [
             'city_code' => 'damascus', 'area' => 'Mezzeh', 'street_address' => 'x',
-            'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 500]],
-        ])->assertStatus(422)->json('errors.items.0');
+            'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => $quantity]],
+        ])->assertStatus(422)->json('errors');
 
-        $this->assertSame('The requested quantity of “Sidr Honey 500 g” is not available (in stock: 100).', $message);
+        $this->assertSame('The requested quantity of “Sidr Honey 500 g” is not available (in stock: 10).', $errors(12)['items'][0]);
+        $this->assertStringStartsWith('You can order up to 30 pieces at a time.', $errors(500)['limit'][0]);
 
         $this->actingAs($user)->postJson('/orders', ['items' => [['product_variant_id' => 1, 'quantity' => 1]]])
             ->assertJsonValidationErrors(['city_code' => 'Governorate is required.']);

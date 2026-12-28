@@ -37,9 +37,10 @@
             <a href="{{ $o['road'] }}" target="_blank" rel="noopener"><x-admin.icon name="route" />خرائط غوغل</a>
         </div>
 
-        <p class="go-due {{ $o['due'] > 0 ? '' : 'is-paid' }}">
+        @php $held = $o['waits'] && in_array($o['stage'], ['assigned', 'preparing'], true); @endphp
+        <p class="go-due {{ $o['due'] > 0 ? '' : ($held ? 'is-held' : 'is-paid') }}">
             @if ($o['due'] > 0)<span>بتستلم كاش</span><b>{{ number_format($o['due']) }} ليرة</b>
-            @else<span>{{ $o['paid'] ? 'الطلب مدفوع' : 'الدفع شام كاش للمتجر' }}</span><b>ما بتاخد كاش</b>@endif
+            @else<span>{{ $o['paid'] ? 'الطلب مدفوع' : ($held ? 'دفعته ما تأكدت لسا' : 'الدفع شام كاش للمتجر') }}</span><b>ما بتاخد كاش</b>@endif
         </p>
 
         <details><summary>{{ Arabic::count(array_sum(array_column($o['lines'], 'qty')), 'قطعة', 'قطعتين', 'قطع') }} بالطلب</summary>
@@ -58,6 +59,8 @@
             @elseif ($o['stage'] === 'out_for_delivery')
                 <button type="button" class="btn big" data-step="start"><x-admin.icon name="route" />بلّشت التوصيل</button>
                 <button type="button" class="ghost" data-step="ask">سلّمت الطلب</button>
+            @elseif ($o['waits'])
+                <p class="said">لا تاخده هلأ: ناطرين المتجر يأكد وصول دفعته. بس تتأكد بيطلعلك زر التوصيل هون.</p>
             @else
                 <button type="button" class="btn big" data-step="start"><x-admin.icon name="route" />استلمته وبلّشت التوصيل</button>
             @endif

@@ -1,7 +1,7 @@
 {{-- تفاصيل طلب واحد وخطوته التالية. $order من AdminOrders::find، $couriers، $query --}}
 @php
     use App\Services\Admin\AdminOrders;
-    $needsPayment = $order['payment'] === 'waiting' && $order['open'];
+    $needsPayment = $order['payment'] === 'waiting' && $order['status'] !== 'cancelled';
     $nextLabel = ['preparing' => 'بلّش التجهيز', 'out_for_delivery' => 'سلّمه للمندوب', 'delivered' => 'وصل للزبون'][$order['next']] ?? null;
 @endphp
 <div class="panel-in" data-panel="{{ $order['id'] }}">
@@ -21,6 +21,7 @@
     @endif
 
     @if ($order['failed'])@include('admin.orders.failed')@endif
+    @if ($order['refund'])@include('admin.orders.refund')@endif
 
     <div class="box">
         <div class="person"><x-admin.avatar :name="$order['name']" /><div>
@@ -45,8 +46,9 @@
 
     <dl class="totals">
         @if ($order['discount'] > 0)<div><dt>خصم خليتي</dt><dd dir="ltr">-{{ number_format($order['discount']) }}</dd></div>@endif
+        @if ($order['deliveryFee'] !== null)<div><dt>التوصيل</dt><dd>{{ $order['deliveryFee'] > 0 ? number_format($order['deliveryFee']) : 'مجاني' }}</dd></div>@endif
         <div class="grand"><dt>الإجمالي</dt><dd>{{ number_format($order['total']) }} ليرة</dd></div>
-        <div><dt>الدفع</dt><dd>@if ($order['payment'] !== 'waiting'){{ $order['method'] }} @endif @if ($order['payment'] !== 'cash')@include('admin.orders.pay', ['payment' => $order['payment'], 'sent' => $order['sent']])@endif</dd></div>
+        <div><dt>الدفع</dt><dd>@if ($order['payment'] !== 'waiting'){{ $order['method'] }} @endif @if ($order['payment'] !== 'cash')@include('admin.orders.pay', ['payment' => $order['payment'], 'sent' => $order['sent'], 'refund' => $order['refund']])@endif</dd></div>
     </dl>
 
     @if ($order['transfer'])@include('admin.orders.transfer', ['transfer' => $order['transfer']])@endif
@@ -62,21 +64,22 @@
                 </select>
                 @if (! $couriers)<p class="hint">ما في مندوبين لسا.</p>@endif
             @endif
-            @if ($needsPayment && $order['next'] === 'preparing')
-                <div class="owes" role="alert"><x-admin.icon name="alert" :size="24" /><p><strong>{{ $order['sent'] ? 'تأكد من التحويل بحسابك' : 'دفعة شام كاش ما تأكدت لسا' }}</strong>شيّك إذا وصلك {{ number_format($order['total']) }} ليرة من {{ $order['name'] }} قبل ما تبلّش التجهيز.</p></div>
+            @if ($needsPayment && $order['next'] !== 'delivered')
+                @php $start = $order['next'] === 'preparing'; @endphp
+                <div class="owes" role="alert"><x-admin.icon name="alert" :size="24" /><p><strong>{{ $order['sent'] ? 'تأكد من التحويل بحسابك' : 'دفعة شام كاش ما تأكدت لسا' }}</strong>شيّك إذا وصلك {{ number_format($order['total']) }} ليرة من {{ $order['name'] }} قبل ما {{ $start ? 'تبلّش التجهيز' : 'يطلع الطلب من المتجر، لأنه المندوب ما بياخد منه كاش' }}.</p></div>
                 <button type="submit" name="paid" value="1" class="btn big">وصلت الدفعة، {{ $nextLabel }}</button>
-                <button type="submit" class="ghost">بلّش التجهيز والدفعة بعدين</button>
+                <button type="submit" name="unpaid" value="1" class="ghost">{{ $nextLabel }} والدفعة بعدين</button>
             @else
                 <button type="submit" class="{{ $order['failed'] ? 'ghost' : 'btn big' }}">{{ $nextLabel }}</button>
             @endif
         </form>
     @endif
 
-    @if ($needsPayment && $order['next'] !== 'preparing')
+    @if ($needsPayment && ! in_array($order['next'], ['preparing', 'out_for_delivery'], true))
         <form action="{{ route('admin.orders.payment', $order['id']) }}" method="POST" class="do" data-soft>@csrf<button type="submit" class="ghost">وصلت دفعة شام كاش</button></form>
     @endif
 
-    @if ($order['sent'] && $order['open'])
+    @if ($order['sent'] && $order['status'] !== 'cancelled')
         <form action="{{ route('admin.orders.payment.missing', $order['id']) }}" method="POST" class="do" data-soft>@csrf<button type="submit" class="ghost danger">ما لقيت التحويل، خبّر الزبون</button></form>
     @endif
 
@@ -103,7 +106,8 @@
                 <fieldset><legend>شو السبب؟</legend>
                     @foreach (AdminOrders::CANCEL_REASONS as $reason)<label class="choice"><input type="radio" name="reason" value="{{ $reason }}" required> {{ $reason }}</label>@endforeach
                 </fieldset>
-                @if ($order['payment'] === 'paid' && $order['method'] !== config('store.payment_methods.cash_on_delivery.ar'))<p class="hint">الزبون دافع {{ number_format($order['total']) }} ليرة. رجّعله المبلغ قبل الإلغاء، والدفعة بتتسجّل مستردة.</p>@endif
+                @if ($order['payment'] === 'paid')<p class="hint">الزبون دافع {{ number_format($order['total']) }} ليرة. بعد الإلغاء رجّعله المبلغ، واكبس «رجّعت المبلغ» ليوصله خبر.</p>
+                @elseif ($order['sent'])<p class="hint">الزبون قال إنه حوّل. بعد الإلغاء شيّك حسابك: إذا وصل المبلغ رجّعله ياه.</p>@endif
                 <button type="submit" class="ghost danger">ألغِ الطلب ورجّع الكمية للمخزون</button>
             </form>
         </details>

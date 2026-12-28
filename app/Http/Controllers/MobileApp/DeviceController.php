@@ -34,7 +34,7 @@ class DeviceController extends Controller
 
     public function forget(Request $request, AppPush $push): Response
     {
-        $push->forget($request->user(), (string) $request->input('address'));
+        $push->forget($request->user(), $request->text('address'));
 
         return response()->noContent();
     }
@@ -46,14 +46,14 @@ class DeviceController extends Controller
 
     public function quickLogin(Request $request, AppQuickLogin $quick, AppAccount $account): JsonResponse
     {
-        $user = $quick->user((string) $request->input('key'));
+        $user = $quick->user($request->text('key'));
 
         return response()->json(['user' => $account->publicUser($user), 'session' => $account->newSession($user)]);
     }
 
     public function disableQuickLogin(Request $request, AppQuickLogin $quick): Response
     {
-        $quick->disable((string) $request->input('key'));
+        $quick->disable($request->text('key'));
 
         return response()->noContent();
     }

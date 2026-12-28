@@ -23,7 +23,7 @@ class AuthTierController extends Controller
     public function showAccessForm(Request $request)
     {
         // ?return=/honey-types : العودة لنفس الصفحة بعد الدخول (مسار داخلي فقط لمنع التحويل لمواقع خارجية)
-        $return = (string) $request->query('return', '');
+        $return = $request->text('return');
         if ($return !== '' && str_starts_with($return, '/') && ! str_starts_with($return, '//') && ! str_contains($return, '\\')) {
             $request->session()->put('url.intended', url($return));
         }

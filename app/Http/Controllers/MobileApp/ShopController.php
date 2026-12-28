@@ -59,7 +59,7 @@ class ShopController extends Controller
         $user = $request->user();
         $lines = $this->cart->lines($user);
 
-        if (Cache::add("mobile-app-merge:{$user->id}:" . sha1((string) $request->input('mergeId')), true, now()->addDay())) {
+        if (Cache::add("mobile-app-merge:{$user->id}:" . sha1($request->text('mergeId')), true, now()->addDay())) {
             foreach ($this->guestLines($request) as $id => $line) {
                 $lines[$id] = ['qty' => ($lines[$id]['qty'] ?? 0) + $line['qty'], 'snapshot' => $line['snapshot']];
             }
@@ -71,7 +71,7 @@ class ShopController extends Controller
 
     public function checkout(Request $request): JsonResponse
     {
-        return response()->json($this->orders->checkout($request->user()));
+        return response()->json($this->orders->checkout($request->user(), AppId::decode($request->text('addressId'))));
     }
 
     public function placeOrder(Request $request): JsonResponse
@@ -80,17 +80,19 @@ class ShopController extends Controller
             'addressId'         => ['required', 'string'],
             'paymentMethodCode' => ['required', Rule::in(array_keys(config('store.payment_methods')))],
             'idempotencyKey'    => ['required', 'string', 'max:200'],
+            'expectedTotalSyp'  => ['nullable', 'numeric', 'min:0'],   // المجموع الذي رآه الزبون
         ]);
 
         return response()->json($this->orders->place(
             $request->user(), AppId::decode($data['addressId']), $data['paymentMethodCode'], $data['idempotencyKey'], $request->boolean('acceptPriceChanges'),
+            isset($data['expectedTotalSyp']) ? (float) $data['expectedTotalSyp'] : null,
         ), 201);
     }
 
     public function orders(Request $request): JsonResponse
     {
         return response()->json($this->orders->list(
-            $request->user(), max(1, (int) $request->query('page', '1')), $request->query('status'), (string) $request->query('search', ''), $request->query('stage'),
+            $request->user(), max(1, (int) $request->query('page', '1')), $request->text('status') ?: null, $request->text('search'), $request->text('stage') ?: null,
         ));
     }
 

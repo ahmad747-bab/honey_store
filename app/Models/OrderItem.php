@@ -15,6 +15,10 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_variant_id',
+        'name_ar',
+        'name_en',
+        'size_ar',
+        'size_en',
         'quantity',
         'unit_price',
         'subtotal',
@@ -22,6 +26,12 @@ class OrderItem extends Model
         'cost_estimated',
         'offer_id',
     ];
+
+    /** اسم المنتج وحجمه لحظة الشراء: يبقيان على الطلب ولو تغيّر اسم المنتج بعدها */
+    public static function names(ProductVariant $variant): array
+    {
+        return ['name_ar' => $variant->product->name_ar, 'name_en' => $variant->product->name_en, 'size_ar' => $variant->weight_label, 'size_en' => $variant->weight_label_en];
+    }
 
     protected function casts(): array
     {

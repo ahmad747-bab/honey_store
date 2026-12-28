@@ -140,10 +140,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/addresses/{address}', [AccountController::class, 'destroyAddress'])->whereNumber('address')->name('addresses.destroy');
 
         Route::post('/business', [AccountController::class, 'updateBusiness'])->middleware('throttle:10,1')->name('business.update');
-        Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
+        Route::get('/orders', [AccountController::class, 'orders'])->middleware('unpaid')->name('orders');
         Route::post('/notify', [NotifyController::class, 'on'])->defaults('owner', 'customer')->name('notify');
         Route::delete('/notify', [NotifyController::class, 'off'])->defaults('owner', 'customer')->name('notify.off');
-        Route::get('/orders/{order}/pay', [OrderPaymentController::class, 'show'])->whereNumber('order')->name('orders.pay');
+        Route::get('/orders/{order}/pay', [OrderPaymentController::class, 'show'])->middleware('unpaid')->whereNumber('order')->name('orders.pay');
         Route::post('/orders/{order}/pay', [OrderPaymentController::class, 'send'])->middleware('throttle:20,1,transfers')->whereNumber('order')->name('orders.pay.send');
         Route::post('/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])
             ->middleware('throttle:orders')
@@ -158,7 +158,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // لوحة الإدارة: لحساب الأدمن فقط
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin', 'unpaid'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::get('/live', LiveController::class)->name('live');   // التحديث الحي
     Route::post('/news/read', NewsController::class)->name('news.read');   // تنبيهات الجرس
@@ -173,6 +173,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::post('/{order}/courier', 'courier')->whereNumber('order')->name('orders.courier');
         Route::post('/{order}/payment', 'payment')->whereNumber('order')->name('orders.payment');
         Route::post('/{order}/payment/not-found', 'paymentNotFound')->whereNumber('order')->name('orders.payment.missing');
+        Route::post('/{order}/refund', 'refund')->whereNumber('order')->name('orders.refund');
         Route::get('/{order}/receipt', 'receipt')->whereNumber('order')->name('orders.receipt');
         Route::get('/{order}/invoice', 'invoice')->whereNumber('order')->name('orders.invoice');
         Route::post('/{order}/cancel', 'cancel')->whereNumber('order')->name('orders.cancel');
@@ -208,6 +209,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::post('/', 'save')->name('couriers.save');
         Route::get('/areas', 'areas')->name('couriers.areas');
         Route::post('/areas', 'give')->name('couriers.give');
+        Route::get('/fees', 'fees')->name('couriers.fees');
+        Route::post('/fees', 'saveFees')->name('couriers.fees.save');
         Route::post('/{courier}', 'update')->whereNumber('courier')->name('couriers.update');
         Route::post('/{courier}/cash', 'settle')->whereNumber('courier')->name('couriers.settle');
     });

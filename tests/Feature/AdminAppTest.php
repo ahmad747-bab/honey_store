@@ -94,7 +94,27 @@ class AdminAppTest extends TestCase
         $this->assertSame('paid', $sham->payment->fresh()->status);
         $this->postJson("/app/api/admin/orders/{$sham->id}/cancel", ['from' => 'pending', 'reason' => 'شي مو بالقائمة'])->assertUnprocessable();
         $this->postJson("/app/api/admin/orders/{$sham->id}/cancel", ['from' => 'pending', 'reason' => 'الزبون غيّر رأيه'])->assertOk();
-        $this->assertSame(['cancelled', 'refunded'], [$sham->fresh()->order_status, $sham->payment->fresh()->status]);
+        $this->assertSame(['cancelled', 'paid'], [$sham->fresh()->order_status, $sham->payment->fresh()->status]);
+
+        // المبلغ لازم يرجع: بمكتب الأدمن وبالقائمة، وكبسة وحدة تسجّل إنه رجع
+        $this->assertContains(['key' => 'refund', 'count' => 1, 'label' => 'طلبات ملغاة لازم ترجّع مصاريها', 'status' => 'refund'], $this->getJson('/app/api/admin/home')->json('desk'));
+        $this->getJson('/app/api/admin/orders?status=refund')->assertOk()->assertJsonPath('items.0.id', $sham->id)->assertJsonPath('items.0.refund', 'owed')->assertJsonPath('counts.refund', 1);
+        $this->postJson("/app/api/admin/orders/{$cash->id}/refund")->assertUnprocessable();
+        $this->postJson("/app/api/admin/orders/{$sham->id}/refund")->assertOk();
+        $this->assertSame('refunded', $sham->payment->fresh()->status);
+        $this->getJson("/app/api/admin/orders/{$sham->id}")->assertJsonPath('refund', null)->assertJsonPath('payment', 'refunded');
+    }
+
+    public function test_unpaid_transfer_leaves_the_store_only_when_the_admin_says_so(): void
+    {
+        $sham = $this->placeOrder($this->makeCustomer(), ['HONEY-05-500' => 1], ['payment_method' => 'sham_cash']);
+        $courier = $this->makeCustomer(['role' => 'courier']);
+        $this->as($this->admin);
+        $this->postJson("/app/api/admin/orders/{$sham->id}/advance", ['from' => 'pending'])->assertOk();
+        $this->postJson("/app/api/admin/orders/{$sham->id}/advance", ['from' => 'preparing', 'courier' => $courier->id])->assertUnprocessable()->assertJsonPath('message', fn ($m) => str_contains($m, 'ما تأكدت'));
+        $this->assertSame('preparing', $sham->fresh()->order_status);
+        $this->postJson("/app/api/admin/orders/{$sham->id}/advance", ['from' => 'preparing', 'courier' => $courier->id, 'unpaid' => true])->assertOk();
+        $this->assertSame(['out_for_delivery', 'pending'], [$sham->fresh()->order_status, $sham->payment->fresh()->status]);
     }
 
     public function test_business_file_with_a_private_licence_link(): void

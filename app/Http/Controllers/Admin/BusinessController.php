@@ -28,9 +28,9 @@ class BusinessController extends Controller
     public function index(Request $request): View
     {
         $counts = $this->business->counts();
-        $filter = (string) $request->query('status', 'all');
+        $filter = $request->text('status', 'all');
         $filter = isset($counts[$filter]) ? $filter : 'all';
-        $search = trim((string) $request->query('q'));
+        $search = trim($request->text('q'));
         $current = $request->integer('account') ?: null;
 
         return view('admin.business.index', [
@@ -89,7 +89,7 @@ class BusinessController extends Controller
     /** rate: standard = النسبة العادية لنوع النشاط، special = نسبة خاصة مكتوبة في percent */
     private function rateRules(Request $request, string $presence): array
     {
-        $request->merge(['percent' => $request->input('rate') === 'special' ? Arabic::digits(trim((string) $request->input('percent'))) : null]);
+        $request->merge(['percent' => $request->input('rate') === 'special' ? Arabic::digits(trim($request->text('percent'))) : null]);
 
         return [
             'rate'    => [$presence, Rule::in(['standard', 'special'])],

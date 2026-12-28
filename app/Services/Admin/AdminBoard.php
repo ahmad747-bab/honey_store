@@ -71,6 +71,7 @@ class AdminBoard
         return array_values(array_filter([
             ['key' => 'orders', 'count' => $orders['pending'], 'label' => 'طلبات جديدة ناطرة تجهيز', 'route' => 'admin.orders', 'query' => ['status' => 'pending']],
             ['key' => 'unpaid', 'count' => $orders['unpaid'], 'label' => 'دفعات شام كاش بدها تأكيد', 'route' => 'admin.orders', 'query' => ['status' => 'unpaid']],
+            ['key' => 'refund', 'count' => $orders['refund'], 'label' => 'طلبات ملغاة لازم ترجّع مصاريها', 'route' => 'admin.orders', 'query' => ['status' => 'refund']],
             ['key' => 'failed', 'count' => $orders['failed'], 'label' => 'طلبات ما قدر المندوب يسلّمها', 'route' => 'admin.orders', 'query' => ['status' => 'failed']],
             ['key' => 'late', 'count' => $orders['late'], 'label' => 'طلبات متأخرة', 'route' => 'admin.orders', 'query' => ['status' => 'late']],
             ['key' => 'handover', 'count' => $orders['preparing'], 'label' => 'طلبات ناطرة تطلع مع مندوب', 'route' => 'admin.orders', 'query' => ['status' => 'preparing']],
@@ -116,7 +117,7 @@ class AdminBoard
     private function salesByDay(CarbonImmutable $from): array
     {
         return Order::where('order_status', '<>', 'cancelled')->where('created_at', '>=', $from->utc())
-            ->selectRaw("((created_at AT TIME ZONE 'UTC') AT TIME ZONE ?)::date AS day, SUM(total_price) AS sales, COUNT(*) AS orders", [config('store.timezone')])
+            ->selectRaw("((created_at AT TIME ZONE 'UTC') AT TIME ZONE ?)::date AS day, SUM(total_price - COALESCE(delivery_fee, 0)) AS sales, COUNT(*) AS orders", [config('store.timezone')])
             ->groupBy('day')->toBase()->get()
             ->mapWithKeys(fn ($r) => [$r->day => ['sales' => (float) $r->sales, 'orders' => (int) $r->orders]])->all();
     }

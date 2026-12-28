@@ -3,6 +3,7 @@
 namespace App\Services\Store;
 
 use App\Models\Order;
+use App\Models\OrderStatusEvent;
 use App\Models\Payment;
 use App\Models\StoreSetting;
 use App\Models\User;
@@ -10,6 +11,8 @@ use App\Services\MobileApp\AppPush;
 use App\Services\Notify\PageNotices;
 use App\Support\Arabic;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +32,15 @@ class ShamCash
     public const SENT = 'sent';
     public const AGAIN = 'again';
     public const PAID = 'paid';
+
+    /** مصاري طلب ملغى: owed وصلت ولازم ترجع للزبون، check قال إنه حوّل ولم نتأكد، returned رجعت، nothing فتّشنا وما وصل شي */
+    public const OWED = 'owed';
+    public const CHECK = 'check';
+    public const RETURNED = 'returned';
+    public const NOTHING = 'nothing';
+
+    /** بداية ملاحظة الإلغاء التلقائي في سجل الطلب: ما وصل تحويله ضمن المهلة */
+    public const EXPIRED = 'auto: ';
 
     public const RECEIPT_RULES = ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'];
 
@@ -125,12 +137,12 @@ class ShamCash
         return $payment->receipt_path !== null && ! str_ends_with($payment->receipt_path, '.pdf');
     }
 
-    /** تأكدت الدفعة وحدها، أو ما لقيناها: خبر للزبون بالموقع والتطبيق */
-    public function tellCustomer(int $orderId, bool $found): void
+    /** جواب المتجر عن مصاري الزبون، بالموقع والتطبيق. $what: paid تأكدت، unpaid ما لقيناها، refunded رجعت له، nothing ما وصل شي لطلبه الملغى */
+    public function tellCustomer(int $orderId, string $what): void
     {
-        DB::afterCommit(function () use ($orderId, $found) {
-            app(PageNotices::class)->customer($orderId, $found ? 'paid' : 'unpaid');
-            defer(fn () => app(AppPush::class)->transferAnswered($orderId, $found));
+        DB::afterCommit(function () use ($orderId, $what) {
+            app(PageNotices::class)->customer($orderId, $what);
+            defer(fn () => app(AppPush::class)->transferAnswered($orderId, ['paid' => 'payment_confirmed', 'refunded' => 'payment_refunded'][$what] ?? 'payment_not_found'));
         });
     }
 
@@ -142,6 +154,77 @@ class ShamCash
             $payment->not_found_at !== null => self::AGAIN,
             default                         => self::DUE,
         };
+    }
+
+    /** مدفوع مسبقاً ولم تتأكد دفعته: لا يطلع من المتجر بلا سؤال */
+    public static function waits(Order $order): bool
+    {
+        return $order->payment_method !== 'cash_on_delivery' && ($order->payment?->status ?? 'pending') === 'pending';
+    }
+
+    // ===== المهلة، والطلب الملغى ومصاريه =====
+
+    /** آخر موعد للتحويل قبل أن يُلغى الطلب وحده. null: دفع، أو أرسل تحويله، أو بدأ التجهيز. (لم نجد تحويله = مهلة جديدة) */
+    public function payBefore(Order $order): ?Carbon
+    {
+        $payment = $order->payment;
+        if ($order->order_status !== 'pending' || $order->payment_method !== self::METHOD || $payment?->status !== 'pending' || $payment->sent_at !== null) {
+            return null;
+        }
+
+        return ($payment->not_found_at ?? $order->created_at)->copy()->addHours((int) config('store.order_limits.unpaid_hours'));
+    }
+
+    /** @return ?string OWED أو CHECK أو RETURNED أو NOTHING. null: الطلب غير ملغى، أو لم يدفع أحد شيئاً */
+    public function refund(Order $order): ?string
+    {
+        $payment = $order->payment;
+        if ($order->order_status !== 'cancelled' || $order->payment_method !== self::METHOD || ! $payment) {
+            return null;
+        }
+
+        return match (true) {
+            $payment->status === 'paid'     => self::OWED,
+            $payment->status === 'refunded' => self::RETURNED,
+            $payment->sent_at === null      => null,
+            default                         => $payment->status === 'pending' ? self::CHECK : self::NOTHING,
+        };
+    }
+
+    /** ما يلزم الزبون يعرفه عن مصاري طلبه، جملة واحدة للموقع والتطبيق. @return ?array{ar:string, en:string} */
+    public function note(Order $order): ?array
+    {
+        if ($before = $this->payBefore($order)) {
+            $at = $before->timezone(config('store.timezone'));
+
+            return [
+                'ar' => "حوّل المبلغ قبل الساعة {$at->format('H:i')} من يوم {$at->copy()->locale('ar')->translatedFormat('l')}، وإلا يُلغى الطلب تلقائياً.",
+                'en' => "Please send the amount before {$at->format('H:i')} on {$at->copy()->locale('en')->translatedFormat('l')}, or the order is cancelled automatically.",
+            ];
+        }
+        $amount = number_format((float) $order->payment?->amount);
+
+        return match ($this->refund($order)) {
+            self::OWED     => ['ar' => "سنعيد إليك {$amount} ليرة على حسابك في شام كاش.", 'en' => "We will return {$amount} SYP to your Sham Cash account."],
+            self::CHECK    => ['ar' => 'نتأكد من تحويلك، وإن وصلنا نعيده إليك كاملاً.', 'en' => 'We are checking your transfer. If it reached us, we will return it in full.'],
+            self::RETURNED => ['ar' => "أعدنا إليك {$amount} ليرة على حسابك في شام كاش.", 'en' => "We returned {$amount} SYP to your Sham Cash account."],
+            self::NOTHING  => ['ar' => 'لم نجد تحويلاً لهذا الطلب. إن كنت حوّلت المبلغ، راسلنا على واتساب.', 'en' => 'We found no transfer for this order. If you sent the money, message us on WhatsApp.'],
+            default        => self::expired($order->events) ? self::expiredWords() : null,
+        };
+    }
+
+    /** ألغي وحده لأن تحويله لم يصل. @param Collection<int, OrderStatusEvent> $events */
+    public static function expired(Collection $events): bool
+    {
+        return $events->contains(fn (OrderStatusEvent $e) => $e->status === 'cancelled' && str_starts_with((string) $e->note, self::EXPIRED));
+    }
+
+    /** @return array{ar:string, en:string} */
+    public static function expiredWords(): array
+    {
+        $hours = (int) config('store.order_limits.unpaid_hours');
+
+        return ['ar' => "لم يصلنا تحويل شام كاش خلال {$hours} ساعة. يمكنك طلبه من جديد متى شئت.", 'en' => "Your Sham Cash transfer did not reach us within {$hours} hours. You can order again any time."];
     }
 
     private function file(?string $path, string $cache): ?StreamedResponse

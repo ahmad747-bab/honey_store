@@ -18,6 +18,8 @@
             'name'  => $authUser->full_name,
             'phone' => $authUser->phone,
             // العناوين القديمة بدون محافظة من القائمة لا تُعرض للاختيار المباشر (يُطلب تعديلها)
+            // رسوم التوصيل لكل محافظة. null: المتجر يخبر الزبون بها
+            'fees'  => app(\App\Services\Store\DeliveryFees::class)->all(),
             'addresses' => array_values(array_filter($savedAddresses, fn ($a) => ! empty($a['cityCode']))),
         ] : null,
     ];
@@ -33,6 +35,7 @@ document.addEventListener('alpine:init', () => {
     // v2: العناصر تحمل variantId من قاعدة البيانات؛ سلال النسخة القديمة (v1) لا تُستخدم
     const storageKey = 'esraa_royal_honey_cart_v2';
     localStorage.removeItem('esraa_royal_honey_cart_v1');
+    const tryKey = 'esraa_royal_honey_order_try';
 
     let savedItems = [];
     try { savedItems = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (error) { savedItems = []; }
@@ -62,6 +65,23 @@ document.addEventListener('alpine:init', () => {
 
         get count() { return this.items.reduce((sum, item) => sum + Number(item.qty || 0), 0); },
         get total() { return this.items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 0)), 0); },
+        /** محافظة العنوان المختار، ورسوم التوصيل إليها (null: غير محددة، المتجر يخبر الزبون) */
+        get city() {
+            if (this.customer.addressId === 'new') return this.newAddress.city_code || '';
+            return this.savedAddresses.find(a => a.id === Number(this.customer.addressId))?.cityCode || '';
+        },
+        feeTo(city) {
+            const fee = this.user?.fees?.[city];
+            return fee === undefined || fee === null ? null : Number(fee);
+        },
+        get deliveryFee() { return this.feeTo(this.city); },
+        get grandTotal() { return this.total + (this.deliveryFee || 0); },
+        feeText(city) {
+            const fee = this.feeTo(city);
+            if (!city) return this.t('اختر العنوان أولاً', 'Choose an address first');
+            if (fee === null) return this.t('يحددها المتجر', 'Set by the store');
+            return fee > 0 ? formatPrice(fee) : this.t('مجاني', 'Free');
+        },
         /** توفير الحساب التجاري المعتمد: (السعر الأساسي − سعره) × الكمية. للعرض فقط؛ الخادم يحسب السعر الفعلي */
         get savings() {
             return this.items.reduce((sum, item) => {
@@ -138,6 +158,29 @@ document.addEventListener('alpine:init', () => {
             this.checkout = true;
         },
 
+        /** رقم هذه المحاولة: يبقى نفسه إذا أُعيد إرسال الطلب ذاته بعد انقطاع النت، فلا يصير طلبان */
+        requestKey(order) {
+            const content = JSON.stringify(order);
+            let last = {};
+            try { last = JSON.parse(sessionStorage.getItem(tryKey) || '{}'); } catch (error) { last = {}; }
+            if (last.content !== content) {
+                last = { content, key: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) };
+                sessionStorage.setItem(tryKey, JSON.stringify(last));
+            }
+            return last.key;
+        },
+
+        /** السعر تغيّر والسلة مفتوحة: نعرض الجديد، والزبون يؤكد مرة ثانية إذا وافق */
+        takeNewPrices(change) {
+            this.items.forEach(item => {
+                const now = change.prices?.[item.variantId];
+                if (now) Object.assign(item, { price: now.price, basePrice: now.base });
+            });
+            if (this.user?.fees && this.city) this.user.fees[this.city] = change.delivery_fee;
+            this.save();
+            this.errors = [change.message];
+        },
+
         async submitOrder() {
             if (this.submitting || !this.items.length) return;
 
@@ -150,6 +193,15 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.submitting = true;
+            const order = {
+                ...(useNew
+                    ? { city_code: a.city_code, area: a.area.trim(), street_address: a.street_address.trim(), details: (a.details || '').trim() || null, latitude: a.latitude, longitude: a.longitude }
+                    : { address_id: this.customer.addressId }),
+                delivery_notes: this.customer.notes.trim() || null,
+                payment_method: this.customer.payment,
+                expected_total: Number(this.grandTotal.toFixed(2)),
+                items: this.items.map(item => ({ product_variant_id: item.variantId, quantity: Number(item.qty) })),
+            };
             try {
                 const response = await fetch(config.ordersUrl, {
                     method: 'POST',
@@ -158,20 +210,14 @@ document.addEventListener('alpine:init', () => {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': config.csrf,
                     },
-                    body: JSON.stringify({
-                        ...(useNew
-                            ? { city_code: a.city_code, area: a.area.trim(), street_address: a.street_address.trim(), details: (a.details || '').trim() || null, latitude: a.latitude, longitude: a.longitude }
-                            : { address_id: this.customer.addressId }),
-                        delivery_notes: this.customer.notes.trim() || null,
-                        payment_method: this.customer.payment,
-                        items: this.items.map(item => ({ product_variant_id: item.variantId, quantity: Number(item.qty) })),
-                    }),
+                    body: JSON.stringify({ ...order, request_key: this.requestKey(order) }),
                 });
 
                 let data = {};
                 try { data = await response.json(); } catch (e) { data = {}; }
 
                 if (response.ok) {
+                    sessionStorage.removeItem(tryKey);
                     this.lastOrder = data.order;
                     // العنوان الجديد صار محفوظاً في الحساب: نضيفه للقائمة ليظهر في الطلب القادم
                     if (useNew && data.order.address && this.user) {
@@ -185,7 +231,9 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
 
-                if (response.status === 401) {
+                if (data.code === 'PRICE_CHANGED') {
+                    this.takeNewPrices(data);
+                } else if (response.status === 401) {
                     this.user = null;
                     this.errors = [this.t('يرجى تسجيل الدخول لإتمام الطلب.', 'Please sign in to complete your order.')];
                 } else if (response.status === 419) {

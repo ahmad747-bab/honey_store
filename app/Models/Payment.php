@@ -25,6 +25,7 @@ class Payment extends Model
         'receipt_path',
         'sent_at',
         'not_found_at',
+        'refunded_at',
     ];
 
     protected function casts(): array
@@ -34,6 +35,7 @@ class Payment extends Model
             'paid_at' => 'datetime',
             'sent_at' => 'datetime',
             'not_found_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 

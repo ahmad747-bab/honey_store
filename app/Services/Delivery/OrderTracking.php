@@ -3,8 +3,10 @@
 namespace App\Services\Delivery;
 
 use App\Models\Delivery;
+use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\MobileApp\AppCourier;
+use App\Services\Store\ShamCash;
 use App\Support\Arabic;
 use Illuminate\Support\Carbon;
 
@@ -35,14 +37,14 @@ class OrderTracking
         if (! $delivery) {
             return null;
         }
-        $order = $delivery->order->load('items.variant.product');
+        $order = $delivery->order->load('items');
 
         return [
             'state' => $this->state($delivery),
             'total' => (float) $order->total_price,
             'lines' => $order->items->map(fn (OrderItem $i) => [
-                'ar' => implode('، ', array_filter([$i->variant?->product?->name_ar ?? 'منتج', $i->variant?->weight_label])),
-                'en' => implode(', ', array_filter([$i->variant?->product?->name_en ?: $i->variant?->product?->name_ar, $i->variant?->weight_label_en ?: $i->variant?->weight_label])),
+                'ar' => implode('، ', array_filter([$i->name_ar ?? 'منتج', $i->size_ar])),
+                'en' => implode(', ', array_filter([$i->name_en ?: $i->name_ar, $i->size_en ?: $i->size_ar])),
                 'qty' => (int) $i->quantity,
             ])->all(),
         ];
@@ -71,6 +73,7 @@ class OrderTracking
         $to = $out ? $this->courier->destination($d) : null;
         $name = $d->courier?->first_name;
         $due = CourierPortal::due($order);
+        $say = ['door' => self::atDoor($order), 'cancelled' => ShamCash::expired($order->events) ? ShamCash::expiredWords() : null];
 
         return [
             'order'   => $order->id,
@@ -79,7 +82,7 @@ class OrderTracking
             'step'    => self::STEPS[$order->order_status] ?? 0,
             'times'   => (object) $order->events->mapWithKeys(fn ($e) => [$e->status => $e->created_at->copy()->timezone(config('store.timezone'))->format('H:i')])->all(),
             'live'    => $active,
-            ...$this->words($stage, $name, $point !== null, $due, $failed),
+            ...$this->words($stage, $name, $point !== null, $say, $failed),
             'minutes' => $stage === 'coming' && ! ($point['isStale'] ?? true) ? $live['minutes'] : null,
             'courier' => $out && $d->courier ? ['name' => $d->courier->full_name, 'phone' => (string) $d->courier->phone, 'whatsapp' => Arabic::whatsapp($d->courier->phone, "مرحبا {$name}، بخصوص الطلب رقم {$order->id}")] : null,
             'at'      => $point ? ['lat' => $point['latitude'], 'lng' => $point['longitude'], 'accuracy' => $point['accuracy']] : null,
@@ -90,21 +93,37 @@ class OrderTracking
         ];
     }
 
-    /** @return array{title: array{ar:string, en:string}, text: array{ar:string, en:string}} */
-    private function words(string $stage, ?string $name, bool $seen, float $due, ?array $failed): array
+    /** ما يجهّزه الزبون والمندوب على بابه. «مدفوع» تُقال فقط بعد أن يؤكد المتجر الدفعة. @return array{ar:string, en:string} */
+    public static function atDoor(Order $order): array
+    {
+        $cash = CourierPortal::due($order);
+        $total = number_format((float) $order->total_price);
+
+        return match (true) {
+            $cash > 0                           => ['ar' => 'جهّز ' . number_format($cash) . ' ليرة نقداً.', 'en' => 'Please have ' . number_format($cash) . ' SYP in cash ready.'],
+            ! ShamCash::waits($order)           => ['ar' => 'طلبك مدفوع، ما عليك إلا استلامه.', 'en' => 'Your order is paid. Just pick it up.'],
+            $order->payment?->sent_at !== null  => ['ar' => 'وصلنا خبر تحويلك ونتأكد منه، ولا تدفع شيئاً للمندوب.', 'en' => 'We got your transfer details and are checking them. Do not pay the courier.'],
+            default                             => ['ar' => "بقي أن تحوّل {$total} ليرة بشام كاش، ولا تدفع شيئاً للمندوب.", 'en' => "You still need to send {$total} SYP by Sham Cash. Do not pay the courier."],
+        };
+    }
+
+    /**
+     * @param array{door: array{ar:string, en:string}, cancelled: ?array{ar:string, en:string}} $say
+     * @return array{title: array{ar:string, en:string}, text: array{ar:string, en:string}}
+     */
+    private function words(string $stage, ?string $name, bool $seen, array $say, ?array $failed): array
     {
         $ar = $name ? "المندوب {$name}" : 'المندوب';
         $en = $name ?: 'The courier';
-        $cash = number_format($due);
         [$titleAr, $titleEn, $textAr, $textEn] = match ($stage) {
             'pending'   => ['استلمنا طلبك', 'We received your order', 'نراجعه الآن ونبدأ تجهيزه قريباً.', 'We are reviewing it and will start preparing it soon.'],
             'preparing' => ['طلبك قيد التجهيز', 'Your order is being prepared', 'سيخرج مع المندوب قريباً.', 'It will leave with the courier soon.'],
             'waiting'   => ["طلبك مع {$ar}", "Your order is with {$en}", 'عندما يتوجه إليك ستراه على الخريطة هنا.', 'When it is your turn, you will see the courier on the map here.'],
             'coming'    => ["{$ar} في الطريق إليك", "{$en} is on the way to you", $seen ? 'تابعه على الخريطة لحظة بلحظة.' : 'ننتظر أول إشارة من موقعه.', $seen ? 'Follow the courier live on the map.' : 'Waiting for the first location signal.'],
-            'arrived'   => ["{$ar} وصل إليك", "{$en} has arrived", $due > 0 ? "جهّز {$cash} ليرة نقداً." : 'طلبك مدفوع، ما عليك إلا استلامه.', $due > 0 ? "Please have {$cash} SYP in cash ready." : 'Your order is paid. Just pick it up.'],
+            'arrived'   => ["{$ar} وصل إليك", "{$en} has arrived", $say['door']['ar'], $say['door']['en']],
             'failed'    => ['لم نتمكن من تسليم طلبك', 'We could not deliver your order', $failed['customer']['ar'], $failed['customer']['en']],
             'delivered' => ['وصل طلبك', 'Your order was delivered', 'صحتين وعافية! شكراً لاختيارك عسل إسراء الملكي.', 'Enjoy! Thank you for choosing Esraa Royal Honey.'],
-            default     => ['أُلغي هذا الطلب', 'This order was cancelled', 'إن كان بالغلط، تواصل معنا على واتساب.', 'If this was a mistake, contact us on WhatsApp.'],
+            default     => ['أُلغي هذا الطلب', 'This order was cancelled', $say['cancelled']['ar'] ?? 'إن كان بالغلط، تواصل معنا على واتساب.', $say['cancelled']['en'] ?? 'If this was a mistake, contact us on WhatsApp.'],
         };
 
         return ['title' => ['ar' => $titleAr, 'en' => $titleEn], 'text' => ['ar' => $textAr, 'en' => $textEn]];

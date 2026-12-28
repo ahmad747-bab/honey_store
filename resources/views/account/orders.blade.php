@@ -23,6 +23,13 @@
         'failed'   => ['ملغى', 'Void'],
         'refunded' => ['مسترد', 'Refunded'],
     ];
+    // طلب ملغى وفيه مصاري: الجملة الكاملة في paymentNote
+    $refundStatus = [
+        'owed'     => ['المبلغ سيعود إليك', 'Your money is on its way back'],
+        'check'    => ['نتأكد من تحويلك', 'Checking your transfer'],
+        'returned' => ['أُعيد المبلغ', 'Refunded'],
+        'nothing'  => ['لم يصل تحويل', 'No transfer found'],
+    ];
     $deliveryStatus = [
         'pending_assignment' => ['بانتظار تعيين مندوب', 'Awaiting courier'],
         'assigned'           => ['تم تعيين مندوب', 'Courier assigned'],
@@ -158,6 +165,12 @@
                                 <span dir="ltr">−{{ $money($order['discount']) }}</span>
                             </li>
                         @endif
+                        @if($order['deliveryFee'] !== null)
+                            <li class="flex items-center justify-between p-3 sm:p-4 text-sm font-bold text-gray-700">
+                                <span>🚚 <x-t ar="رسوم التوصيل" en="Delivery fee" /></span>
+                                @if($order['deliveryFee'] > 0)<span dir="ltr">{{ $money($order['deliveryFee']) }}</span>@else<x-t ar="مجاني" en="Free" />@endif
+                            </li>
+                        @endif
                         <li class="flex items-center justify-between p-3 sm:p-4 bg-honey-50/60 rounded-b-2xl">
                             <span class="font-bold text-honey-900"><x-t ar="المجموع" en="Total" /></span>
                             <span class="font-display text-xl font-bold honey-text-dark">
@@ -188,7 +201,7 @@
                                 @php $ds = $deliveryStatus[$order['deliveryStatus']] ?? [$order['deliveryStatus'], $order['deliveryStatus']]; @endphp
                                 <p class="pt-1 text-xs text-gray-500">🚚 <x-t :ar="$ds[0]" :en="$ds[1]" /></p>
                             @endif
-                            @if ($order['deliveryNotes'])
+                            @if ($order['deliveryNotes'] && $order['status'] !== 'cancelled')
                                 <p class="pt-1 text-xs text-gray-600">📝 <x-t ar="ملاحظتك للمندوب:" en="Your note for the courier:" /> {{ $order['deliveryNotes'] }}</p>
                             @endif
                         </div>
@@ -196,8 +209,11 @@
                             <p class="text-xs font-bold text-honey-700">💳 <x-t ar="طريقة الدفع" en="Payment method" /></p>
                             <p class="font-bold text-gray-800"><x-t :ar="$pm['ar']" :en="$pm['en']" /></p>
                             @if ($order['paymentStatus'])
-                                @php $ps = $paymentStatus[$order['paymentStatus']] ?? [$order['paymentStatus'], $order['paymentStatus']]; @endphp
+                                @php $ps = $refundStatus[$order['refund']] ?? $paymentStatus[$order['paymentStatus']] ?? [$order['paymentStatus'], $order['paymentStatus']]; @endphp
                                 <p class="text-xs text-gray-500"><x-t :ar="$ps[0]" :en="$ps[1]" /></p>
+                            @endif
+                            @if ($order['paymentNote'])
+                                <p class="text-sm font-bold text-honey-900 leading-relaxed"><x-t :ar="$order['paymentNote']['ar']" :en="$order['paymentNote']['en']" /></p>
                             @endif
                             @if (in_array($order['transfer']['state'] ?? null, ['due', 'again', 'sent'], true))
                                 @php $due = $order['transfer']['state'] !== 'sent'; @endphp
@@ -215,8 +231,9 @@
                             💬 <x-t ar="استفسار عبر واتساب" en="Ask on WhatsApp" />
                         </a>
                         @if ($order['canCancel'])
+                            @php $back = in_array($order['transfer']['state'] ?? null, ['paid', 'sent'], true) ? ['سنعيد إليك المبلغ الذي وصلنا.', 'We will return the money we received.'] : ['', '']; @endphp
                             <form method="POST" action="{{ route('account.orders.cancel', $order['id']) }}"
-                                  @submit="if (!confirm(lang === 'ar' ? 'هل تريد إلغاء الطلب #{{ $order['id'] }}؟' : 'Cancel order #{{ $order['id'] }}?')) $event.preventDefault()">
+                                  @submit="if (!confirm(lang === 'ar' ? 'هل تريد إلغاء الطلب #{{ $order['id'] }}؟ {{ $back[0] }}' : 'Cancel order #{{ $order['id'] }}? {{ $back[1] }}')) $event.preventDefault()">
                                 @csrf
                                 <button type="submit" class="rounded-full border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 transition">
                                     <x-t ar="إلغاء الطلب" en="Cancel order" />

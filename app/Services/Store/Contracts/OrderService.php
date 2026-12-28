@@ -20,7 +20,7 @@ interface OrderService
 
     /**
      * ينشئ طلباً للمستخدم. يرمي ValidationException برسائل عربية عند أي مشكلة
-     * (منتج غير متوفر، كمية أكبر من المخزون...).
+     * (منتج غير متوفر، كمية أكبر من المخزون، أو limit: قطع أكثر من حد الزبون العادي).
      *
      * @param array{items:list<array{product_variant_id:int, quantity:int}>, address_id?:?int, city_code?:?string,
      *              area?:?string, street_address?:?string, details?:?string, latitude?:?float, longitude?:?float,
@@ -39,8 +39,11 @@ interface OrderService
     /** آخر الطلبات بنفس الشكل بلا صفحات */
     public function recent(User $user, int $limit): array;
 
-    /** إلغاء طلب قيد المراجعة وإرجاع كمياته للمخزون */
+    /** إلغاء طلب قيد المراجعة وإرجاع كمياته للمخزون. إن كان مدفوعاً يبقى مبلغه ديناً للزبون حتى يعيده المتجر */
     public function cancel(User $user, int $orderId): string;
+
+    /** يلغي طلبات شام كاش التي لم يصل تحويلها ضمن المهلة (store.order_limits)، فترجع كمياتها للمخزون. @return int عددها */
+    public function cancelUnpaid(): int;
 
     /**
      * تغيير حالة طلب من جهة المتجر (أمر التيرمنال الآن، ولوحة الإدارة لاحقاً).

@@ -22,7 +22,7 @@ class SuppliersController extends Controller
     public function index(Request $request): View
     {
         $counts = $this->suppliers->counts();
-        $filter = (string) $request->query('status', 'all');
+        $filter = $request->text('status', 'all');
         $filter = isset($counts[$filter]) && $filter !== 'suppliers' ? $filter : 'all';
         $current = $request->integer('supply') ?: null;
 

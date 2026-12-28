@@ -16,10 +16,10 @@ interface AuthService
     /** ينشئ حساباً (فردي أو تجاري) ويُرجع المستخدم */
     public function register(array $data): User;
 
-    /** هل يمكن إرسال رمز استعادة لهذا البريد (موجود ومفعّل) */
+    /** هل يمكن إرسال رمز استعادة لهذا البريد: موجود ومفعّل، والأدمن من كمبيوتر المتجر فقط */
     public function canResetPassword(string $email): bool;
 
-    /** يغيّر كلمة المرور بعد التحقق من الرمز. false إذا لم يوجد الحساب */
+    /** يغيّر كلمة المرور بعد التحقق من الرمز، ويخرج من كل الأجهزة. false بنفس شروط canResetPassword */
     public function resetPassword(string $email, string $newPassword): bool;
 
     public function markEmailVerified(User $user): void;

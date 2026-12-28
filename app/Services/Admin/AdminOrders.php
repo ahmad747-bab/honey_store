@@ -51,7 +51,7 @@ class AdminOrders
 
     // ===== القراءة =====
 
-    /** @param string $filter all أو حالة أو late (متأخرة) أو unpaid (دفعات شام كاش ناطرة) أو failed (المندوب ما قدر يسلّمها) */
+    /** @param string $filter all أو حالة أو late (متأخرة) أو unpaid (دفعات شام كاش ناطرة) أو failed (المندوب ما قدر يسلّمها) أو refund (ملغاة ولازم ترجع مصاريها) */
     public function page(string $filter = 'all', string $search = '', int $perPage = 20): LengthAwarePaginator
     {
         $query = Order::with(self::RELATIONS);
@@ -60,6 +60,7 @@ class AdminOrders
             $filter === 'late'             => $this->late($query),
             $filter === 'unpaid'           => $this->unpaid($query),
             $filter === 'failed'           => $this->failed($query),
+            $filter === 'refund'           => $this->owed($query),
             default                        => null,
         };
 
@@ -74,7 +75,7 @@ class AdminOrders
 
         return ['all' => (int) $by->sum()]
             + collect(self::STATUSES)->map(fn ($label, $status) => (int) ($by[$status] ?? 0))->all()
-            + ['late' => $this->late(Order::query())->count(), 'unpaid' => $this->unpaid(Order::query())->count(), 'failed' => $this->failed(Order::query())->count()];
+            + ['late' => $this->late(Order::query())->count(), 'unpaid' => $this->unpaid(Order::query())->count(), 'failed' => $this->failed(Order::query())->count(), 'refund' => $this->owed(Order::query())->count()];
     }
 
     /** آخر الطلبات للصفحة الرئيسية */
@@ -140,9 +141,10 @@ class AdminOrders
             'courierId' => $order->delivery?->courier_id,
             'road'      => $this->road($order),
             'discount' => (float) $order->discount_amount,
+            'deliveryFee' => $order->delivery_fee,   // داخلة في الإجمالي. null: طلب بلا رسوم محددة
             'lines'    => $order->items->map(fn (OrderItem $item) => [
-                'name'  => $item->variant?->product?->name_ar ?? 'منتج محذوف',
-                'size'  => (string) $item->variant?->weight_label,
+                'name'  => $item->name_ar ?? 'منتج محذوف',
+                'size'  => (string) $item->size_ar,
                 'qty'   => (int) $item->quantity,
                 'sum'   => (float) $item->subtotal,
                 'image' => ($image = $item->variant?->image_url ?: $item->variant?->product?->image_url) ? asset($image) : null,
@@ -152,9 +154,10 @@ class AdminOrders
                 'by'    => match (true) {
                     $e->status === 'pending' || $e->note === 'customer' => 'الزبون',
                     str_starts_with((string) $e->note, 'courier')       => 'المندوب',
+                    str_starts_with((string) $e->note, ShamCash::EXPIRED) => 'لحاله',
                     default                                             => 'المتجر',
                 },
-                'reason' => preg_match('/^(?:store|courier): (.+)$/su', (string) $e->note, $why) ? $why[1] : null,
+                'reason' => preg_match('/^(?:store|courier|auto): (.+)$/su', (string) $e->note, $why) ? $why[1] : null,
                 'time'   => Arabic::time($e->created_at),
             ])->all(),
         ];
@@ -261,6 +264,8 @@ class AdminOrders
                 default                                                                  => 'waiting',
             },
             'sent'    => $order->payment?->status === 'pending' && $order->payment->sent_at !== null,   // الزبون حوّل وناطر التأكيد
+            // طلب ملغى: owed = مصاريه عنا ولازم ترجع للزبون، check = قال إنه حوّل ولازم نفتّش حسابنا
+            'refund'  => in_array($refund = $this->shamCash->refund($order), [ShamCash::OWED, ShamCash::CHECK], true) ? $refund : null,
             'courier' => $order->delivery?->courier?->full_name,
             'arrived' => $order->order_status === 'out_for_delivery' && $order->delivery?->delivery_status === 'arrived',
             'failed'  => $failed ? ['reason' => $failed['ar'], 'note' => $failed['note'], 'time' => Arabic::time($failed['at'])] : null,   // المندوب ما قدر يسلّمه
@@ -300,6 +305,13 @@ class AdminOrders
             ->whereHas('payment', fn ($q) => $q->where('status', 'pending'));
     }
 
+    /** ملغاة ومصاريها عنا، أو قال الزبون إنه حوّل ولسا ما فتّشنا (ShamCash::refund) */
+    private function owed(Builder $query): Builder
+    {
+        return $query->where('order_status', 'cancelled')->where('payment_method', ShamCash::METHOD)
+            ->whereHas('payment', fn ($q) => $q->where(fn ($q) => $q->where('status', 'paid')->orWhere(fn ($q) => $q->where('status', 'pending')->whereNotNull('sent_at'))));
+    }
+
     private function failed(Builder $query): Builder
     {
         return $query->where('order_status', 'out_for_delivery')->whereHas('delivery', fn ($q) => $q->where('delivery_status', 'failed')->whereNotNull('failed_reason'));
@@ -307,14 +319,21 @@ class AdminOrders
 
     // ===== التغيير =====
 
-    /** نقل الطلب للخطوة التالية. @return string رسالة النجاح */
-    public function advance(int $id, string $from, User $admin, ?int $courierId = null, bool $paid = false): string
+    /**
+     * نقل الطلب للخطوة التالية. $paid: وصلت دفعته. $unpaid: يطلع مع المندوب ولو ما تأكدت دفعته (اختارها الأدمن بإيده).
+     *
+     * @return string رسالة النجاح
+     */
+    public function advance(int $id, string $from, User $admin, ?int $courierId = null, bool $paid = false, bool $unpaid = false): string
     {
-        return $this->locked($id, $from, function (Order $order) use ($admin, $courierId, $paid) {
+        return $this->locked($id, $from, function (Order $order) use ($admin, $courierId, $paid, $unpaid) {
             $next = self::NEXT[$order->order_status] ?? $this->refuse("الطلب #{$order->id} خالص، ما في خطوة بعدها.");
 
             if ($next === 'out_for_delivery' && ($courierId ?? $order->delivery?->courier_id) === null) {
                 $this->refuse('اختار المندوب أول.');
+            }
+            if ($next === 'out_for_delivery' && ! $paid && ! $unpaid && ShamCash::waits($order)) {
+                $this->refuse("دفعة الطلب #{$order->id} ما تأكدت لسا. أكّد وصولها، أو سلّمه والدفعة بعدين.");
             }
             if ($courierId !== null && $courierId !== $order->delivery?->courier_id) {
                 $this->give($order, $courierId, $admin);
@@ -352,28 +371,30 @@ class AdminOrders
     {
         return $this->locked($id, null, function (Order $order) use ($admin) {
             $this->receive($order, $admin);
-            $this->shamCash->tellCustomer($order->id, true);
+            $this->shamCash->tellCustomer($order->id, 'paid');
 
             return "تسجّلت دفعة الطلب #{$order->id}.";
         });
     }
 
-    /** الأدمن فتّش بحسابه وما لقى التحويل: الزبون يصله خبر ليتأكد ويبعته من جديد */
+    /** الأدمن فتّش بحسابه وما لقى التحويل: الزبون يصله خبر ليتأكد ويبعته من جديد. إذا الطلب ملغى ما بقى شي يرجعله */
     public function paymentNotFound(int $id): string
     {
         return $this->locked($id, null, function (Order $order) {
-            $updated = $order->order_status === 'cancelled' ? 0
-                : $order->payment()->where('status', 'pending')->whereNotNull('sent_at')->update(['sent_at' => null, 'not_found_at' => now()]);
+            $over = $order->order_status === 'cancelled';
+            $updated = $order->payment()->where('status', 'pending')->whereNotNull('sent_at')
+                ->update(['not_found_at' => now()] + ($over ? ['status' => 'failed'] : ['sent_at' => null]));
             if (! $updated) {
                 $this->refuse("ما في تحويل ناطر جواب للطلب #{$order->id}.");
             }
-            $this->shamCash->tellCustomer($order->id, false);
+            $this->shamCash->tellCustomer($order->id, $over ? 'nothing' : 'unpaid');
 
-            return "خبّرنا الزبون إنه تحويل الطلب #{$order->id} ما وصل، ليتأكد ويبعته من جديد.";
+            return $over ? "تسجّل إنه ما وصل تحويل للطلب #{$order->id}، وما في شي ترجّعه. خبّرنا الزبون."
+                : "خبّرنا الزبون إنه تحويل الطلب #{$order->id} ما وصل، ليتأكد ويبعته من جديد.";
         });
     }
 
-    /** إلغاء مع سبب: الكميات ترجع للمخزون، والدفعة الواصلة تُسجَّل مستردة */
+    /** إلغاء مع سبب: الكميات ترجع للمخزون. إذا كان مدفوعاً يبقى مبلغه بقائمة «لازم ترجع» لحتى يقول الأدمن إنه رجّعه (refund) */
     public function cancel(int $id, string $from, string $reason): string
     {
         return $this->locked($id, $from, function (Order $order) use ($reason) {
@@ -381,9 +402,28 @@ class AdminOrders
                 $this->refuse("الطلب #{$order->id} خالص، ما بينلغى.");
             }
             $this->orders->setStatus($order->id, 'cancelled', 'store: ' . $reason);
-            $refunded = $order->payment()->where('status', 'paid')->update(['status' => 'refunded']);
+            $amount = number_format((float) $order->total_price);
 
-            return "انلغى الطلب #{$order->id} ورجعت الكمية للمخزون" . ($refunded ? '، وتسجّلت الدفعة مستردة.' : '.');
+            return "انلغى الطلب #{$order->id} ورجعت الكمية للمخزون." . match ($this->shamCash->refund($order->fresh('payment'))) {
+                ShamCash::OWED  => " باقي ترجّع {$amount} ليرة للزبون.",
+                ShamCash::CHECK => ' الزبون قال إنه حوّل، شيّك حسابك إذا وصل المبلغ لترجّعه.',
+                default         => '',
+            };
+        });
+    }
+
+    /** الأدمن رجّع للزبون مصاري طلب ملغى (ولو ما كان أكّد وصولها قبل الإلغاء) */
+    public function refund(int $id, User $admin): string
+    {
+        return $this->locked($id, null, function (Order $order) use ($admin) {
+            if (! in_array($this->shamCash->refund($order), [ShamCash::OWED, ShamCash::CHECK], true)) {
+                $this->refuse("ما في مبلغ لازم يرجع للطلب #{$order->id}.");
+            }
+            $payment = $order->payment;
+            $payment->update(['status' => 'refunded', 'refunded_at' => now(), 'paid_at' => $payment->paid_at ?? now(), 'collected_by' => $payment->collected_by ?? $admin->id]);
+            $this->shamCash->tellCustomer($order->id, 'refunded');
+
+            return 'تسجّل إنك رجّعت ' . number_format((float) $payment->amount) . " ليرة، وخبّرنا صاحب الطلب #{$order->id}.";
         });
     }
 
@@ -396,7 +436,7 @@ class AdminOrders
     public function bulk(array $ids, string $action, User $admin, ?int $courierId = null): array
     {
         $result = ['done' => [], 'skipped' => []];
-        $unpaid = $action === 'prepare' ? $this->unpaid(Order::whereKey($ids))->pluck('id')->flip() : collect();
+        $unpaid = $this->unpaid(Order::whereKey($ids))->pluck('id')->flip();
 
         foreach (collect($ids)->unique()->sort() as $id) {
             if (isset($unpaid[$id])) {

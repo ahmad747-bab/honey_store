@@ -172,7 +172,7 @@ class AdminSuppliers
     /** ما يراه المورد من رابطه. لا تدخل هنا أسعار البيع ولا المخزون ولا الكلفة */
     public function portal(string $token): ?array
     {
-        $supplier = Supplier::with('prices.variant.product')->where('token', $token)->first();
+        $supplier = Supplier::with('prices.variant.product')->where('is_active', true)->where('token', $token)->first();
         if (! $supplier) {
             return null;
         }
@@ -193,7 +193,7 @@ class AdminSuppliers
 
     public function supplierByToken(string $token): ?int
     {
-        return Supplier::where('token', $token)->value('id');
+        return Supplier::where('is_active', true)->where('token', $token)->value('id');   // المورد الموقوف: رابطه يقف معه
     }
 
     private function hello(Supplier $supplier): string

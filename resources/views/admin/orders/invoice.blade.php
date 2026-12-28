@@ -91,10 +91,9 @@
                 <div class="follow"><div class="qr" role="img" aria-label="باركود تتبّع الطلب {{ $order['id'] }}" data-code="{{ $order['track'] }}"></div><p><b>تابع طلبك</b>وجّه كاميرا جوالك على الباركود لتعرف أين صار.</p></div>
             @endif
             <div class="sum">
-                @if ($order['discount'] > 0)
-                    <div><span>المجموع</span><span>{{ $money($order['before']) }}</span></div>
-                    <div><span>خصم خليتي</span><span dir="ltr">-{{ $money($order['discount']) }}</span></div>
-                @endif
+                @if ($order['discount'] > 0 || $order['deliveryFee'] !== null)<div><span>المجموع</span><span>{{ $money($order['before']) }}</span></div>@endif
+                @if ($order['discount'] > 0)<div><span>خصم خليتي</span><span dir="ltr">-{{ $money($order['discount']) }}</span></div>@endif
+                @if ($order['deliveryFee'] !== null)<div><span>التوصيل</span><span>{{ $order['deliveryFee'] > 0 ? $money($order['deliveryFee']) : 'مجاني' }}</span></div>@endif
                 <div class="grand"><span>الإجمالي</span><span>{{ $money($order['total']) }} ليرة</span></div>
                 <div><span>الدفع</span><span>{{ $order['method'] }}@if ($order['payment'] !== 'cash')، {{ $pay }}@endif</span></div>
                 @if ($order['due'] > 0)<div><b>المطلوب عند الاستلام</b><b>{{ $money($order['due']) }} ليرة</b></div>@endif

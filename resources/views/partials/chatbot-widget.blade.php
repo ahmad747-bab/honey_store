@@ -1341,22 +1341,32 @@
                     );
                     return li;
                 }));
-                shownTotal = store.total;
+                const city = store.savedAddresses.find((a) => a.id === addressId)?.cityCode;
+                if (city) {
+                    const fee = el('li');
+                    fee.append(el('span', '', tr('🚚 التوصيل', '🚚 Delivery')), el('b', '', store.feeText(city)));
+                    lines.appendChild(fee);
+                }
+                shownTotal = totalNow();
                 totalRow.replaceChildren(el('span', '', tr('المجموع', 'Total')), el('span', '', money(shownTotal) + ' ' + cur()));
             }
-            paintSummary();
+            // المنتجات + رسوم التوصيل إلى العنوان المختار
+            function totalNow() {
+                return store.total + (store.feeTo(store.savedAddresses.find((a) => a.id === addressId)?.cityCode) || 0);
+            }
 
             // 2) عنوان التوصيل: العناوين المحفوظة (الجديد من فورم السلة لأنه فيه خريطة وGPS)
             box.appendChild(el('div', 'hc-co-title', tr('📍 عنوان التوصيل', '📍 Delivery address')));
             const addrs = store.savedAddresses;
             let addressId = (addrs.find((a) => a.id === store.customer.addressId) || addrs.find((a) => a.isDefault) || addrs[0] || {}).id ?? null;
+            paintSummary();
             const addrBox = el('div', 'hc-co-opts');
             box.appendChild(addrBox);
             const addrButtons = addrs.map((a) => {
                 const b = el('button', 'hc-co-opt');
                 b.type = 'button';
                 b.append(el('b', '', (a.isDefault ? '🏡 ' : '📍 ') + a.label), el('small', '', [isEn() ? a.cityEn : a.cityAr, a.area, a.street].filter(Boolean).join(' — ')));
-                b.addEventListener('click', () => { addressId = a.id; disarm(); });
+                b.addEventListener('click', () => { addressId = a.id; paintSummary(); disarm(); });
                 addrBox.appendChild(b);
                 return [a, b];
             });
@@ -1406,7 +1416,7 @@
             confirm.addEventListener('click', async () => {
                 if (store.submitting || !addressId) return;
                 // السلة تغيّرت من بعد ما انعرضت البطاقة: منحدّث الملخص ومنطلب تأكيد من جديد
-                if (!store.items.length || store.total !== shownTotal) {
+                if (!store.items.length || totalNow() !== shownTotal) {
                     paintSummary();
                     errors.textContent = tr('السلة تغيّرت، راجع الملخص وأكّد من جديد.', 'Your cart changed. Check the summary and confirm again.');
                     disarm();

@@ -27,14 +27,12 @@ class ExtrasController extends Controller
 
     public function wish(Request $request): JsonResponse
     {
-        return $this->saveWishes($request, [...$this->wished($request), (string) $request->input('productId')]);
+        return $this->saveWishes($request, [...$this->wished($request), $request->text('productId')]);
     }
 
     public function unwish(Request $request): JsonResponse
     {
-        $id = (string) ($request->query('productId') ?? $request->input('productId'));
-
-        return $this->saveWishes($request, array_diff($this->wished($request), [$id]));
+        return $this->saveWishes($request, array_diff($this->wished($request), [$request->text('productId')]));
     }
 
     public function recentSearches(Request $request): JsonResponse
@@ -44,7 +42,7 @@ class ExtrasController extends Controller
 
     public function saveRecentSearch(Request $request): JsonResponse
     {
-        $query = mb_substr(trim((string) $request->input('query')), 0, 100);
+        $query = mb_substr(trim($request->text('query')), 0, 100);
         $item = ['id' => AppId::encode(random_int(1, PHP_INT_MAX >> 16)), 'query' => $query, 'searchedAt' => now()->toIso8601ZuluString()];
         if ($query !== '') {
             $others = array_filter($this->searches($request), fn ($s) => mb_strtolower($s['query']) !== mb_strtolower($query));

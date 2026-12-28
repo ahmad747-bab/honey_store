@@ -3,6 +3,7 @@
 namespace App\Services\Chat;
 
 use App\Services\Store\Contracts\CatalogService;
+use App\Services\Store\DeliveryFees;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -166,6 +167,9 @@ class StoreKnowledge
      */
     public function withLiveCatalog(array $knowledge): array
     {
+        $fees = app(DeliveryFees::class)->summary();   // الرسوم من اللوحة، لا من الملف
+        $knowledge['delivery'] = array_merge((array) ($knowledge['delivery'] ?? []), ['fees' => $fees['ar'], 'fees_en' => $fees['en']]);
+
         try {
             $products = app(CatalogService::class)->publicCatalog();
         } catch (\Throwable $e) {

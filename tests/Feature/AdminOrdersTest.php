@@ -117,9 +117,13 @@ class AdminOrdersTest extends TestCase
 
         $this->act("{$order->id}/cancel", ['from' => 'pending'])->assertSessionHasErrors('reason');
         $this->act("{$order->id}/cancel", ['from' => 'pending', 'reason' => 'سبب من برا القائمة'])->assertSessionHasErrors('reason');
-        $this->act("{$order->id}/cancel", ['from' => 'pending', 'reason' => 'الزبون غيّر رأيه'])->assertSessionHas('done');
-        $this->assertSame(['cancelled', 'refunded', $before], [$order->fresh()->order_status, $payment->fresh()->status, $this->stock()]);
-        $this->actingAs($this->admin)->get("/admin/orders?order={$order->id}")->assertSee('الزبون غيّر رأيه')->assertSee('دفعة مستردة');
+        $this->act("{$order->id}/cancel", ['from' => 'pending', 'reason' => 'الزبون غيّر رأيه'])->assertSessionHas('done', "انلغى الطلب #{$order->id} ورجعت الكمية للمخزون. باقي ترجّع 4,200 ليرة للزبون.");
+        // الدفعة تبقى ديناً للزبون لحتى يقول الأدمن إنه رجّعها
+        $this->assertSame(['cancelled', 'paid', $before], [$order->fresh()->order_status, $payment->fresh()->status, $this->stock()]);
+        $this->actingAs($this->admin)->get("/admin/orders?order={$order->id}")->assertSee('الزبون غيّر رأيه')->assertSee('رجّعت المبلغ');
+        $this->act("{$order->id}/refund")->assertSessionHas('done');
+        $this->assertSame('refunded', $payment->fresh()->status);
+        $this->actingAs($this->admin)->get("/admin/orders?order={$order->id}")->assertSee('رجعت مصاريه')->assertDontSee('رجّعت المبلغ');
     }
 
     public function test_sham_cash_payment_rules(): void

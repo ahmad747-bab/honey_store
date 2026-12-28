@@ -39,7 +39,7 @@ class DeliveryAndTrackingTest extends TestCase
         $this->assertEqualsWithDelta(36.2135, $order->address->latitude, 0.00001);
         $this->assertEqualsWithDelta(37.1281, $order->address->longitude, 0.00001);
         $this->assertSame('اتصل قبل الوصول', $order->delivery->delivery_notes);
-        $this->assertTrue($order->address->is_default);
+        $this->assertTrue($order->address()->first()->is_default);
     }
 
     public function test_whatsapp_summary_includes_area_map_link_and_note(): void

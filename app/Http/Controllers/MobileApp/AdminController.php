@@ -39,7 +39,7 @@ class AdminController extends Controller
 
     public function orders(Request $request, AdminOrders $orders): JsonResponse
     {
-        return $this->page($orders->page((string) $request->query('status', 'all'), (string) $request->query('q')), $orders->counts());
+        return $this->page($orders->page($request->text('status', 'all'), $request->text('q')), $orders->counts());
     }
 
     public function order(int $id, AdminOrders $orders): JsonResponse
@@ -68,9 +68,9 @@ class AdminController extends Controller
 
     public function advance(Request $request, int $id, AdminOrders $orders): JsonResponse
     {
-        $data = $request->validate(['from' => ['required', Rule::in(array_keys(AdminOrders::NEXT))], 'courier' => ['nullable', 'integer'], 'paid' => ['nullable', 'boolean']]);
+        $data = $request->validate(['from' => ['required', Rule::in(array_keys(AdminOrders::NEXT))], 'courier' => ['nullable', 'integer'], 'paid' => ['nullable', 'boolean'], 'unpaid' => ['nullable', 'boolean']]);
 
-        return $this->done($orders->advance($id, $data['from'], $request->user(), isset($data['courier']) ? (int) $data['courier'] : null, (bool) ($data['paid'] ?? false)));
+        return $this->done($orders->advance($id, $data['from'], $request->user(), isset($data['courier']) ? (int) $data['courier'] : null, (bool) ($data['paid'] ?? false), (bool) ($data['unpaid'] ?? false)));
     }
 
     public function courier(Request $request, int $id, AdminOrders $orders): JsonResponse
@@ -86,6 +86,11 @@ class AdminController extends Controller
     public function paymentNotFound(int $id, AdminOrders $orders): JsonResponse
     {
         return $this->done($orders->paymentNotFound($id));
+    }
+
+    public function refund(Request $request, int $id, AdminOrders $orders): JsonResponse
+    {
+        return $this->done($orders->refund($id, $request->user()));
     }
 
     public function receipt(int $id, ShamCash $shamCash): StreamedResponse
@@ -104,7 +109,7 @@ class AdminController extends Controller
 
     public function businesses(Request $request, AdminBusiness $business): JsonResponse
     {
-        return $this->page($business->page((string) $request->query('status', 'all'), (string) $request->query('q')), $business->counts());
+        return $this->page($business->page($request->text('status', 'all'), $request->text('q')), $business->counts());
     }
 
     public function business(int $id, AdminBusiness $business): JsonResponse
@@ -137,7 +142,7 @@ class AdminController extends Controller
 
     public function products(Request $request, AdminProducts $products): JsonResponse
     {
-        return response()->json(['items' => $products->list((string) $request->query('status', 'all'), (string) $request->query('q')), 'more' => false, 'counts' => $products->counts()]);
+        return response()->json(['items' => $products->list($request->text('status', 'all'), $request->text('q')), 'more' => false, 'counts' => $products->counts()]);
     }
 
     public function product(int $id, AdminProducts $products): JsonResponse
@@ -165,7 +170,7 @@ class AdminController extends Controller
 
     public function offers(Request $request, AdminOffers $offers): JsonResponse
     {
-        $state = (string) $request->query('status');
+        $state = $request->text('status');
 
         return $this->page($offers->page(isset(AdminOffers::STATES[$state]) ? $state : 'running'), $offers->counts());
     }

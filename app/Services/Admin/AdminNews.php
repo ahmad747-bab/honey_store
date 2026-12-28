@@ -11,6 +11,7 @@ use App\Models\SupportMessage;
 use App\Models\User;
 use App\Services\Delivery\FailedDelivery;
 use App\Services\MobileApp\AppCourier;
+use App\Services\Store\ShamCash;
 use App\Support\Arabic;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -32,6 +33,7 @@ class AdminNews
         'supply'    => ['admin.suppliers', 'supply', 'suppliers', 'other'],
         'business'  => ['admin.business', 'account', 'business', 'other'],
         'message'   => ['admin.messages', 'message', 'messages', 'other'],
+        'refund'    => ['admin.orders', 'order', 'wallet', 'other'],
         'cancelled' => ['admin.orders', 'order', 'close', null],
         'failed'    => ['admin.orders', 'order', 'alert', 'other'],
         'started'   => ['admin.orders', 'order', 'route', 'soft'],
@@ -43,7 +45,7 @@ class AdminNews
     private const SOFT_MINUTES = 15;
     private const NEW_DAYS = 7;
 
-    public function __construct(private readonly AdminSuppliers $suppliers, private readonly AppCourier $couriers)
+    public function __construct(private readonly AdminSuppliers $suppliers, private readonly AppCourier $couriers, private readonly ShamCash $shamCash)
     {
     }
 
@@ -93,8 +95,12 @@ class AdminNews
     private function payments(): array
     {
         return Payment::with('order.user')->whereNotNull('sent_at')->latest('sent_at')->limit(self::SHOWN)->get()
-            ->map(fn (Payment $p) => $this->item('payment', $p->order_id, $p->sent_at, 'تحويل شام كاش للطلب ' . $this->number($p->order_id),
-                $this->line([$p->order->user?->full_name, number_format((float) $p->amount) . ' ليرة', $p->status === 'pending' ? 'شيّك حسابك وأكّد' : null]), $p->status !== 'pending', '-r' . $p->sent_at->timestamp))->all();
+            ->map(function (Payment $p) {
+                $waiting = $p->status === 'pending' && $p->order->order_status !== 'cancelled';   // انلغى: صار خبره مع المصاري اللي لازم ترجع
+
+                return $this->item('payment', $p->order_id, $p->sent_at, 'تحويل شام كاش للطلب ' . $this->number($p->order_id),
+                    $this->line([$p->order->user?->full_name, number_format((float) $p->amount) . ' ليرة', $waiting ? 'شيّك حسابك وأكّد' : null]), ! $waiting, '-r' . $p->sent_at->timestamp);
+            })->all();
     }
 
     private function supplies(): array
@@ -148,18 +154,26 @@ class AdminNews
             })->all();
     }
 
-    /** للعلم: زبون لغى طلبه، أو المندوب سلّمه من تطبيقه */
+    /** زبون لغى طلبه (إذا كان دافعه: ناطر الأدمن يرجّعله مصاريه)، أو انلغى لحاله لأنه ما اندفع، أو المندوب سلّمه من تطبيقه */
     private function endings(): array
     {
-        return OrderStatusEvent::with('order.user', 'order.delivery.courier')
-            ->where(fn ($q) => $q->where(['status' => 'cancelled', 'note' => 'customer'])->orWhere(fn ($q) => $q->where(['status' => 'delivered', 'note' => 'courier'])))
+        return OrderStatusEvent::with('order.user', 'order.payment', 'order.delivery.courier')
+            ->where(fn ($q) => $q->where(['status' => 'cancelled', 'note' => 'customer'])->orWhere(fn ($q) => $q->where('status', 'cancelled')->where('note', 'like', ShamCash::EXPIRED . '%'))
+                ->orWhere(fn ($q) => $q->where(['status' => 'delivered', 'note' => 'courier'])))
             ->latest('id')->limit(self::SHOWN)->get()->map(function (OrderStatusEvent $e) {
                 $customer = $e->order->user?->full_name ?? 'الزبون';
-                [$title, $text] = $e->status === 'cancelled'
-                    ? ['انلغى الطلب ' . $this->number($e->order_id), "{$customer} لغاه قبل ما يتجهّز"]
-                    : ['وصل الطلب ' . $this->number($e->order_id), $this->line([$customer, ($by = $e->order->delivery?->courier?->full_name) ? "مع {$by}" : null])];
+                $id = $this->number($e->order_id);
+                $amount = number_format((float) $e->order->payment?->amount) . ' ليرة';
+                $refund = $e->status === 'cancelled' && $e->note === 'customer' ? $this->shamCash->refund($e->order) : null;
+                [$title, $text] = match (true) {
+                    $e->status === 'delivered'    => ["وصل الطلب {$id}", $this->line([$customer, ($by = $e->order->delivery?->courier?->full_name) ? "مع {$by}" : null])],
+                    $refund === ShamCash::OWED    => ["رجّع {$amount} لـ{$customer}", "لغى الطلب {$id} وكان دافعه شام كاش"],
+                    $refund === ShamCash::CHECK   => ["لغى {$customer} طلبه بعد ما حوّل", "الطلب {$id}: شيّك إذا وصلك {$amount} لترجّعها"],
+                    $e->note !== 'customer'       => ["انلغى الطلب {$id} لحاله", $this->line([$customer, mb_substr($e->note, mb_strlen(ShamCash::EXPIRED))])],
+                    default                       => ["انلغى الطلب {$id}", "{$customer} لغاه قبل ما يتجهّز" . ($refund === ShamCash::RETURNED ? '، ورجعتله مصاريه' : '')],
+                };
 
-                return $this->item($e->status, $e->order_id, $e->created_at, $title, $text, true);
+                return $this->item($refund ? 'refund' : $e->status, $e->order_id, $e->created_at, $title, $text, ! in_array($refund, [ShamCash::OWED, ShamCash::CHECK], true));
             })->all();
     }
 

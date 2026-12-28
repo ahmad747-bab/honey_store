@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /** نسيان وتغيير كلمة المرور من التطبيق (كلمة المرور نفسها للموقع) */
 class AppPassword
 {
-    private const PURPOSE = 'app_reset';
+    private const PURPOSE = VerificationCodes::PURPOSE_APP_RESET;
     private const TOKEN_MINUTES = 15;
 
     public function __construct(
@@ -24,15 +24,22 @@ class AppPassword
     ) {
     }
 
-    /** بيانات الرمز، أو null إن لم يوجد حساب (الرد للمستخدم واحد في الحالتين) */
+    /** بيانات الرمز ليعرضه التطبيق وقت التجربة على كمبيوتر المتجر. غير هيك null، سواء كان الحساب موجوداً أم لا */
     public function sendCode(string $contact): ?array
     {
-        $email = $this->emailOf($contact);
-        if ($email === null || ! $this->auth->canResetPassword($email)) {
+        if (! $this->codes->canDeliver(self::PURPOSE)) {
+            throw new AppError('EMAIL_SENDER_NOT_CONFIGURED', 503, __('استعادة كلمة المرور من هنا غير متاحة حالياً. راسلنا على واتساب لنساعدك.'));
+        }
+        $email = $this->emailOf($contact) ?? $contact;
+        $this->signup->wait($email, self::PURPOSE);
+        if (! $this->auth->canResetPassword($email)) {
+            $this->codes->hold($email, self::PURPOSE);
+
             return null;
         }
+        $issued = $this->codes->issue($email, self::PURPOSE);
 
-        return $this->signup->delivery($email, $this->codes->issue($email, self::PURPOSE, 4));
+        return $issued['dev_code'] === null ? null : $this->signup->delivery($email, $issued);
     }
 
     /** الرمز الصحيح يعطي مفتاحاً قصير العمر يُستعمل مرة واحدة في شاشة كلمة المرور الجديدة */
@@ -54,9 +61,6 @@ class AppPassword
         if (! $this->auth->resetPassword($email, $password)) {
             throw new AppError('RESET_TOKEN_EXPIRED', 410);
         }
-        if ($user = User::whereRaw('lower(email) = ?', [mb_strtolower($email)])->first()) {
-            AppQuickLogin::forgetAll($user);
-        }
     }
 
     public function change(User $user, string $current, string $new): void
@@ -65,7 +69,6 @@ class AppPassword
         if (! $this->accounts->changePassword($user, $current, $new)) {
             throw new AppError('INVALID_CREDENTIALS', 400, __('كلمة المرور الحالية غير صحيحة.'));
         }
-        AppQuickLogin::forgetAll($user);
     }
 
     private function validate(string $password): void

@@ -25,7 +25,7 @@ class AccountController extends Controller
 
     public function login(Request $request, AuthService $auth): JsonResponse
     {
-        $user = $auth->verifyCredentials(trim((string) $request->input('identifier')), (string) $request->input('password'));
+        $user = $auth->verifyCredentials(trim($request->text('identifier')), $request->text('password'));
         if (! $user) {
             throw new AppError('INVALID_CREDENTIALS', 401);
         }
@@ -43,7 +43,7 @@ class AccountController extends Controller
             throw new AppError('FORBIDDEN', 403);
         }
 
-        $data = ['accountType' => $type, 'phone' => $this->account->local((string) $request->input('phone'))] + $request->only('fullName', 'email', 'password');
+        $data = ['accountType' => $type, 'phone' => $this->account->local($request->text('phone'))] + $request->only('fullName', 'email', 'password');
         $check = Validator::make($data, [
             'fullName' => ['required', 'string', 'min:2', 'max:160'],
             'email'    => ['required', 'string', 'email', 'max:150'],
@@ -60,7 +60,7 @@ class AccountController extends Controller
         }
 
         $user = $signup->register($data);
-        $this->account->rememberCity($user, trim((string) $request->input('city')));
+        $this->account->rememberCity($user, trim($request->text('city')));
 
         $needsCode = $signup->needsCode();
 
@@ -73,7 +73,7 @@ class AccountController extends Controller
 
     public function resendCode(Request $request, AppSignup $signup, AppPassword $password): JsonResponse
     {
-        $contact = (string) $request->input('contact');
+        $contact = $request->text('contact');
         $sent = $request->input('purpose') === 'registration' ? $signup->sendCode($contact) : $password->sendCode($contact);
 
         return response()->json(['message' => __('إذا كان هناك تسجيل بانتظار التأكيد فقد أُرسل رمز جديد.'), 'verification' => $sent], 202);
@@ -86,10 +86,10 @@ class AccountController extends Controller
                 'purpose'    => 'password_reset',
                 'user'       => null,
                 'session'    => null,
-                'resetToken' => $password->confirm((string) $request->input('contact'), (string) $request->input('code')),
+                'resetToken' => $password->confirm($request->text('contact'), $request->text('code')),
             ]);
         }
-        $user = $signup->confirm((string) $request->input('contact'), (string) $request->input('code'));
+        $user = $signup->confirm($request->text('contact'), $request->text('code'));
 
         return response()->json([
             'purpose'    => 'registration',
@@ -115,20 +115,20 @@ class AccountController extends Controller
     {
         return response()->json([
             'message'      => __('إذا كان الحساب موجوداً فقد أُرسل رمز الاستعادة.'),
-            'verification' => $password->sendCode((string) $request->input('contact')),
+            'verification' => $password->sendCode($request->text('contact')),
         ], 202);
     }
 
     public function completePasswordReset(Request $request, AppPassword $password): JsonResponse
     {
-        $password->complete((string) $request->input('resetToken'), (string) $request->input('password'));
+        $password->complete($request->text('resetToken'), $request->text('password'));
 
         return response()->json(['success' => true, 'message' => __('تم تغيير كلمة المرور.')]);
     }
 
     public function changePassword(Request $request, AppPassword $password): JsonResponse
     {
-        $password->change($request->user(), (string) $request->input('currentPassword'), (string) $request->input('newPassword'));
+        $password->change($request->user(), $request->text('currentPassword'), $request->text('newPassword'));
 
         return response()->json(['success' => true, 'message' => __('تم تغيير كلمة المرور.')]);
     }

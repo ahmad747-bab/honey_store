@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminCouriers;
+use App\Services\Store\DeliveryFees;
+use App\Support\Arabic;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +31,22 @@ class CouriersController extends Controller
     public function areas(): View
     {
         return view('admin.couriers.areas', ['list' => $this->couriers->list(), 'waiting' => $this->couriers->waitingCount(), 'areas' => $this->couriers->areas(), 'available' => $this->couriers->available()]);
+    }
+
+    /** رسوم التوصيل لكل محافظة */
+    public function fees(DeliveryFees $fees): View
+    {
+        return view('admin.couriers.fees', ['list' => $this->couriers->list(), 'waiting' => $this->couriers->waitingCount(), 'fees' => $fees->all()]);
+    }
+
+    public function saveFees(Request $request, DeliveryFees $fees): RedirectResponse
+    {
+        $given = is_array($request->input('fees')) ? $request->input('fees') : [];
+        $request->merge(['fees' => array_map(fn ($fee) => is_scalar($fee) && trim((string) $fee) !== '' ? trim(Arabic::digits((string) $fee)) : (is_array($fee) ? 'x' : null), $given)]);
+        $data = $request->validate(['fees' => ['required', 'array'], 'fees.*' => ['nullable', 'integer', 'min:0', 'max:1000000']], ['fees.*' => 'الرسوم لازم تكون رقم بلا فواصل، من 0 لمليون.']);
+        $fees->save(collect(config('store.cities'))->map(fn ($city, $code) => isset($data['fees'][$code]) ? (int) $data['fees'][$code] : null)->all());
+
+        return back()->with('done', 'انحفظت الرسوم، وصارت ظاهرة للزبون بالموقع والتطبيق.');
     }
 
     public function give(Request $request): RedirectResponse

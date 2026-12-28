@@ -6,6 +6,7 @@ use App\Services\Store\Contracts\AccountService;
 use App\Services\Store\Contracts\OrderService;
 use App\Support\AddressRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -84,10 +85,10 @@ class AccountController extends Controller
             return back()->withErrors(['current_password' => __('كلمة المرور الحالية غير صحيحة.')], 'password');
         }
 
-        // إبقاء هذه الجلسة فعّالة بعد تغيير كلمة المرور
-        $request->session()->regenerate();
+        // هذا الجهاز يبقى داخلاً (ومعه «تذكرني» إن كانت مفعّلة)، وباقي الأجهزة تخرج
+        Auth::login($request->user(), $request->hasCookie(Auth::guard('web')->getRecallerName()));
 
-        return back()->with('flash', ['ar' => 'تم تغيير كلمة المرور بنجاح.', 'en' => 'Your password was changed.']);
+        return back()->with('flash', ['ar' => 'تم تغيير كلمة المرور، وتسجيل الخروج من الأجهزة الأخرى.', 'en' => 'Your password was changed and your other devices were signed out.']);
     }
 
     // ───────────────────────── العناوين ─────────────────────────
@@ -138,12 +139,14 @@ class AccountController extends Controller
     {
         $result = $this->orders->cancel($request->user(), $order);
         abort_if($result === OrderService::NOT_FOUND, 404);
+        // كان مدفوعاً: نقول له إن المبلغ سيعود
+        $note = $result === OrderService::CANCELLED ? $this->orders->find($request->user(), $order)['paymentNote'] : null;
 
         // من المساعد (fetch): نفس القواعد، برد JSON
         if ($request->expectsJson()) {
             return $result === OrderService::NOT_CANCELLABLE
                 ? response()->json(['status' => 'not_cancellable', 'message' => __('لا يمكن إلغاء هذا الطلب لأنه لم يعد قيد المراجعة. تواصل معنا عبر واتساب.')], 409)
-                : response()->json(['status' => 'cancelled', 'message' => __('تم إلغاء الطلب #:id.', ['id' => $order])]);
+                : response()->json(['status' => 'cancelled', 'message' => trim(__('تم إلغاء الطلب #:id.', ['id' => $order]) . ' ' . ($note[app()->getLocale() === 'en' ? 'en' : 'ar'] ?? ''))]);
         }
 
         if ($result === OrderService::NOT_CANCELLABLE) {
@@ -153,7 +156,7 @@ class AccountController extends Controller
             ]);
         }
 
-        return back()->with('flash', ['ar' => "تم إلغاء الطلب #{$order}.", 'en' => "Order #{$order} was cancelled."]);
+        return back()->with('flash', ['ar' => trim("تم إلغاء الطلب #{$order}. " . ($note['ar'] ?? '')), 'en' => trim("Order #{$order} was cancelled. " . ($note['en'] ?? ''))]);
     }
 
     // ───────────────────────── مساعدات ─────────────────────────

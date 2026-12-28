@@ -22,9 +22,9 @@ class ProductsController extends Controller
     public function index(Request $request): View
     {
         $counts = $this->products->counts();
-        $filter = (string) $request->query('status', 'all');
+        $filter = $request->text('status', 'all');
         $filter = isset($counts[$filter]) ? $filter : 'all';
-        $search = trim((string) $request->query('q'));
+        $search = trim($request->text('q'));
         $current = $request->integer('product') ?: null;
 
         return view('admin.products.index', [

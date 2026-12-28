@@ -21,16 +21,26 @@ class Order extends Model
         'total_items',
         'total_price',
         'discount_amount',
+        'delivery_fee',
         'payment_method',
         'order_status',
+        'address_copy',
     ];
+
+    /** عنوان التوصيل كما هو لحظة الطلب */
+    protected static function booted(): void
+    {
+        static::creating(fn (Order $order) => $order->address_copy ??= Address::withTrashed()->find($order->address_id)?->only(Address::COPIED));
+    }
 
     protected function casts(): array
     {
         return [
+            'address_copy' => 'array',
             'total_items' => 'integer',
             'total_price' => 'decimal:2',
             'discount_amount' => 'float',
+            'delivery_fee' => 'float',   // داخلة في total_price. null: المتجر يخبر الزبون بها
             'created_at'  => 'datetime',
         ];
     }
@@ -40,9 +50,17 @@ class Order extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** العنوان المحفوظ بحساب الزبون الآن. لعرض الطلب نقرأ $order->address: النسخة التي حفظها الطلب */
     public function address(): BelongsTo
     {
         return $this->belongsTo(Address::class, 'address_id')->withTrashed();
+    }
+
+    /** لا يتغيّر إذا عدّل الزبون عنوانه أو حذفه بعد بدء التجهيز (Address::booted) */
+    public function getAddressAttribute(): ?Address
+    {
+        return $this->address_copy === null ? $this->getRelationValue('address')
+            : (new Address)->forceFill(['id' => $this->address_id, 'user_id' => $this->user_id] + $this->address_copy);
     }
 
     public function items(): HasMany

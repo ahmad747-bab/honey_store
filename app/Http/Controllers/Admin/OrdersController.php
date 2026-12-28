@@ -22,9 +22,9 @@ class OrdersController extends Controller
     public function index(Request $request): View
     {
         $counts = $this->orders->counts();
-        $filter = (string) $request->query('status', 'all');
+        $filter = $request->text('status', 'all');
         $filter = isset($counts[$filter]) ? $filter : 'all';
-        $search = trim((string) $request->query('q'));
+        $search = trim($request->text('q'));
         $current = $request->integer('order') ?: null;
 
         return view('admin.orders.index', [
@@ -52,9 +52,10 @@ class OrdersController extends Controller
             'from'    => ['required', Rule::in(array_keys(AdminOrders::NEXT))],
             'courier' => ['nullable', 'integer'],
             'paid'    => ['nullable', 'boolean'],
+            'unpaid'  => ['nullable', 'boolean'],
         ]);
 
-        return $this->done($this->orders->advance($order, $data['from'], $request->user(), isset($data['courier']) ? (int) $data['courier'] : null, (bool) ($data['paid'] ?? false)));
+        return $this->done($this->orders->advance($order, $data['from'], $request->user(), isset($data['courier']) ? (int) $data['courier'] : null, (bool) ($data['paid'] ?? false), (bool) ($data['unpaid'] ?? false)));
     }
 
     public function courier(Request $request, int $order): RedirectResponse
@@ -72,6 +73,12 @@ class OrdersController extends Controller
     public function paymentNotFound(int $order): RedirectResponse
     {
         return $this->done($this->orders->paymentNotFound($order));
+    }
+
+    /** رجّع للزبون مصاري طلب ملغى */
+    public function refund(Request $request, int $order): RedirectResponse
+    {
+        return $this->done($this->orders->refund($order, $request->user()));
     }
 
     /** صورة التحويل التي أرسلها الزبون */

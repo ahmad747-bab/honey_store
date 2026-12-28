@@ -43,7 +43,7 @@ interface AccountService
     /** @param array{first_name:string, last_name:string, phone:string} $data */
     public function updateProfile(User $user, array $data): void;
 
-    /** false إذا كانت كلمة المرور الحالية غير صحيحة */
+    /** false إذا كانت كلمة المرور الحالية غير صحيحة. بعد التغيير تخرج كل الأجهزة الأخرى من الموقع والتطبيق */
     public function changePassword(User $user, string $current, string $new): bool;
 
     /**

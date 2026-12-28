@@ -101,31 +101,39 @@ class AppNotifications
             ->join('orders', 'orders.id', '=', 'order_status_events.order_id')
             ->where('orders.user_id', $user->id)
             ->latest('order_status_events.id')->limit(100)
-            ->get(['order_status_events.id', 'order_status_events.order_id', 'order_status_events.status', 'order_status_events.created_at'])
+            ->get(['order_status_events.id', 'order_status_events.order_id', 'order_status_events.status', 'order_status_events.note', 'order_status_events.created_at'])
             ->filter(fn ($event) => isset(self::ORDER_TEXTS[$event->status]))
             ->map(function ($event) {
                 [$category, $titleAr, $titleEn, $bodyAr, $bodyEn] = self::ORDER_TEXTS[$event->status];
+                if (ShamCash::expired(collect([$event]))) {
+                    ['ar' => $bodyAr, 'en' => $bodyEn] = ShamCash::expiredWords();
+                }
 
                 return $this->item($event->id, $category, 'order_' . $event->status, $titleAr, $titleEn,
                     "الطلب #{$event->order_id}: {$bodyAr}", "Order #{$event->order_id}: {$bodyEn}", $event->created_at, 'order', AppId::encode($event->order_id));
             })->all();
     }
 
-    /** جواب المتجر على تحويل شام كاش */
+    /** جواب المتجر على تحويل شام كاش، ومصاري الطلب الملغى */
     private function payments(User $user): array
     {
-        return Payment::where('payment_method', ShamCash::METHOD)->whereHas('order', fn ($q) => $q->where('user_id', $user->id)->where('order_status', '<>', 'cancelled'))
-            ->where(fn ($q) => $q->where(fn ($q) => $q->where('status', 'paid')->whereNotNull('paid_at'))->orWhere(fn ($q) => $q->where('status', 'pending')->whereNotNull('not_found_at')))
+        return Payment::with('order')->where('payment_method', ShamCash::METHOD)->whereHas('order', fn ($q) => $q->where('user_id', $user->id))
+            ->where(fn ($q) => $q->whereNotNull('paid_at')->orWhereNotNull('not_found_at')->orWhereNotNull('refunded_at'))
             ->latest('id')->limit(20)->get()
             ->map(function (Payment $p) {
-                $paid = $p->status === 'paid';
-                $at = $paid ? $p->paid_at : $p->not_found_at;
-                $id = self::PAYMENT + $at->timestamp % 1000 * 1_000_000 + $p->id;   // كل جواب جديد إشعار جديد
+                $over = $p->order->order_status === 'cancelled';
+                $amount = number_format((float) $p->amount);
+                [$type, $at, $titleAr, $titleEn, $bodyAr, $bodyEn] = match (true) {
+                    $p->status === 'refunded' && $p->refunded_at !== null => ['payment_refunded', $p->refunded_at, 'رجّعنالك مصاريك 💸', 'We returned your money 💸', "{$amount} ليرة على حسابك بشام كاش.", "{$amount} SYP to your Sham Cash account."],
+                    $p->status === 'paid' && ! $over    => ['payment_confirmed', $p->paid_at, 'وصلتنا دفعتك ✅', 'We received your payment ✅', 'صار مدفوع، ومنبلّش تجهيزه قريباً.', 'It is paid. We will start preparing it soon.'],
+                    $p->status === 'pending' && ! $over => ['payment_not_found', $p->not_found_at, 'ما لقينا تحويلك لسا', 'We could not find your transfer yet', 'تأكد من رقم العملية وابعته من جديد.', 'Check the transaction number and send it again.'],
+                    $p->status === 'failed' && $p->sent_at !== null => ['payment_not_found', $p->not_found_at, 'ما لقينا تحويل لطلبك الملغى', 'We found no transfer for your cancelled order', 'إذا كنت حوّلت المبلغ، راسلنا عالواتساب.', 'If you sent the money, message us on WhatsApp.'],
+                    default                             => null,
+                } ?? array_fill(0, 6, null);
 
-                return $paid
-                    ? $this->item($id, 'orders', 'payment_confirmed', 'وصلتنا دفعتك ✅', 'We received your payment ✅', "الطلب #{$p->order_id} مدفوع، ومنبلّش تجهيزه قريباً.", "Order #{$p->order_id} is paid. We will start preparing it soon.", $at, 'order', AppId::encode($p->order_id))
-                    : $this->item($id, 'orders', 'payment_not_found', 'ما لقينا تحويلك لسا', 'We could not find your transfer yet', "الطلب #{$p->order_id}: تأكد من رقم العملية وابعته من جديد.", "Order #{$p->order_id}: check the transaction number and send it again.", $at, 'order', AppId::encode($p->order_id));
-            })->all();
+                return $at === null ? null : $this->item(self::PAYMENT + $at->timestamp % 1000 * 1_000_000 + $p->id, 'orders', $type, $titleAr, $titleEn,   // كل جواب جديد إشعار جديد
+                    "الطلب #{$p->order_id}: {$bodyAr}", "Order #{$p->order_id}: {$bodyEn}", $at, 'order', AppId::encode($p->order_id));
+            })->filter()->values()->all();
     }
 
     /** "وصل المندوب" حالة عند التوصيل، وليست من مراحل الطلب المسجّلة */

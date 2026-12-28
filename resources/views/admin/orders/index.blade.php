@@ -6,7 +6,7 @@
     use App\Services\Admin\AdminOrders;
     $money = fn ($n) => number_format($n);
     $tabs = ['all' => 'الكل'] + array_map(fn ($s) => $s[0], AdminOrders::STATUSES);
-    $watch = ['failed' => 'ما تسلّمت', 'late' => 'متأخرة', 'unpaid' => 'دفعات ناطرة'];   // تصنيفات تنبيه: تظهر عند وجود شيء فيها
+    $watch = ['refund' => 'لازم ترجع مصاريها', 'failed' => 'ما تسلّمت', 'late' => 'متأخرة', 'unpaid' => 'دفعات ناطرة'];   // تصنيفات تنبيه: تظهر عند وجود شيء فيها
     $open = fn (int $id) => route('admin.orders', $query + ['order' => $id]);
 @endphp
 
@@ -47,7 +47,7 @@
                                 <td class="tick"><input type="checkbox" value="{{ $order['id'] }}" x-model="picked" aria-label="حدّد الطلب {{ $order['id'] }}"></td>
                                 <th scope="row"><a href="{{ $open($order['id']) }}" data-soft dir="ltr">#{{ $order['id'] }}</a></th>
                                 <td><strong>{{ $order['name'] }}</strong>@if ($order['type'])<span class="tag">{{ $order['type'] }}</span>@endif<small>{{ $order['city'] }}، {{ $order['when'] }}</small></td>
-                                <td><strong>{{ $money($order['total']) }} ليرة</strong><small>@include('admin.orders.pay', ['payment' => $order['payment'], 'sent' => $order['sent']])</small></td>
+                                <td><strong>{{ $money($order['total']) }} ليرة</strong><small>@include('admin.orders.pay', ['payment' => $order['payment'], 'sent' => $order['sent'], 'refund' => $order['refund']])</small></td>
                                 <td><span class="pill st-{{ $order['status'] }}">{{ $order['label'] }}</span><small>@if ($order['failed'])<span class="late">ما قدر يسلّمه</span>@elseif ($order['late'])<span class="late">متأخر</span>@endif @if ($order['courier'] && $order['status'] !== 'cancelled'){{ $order['courier'] }}@if ($order['arrived'])، وصل عند الزبون @endif @endif</small></td>
                             </tr>
                         @endforeach

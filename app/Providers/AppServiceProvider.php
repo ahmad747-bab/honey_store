@@ -63,9 +63,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->readTextSafely();
         $this->configureRateLimiting();
         $this->sendAppNotices();
-        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid) => $isValid && $token->name !== AppQuickLogin::NAME);
+        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid) => $isValid && $token->name !== AppQuickLogin::NAME && (bool) $token->tokenable?->is_active);
 
         // خلف نفق (ngrok/cloudflared) أو بروكسي: نثق بترويسات X-Forwarded-* فقط إذا حُدّد TRUSTED_PROXIES في .env
         if ($proxies = env('TRUSTED_PROXIES')) {
@@ -91,20 +92,31 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
+    /** $request->text('q'): النص المكتوب، أو البديل إذا وصل بدله قائمة (q[]=x) كانت ستوقف الصفحة بخطأ */
+    private function readTextSafely(): void
+    {
+        Request::macro('text', function (string $key, string $default = ''): string {
+            /** @var Request $this */
+            $value = $this->input($key);
+
+            return is_scalar($value) ? (string) $value : $default;
+        });
+    }
+
     /**
      * حدود عدد الطلبات لحماية الدخول من التخمين، والشات بوت من استنزاف رصيد الـ API.
      */
     private function configureRateLimiting(): void
     {
         RateLimiter::for('login', function (Request $request) {
-            $key = Str::lower((string) $request->input('email')) . '|' . $request->ip();
+            $key = Str::lower($request->text('email')) . '|' . $request->ip();
 
             return Limit::perMinute(5)->by($key)->response(function (Request $request, array $headers) {
                 $seconds = (int) ($headers['Retry-After'] ?? 60);
 
                 return back()
                     ->withErrors(['email' => __('محاولات دخول كثيرة. يرجى المحاولة بعد :seconds ثانية.', ['seconds' => $seconds])])
-                    ->onlyInput('email');
+                    ->withInput(['email' => $request->text('email')]);
             });
         });
 
@@ -112,7 +124,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perHour(10)->by($request->ip())->response(function () {
                 return back()
                     ->withErrors(['email' => __('تم تجاوز عدد محاولات إنشاء الحساب. يرجى المحاولة لاحقاً.')])
-                    ->withInput(request()->except('password', 'password_confirmation'));
+                    ->withInput(array_filter(request()->except('password', 'password_confirmation'), is_scalar(...)));
             });
         });
 
@@ -138,10 +150,10 @@ class AppServiceProvider extends ServiceProvider
 
         // رموز التحقق: منع تخمين الرمز وإغراق البريد بالرسائل
         RateLimiter::for('auth-codes', function (Request $request) {
-            $key = Str::lower((string) ($request->input('email') ?: $request->user()?->email)) . '|' . $request->ip();
+            $key = Str::lower($request->text('email') ?: (string) $request->user()?->email) . '|' . $request->ip();
 
             return Limit::perMinute(6)->by('auth-codes:' . $key)->response(function () {
-                return back()->withInput(request()->only('email'))
+                return back()->withInput(['email' => request()->text('email')])
                     ->withErrors(['code' => __('محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.')]);
             });
         });
@@ -149,7 +161,7 @@ class AppServiceProvider extends ServiceProvider
         // دخول التطبيق: نفس حد الموقع (5 بالدقيقة لكل بريد+IP) لكن برد JSON
         RateLimiter::for('api-login', function (Request $request) {
             // تطبيق HoneyFlow يرسل identifier بدل email
-            $key = Str::lower((string) $request->input('email', $request->input('identifier'))) . '|' . $request->ip();
+            $key = Str::lower($request->text('email', $request->text('identifier'))) . '|' . $request->ip();
 
             return Limit::perMinute(5)->by('api-login:' . $key)->response(function (Request $request, array $headers) {
                 return response()->json([

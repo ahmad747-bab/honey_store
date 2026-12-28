@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Store\Contracts\OrderService;
 use Tests\Support\StoreFixtures;
 use Tests\TestCase;
 
@@ -60,6 +61,37 @@ class MyOrdersTest extends TestCase
 
         $this->actingAs($user)->post("/account/orders/{$order->id}/cancel")->assertSessionHas('flash_error');
         $this->assertSame('preparing', $order->fresh()->order_status);
+    }
+
+    /** فاتورة قديمة لا تتغيّر: العنوان واسم المنتج كما كانا وقت الشراء */
+    public function test_order_keeps_its_address_and_product_names(): void
+    {
+        $user = $this->makeCustomer();
+        $order = $this->placeOrder($user, ['HONEY-05-500' => 1], ['details' => 'الطابق الثاني', 'latitude' => 33.5, 'longitude' => 36.25]);
+        $address = $user->addresses()->first();
+        $change = fn (array $new) => $this->actingAs($user)->put("/account/addresses/{$address->id}", $new + ['label' => 'المنزل', 'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'شارع الجلاء'])->assertSessionHasNoErrors();
+
+        // الطلب لسا قيد المراجعة: تصحيح العنوان يمشي عليه
+        $change(['street_address' => 'شارع الصحيح']);
+        $this->assertSame('شارع الصحيح', $order->fresh()->address->street_address);
+
+        // بلّش التجهيز: عنوانه واسم منتجه صاروا ثابتين
+        app(OrderService::class)->setStatus($order->id, 'preparing');
+        $change(['city_code' => 'aleppo', 'area' => 'الفرقان', 'street_address' => 'شارع بعيد']);
+        $variant = $this->variant('HONEY-05-500');
+        $variant->product->update(['name_ar' => 'اسم جديد', 'name_en' => 'New name']);
+        $variant->update(['weight_label' => 'حجم جديد', 'weight_label_en' => 'New size']);
+
+        $kept = $order->fresh()->address;
+        $this->assertSame(['دمشق', 'المزة', 'شارع الصحيح', $address->id], [$kept->city, $kept->area, $kept->street_address, $kept->id]);
+        $this->actingAs($this->makeAdmin())->get("/admin/orders/{$order->id}/invoice")->assertOk()
+            ->assertSee('عسل السدر')->assertSee('شارع الصحيح')->assertDontSee('اسم جديد')->assertDontSee('حجم جديد')->assertDontSee('الفرقان');
+        $this->actingAs($user)->get('/account/orders')->assertOk()->assertSee('عسل السدر')->assertSee('شارع الصحيح')->assertDontSee('اسم جديد');
+        $this->get(route('track.page', $order->delivery->track_token))->assertOk()->assertSee('عسل السدر')->assertDontSee('اسم جديد');
+
+        // حذف العنوان لا يمحوه عن الطلب
+        $this->actingAs($user)->delete("/account/addresses/{$address->id}");
+        $this->assertSame('شارع الصحيح', $order->fresh()->address->street_address);
     }
 
     public function test_cannot_cancel_someone_elses_order(): void

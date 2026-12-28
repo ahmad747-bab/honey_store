@@ -35,7 +35,7 @@ class NotifyController extends Controller
 
     public function off(Request $request): Response
     {
-        $this->notices->turnOff($this->owner($request), $this->id($request), (string) $request->input('address'));
+        $this->notices->turnOff($this->owner($request), $this->id($request), $request->text('address'));
 
         return response()->noContent();
     }

@@ -7,6 +7,7 @@ use App\Models\CustomerTier;
 use App\Models\User;
 use App\Services\Store\Contracts\AuthService;
 use App\Support\Arabic;
+use App\Support\ThisComputer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -84,22 +85,18 @@ class DatabaseAuthService implements AuthService
 
     public function canResetPassword(string $email): bool
     {
-        $user = $this->findByEmail($email);
-
-        return $user !== null && (bool) $user->is_active;
+        return $this->resettable($email) !== null;
     }
 
     public function resetPassword(string $email, string $newPassword): bool
     {
-        $user = $this->findByEmail($email);
+        $user = $this->resettable($email);
         if (! $user) {
             return false;
         }
 
         $user->forceFill([
-            'password'          => $newPassword,
-            // تغيير remember_token يُبطل جلسات "تذكرني" القديمة على الأجهزة الأخرى
-            'remember_token'    => Str::random(60),
+            'password'          => $newPassword,   // ويخرج من كل الأجهزة (User::booted)
             // استلام الرمز على البريد يثبت ملكيته
             'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
@@ -107,19 +104,27 @@ class DatabaseAuthService implements AuthService
         return true;
     }
 
+    /** حساب الأدمن يفتح كل شيء، فكلمة سره تُستعاد من كمبيوتر المتجر نفسه فقط */
+    private function resettable(string $email): ?User
+    {
+        $user = $this->findByEmail($email);
+
+        return $user?->is_active && (! $user->isAdmin() || ThisComputer::opened()) ? $user : null;
+    }
+
     public function markEmailVerified(User $user): void
     {
         $user->forceFill(['email_verified_at' => now()])->save();
     }
 
-    /** 09xxxxxxxx أو +963… أو 00963…، بفراغات أو بلاها. الرقم ممكن يكون لأكثر من حساب: كلمة المرور تحسم، والأحدث أولاً */
+    /** 09xxxxxxxx أو +963… أو 00963…، بفراغات أو بلاها. الرقم ممكن يكون لأكثر من حساب: كلمة المرور تحسم، والأقدم أولاً، فلا يوقف أحد دخول صاحب الرقم بحسابات جديدة عليه */
     private function findByPhone(string $phone): Collection
     {
         if (! preg_match('/^(?:00963|963)?0?(9\d{8})$/', preg_replace('/\D/', '', Arabic::digits($phone)), $m)) {
             return collect();
         }
 
-        return User::whereRaw("RIGHT(REGEXP_REPLACE(phone, '\\D', '', 'g'), 9) = ?", [$m[1]])->orderByDesc('is_active')->latest('id')->limit(5)->get();
+        return User::whereRaw("RIGHT(REGEXP_REPLACE(phone, '\\D', '', 'g'), 9) = ?", [$m[1]])->orderByDesc('is_active')->orderBy('id')->limit(5)->get();
     }
 
     private function findByEmail(string $email): ?User

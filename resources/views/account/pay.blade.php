@@ -29,6 +29,10 @@
                 <div class="flash flash-warn"><span class="text-lg leading-none">⚠️</span><x-t ar="لم نجد تحويلك في حسابنا. تأكد من رقم العملية ومن أن التحويل اكتمل، ثم أرسله من جديد." en="We could not find your transfer. Check the transaction number and that the transfer went through, then send it again." class="flex-1" /></div>
             @endif
 
+            @if ($order['paymentNote'])
+                <p class="rounded-2xl bg-honey-50/70 border border-honey-100 px-4 py-3 text-sm font-bold text-honey-950">⏰ <x-t :ar="$order['paymentNote']['ar']" :en="$order['paymentNote']['en']" /></p>
+            @endif
+
             @if ($state === 'sent')
                 <div class="flash flash-ok" id="pay-sent"><span class="text-lg leading-none">⏳</span>
                     <div class="flex-1">

@@ -90,7 +90,7 @@ class AuthCodeController extends Controller
 
     public function showForgot()
     {
-        return view('auth.forgot-password');
+        return view('auth.forgot-password', ['open' => $this->codes->canDeliver(AuthCodeService::PURPOSE_RESET)]);
     }
 
     public function sendResetCode(Request $request)
@@ -100,16 +100,21 @@ class AuthCodeController extends Controller
             'email.email'    => __('صيغة البريد الإلكتروني غير صحيحة.'),
         ]);
 
-        $email = Str::lower(trim($data['email']));
-        $devCode = null;
+        if (! $this->codes->canDeliver(AuthCodeService::PURPOSE_RESET)) {
+            return back()->withInput()->withErrors(['email' => __('استعادة كلمة المرور من هنا غير متاحة حالياً. راسلنا على واتساب لنساعدك.')]);
+        }
 
-        // نفس الرسالة سواء كان البريد مسجلاً أم لا، حتى لا يُعرف من خلالها من لديه حساب
+        // نفس الجواب ونفس الانتظار سواء كان البريد مسجلاً أم لا، حتى لا يُعرف من خلالهما من لديه حساب
+        $email = Str::lower(trim($data['email']));
+        $wait = $this->codes->secondsUntilResend($email, AuthCodeService::PURPOSE_RESET);
+        if ($wait > 0) {
+            return back()->withInput()->withErrors(['email' => __('يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.', ['seconds' => $wait])]);
+        }
+        $devCode = null;
         if ($this->auth->canResetPassword($email)) {
-            $wait = $this->codes->secondsUntilResend($email, AuthCodeService::PURPOSE_RESET);
-            if ($wait > 0) {
-                return back()->withInput()->withErrors(['email' => __('يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.', ['seconds' => $wait])]);
-            }
             $devCode = $this->codes->issue($email, AuthCodeService::PURPOSE_RESET)['dev_code'];
+        } else {
+            $this->codes->hold($email, AuthCodeService::PURPOSE_RESET);
         }
 
         $request->session()->put('reset_email', $email);

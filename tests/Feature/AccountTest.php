@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\Support\StoreFixtures;
 use Tests\TestCase;
@@ -67,6 +68,40 @@ class AccountTest extends TestCase
             'current_password' => 'secret-pass-1', 'password' => 'new-pass-123', 'password_confirmation' => 'new-pass-123',
         ])->assertSessionHas('flash');
         $this->assertTrue(Hash::check('new-pass-123', $user->fresh()->password));
+    }
+
+    public function test_password_change_signs_out_every_other_browser_and_phone(): void
+    {
+        $user = $this->makeCustomer();
+        $phone = $user->createToken('honeyflow-app')->plainTextToken;
+        \App\Models\PageDevice::create(['owner' => 'customer', 'owner_id' => $user->id, 'address' => 'https://push.test/x', 'address_hash' => hash('sha256', 'x'), 'keys' => [], 'locale' => 'ar']);
+        $recaller = Auth::guard('web')->getRecallerName();
+        $login = $this->post('/access/login', ['email' => $user->email, 'password' => 'secret-pass-1', 'remember' => '1'])->assertRedirect('/');
+        $this->get('/')->assertOk();   // الصفحة التي ينتقل إليها بعد الدخول
+        [$session, $cookie] = [session()->all(), $login->getCookie($recaller)->getValue()];
+
+        // متصفح: جلسته أو كوكي «تذكرني» وحده
+        $open = function (array $session, array $cookies = []) {
+            $this->app['auth']->forgetGuards();
+            session()->flush();
+            $this->defaultCookies = [];
+
+            return $this->withSession($session)->withCookies($cookies)->get('/account');
+        };
+        $open($session)->assertOk();
+        $open([], [$recaller => $cookie])->assertOk();
+
+        $changed = $this->put('/account/password', ['current_password' => 'secret-pass-1', 'password' => 'new-pass-123', 'password_confirmation' => 'new-pass-123'])->assertSessionHasNoErrors();
+        [$here, $renewed] = [session()->all(), $changed->getCookie($recaller)->getValue()];
+
+        // هذا المتصفح يبقى داخلاً، و«تذكرني» معه تتجدد
+        $open($here)->assertOk();
+        $open([], [$recaller => $renewed])->assertOk();
+        // والباقي يخرج
+        $open($session)->assertRedirect(route('auth.access'));
+        $open([], [$recaller => $cookie])->assertRedirect(route('auth.access'));
+        $this->withToken($phone)->getJson('/app/api/auth/me')->assertStatus(401);
+        $this->assertDatabaseMissing('page_devices', ['owner' => 'customer', 'owner_id' => $user->id]);
     }
 
     // ───────── العناوين ─────────

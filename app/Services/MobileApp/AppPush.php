@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderStatusEvent;
 use App\Models\User;
 use App\Services\Notify\BrowserPush;
+use App\Services\Store\ShamCash;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
@@ -51,6 +52,9 @@ class AppPush
         if ($event?->status === 'pending' && $event->order) {
             $this->newOrder($event->order);
         }
+        if ($event?->status === 'cancelled' && $event->note === 'customer' && $event->order) {
+            $this->refundDue($event->order);
+        }
         $customer = $event?->order?->user;
         // الزبون نفسه أنشأ الطلب أو ألغاه الآن والتطبيق بيده: لا داعي لإشعار
         if (! $customer || $event->status === 'pending' || $event->note === 'customer') {
@@ -74,6 +78,21 @@ class AppPush
         ]);
     }
 
+    /** زبون لغى طلبه وكان دافعه أو محوّل: الأدمن يعرف كم يرجّع ولمين */
+    private function refundDue(Order $order): void
+    {
+        $refund = app(ShamCash::class)->refund($order);
+        if (! in_array($refund, [ShamCash::OWED, ShamCash::CHECK], true)) {
+            return;
+        }
+        $amount = number_format((float) $order->payment->amount);
+        $this->send(AppDevice::whereHas('user', fn ($q) => $q->where('role', 'admin')->where('is_active', true))->get(), [
+            'id'      => 'admin-refund-' . $order->id, 'type' => 'admin_new_order', 'relatedEntityType' => null, 'relatedEntityId' => (string) $order->id,
+            'titleAr' => "انلغى الطلب #{$order->id} ومصاريه لازم ترجع 💸", 'titleEn' => "Order #{$order->id} was cancelled: money to return 💸",
+            'bodyAr'  => implode('، ', array_filter([$order->user?->full_name, "{$amount} ليرة", $refund === ShamCash::CHECK ? 'شيّك حسابك إذا وصلت' : null])), 'bodyEn' => implode(', ', array_filter([$order->user?->full_name, "{$amount} SYP"])),
+        ]);
+    }
+
     /** زبون بعت تحويل شام كاش: الأدمن يشيّك حسابه */
     public function transferSent(int $orderId): void
     {
@@ -90,10 +109,11 @@ class AppPush
         ]);
     }
 
-    public function transferAnswered(int $orderId, bool $found): void
+    /** @param string $type payment_confirmed أو payment_not_found أو payment_refunded */
+    public function transferAnswered(int $orderId, string $type): void
     {
         if ($customer = Order::with('user')->find($orderId)?->user) {
-            $this->sendNewest($customer, $found ? 'payment_confirmed' : 'payment_not_found', AppId::encode($orderId));
+            $this->sendNewest($customer, $type, AppId::encode($orderId));
         }
     }
 

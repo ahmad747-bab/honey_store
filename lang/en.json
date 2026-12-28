@@ -1,4 +1,6 @@
 {
+    "تغيّر السعر بعد أن فتحت السلة، والمجموع الآن :total ليرة جديدة. إن كان يناسبك أكّد الطلب مرة ثانية.": "The price changed while your cart was open. The total is now :total new SYP. If that suits you, place the order again.",
+    "هذا حساب عمل في المتجر. للحساب التجاري أنشئ حساباً جديداً.": "This is a store staff account. For a business account, create a new one.",
     "الاسم الأول مطلوب.": "First name is required.",
     "الكنية / الاسم الأخير مطلوب.": "Last name is required.",
     "رقم الهاتف مطلوب.": "Phone number is required.",
@@ -13,6 +15,10 @@
     "يرجى إدخال رمز التحقق.": "Please enter the verification code.",
     "رمز التحقق يتكون من 6 أرقام.": "The verification code is 6 digits.",
     "يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.": "Please wait :seconds seconds before requesting a new code.",
+    "أقصى كمية في الطلب الواحد :limit قطعة. للكميات الأكبر راسلنا على واتساب أو افتح حساباً تجارياً.": "You can order up to :limit pieces at a time. For larger quantities, message us on WhatsApp or open a business account.",
+    "قطع طلباتك التي تنتظر المراجعة: :waiting، والحد الأقصى :limit. انتظر حتى نبدأ بتجهيزها، أو راسلنا على واتساب.": "Pieces in your orders waiting for review: :waiting, and the limit is :limit. Wait until we start preparing them, or message us on WhatsApp.",
+    "دفعة هالطلب ما تأكدت لسا. احكي مع المتجر قبل ما تاخده.": "The payment for this order is not confirmed yet. Talk to the store before you take it.",
+    "استعادة كلمة المرور من هنا غير متاحة حالياً. راسلنا على واتساب لنساعدك.": "Password reset is not available here right now. Message us on WhatsApp and we will help you.",
     "يرجى إدخال البريد الإلكتروني.": "Please enter your email.",
     "صيغة البريد الإلكتروني غير صحيحة.": "Invalid email format.",
     "تم تغيير كلمة المرور بنجاح. سجّل دخولك بكلمة المرور الجديدة.": "Your password was changed. Sign in with your new password.",

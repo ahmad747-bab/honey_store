@@ -12,12 +12,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * إنشاء حساب من تطبيق HoneyFlow (نفس جدول حسابات الموقع)، والدخول فوراً متل الموقع.
- * إذا تفعّلت رموز التأكيد (STORE_AUTH_CODES) يطلب التطبيق رمزاً من 4 أرقام قبل الدخول، والرمز يعمل فقط لحساب أُنشئ من التطبيق قبل قليل، فلا يفتح أحد حساباً موجوداً بمعرفة بريده.
+ * إذا تفعّلت رموز التأكيد (STORE_AUTH_CODES) يطلب التطبيق رمزاً من 6 أرقام قبل الدخول، والرمز يعمل فقط لحساب أُنشئ من التطبيق قبل قليل، فلا يفتح أحد حساباً موجوداً بمعرفة بريده.
  */
 class AppSignup
 {
-    private const PURPOSE = 'app_signup';
-    private const DIGITS = 4;
+    private const PURPOSE = VerificationCodes::PURPOSE_APP_SIGNUP;
     private const PENDING_MINUTES = 30;
 
     public function __construct(private readonly AuthService $auth, private readonly VerificationCodes $codes)
@@ -62,7 +61,17 @@ class AppSignup
             return null;
         }
 
-        return $this->delivery($email, $this->codes->issue($email, self::PURPOSE, self::DIGITS));
+        $this->wait($email, self::PURPOSE);
+
+        return $this->delivery($email, $this->codes->issue($email, self::PURPOSE));
+    }
+
+    /** رمز جديد كل دقيقة، حتى لا يصير التخمين أسهل من رمز لرمز */
+    public function wait(string $email, string $purpose): void
+    {
+        if ($this->codes->secondsUntilResend($email, $purpose) > 0) {
+            throw new AppError('RATE_LIMITED', 429, __('محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.'));
+        }
     }
 
     /** بيانات إرسال الرمز بالشكل الذي تعرضه شاشة الرمز في التطبيق */

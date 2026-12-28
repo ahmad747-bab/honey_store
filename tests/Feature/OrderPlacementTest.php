@@ -50,7 +50,7 @@ class OrderPlacementTest extends TestCase
         $this->assertEquals(7140, (float) $order->payment->amount);
         $this->assertSame('pending_assignment', $order->delivery->delivery_status);
         $this->assertSame('دمشق', $order->address->city);
-        $this->assertTrue($order->address->is_default);
+        $this->assertTrue($order->address()->first()->is_default);
 
         $this->assertSame(98, $this->variant('HONEY-05-500')->stock_quantity);
         $this->assertSame(97, $this->variant('HIVE-BREAD-250')->stock_quantity);
@@ -100,13 +100,37 @@ class OrderPlacementTest extends TestCase
 
     public function test_quantity_above_stock_is_rejected_with_available_amount(): void
     {
+        $this->variant('HONEY-05-500')->update(['stock_quantity' => 10]);
         $this->actingAs($this->makeCustomer())->postJson('/orders', [
             'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'x',
-            'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 101]],
-        ])->assertStatus(422)->assertJsonPath('errors.items.0', fn ($m) => str_contains($m, 'المتوفر: 100'));
+            'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => 11]],
+        ])->assertStatus(422)->assertJsonPath('errors.items.0', fn ($m) => str_contains($m, 'المتوفر: 10'));
 
-        $this->assertSame(100, $this->variant('HONEY-05-500')->stock_quantity);
+        $this->assertSame(10, $this->variant('HONEY-05-500')->stock_quantity);
         $this->assertSame(0, Order::count());
+    }
+
+    public function test_a_normal_customer_cannot_reserve_the_whole_stock(): void
+    {
+        $order = fn ($user, int $quantity) => $this->actingAs($user)->postJson('/orders', [
+            'city_code' => 'damascus', 'area' => 'المزة', 'street_address' => 'x',
+            'items' => [['product_variant_id' => $this->variant('HONEY-05-500')->id, 'quantity' => $quantity]],
+        ]);
+        $user = $this->makeCustomer();
+        $order($user, 31)->assertStatus(422)->assertJsonPath('errors.limit.0', fn ($m) => str_contains($m, 'أقصى كمية في الطلب الواحد 30 قطعة'));
+        $order($user, 20)->assertCreated();
+        // القطع التي تنتظر المراجعة تُحسب معها
+        $order($user, 11)->assertStatus(422)->assertJsonPath('errors.limit.0', fn ($m) => str_contains($m, 'تنتظر المراجعة: 20'));
+        $order($user, 31)->assertStatus(422)->assertJsonPath('errors.limit.0', fn ($m) => str_contains($m, 'أقصى كمية في الطلب الواحد'));
+        $order($user, 10)->assertCreated();
+        // بدأ التجهيز: يقدر يطلب من جديد (بعد دقيقة، لأن المسموح خمس محاولات بالدقيقة)
+        Order::where('user_id', $user->id)->update(['order_status' => 'preparing']);
+        $this->travel(61)->seconds();
+        $order($user, 5)->assertCreated();
+
+        // الحساب التجاري المعتمد بلا حد، والمنتظر للموافقة مثل الزبون العادي
+        $order($this->makeBusiness('merchant', 'pending'), 31)->assertStatus(422);
+        $order($this->makeBusiness('merchant'), 60)->assertCreated();
     }
 
     public function test_out_of_stock_and_unavailable_sizes_are_rejected(): void

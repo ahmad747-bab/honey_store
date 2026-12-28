@@ -97,7 +97,7 @@ class DatabaseAccountService implements AccountService
             return false;
         }
 
-        $user->forceFill(['password' => $new])->save();
+        $user->forceFill(['password' => $new])->save();   // وتخرج الأجهزة الأخرى (User::booted)
 
         return true;
     }

@@ -61,6 +61,10 @@ class AppBusiness
     /** الطلب كامل دفعة وحدة: البيانات والرقم الرسمي وصورة الوثيقة، فلا يصل للأدمن ملف ناقص */
     public function submit(User $user, array $data, ?UploadedFile $document = null): array
     {
+        // المندوب والأدمن حساباتهم للشغل: لو صار الحساب تجارياً لراحت صلاحيتهم
+        if (in_array($user->role, ['courier', 'admin'], true)) {
+            throw new AppError('STAFF_ACCOUNT', 403, __('هذا حساب عمل في المتجر. للحساب التجاري أنشئ حساباً جديداً.'));
+        }
         if ($document !== null) {
             $this->checkFile($document);
         }

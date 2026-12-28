@@ -35,8 +35,8 @@ class CourierController extends Controller
         $id = AppId::decode($assignmentId);
 
         return response()->json($request->input('status') === 'failed'
-            ? $this->courier->fail($request->user(), $id, (string) $request->input('reason'), $request->string('note')->toString())
-            : $this->courier->setStatus($request->user(), $id, (string) $request->input('status')));
+            ? $this->courier->fail($request->user(), $id, $request->text('reason'), $request->text('note'))
+            : $this->courier->setStatus($request->user(), $id, $request->text('status')));
     }
 
     public function start(Request $request, string $assignmentId): JsonResponse

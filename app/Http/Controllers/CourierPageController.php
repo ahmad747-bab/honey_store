@@ -30,7 +30,7 @@ class CourierPageController extends Controller
     /** ما تغيّر منذ البصمة التي عند الصفحة: طلب جديد، أو تعديل من المتجر */
     public function state(Request $request, string $token): JsonResponse
     {
-        return $this->answer($token, $request->string('stamp')->toString());
+        return $this->answer($token, $request->text('stamp'));
     }
 
     public function step(Request $request, string $token, int $delivery, string $step): JsonResponse

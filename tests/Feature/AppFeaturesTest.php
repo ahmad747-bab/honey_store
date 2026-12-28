@@ -60,10 +60,10 @@ class AppFeaturesTest extends TestCase
         $user = $this->makeCustomer();
         $sent = $this->sample('VerificationResult', $this->postJson('/app/api/auth/password-reset/request', ['contact' => $user->email, 'channel' => 'email'])->assertStatus(202)->json());
         $code = $sent['verification']['developmentCode'];
-        $this->assertMatchesRegularExpression('/^\d{4}$/', $code);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
 
         $verify = ['contact' => $user->email, 'channel' => 'email', 'purpose' => 'password_reset'];
-        $this->postJson('/app/api/auth/verification/verify', $verify + ['code' => $code === '0000' ? '1111' : '0000'])->assertStatus(400)->assertJsonPath('code', 'INVALID_VERIFICATION_CODE');
+        $this->postJson('/app/api/auth/verification/verify', $verify + ['code' => $code === '000000' ? '111111' : '000000'])->assertStatus(400)->assertJsonPath('code', 'INVALID_VERIFICATION_CODE');
         $token = $this->postJson('/app/api/auth/verification/verify', $verify + ['code' => $code])->assertOk()->json('resetToken');
 
         $this->postJson('/app/api/auth/password-reset/complete', ['resetToken' => $token, 'password' => 'short'])->assertStatus(400)->assertJsonPath('code', 'INVALID_PASSWORD');
@@ -77,8 +77,82 @@ class AppFeaturesTest extends TestCase
 
     public function test_unknown_contact_gets_the_same_answer_without_a_code(): void
     {
-        $this->postJson('/app/api/auth/password-reset/request', ['contact' => 'nobody@example.test', 'channel' => 'email'])
-            ->assertStatus(202)->assertJsonPath('verification', null);
+        $ask = fn (string $contact) => $this->postJson('/app/api/auth/password-reset/request', ['contact' => $contact, 'channel' => 'email']);
+        $ask('nobody@example.test')->assertStatus(202)->assertJsonPath('verification', null);
+
+        // إيميل حقيقي شغّال: الجواب نفسه حرفياً لمن عنده حساب ولمن ليس عنده، والانتظار نفسه
+        config(['mail.default' => 'smtp', 'store.auth_codes.show_dev_code' => false]);
+        \Illuminate\Support\Facades\Mail::shouldReceive('raw')->once();
+        $user = $this->makeCustomer();
+        $this->assertSame($ask('other@example.test')->assertStatus(202)->json(), $ask($user->email)->assertStatus(202)->json());
+        foreach (['other@example.test', $user->email] as $contact) {
+            $ask($contact)->assertStatus(429)->assertJsonPath('code', 'RATE_LIMITED');
+        }
+        $this->travel(61)->seconds();
+        \Illuminate\Support\Facades\Mail::shouldReceive('raw')->once();
+        $ask($user->email)->assertStatus(202);
+    }
+
+    public function test_reset_code_is_never_shown_to_the_app_from_outside(): void
+    {
+        $user = $this->makeCustomer();
+        $ask = ['contact' => $user->email, 'channel' => 'email'];
+        $outside = ['X-Forwarded-For' => '5.133.20.9'];
+
+        // من النفق: لا رمز ولا وعد برسالة لن تصل، والجواب واحد للحساب الموجود وغير الموجود
+        foreach ([$user->email, 'nobody@example.test'] as $contact) {
+            $this->postJson('/app/api/auth/password-reset/request', ['contact' => $contact] + $ask, $outside)->assertStatus(503)
+                ->assertJsonPath('code', 'EMAIL_SENDER_NOT_CONFIGURED')->assertJsonMissingPath('verification');
+        }
+        $this->postJson('/app/api/auth/verification/resend', $ask + ['purpose' => 'password_reset'], $outside)->assertStatus(503)->assertJsonMissingPath('verification');
+
+        // موقع غريب مفتوح بمتصفح كمبيوتر المتجر يطلبه من خلف ظهر صاحبه (والمتصفح يكتب اسمه، أو null إذا أخفاه)
+        foreach (['https://evil.example', 'https://localhost.evil.example', 'null'] as $origin) {
+            $this->flushHeaders()->postJson('/app/api/auth/password-reset/request', $ask, ['Origin' => $origin])->assertStatus(503)->assertJsonMissingPath('verification');
+        }
+
+        // ومن كمبيوتر المتجر يظهر للتجربة
+        $this->flushHeaders()->postJson('/app/api/auth/password-reset/request', $ask, ['Origin' => 'http://localhost:8081'])->assertStatus(202)->assertJsonPath('verification.deliveryMode', 'development');
+    }
+
+    public function test_password_change_signs_out_the_other_phones_only(): void
+    {
+        $user = $this->makeCustomer();
+        $login = fn () => $this->flushHeaders()->postJson('/app/api/auth/login', ['identifier' => $user->email, 'password' => 'secret-pass-1'])->assertOk()->json('session.accessToken');
+        $me = function (string $token) {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($token)->getJson('/app/api/auth/me')->status();
+        };
+        [$mine, $other] = [$login(), $login()];
+        $this->app['auth']->forgetGuards();
+        $finger = $this->withToken($other)->postJson('/app/api/auth/quick-login/enable')->assertCreated()->json('key');
+        \App\Models\AppDevice::create(['user_id' => $user->id, 'channel' => 'expo', 'address' => 'ExponentPushToken[x]', 'address_hash' => hash('sha256', 'x'), 'locale' => 'ar']);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($mine)->postJson('/app/api/auth/password/change', ['currentPassword' => 'secret-pass-1', 'newPassword' => 'another-pass-1'])->assertOk();
+
+        $this->assertSame([200, 401], [$me($mine), $me($other)]);
+        $this->flushHeaders()->postJson('/app/api/auth/quick-login', ['key' => $finger])->assertStatus(401)->assertJsonPath('code', 'QUICK_LOGIN_EXPIRED');
+        $this->assertDatabaseMissing('app_devices', ['user_id' => $user->id]);
+    }
+
+    public function test_reset_signs_out_every_phone_and_old_sessions_expire(): void
+    {
+        $user = $this->makeCustomer();
+        $token = $user->createToken('honeyflow-app')->plainTextToken;
+        $this->withToken($token)->getJson('/app/api/auth/me')->assertOk();
+
+        app(\App\Services\Store\Contracts\AuthService::class)->resetPassword($user->email, 'brand-new-pass');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/app/api/auth/me')->assertStatus(401);
+
+        $fresh = $user->fresh()->createToken('honeyflow-app')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($fresh)->getJson('/app/api/auth/me')->assertOk();
+        $this->travel(91)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($fresh)->getJson('/app/api/auth/me')->assertStatus(401);
     }
 
     public function test_profile_and_settings_are_saved(): void

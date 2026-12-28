@@ -33,7 +33,7 @@ class CatalogController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $items = $this->catalog->cards($this->catalog->search(auth('sanctum')->user(), $request->query()));
+        $items = $this->catalog->cards($this->catalog->search(auth('sanctum')->user(), array_filter($request->query(), is_scalar(...))));
         $offset = max(0, (int) $request->query('cursor', '0'));
         $limit = max(1, min(100, (int) $request->query('limit', '20')));
         $more = $items->count() > $offset + $limit;

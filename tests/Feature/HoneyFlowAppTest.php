@@ -138,9 +138,12 @@ class HoneyFlowAppTest extends TestCase
         $this->assertSame(['ليلى أحمد الخطيب', 'customer', '+963944555666'], [$first['user']['fullName'], $first['user']['accountType'], $first['user']['phone']]);
         $this->postJson('/app/api/auth/register', $form)->assertStatus(409)->assertJsonPath('code', 'EMAIL_ALREADY_REGISTERED');
 
+        // رمز جديد كل دقيقة فقط
+        $this->postJson('/app/api/auth/verification/resend', $contact)->assertStatus(429)->assertJsonPath('code', 'RATE_LIMITED');
+        $this->travel(61)->seconds();
         $code = $this->sample('VerificationResult', $this->postJson('/app/api/auth/verification/resend', $contact)->assertStatus(202)->json())['verification']['developmentCode'];
-        $this->assertMatchesRegularExpression('/^\d{4}$/', $code);
-        $wrong = $code === '1111' ? '2222' : '1111';
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+        $wrong = $code === '111111' ? '222222' : '111111';
         $this->postJson('/app/api/auth/verification/verify', $contact + ['code' => $wrong])->assertStatus(400)->assertJsonPath('code', 'INVALID_VERIFICATION_CODE');
         $done = $this->sample('VerificationOutcome', $this->postJson('/app/api/auth/verification/verify', $contact + ['code' => $code])->assertOk()->json());
         $this->withToken($done['session']['accessToken'])->getJson('/app/api/auth/me')->assertOk()->assertJsonPath('user.email', 'laila-app@test.local');
@@ -157,7 +160,7 @@ class HoneyFlowAppTest extends TestCase
         $old = $this->makeCustomer(['email_verified_at' => null]);
         $contact = ['contact' => $old->email, 'channel' => 'email', 'purpose' => 'registration'];
         $this->postJson('/app/api/auth/verification/resend', $contact)->assertStatus(202)->assertJsonPath('verification', null);
-        $this->postJson('/app/api/auth/verification/verify', $contact + ['code' => '1234'])->assertStatus(410)->assertJsonPath('code', 'VERIFICATION_CODE_EXPIRED');
+        $this->postJson('/app/api/auth/verification/verify', $contact + ['code' => '123456'])->assertStatus(410)->assertJsonPath('code', 'VERIFICATION_CODE_EXPIRED');
 
         $form = ['fullName' => 'زبون', 'email' => 'new-app@test.local', 'phone' => '0944555666', 'password' => 'secret-pass-1', 'accountType' => 'customer'];
         foreach (['INVALID_FULL_NAME' => ['fullName' => 'ز'], 'INVALID_EMAIL' => ['email' => 'x'], 'INVALID_PHONE' => ['phone' => '+4915112345678'], 'INVALID_PASSWORD' => ['password' => '123']] as $expected => $bad) {

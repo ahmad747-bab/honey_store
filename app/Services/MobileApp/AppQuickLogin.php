@@ -8,6 +8,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 /**
  * الدخول بالبصمة: الجهاز يحفظ مفتاحاً خاصاً به بعد أول دخول بكلمة السر، ولا يرسله إلا بعد نجاح البصمة.
  * البصمة نفسها لا تخرج من الموبايل، والمفتاح لا يفتح أي صفحة وحده (AppServiceProvider): فقط يُبدَّل بجلسة جديدة.
+ * تغيير كلمة السر يمسح كل المفاتيح (User::signOutEverywhereElse)، فكل جهاز يفعّل البصمة من جديد.
  */
 class AppQuickLogin
 {
@@ -36,12 +37,6 @@ class AppQuickLogin
     public function disable(string $key): void
     {
         $this->find($key)?->delete();
-    }
-
-    /** بعد تغيير كلمة السر: كل الأجهزة تفعّل البصمة من جديد */
-    public static function forgetAll(User $user): void
-    {
-        $user->tokens()->where('name', self::NAME)->delete();
     }
 
     private function find(string $key): ?PersonalAccessToken

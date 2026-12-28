@@ -206,7 +206,7 @@
                  x-show="$store.cart.items.length > 0">
                 <div class="flex items-center justify-between gap-3">
                     <span class="font-bold text-honey-900"
-                          x-text="lang === 'ar' ? 'المجموع الكلي' : 'Grand Total'">
+                          x-text="lang === 'ar' ? 'مجموع المنتجات' : 'Products total'">
                     </span>
                     <strong class="font-display text-2xl honey-text-dark"
                             x-text="formatPrice($store.cart.total) + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')">
@@ -217,11 +217,11 @@
                     <span x-text="(lang === 'ar' ? 'وفّرت ' : 'You saved ') + formatPrice($store.cart.savings) + (lang === 'ar' ? ' ليرة جديدة على هذا الطلب' : ' new SYP on this order')"></span>
                 </div>
                 <p class="text-[11px] text-gray-500 mt-1"
-                   x-text="lang === 'ar' ? 'المبلغ النهائي يُحسب عند تأكيد الطلب حسب الأسعار والمخزون الحالي.' : 'The final amount is calculated at checkout using current prices and stock.'"></p>
+                   x-text="lang === 'ar' ? 'رسوم التوصيل تظهر بعد اختيار العنوان.' : 'The delivery fee shows once you choose an address.'"></p>
             </div>
 
             <!-- رسائل الأخطاء -->
-            <div x-show="$store.cart.errors.length" x-cloak
+            <div x-show="$store.cart.errors.length && !($store.cart.checkout && $store.cart.user)" x-cloak
                  class="mt-4 rounded-2xl bg-red-50 border border-red-200 p-3 text-sm text-red-800 space-y-1">
                 <template x-for="error in $store.cart.errors" :key="error">
                     <p x-text="'• ' + error"></p>
@@ -326,6 +326,27 @@
                                 @endforeach
                             </select>
                         </label>
+
+                        <!-- الفاتورة قبل التأكيد: المنتجات + التوصيل -->
+                        <dl class="rounded-2xl bg-white border border-honey-200 px-4 py-3 space-y-1.5 text-sm" data-cart-bill>
+                            <div class="flex items-center justify-between gap-3 text-gray-700">
+                                <dt x-text="lang === 'ar' ? 'المنتجات' : 'Products'"></dt>
+                                <dd class="font-bold" x-text="formatPrice($store.cart.total)"></dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 text-gray-700">
+                                <dt x-text="lang === 'ar' ? 'رسوم التوصيل' : 'Delivery fee'"></dt>
+                                <dd class="font-bold" x-text="$store.cart.feeText($store.cart.city)"></dd>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 border-t border-dashed border-honey-300 pt-2">
+                                <dt class="font-bold text-honey-900" x-text="lang === 'ar' ? 'المجموع الكلي' : 'Grand Total'"></dt>
+                                <dd class="font-display text-xl font-bold honey-text-dark" x-text="formatPrice($store.cart.grandTotal) + (lang === 'ar' ? ' ليرة جديدة' : ' new SYP')"></dd>
+                            </div>
+                        </dl>
+
+                        <!-- نفس الرسائل قرب الزر: الزبون يكون نازل لآخر النموذج -->
+                        <div x-show="$store.cart.errors.length" x-cloak role="alert" class="rounded-2xl bg-red-50 border border-red-200 p-3 text-sm text-red-800">
+                            <template x-for="error in $store.cart.errors" :key="error"><p x-text="error"></p></template>
+                        </div>
 
                         <button type="submit"
                                 :disabled="$store.cart.submitting"

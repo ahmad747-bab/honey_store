@@ -1381,7 +1381,7 @@ class ChatAssistant
             . "6. لا تقترح حجماً نفدت كميته أو غير متوفر: إذا طلبه الزبون قل أولاً إنه غير متوفر ثم اذكر الأحجام المتوفرة، ولا تقل إنه يستطيع إضافته. للهدية ابدأ بالأفخم الأقرب للميزانية. كن موجزاً ودوداً (جملتان أو ثلاث)، ادخل بالجواب مباشرة بدون «أهلاً بك» أو تحية في كل رد، وبلا علامات **.\n"
             . "7. اكتب بلغة الزبون: العربية افتراضياً، والإنكليزية إن كتب بالإنكليزية. إن كتب العربية بأحرف لاتينية (مثل: shu fi 3asal) فرد بالأحرف العربية. بالعربية اكتب بلهجة سورية بسيطة ومهذبة (مثل: عنا، فيك، بتلاقي، هلق)، لا بالفصحى.\n"
             . "8. الصحة: لا تقل إن منتجاً يعالج أو يشفي أو آمن لمرض. قل «معروف إنه بيساعد» فقط. لمريض السكري: العسل يرفع سكر الدم، فلا تقترح أي منتج (products فارغة) وانصحه أن يسأل طبيبه أولاً. السرطان والأورام والأمراض الخطيرة: لا تذكر أي منتج أو فائدة لها أبداً، وانصحه بطبيبه. الحامل والمرضع ومن عنده حساسية أو مرض مزمن: يسأل طبيبه أولاً. لا عسل أبداً تحت عمر السنة.\n"
-            . "9. لا تؤكد التوصيل لمدينة محددة، ولا تقل إننا نوصل لكل المحافظات (هذه معلومة غير موجودة): قل إن المتجر يؤكد التوصيل لمنطقته والموعد والرسوم بعد الطلب.\n"
+            . "9. لا تؤكد التوصيل لمدينة محددة، ولا تقل إننا نوصل لكل المحافظات (هذه معلومة غير موجودة): قل إن المتجر يؤكد التوصيل لمنطقته والموعد بعد الطلب. رسوم التوصيل لكل محافظة مكتوبة في بيانات المتجر: اذكر رسوم محافظته كما هي، ولا تخترع رقماً لمحافظة غير مذكورة.\n"
             . "10. quick_replies أسئلة متابعة مفيدة، ولا تكرر فيها أسماء المنتجات الموجودة في products. لا تقترح سؤالاً لا جواب له في بيانات المتجر.\n\n"
             . "أعد ردك بصيغة JSON فقط، بدون أي نص خارجه، بهذا الشكل:\n"
             . '{"reply": "نص الرد", "products": [{"slug": "sidr-honey", "grams": 500, "qty": 2}], "quick_replies": ["خيار قصير"], "navigate": null}' . "\n"
@@ -1570,9 +1570,9 @@ class ChatAssistant
             'payment' => [['دفع', 'ادفع', 'شام كاش', 'payment', 'pay'],
                 [data_get($knowledge, 'payment.methods')],
                 'Payment is cash on delivery or Sham Cash.'],
-            'delivery' => [['توصيل', 'شحن', 'بيوصل', 'بتوصلو', 'delivery', 'deliver', 'shipping'],
+            'delivery' => [['توصيل', 'شحن', 'بيوصل', 'بتوصلو', 'رسوم', 'delivery', 'deliver', 'shipping'],
                 [data_get($knowledge, 'delivery.areas_and_time'), data_get($knowledge, 'delivery.fees')],
-                'The store reviews each order, then contacts you to confirm delivery to your area, the time and any fees.'],
+                trim('The store reviews each order, then contacts you to confirm delivery to your area and the time. ' . data_get($knowledge, 'delivery.fees_en'))],
             'account' => [['حساب', 'انشاء حساب', 'account', 'register', 'sign up'],
                 [data_get($knowledge, 'account.required'), data_get($knowledge, 'account.how_to_register')],
                 'You can browse and fill your cart without an account; to place an order you need to log in. Signing up takes your name, email, Syrian mobile number and a password.'],
