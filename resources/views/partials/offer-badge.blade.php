@@ -1,7 +1,7 @@
 {{--
     شارة العرض على بطاقة المنتج "من الخارج".
     $offer = ملخص عرض المنتج من الكتالوج (maxPercent, allSizes, sizesAr/En, titleAr/En, daysLeft) أو null.
-    $style = 'ribbon' (شريط على زاوية الصورة) | 'line' (سطر تحت اسم المنتج يوضح الأحجام والمدة).
+    $style = 'ribbon' (شريط على زاوية الصورة) | 'line' (سطر تحت اسم المنتج يوضح الأحجام والمدة، ويفتح صفحة العروض).
 --}}
 @if (! empty($offer))
     @php
@@ -19,7 +19,9 @@
             $partsAr = array_filter([$offer['titleAr'] ? '🎁 ' . $offer['titleAr'] : '🔥 ' . $label[0], $sizesAr, $offer['endsAr'] ?? null]);
             $partsEn = array_filter([$offer['titleEn'] ? '🎁 ' . $offer['titleEn'] : '🔥 ' . $label[1], $sizesEn, $offer['endsEn'] ?? null]);
         @endphp
-        <p class="offer-line" data-offer-line
-           x-text="lang === 'ar' ? @js(implode(' · ', $partsAr)) : @js(implode(' · ', $partsEn))">{{ implode(' · ', app()->getLocale() === 'en' ? $partsEn : $partsAr) }}</p>
+        <a href="{{ route('offers') }}" class="offer-line" data-offer-line>
+            <x-t :ar="implode(' · ', $partsAr)" :en="implode(' · ', $partsEn)" />
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 5l-7 7 7 7"></path></svg>
+        </a>
     @endif
 @endif

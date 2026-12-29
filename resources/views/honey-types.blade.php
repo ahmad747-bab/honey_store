@@ -10,6 +10,7 @@
 <body class="text-gray-800">
 
     @include('partials.site-header', ['subtitleAr' => 'أنواع العسل الملكي العلاجي', 'subtitleEn' => 'Royal Therapeutic Honey Types'])
+    @include('partials.offer-bar')
 
     {{-- المنتجات والأسعار والمخزون من قاعدة البيانات (StoreController@honeyTypes) --}}
     <main x-data="catalogPage(@js($products))" class="max-w-6xl mx-auto px-4 py-8 sm:py-10 space-y-10 pb-40 md:pb-28">

@@ -102,6 +102,28 @@ class OffersPageTest extends TestCase
             ->assertDontSee('data-offer-section=', false)->assertDontSee('data-offer-jumps', false);
     }
 
+    public function test_the_store_pages_have_a_bar_that_opens_the_offers_on_phones(): void
+    {
+        foreach (['/', '/honey-types', '/bee-products'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('data-offer-bar', false);
+        }
+
+        $this->offer('thorn-honey', 10);
+        $this->offer('bee-bread', 25, ['ends_at' => null]);
+
+        // أعلى خصم من القسمين، لأن الشريط يوصل لكل العروض
+        foreach (['/', '/honey-types', '/bee-products'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('<a href="' . route('offers') . '" class="offer-bar" data-offer-bar', false)
+                ->assertSeeText('عروض لفترة محدودة، خصم حتى 25%');
+        }
+        $this->get('/honey-types')->assertSee('<a href="' . route('offers') . '" class="offer-line" data-offer-line', false);
+        $this->get('/offers')->assertOk()->assertDontSee('data-offer-bar', false);
+
+        Offer::query()->update(['ends_at' => null]);
+        $this->get('/honey-types')->assertOk()->assertSeeText('عروض مستمرة، خصم حتى 25%');
+    }
+
     public function test_the_assistant_links_to_the_offers_page(): void
     {
         $this->offer('thorn-honey', 20);

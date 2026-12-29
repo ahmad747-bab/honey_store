@@ -152,9 +152,23 @@
     @keyframes offerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     @media (prefers-reduced-motion: reduce) { .offer-ribbon { animation: none; } }
     .offer-line {
-        display: inline-block; font-size: 12px; font-weight: 800; color: #b91c1c; background: #fef2f2;
-        border: 1px solid #fecaca; padding: .2rem .65rem; border-radius: 999px;
+        display: inline-block; position: relative; font-size: 12px; font-weight: 800; color: #b91c1c; background: #fef2f2;
+        border: 1px solid #fecaca; padding: .2rem .65rem; border-radius: 999px; transition: background .2s, border-color .2s;
     }
+    .offer-line::after { content: ''; position: absolute; inset: -9px 0; }   /* مساحة لمس أكبر من السطر نفسه */
+    .offer-line:hover { background: #fee2e2; border-color: #fca5a5; }
+    .offer-line svg, .offer-bar svg { display: inline-block; vertical-align: -1px; width: 11px; height: 11px; }
+    [dir="ltr"] .offer-line svg, [dir="ltr"] .offer-bar svg { transform: scaleX(-1); }
+    /* شريط العروض تحت الهيدر: للشاشات التي لا يظهر فيها رابط العروض بالهيدر */
+    .offer-bar { display: none; }
+    @media (max-width: 1023px) {
+        .offer-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; padding: .4rem .9rem;
+            color: #fff; font-size: 13px; font-weight: 800; line-height: 1.5; background: linear-gradient(135deg, #b45309, #7c2d12);
+        }
+        .offer-bar-go { flex: none; white-space: nowrap; padding: .2rem .7rem; border-radius: 999px; font-size: 12px; color: #5b2c0a; background: #ffe6ad; }
+    }
+    @media (max-width: 380px) { .offer-bar { font-size: 12px; padding-inline: .7rem; } .offer-bar-go { padding-inline: .55rem; font-size: 11.5px; } }
     .offer-tag {
         display: inline-flex; align-items: center; padding: .05rem .45rem; border-radius: 999px;
         font-size: 10px; font-weight: 800; line-height: 1.6; white-space: nowrap;

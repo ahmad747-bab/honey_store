@@ -28,6 +28,7 @@ class StoreController extends Controller
             'hiveCount'  => $counts['hive'],
             'topOffer'   => ($offers = $this->withOffers($this->allProducts($request)))->first(),
             'offerCount' => $offers->count(),
+            'offerBar'   => $this->offerBar($offers),
         ]);
     }
 
@@ -148,15 +149,32 @@ class StoreController extends Controller
 
     public function honeyTypes(Request $request): View
     {
-        return view('honey-types', [
-            'products' => collect($this->catalog->productsFor(CatalogService::HONEY, $request->user())),
-        ]);
+        return $this->categoryPage($request, 'honey-types', CatalogService::HONEY, CatalogService::HIVE_PRODUCTS);
     }
 
     public function beeProducts(Request $request): View
     {
-        return view('bee-products', [
-            'products' => collect($this->catalog->productsFor(CatalogService::HIVE_PRODUCTS, $request->user())),
+        return $this->categoryPage($request, 'bee-products', CatalogService::HIVE_PRODUCTS, CatalogService::HONEY);
+    }
+
+    /** صفحة قسم واحد. القسم الآخر يُقرأ لشريط العروض فقط، لأنه يوصل لكل العروض */
+    private function categoryPage(Request $request, string $view, string $category, string $other): View
+    {
+        $products = collect($this->catalog->productsFor($category, $request->user()));
+        $rest = $this->catalog->productsFor($other, $request->user());
+
+        return view($view, [
+            'products' => $products,
+            'offerBar' => $this->offerBar($this->withOffers($products->concat($rest))),
         ]);
+    }
+
+    /** الشريط الرفيع تحت الهيدر على الموبايل والتابلت: أعلى خصم شغّال لهذا الزبون، أو null بلا عروض */
+    private function offerBar(Collection $offers): ?array
+    {
+        return $offers->isEmpty() ? null : [
+            'percent' => $offers->first()['offer']['maxPercent'],
+            'limited' => $offers->contains(fn ($p) => $p['endsAt'] !== null),
+        ];
     }
 }

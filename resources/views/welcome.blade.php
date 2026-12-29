@@ -10,6 +10,7 @@
 <body class="text-gray-800">
 
     @include('partials.site-header')
+    @include('partials.offer-bar')
 
     <!-- ===== Hero ===== -->
     <section class="honey-banner drip text-white" style="--drip: #2b1405">

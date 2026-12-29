@@ -10,6 +10,7 @@
 <body class="text-gray-800 min-h-screen">
 
     @include('partials.site-header', ['subtitleAr' => 'منتجات خلية النحل الطبيعية', 'subtitleEn' => 'Natural Beehive Products'])
+    @include('partials.offer-bar')
 
     {{-- المنتجات والأسعار والمخزون من قاعدة البيانات (StoreController@beeProducts) --}}
     <main x-data="catalogPage(@js($products))" class="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-10 pb-40 md:pb-28">
