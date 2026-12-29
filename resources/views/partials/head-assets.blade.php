@@ -578,7 +578,8 @@
                         observer.unobserve(entry.target);
                     }
                 });
-            }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+            // يكفي أول 40 بكسل من العنصر. النسبة (8% مثلاً) لا تتحقق أبداً لشبكة أطول من الشاشة بكثير، فتبقى مخفية على الجوال
+            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
 
             items.forEach((el) => {
                 const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
