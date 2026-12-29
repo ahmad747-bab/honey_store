@@ -233,6 +233,11 @@ class AdminOrders
         return [
             'state'   => $this->shamCash->state($payment),
             'number'  => $payment->transaction_ref,
+            'same'    => $this->shamCash->sameNumber($payment)->map(fn (Order $other) => [
+                'id'   => $other->id,
+                'name' => $other->user?->full_name ?: 'زبون محذوف',
+                'state' => ['paid' => 'مدفوع', 'refunded' => 'رجعت مصاريه'][$other->payment->status] ?? 'ما تأكد بعد',
+            ])->all(),
             'when'    => $payment->sent_at ? Arabic::time($payment->sent_at) : null,
             'receipt' => $payment->receipt_path ? ['url' => route('admin.orders.receipt', $order->id), 'image' => $this->shamCash->receiptIsImage($payment)] : null,
         ];

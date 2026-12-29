@@ -137,6 +137,25 @@ class ShamCash
         return $payment->receipt_path !== null && ! str_ends_with($payment->receipt_path, '.pdf');
     }
 
+    /**
+     * طلبات تانية انبعت معها نفس رقم العملية: التحويل الواحد لا يدفع طلبين إلا إذا كان مبلغه يغطيهم.
+     * المسافات والشرطات لا تفرق. التحويل الذي قلنا إنه لم يصل لا يُحسب.
+     *
+     * @return Collection<int, Order>
+     */
+    public function sameNumber(Payment $payment): Collection
+    {
+        $plain = fn (string $value) => "regexp_replace(lower({$value}), '[[:space:]._#/-]+', '', 'g')";
+        if ($payment->transaction_ref === null || $payment->sent_at === null) {
+            return collect();
+        }
+
+        return Order::with('user', 'payment')->whereKeyNot($payment->order_id)->where('payment_method', self::METHOD)
+            ->whereHas('payment', fn ($q) => $q->whereNotNull('sent_at')->where('status', '<>', 'failed')
+                ->whereRaw($plain('transaction_ref') . ' = ' . $plain('?') . ' AND ' . $plain('transaction_ref') . " <> ''", [$payment->transaction_ref]))
+            ->orderBy('id')->get();
+    }
+
     /** جواب المتجر عن مصاري الزبون، بالموقع والتطبيق. $what: paid تأكدت، unpaid ما لقيناها، refunded رجعت له، nothing ما وصل شي لطلبه الملغى */
     public function tellCustomer(int $orderId, string $what): void
     {

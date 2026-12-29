@@ -116,6 +116,31 @@ class ShamCashTest extends TestCase
         $this->assertNotSame($first, collect(app(AdminNews::class)->list($this->admin))->firstWhere('kind', 'payment')['key']);   // يرن من جديد
     }
 
+    public function test_the_admin_is_warned_when_one_transfer_number_comes_with_two_orders(): void
+    {
+        $first = $this->order();
+        $second = $this->order('sham_cash', $other = $this->makeCustomer());
+        $warning = 'نفس الرقم مبعوت مع طلب تاني';
+        $panel = fn (Order $order) => $this->actingAs($this->admin)->get("/admin/orders?order={$order->id}")->assertOk();
+
+        $this->pay($first, ['number' => 'AB-98 765'])->assertSessionHas('flash');
+        $panel($first)->assertDontSee($warning);
+        $this->actingAs($this->admin)->post("/admin/orders/{$first->id}/payment")->assertSessionHasNoErrors();
+
+        // نفس الرقم بكتابة مختلفة: الزبون لا يُمنع، والأدمن يعرف أي طلب سبقه
+        $this->actingAs($other)->post("/account/orders/{$second->id}/pay", ['number' => 'ab٩٨٧٦٥'])->assertSessionHas('flash');
+        $panel($second)->assertSee($warning)->assertSee("الطلب #{$first->id}، {$this->customer->full_name}، مدفوع");
+        $panel($first)->assertSee($warning)->assertSee("الطلب #{$second->id}، {$other->full_name}، ما تأكد بعد");
+        $this->actingAs($this->admin, 'sanctum')->getJson("/app/api/admin/orders/{$second->id}")->assertOk()
+            ->assertJsonPath('transfer.number', "ab98765\n⚠️ نفس الرقم مبعوت كمان مع الطلب #{$first->id} (مدفوع)")->assertJsonPath('transfer.same.0.id', $first->id);
+
+        // قلنا للتاني إنه تحويله ما وصل: ما بقي شي ننبّه عنه، ورقم مختلف ما بينبّه
+        $this->post("/admin/orders/{$second->id}/payment/not-found");
+        $panel($first)->assertDontSee($warning);
+        $this->actingAs($other)->post("/account/orders/{$second->id}/pay", ['number' => 'AB98766']);
+        $panel($second)->assertSee('AB98766')->assertDontSee($warning);
+    }
+
     public function test_receipt_is_private_and_replaced(): void
     {
         $order = $this->order();

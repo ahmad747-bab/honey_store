@@ -49,6 +49,10 @@ class AdminController extends Controller
             $file['transfer']['receipt']['url'] = URL::temporarySignedRoute('app.admin.receipt', now()->addMinutes(10), ['id' => $id]);
         }
 
+        if ($same = $file['transfer']['same'] ?? []) {   // التطبيق المركّب على الأجهزة يعرض الرقم كما يصله، فالتنبيه معه
+            $file['transfer']['number'] .= "\n⚠️ نفس الرقم مبعوت كمان مع الطلب " . implode('، ', array_map(fn (array $o) => "#{$o['id']} ({$o['state']})", $same));
+        }
+
         return $this->one($file, ['couriers' => $orders->couriers(), 'reasons' => AdminOrders::CANCEL_REASONS]);
     }
 
