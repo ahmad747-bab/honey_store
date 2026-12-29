@@ -124,6 +124,13 @@ class OffersPageTest extends TestCase
         $this->get('/honey-types')->assertOk()->assertSeeText('عروض مستمرة، خصم حتى 25%');
     }
 
+    public function test_every_page_asks_the_browser_to_keep_its_light_colours(): void
+    {
+        foreach (['/', '/honey-types', '/offers', '/about', '/access', '/assistant', '/no-such-page'] as $page) {
+            $this->get($page)->assertSee('<meta name="color-scheme" content="only light">', false);
+        }
+    }
+
     public function test_the_assistant_links_to_the_offers_page(): void
     {
         $this->offer('thorn-honey', 20);

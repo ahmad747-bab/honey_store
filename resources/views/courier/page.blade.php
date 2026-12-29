@@ -11,6 +11,7 @@
     <meta property="og:description" content="افتح الرابط لتشوف طلباتك وتبلّش التوصيل، بلا تسجيل.">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <meta name="theme-color" content="#331606">
+    <meta name="color-scheme" content="only light">
     <link rel="preconnect" href="https://tile.openstreetmap.org">
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ $v('vendor/leaflet/leaflet.css') }}">

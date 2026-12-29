@@ -21,6 +21,7 @@
     <meta property="og:description" content="{{ $t('شوف وين صار المندوب على الخريطة.', 'See where your courier is on the map.') }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <meta name="theme-color" content="#331606">
+    <meta name="color-scheme" content="only light">
     <link rel="preconnect" href="https://tile.openstreetmap.org">
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ $v('vendor/leaflet/leaflet.css') }}">

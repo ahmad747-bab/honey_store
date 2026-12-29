@@ -21,6 +21,7 @@
     <meta property="og:description" content="افتح الرابط وجاوب على الطلب، بلا تسجيل.">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <meta name="theme-color" content="#331606">
+    <meta name="color-scheme" content="only light">
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
     @include('partials.notify-assets', ['manifest' => route('supplier.app', $token, false), 'appName' => 'توريد إسراء'])

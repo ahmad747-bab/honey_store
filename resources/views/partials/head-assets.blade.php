@@ -29,6 +29,7 @@
 <script>
     (function () {
         var html = document.documentElement;
+        if (/SamsungBrowser/.test(navigator.userAgent)) html.classList.add('is-samsung');
         var get = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
         if (get('esraa_royal_honey_chat_open') === '1') html.classList.add('hc-boot-open');
         var vt = get('hc-vt');
@@ -60,6 +61,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon-192.png') }}">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <meta name="theme-color" content="#f2a516">
+{{-- الموقع بألوان فاتحة فقط: يمنع المتصفح من تغميقها من عنده --}}
+<meta name="color-scheme" content="only light">
 <meta name="description" content="{{ $siteDescription }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="عسل إسراء الملكي — Esraa Royal Honey">
@@ -239,6 +242,9 @@
         animation: shimmer 6s linear infinite;
     }
     @keyframes shimmer { to { background-position: -220% center; } }
+    /* متصفح سامسونج بالوضع الداكن يغمّق التدرّج فتختفي الأسماء، أما اللون العادي فيقلبه لفاتح ويبقى مقروءاً */
+    html.is-samsung .honey-text { background: none; color: #ffd361; animation: none; }
+    html.is-samsung .honey-text-dark { background: none; color: #a4500b; animation: none; }
 
     /* ---------- الأزرار ---------- */
     .btn-honey {

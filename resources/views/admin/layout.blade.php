@@ -31,6 +31,7 @@
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon-192.png') }}">
     <meta name="theme-color" content="#331606">
+    <meta name="color-scheme" content="only light">
     @include('partials.fonts')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
     @include('partials.notify-assets')
