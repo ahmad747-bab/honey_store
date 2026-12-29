@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title x-text="lang === 'ar' ? 'عسل إسراء الملكي | Esraa Royal Honey' : 'Esraa Royal Honey | Royal Honey'">عسل إسراء الملكي</title>
     @include('partials.head-assets')
+    @include('partials.site-css')
 </head>
 <body class="text-gray-800">
 

@@ -37,7 +37,14 @@ php artisan serve               # http://127.0.0.1:8000
 ```
 
 Demo accounts come with the file. Hamza sends their password separately. The dashboard is at `/admin`.
-There is no Node build step: Tailwind and Alpine are served from `public/vendor`.
+Alpine and Leaflet are served from `public/vendor`. The Tailwind classes of the store pages are in one ready file, `public/css/site.css`.
+After using a Tailwind class the site did not use before, rebuild it (needs Node, about a minute the first time) and commit `site.css` with `site.css.gz`:
+
+```bash
+node resources/css/build.mjs
+```
+
+Without that the new class has no effect; `PageSpeedTest` names the missing ones. Colors and fonts are in `tailwind.config.cjs`.
 Each computer has its own database. An account created on one computer does not appear on the other.
 
 ## Where things are

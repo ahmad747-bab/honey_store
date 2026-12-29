@@ -12,6 +12,7 @@
     <meta name="robots" content="noindex">
     <title x-text="(lang === 'ar' ? @js(trim($__env->yieldContent('title_ar'))) : @js(trim($__env->yieldContent('title_en')))) + (lang === 'ar' ? ' | عسل إسراء الملكي' : ' | Esraa Royal Honey')">@yield('title_ar') | عسل إسراء الملكي</title>
     @include('partials.head-assets')
+    @include('partials.site-css')
 </head>
 <body class="min-h-screen flex flex-col text-amber-950">
 

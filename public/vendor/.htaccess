@@ -1,7 +1,5 @@
-# أسماء هذه الملفات تحمل رقم إصدارها، فيحفظها المتصفح ولا يطلبها كل مرة
+# أسماء هذه الملفات تحمل رقم إصدارها، فيحفظها المتصفح ولا يطلبها كل مرة. النسخة المضغوطة (.gz) يختارها public/.htaccess
 <IfModule mod_headers.c>
     Header set Cache-Control "public, max-age=31536000, immutable"
-</IfModule>
-<IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/javascript application/javascript text/css
+    Header append Vary Accept-Encoding
 </IfModule>

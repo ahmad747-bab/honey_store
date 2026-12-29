@@ -45,6 +45,7 @@
         }
         .info-content .lead { font-weight: 700; color: #86400e; font-size: 1.15rem; margin-bottom: 1rem; }
     </style>
+    @include('partials.site-css')
 </head>
 <body class="text-gray-800">
 

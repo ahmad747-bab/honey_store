@@ -8,6 +8,7 @@
     </title>
 
     @include('partials.head-assets')
+    @include('partials.site-css')
 </head>
 <body class="min-h-screen flex flex-col text-amber-950">
 

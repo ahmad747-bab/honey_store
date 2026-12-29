@@ -1,6 +1,6 @@
 {{--
-    أصول الواجهة المشتركة لكل الصفحات: Tailwind و Alpine والخطوط وثيم العسل والحركات.
-    يُضمَّن داخل <head> في كل صفحة.
+    أصول الواجهة المشتركة لكل الصفحات: Alpine والخطوط وثيم العسل والحركات.
+    يُضمَّن داخل <head> في كل صفحة، ومعه partials.site-css آخر سطر قبل </head>.
 --}}
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -71,22 +71,6 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'ar_SY' }}">
 <meta name="twitter:card" content="summary_large_image">
-<script src="{{ asset('vendor/tailwind-3.4.17.js') }}"></script>
-<script>
-    tailwind.config = {
-        theme: {
-            extend: {
-                fontFamily: {
-                    sans: ['Cairo', 'sans-serif'],
-                    display: ['"El Messiri"', 'Cairo', 'sans-serif'],
-                },
-                colors: {
-                    honey: { 50: '#fff8ec', 100: '#ffefcc', 200: '#ffdc8f', 300: '#ffc94d', 400: '#f9b021', 500: '#ee960c', 600: '#cf7206', 700: '#a65109', 800: '#86400e', 900: '#6e350f', 950: '#2b1405' },
-                },
-            },
-        },
-    };
-</script>
 @include('partials.cart-store')
 <script defer src="{{ asset('vendor/alpine-3.14.1.min.js') }}"></script>
 @include('partials.fonts')

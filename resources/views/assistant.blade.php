@@ -117,6 +117,7 @@
 
         @media (prefers-reduced-motion: reduce) { .ai-shimmer, .ai-pollen span, .ai-orb-ring, .ai-orbit, .ai-orb-glow { animation: none !important; } }
     </style>
+    @include('partials.site-css')
 </head>
 <body class="text-gray-800">
 
