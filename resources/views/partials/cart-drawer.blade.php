@@ -358,6 +358,9 @@
                         <p class="text-[11px] leading-relaxed text-gray-500 text-center"
                            x-text="lang === 'ar' ? 'يُحفظ الطلب في حسابك، وبعدها يمكنك إرسال ملخصه عبر واتساب لتسريع التأكيد.' : 'Your order is saved to your account; you can then send its summary via WhatsApp for faster confirmation.'">
                         </p>
+                        <p class="text-[11px] leading-relaxed text-gray-500 text-center" data-policy-note>
+                            <a href="{{ route('returns') }}" target="_blank" class="font-bold underline"><x-t ar="سياسة الإلغاء والإرجاع" en="Cancellation and returns policy" /></a>
+                        </p>
                     </form>
                 </template>
 

@@ -1,11 +1,17 @@
 {{--
-    قالب مشترك للصفحات التعريفية (من نحن، الرؤية، الرسالة، الأهداف، لماذا نحن).
+    قالب مشترك للصفحات التعريفية (من نحن، الرؤية، الرسالة، الأهداف، لماذا نحن) ولسياسات المتجر (الخصوصية، الشروط، الإرجاع).
     الأقسام المطلوبة: title (العنوان)، icon (إيموجي)، content (المحتوى).
 --}}
 @php
     $locale = app()->getLocale();
     $isAr = $locale === 'ar';
-    $infoPages = [
+    $policies = [
+        ['url' => route('privacy'), 'path' => 'privacy', 'icon' => '🔒', 'ar' => 'الخصوصية', 'en' => 'Privacy'],
+        ['url' => route('terms'), 'path' => 'terms', 'icon' => '📜', 'ar' => 'الشروط', 'en' => 'Terms'],
+        ['url' => route('returns'), 'path' => 'returns', 'icon' => '↩️', 'ar' => 'الإرجاع', 'en' => 'Returns'],
+    ];
+    $isPolicy = request()->is(array_column($policies, 'path'));
+    $infoPages = $isPolicy ? $policies : [
         ['url' => url('/about'), 'path' => 'about', 'icon' => '🏛️', 'ar' => 'من نحن', 'en' => 'About'],
         ['url' => url('/vision'), 'path' => 'vision', 'icon' => '👁️', 'ar' => 'رؤيتنا', 'en' => 'Vision'],
         ['url' => url('/mission'), 'path' => 'mission', 'icon' => '🌸', 'ar' => 'رسالتنا', 'en' => 'Mission'],
@@ -66,7 +72,7 @@
         </article>
 
         <!-- التنقل بين الصفحات التعريفية -->
-        <nav class="flex flex-wrap justify-center gap-2" aria-label="{{ $isAr ? 'تعرّف علينا' : 'About us' }}">
+        <nav class="flex flex-wrap justify-center gap-2" aria-label="{{ $isPolicy ? ($isAr ? 'سياسات المتجر' : 'Store policies') : ($isAr ? 'تعرّف علينا' : 'About us') }}">
             @foreach ($infoPages as $page)
                 @php $active = request()->is($page['path']); @endphp
                 <a href="{{ $page['url'] }}"

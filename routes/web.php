@@ -61,6 +61,11 @@ Route::view('/mission', 'mission')->name('mission');
 Route::view('/goals', 'goals')->name('goals');
 Route::view('/why', 'why')->name('why');
 
+// سياسات المتجر
+Route::view('/privacy', 'privacy')->name('privacy');
+Route::view('/terms', 'terms')->name('terms');
+Route::view('/returns', 'returns')->name('returns');
+
 // باركود حساب المتجر على شام كاش (نفسه للموقع والتطبيق)
 Route::get('/sham-cash/qr', [OrderPaymentController::class, 'qr'])->name('sham-cash.qr');
 

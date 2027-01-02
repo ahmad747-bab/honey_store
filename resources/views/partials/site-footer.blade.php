@@ -31,6 +31,12 @@
         </div>
     </div>
 
-    <p class="relative mt-12 text-center text-xs text-honey-200/60"
+    <nav class="relative mt-12 flex flex-wrap justify-center gap-4 text-sm text-honey-200/80" :aria-label="lang === 'ar' ? 'سياسات المتجر' : 'Store policies'">
+        <a href="{{ route('privacy') }}" class="hover:text-honey-300 transition"><x-t ar="سياسة الخصوصية" en="Privacy policy" /></a>
+        <a href="{{ route('terms') }}" class="hover:text-honey-300 transition"><x-t ar="شروط الاستخدام والبيع" en="Terms of use and sale" /></a>
+        <a href="{{ route('returns') }}" class="hover:text-honey-300 transition"><x-t ar="الإلغاء والإرجاع" en="Cancellation and returns" /></a>
+    </nav>
+
+    <p class="relative mt-4 text-center text-xs text-honey-200/60"
        x-text="lang === 'ar' ? 'جميع الحقوق محفوظة © عسل إسراء الملكي {{ date('Y') }}' : 'All Rights Reserved © Esraa Royal Honey {{ date('Y') }}'"></p>
 </footer>

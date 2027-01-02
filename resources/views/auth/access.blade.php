@@ -544,6 +544,12 @@
                                 class="btn-honey w-full !rounded-xl !py-3.5 text-sm sm:text-base cursor-pointer">
                             <span x-text="lang === 'ar' ? 'إنشاء الحساب والمتابعة' : 'Create Account & Continue'"></span>
                         </button>
+                        <p class="text-[11px] leading-relaxed text-gray-500 text-center" data-policy-note>
+                            <x-t ar="بإنشاء الحساب أنت توافق على" en="By creating an account you agree to the" />
+                            <a href="{{ route('terms') }}" target="_blank" class="font-bold underline"><x-t ar="الشروط" en="terms" /></a>
+                            <x-t ar="و" en="and the" />
+                            <a href="{{ route('privacy') }}" target="_blank" class="font-bold underline"><x-t ar="سياسة الخصوصية" en="privacy policy" /></a>
+                        </p>
                     </form>
                 </div>
             </section>
