@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Support\DatabaseDump;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Process;
 
 /**
  * نسخة احتياطية: قاعدة البيانات كاملة، ومعها الملفات المرفوعة (رخص، إيصالات، صور).
- * على جهاز المتجر يشغّلها "Task Scheduler" كل ليلة. المجلد: STORE_BACKUP_PATH في .env.
+ * تعمل كل ليلة: "Task Scheduler" على ويندوز، و cron على السيرفر (deploy/setup-server.sh). المجلد: STORE_BACKUP_PATH في .env.
  *
  * php artisan store:backup
  * كل نسخة مجلد باسم تاريخها: database.dump ومجلد files.
@@ -33,15 +33,10 @@ class BackupStore extends Command
         $part = "{$base}.part";
         $dump = "{$part}/database.dump";
         File::ensureDirectoryExists($part, 0700);
-        $db = config('database.connections.pgsql');
-
-        // كلمة السر بمتغير بيئة، لا في سطر الأمر
-        $result = Process::timeout(600)->env(['PGPASSWORD' => (string) $db['password']])->run([
-            $this->pgDump(), '-Fc', '-h', $db['host'], '-p', (string) $db['port'], '-U', $db['username'], '-f', $dump, $db['database'],
-        ]);
-        if (! $result->successful() || ! is_file($dump) || filesize($dump) === 0) {
+        $problem = DatabaseDump::save($dump, config('database.connections.pgsql.database'));
+        if ($problem !== null) {
             File::deleteDirectory($part);
-            $this->error('ما نجحت النسخة: ' . trim($result->errorOutput()));
+            $this->error('ما نجحت النسخة: ' . $problem);
 
             return self::FAILURE;
         }
@@ -65,14 +60,5 @@ class BackupStore extends Command
         $this->info("انحفظت النسخة: {$base}");
 
         return self::SUCCESS;
-    }
-
-    private function pgDump(): string
-    {
-        // على ويندوز ليس في PATH عادةً: نأخذ أحدث نسخة منصّبة
-        $found = glob('C:/Program Files/PostgreSQL/*/bin/pg_dump.exe') ?: [];
-        natsort($found);
-
-        return config('store.backup.pg_dump') ?: (end($found) ?: 'pg_dump');
     }
 }

@@ -56,6 +56,7 @@ Each computer has its own database. An account created on one computer does not 
 - `app/Models/ProductVariant.php` `pricing()` is the only place prices are calculated.
 - `config/store.php` trade discounts, order stages, cities, payment methods, hive reward.
 - `resources/views` Blade. `public/css/admin.css` and `public/js/admin.js` belong to the dashboard.
+- `deploy/` moving the store to a real Ubuntu server (`deploy/README.md`). `php artisan store:launch-copy` makes the clean package, `php artisan store:ready` checks the server.
 - `storage/app/chatbot_knowledge.json` what the assistant knows. Update it when a feature changes.
 
 ## Rules that are easy to break
