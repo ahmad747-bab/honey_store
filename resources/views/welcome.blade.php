@@ -83,7 +83,7 @@
                 ['n' => '30+', 'ar' => 'عاماً من الخبرة', 'en' => 'Years of Experience', 'icon' => '🏆'],
                 ['n' => (string) $honeyCount, 'ar' => 'نوعاً من العسل', 'en' => 'Honey Varieties', 'icon' => '🍯'],
                 ['n' => (string) $hiveCount, 'ar' => 'منتجاً من الخلية', 'en' => 'Hive Products', 'icon' => '🐝'],
-                ['n' => '100%', 'ar' => 'طبيعي وصافٍ', 'en' => 'Pure & Natural', 'icon' => '🌼'],
+                ['n' => '100%', 'ar' => 'طبيعي وصافي', 'en' => 'Pure & Natural', 'icon' => '🌼'],
             ] as $stat)
                 <div class="card-honey p-5 text-center">
                     <div class="text-2xl mb-1">{{ $stat['icon'] }}</div>
@@ -146,7 +146,7 @@
                 <div x-data="{ open: false }" class="card-honey p-6 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center gap-4 mb-4">
-                            <span class="hex-badge">👁️</span>
+                            <span class="hex-badge">👀</span>
                             <h3 class="text-xl font-bold text-honey-900" x-text="lang === 'ar' ? 'رؤية الشركة' : 'Company Vision'"></h3>
                         </div>
                         <p class="text-gray-600 text-sm leading-relaxed" x-text="lang === 'ar' ? 'أن تكون عسل إسراء الملكي الاسم الأول الذي يثق به العملاء في مجال منتجات خلية النحل داخل سوريا وخارجها...' : 'To be Esraa Royal Honey the first trusted name by customers in the field of beehive products inside and outside Syria...'"></p>

@@ -172,13 +172,6 @@
             @endforeach
         </div>
 
-        @if ($products->isNotEmpty())
-            <p class="honey-baby-note">
-                <span aria-hidden="true">🍼</span>
-                <x-t ar="ملاحظة لطيفة: العسل لا يُقدَّم للأطفال دون عمر السنة." en="A gentle note: honey is not given to babies under one year old." />
-            </p>
-        @endif
-
         @include('partials.selection-bar')
     </main>
 
@@ -192,8 +185,6 @@
         .honey-ask { padding: .55rem 1.2rem; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: #86400e; background: #fff;
             border: 1.5px solid #f2a516; cursor: pointer; transition: background .2s, transform .2s; }
         .honey-ask:hover { background: #fff3cf; transform: translateY(-1px); }
-        .honey-baby-note { display: flex; align-items: center; justify-content: center; gap: .4rem; width: fit-content; max-width: 100%; margin: 2rem auto 0;
-            padding: .45rem 1rem; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #92400e; background: rgba(255, 248, 236, .85); border: 1px dashed #f5d58f; }
         ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
         ::view-transition-old(*), ::view-transition-new(*) { height: 100%; }
     </style>

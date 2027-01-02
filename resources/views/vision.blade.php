@@ -1,6 +1,6 @@
 @extends('layouts.info')
 
-@section('icon', '👁️')
+@section('icon', '👀')
 @section('title'){{ app()->getLocale() == 'ar' ? 'رؤية الشركة' : 'Company Vision' }}@endsection
 
 @section('content')

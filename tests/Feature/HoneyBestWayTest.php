@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * "أطيب طريقة" لكل نوع عسل + زر "اسأل المساعد عنه" + ملاحظة الأطفال تحت السنة بآخر صفحة العسل.
+ * "أطيب طريقة" لكل نوع عسل + زر "اسأل المساعد عنه" + مكان الإنتاج.
  */
 class HoneyBestWayTest extends TestCase
 {
@@ -24,7 +24,7 @@ class HoneyBestWayTest extends TestCase
         }
     }
 
-    public function test_honey_cards_show_best_way_box_ask_button_and_baby_note_once(): void
+    public function test_honey_cards_show_best_way_box_and_ask_button(): void
     {
         $html = $this->get('/honey-types')
             ->assertOk()
@@ -32,12 +32,19 @@ class HoneyBestWayTest extends TestCase
             ->assertSee('أو مدهوناً على خبز دافئ خارج من الفرن', false)
             ->assertSee('honeyChat.ask(', false)
             ->assertSeeText('🐝 اسأل المساعد عنه')
-            ->assertSeeText('العسل لا يُقدَّم للأطفال دون عمر السنة')
             ->getContent();
 
         $this->assertSame(17, substr_count($html, 'class="honey-bestway"'));
-        $this->assertSame(1, substr_count($html, '<p class="honey-baby-note">'));
         $this->assertStringNotContainsString('<strong>أطيب طريقة:', $html); // ما بتتكرر جوّا قائمة المواصفات
+    }
+
+    public function test_every_honey_type_is_from_syria_and_sidr_names_no_place(): void
+    {
+        foreach (Product::whereHas('category', fn ($q) => $q->where('slug', 'honey'))->get() as $product) {
+            $place = collect($product->specs_ar)->firstWhere('label', 'مكان الإنتاج')['text'] ?? null;
+            $this->assertSame($product->slug === 'sidr-honey' ? null : 'سورية.', $place, $product->slug);
+            $this->assertSame(count($product->specs_ar), count($product->specs_en), $product->slug);
+        }
     }
 
     public function test_the_assistant_knows_the_best_way_to_enjoy_each_honey(): void
@@ -47,6 +54,6 @@ class HoneyBestWayTest extends TestCase
 
         $this->postJson('/chatbot/message', ['message' => 'شو أطيب طريقة لآكل عسل الزعتر؟'], ['Accept-Language' => 'ar'])->assertOk();
 
-        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'فوق اللبن الكثيف مع الجوز'));
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'مع الماء الدافئ'));
     }
 }

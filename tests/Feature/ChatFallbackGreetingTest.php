@@ -35,7 +35,7 @@ class ChatFallbackGreetingTest extends TestCase
         Http::fake(['llm.test/*' => Http::response('down', 503)]);
 
         $best = $this->chat('شو أطيب طريقة لآكل عسل الزعتر؟');
-        $this->assertStringContainsString('فوق اللبن الكثيف مع الجوز', $best->json('reply'));
+        $this->assertStringContainsString('مع الماء الدافئ', $best->json('reply'));
         $this->assertSame('thyme-honey', $this->cards($best)[0]['slug']);
 
         $benefits = $this->chat('شو فوائد عسل السدر؟')->json('reply');
@@ -43,7 +43,7 @@ class ChatFallbackGreetingTest extends TestCase
         $this->assertStringNotContainsString('ستقوم الشركة بمراجعة الطلب', $benefits);   // ما عاد في النص الرسمي الطويل
 
         $usage = $this->chat('كيف بستعمل العكبر العدسي؟')->json('reply');
-        $this->assertStringContainsString('حبة صغيرة تُمضغ ببطء', $usage);
+        $this->assertStringContainsString('حبة صغيرة تُمضغ أو تُبلع', $usage);
 
         // بالإنكليزي: الرد بالإنكليزي
         $en = $this->chat('Tell me about sidr honey', 'en');

@@ -45,6 +45,6 @@ class HiveProductsInfoTest extends TestCase
 
         $this->postJson('/chatbot/message', ['message' => 'كيف بستعمل العكبر العدسي؟'], ['Accept-Language' => 'ar'])->assertOk();
 
-        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'حبة صغيرة تُمضغ ببطء'));
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'حبة صغيرة تُمضغ أو تُبلع'));
     }
 }

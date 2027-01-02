@@ -55,7 +55,7 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
@@ -185,11 +185,11 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر السادس إلى الشهر التاسع."
+                            "text": "الشهر السادس."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -215,7 +215,7 @@
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From June to September."
+                            "text": "June."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -315,11 +315,11 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر السادس إلى الشهر العاشر."
+                            "text": "من الشهر السابع إلى الشهر العاشر."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -345,7 +345,7 @@
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From June to October."
+                            "text": "From July to October."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -445,7 +445,7 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا (الجرد)."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
@@ -471,7 +471,7 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Syria (the Jurd highlands)."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
@@ -574,10 +574,6 @@
                             "text": "زكية وعطرة للغاية تميز زهور السدر الأصيلة."
                         },
                         {
-                            "label": "مكان الإنتاج",
-                            "text": "سوريا."
-                        },
-                        {
                             "label": "وقت الإنتاج",
                             "text": "من الشهر العاشر إلى الشهر الثاني عشر."
                         },
@@ -598,10 +594,6 @@
                         {
                             "label": "Aroma",
                             "text": "Highly fragrant, characteristic of authentic Sidr blossoms."
-                        },
-                        {
-                            "label": "Origin",
-                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
@@ -658,7 +650,7 @@
                 },
                 {
                     "slug": "jijan-honey",
-                    "name_ar": "عسل حلاب جيجان (الجيجان)",
+                    "name_ar": "عسل الحلاب (الجيجان)",
                     "name_en": "Jijan Honey",
                     "image_url": "images/honey_6_1.jpg",
                     "detail_image_url": "images/honey_6_2.jpg",
@@ -705,7 +697,7 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
@@ -835,7 +827,7 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا (حمص - ريف دمشق)."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
@@ -843,7 +835,7 @@
                         },
                         {
                             "label": "أطيب طريقة",
-                            "text": "فوق طبق الفواكه أو مع شرائح الموز، فنكهته الزهرية تُحلّي الفاكهة بلطف."
+                            "text": "ملعقة مع كوب ماء دافئ."
                         }
                     ],
                     "specs_en": [
@@ -861,7 +853,7 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Syria (Homs and Rural Damascus)."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
@@ -869,7 +861,7 @@
                         },
                         {
                             "label": "Best way to enjoy",
-                            "text": "Over a fruit plate or with banana slices; its floral notes sweeten fruit gently."
+                            "text": "A spoon with a cup of warm water."
                         }
                     ],
                     "sort_order": 7,
@@ -953,7 +945,7 @@
                     "specs_ar": [
                         {
                             "label": "اللون",
-                            "text": "يتميز بلون عنبري (كهرماني) فاتح إلى متوسط، وقد يميل إلى الاصفرار قليلاً باختلاف فصيلة الشجرة."
+                            "text": "يتميز بلون عنبري (كهرماني) فاتح إلى متوسط، وقد يميل إلى الاصفرار قليلاً."
                         },
                         {
                             "label": "الطعم",
@@ -968,12 +960,12 @@
                             "text": "قوام سائل متوسط إلى كثيف، وهو من الأعسال التي تميل إلى التبلور بشكل طبيعي وسريع (بسبب ارتفاع نسبة الجلوكوز فيه) ليتحول إلى قوام كريمي مجمد، وهو دليل على جودته ونقائه."
                         },
                         {
-                            "label": "مكان الإنتاج في سورية",
-                            "text": "تنتشر أشجار الكينا بكثرة في سورية كأحزمة خضراء حول الأراضي الزراعية، ومصدات للرياح، وضفاف الأنهار والمجاري المائية، ويتركز إنتاجه في المنطقة الساحلية (طرطوس واللاذقية) نظراً لتوفر الرطوبة العالية والأشجار الكثيفة، والمناطق المروية ووديان الأنهار مثل ضفاف نهر العاصي في ريف حماه وإدلب ومناطق الغاب، وغوطة دمشق وأرياف حمص حيث تُزرع الأشجار بكثرة حول البساتين والمزارع."
+                            "label": "مكان الإنتاج",
+                            "text": "سورية."
                         },
                         {
-                            "label": "وقت الإنتاج في سورية",
-                            "text": "يتم قطاف عسل الكينا من الشهر الرابع إلى الخامس أو من التاسع إلى العاشر."
+                            "label": "وقت الإنتاج",
+                            "text": "الشهر السادس."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -983,7 +975,7 @@
                     "specs_en": [
                         {
                             "label": "Color",
-                            "text": "Light to medium amber, which may lean slightly towards yellow depending on the tree variety."
+                            "text": "Light to medium amber, which may lean slightly towards yellow."
                         },
                         {
                             "label": "Taste",
@@ -998,12 +990,12 @@
                             "text": "Medium to thick liquid; it naturally and quickly crystallizes (due to its high glucose content) into a creamy set texture, a sign of its quality and purity."
                         },
                         {
-                            "label": "Origin in Syria",
-                            "text": "Eucalyptus trees are widespread in Syria as green belts around farmland, windbreaks and along rivers and streams. Production is concentrated on the coast (Tartus and Latakia) thanks to high humidity and dense trees, in irrigated areas and river valleys such as the Orontes banks in rural Hama, Idlib and Al-Ghab, and in the Damascus Ghouta and rural Homs where the trees are planted around orchards and farms."
+                            "label": "Origin",
+                            "text": "Syria."
                         },
                         {
-                            "label": "Harvest Season in Syria",
-                            "text": "Eucalyptus honey is harvested from April to May, or from September to October."
+                            "label": "Harvest Season",
+                            "text": "June."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -1056,7 +1048,7 @@
                 },
                 {
                     "slug": "creamed-honey",
-                    "name_ar": "العسل الكريمي (المتبلور الطبيعي)",
+                    "name_ar": "العسل الكريمي",
                     "name_en": "Creamed Honey",
                     "image_url": "images/honey_9_1.jpg",
                     "detail_image_url": "images/honey_9_2.jpg",
@@ -1102,8 +1094,12 @@
                             "text": "عطرية هادئة وخفيفة، تعكس رائحة الأزهار والنباتات التي جُمع منها العسل الأساسي قبل تحويله (كالكينا، القطن، أو اليانسون)."
                         },
                         {
+                            "label": "مكان الإنتاج",
+                            "text": "سورية."
+                        },
+                        {
                             "label": "أطيب طريقة",
-                            "text": "يُدهن على التوست أو الكعك كالزبدة دون أن يسيل، ولذيذ جداً مع شرائح التفاح."
+                            "text": "يُدهن على التوست أو الكعك كالزبدة دون أن يسيل."
                         }
                     ],
                     "specs_en": [
@@ -1120,8 +1116,12 @@
                             "text": "A calm, light fragrance reflecting the flowers and plants of the base honey before it was creamed (such as eucalyptus, cotton or anise)."
                         },
                         {
+                            "label": "Origin",
+                            "text": "Syria."
+                        },
+                        {
                             "label": "Best way to enjoy",
-                            "text": "Spread on toast or ka'ak like butter without dripping; lovely with apple slices."
+                            "text": "Spread on toast or ka'ak like butter without dripping."
                         }
                     ],
                     "sort_order": 9,
@@ -1213,15 +1213,15 @@
                         },
                         {
                             "label": "الرائحة",
-                            "text": "عطرية قوية تعبق برائحة بذور اليانسون البري."
+                            "text": "عطرية قوية تعبق برائحة بذور اليانسون."
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "سوريا."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر السادس إلى الشهر التاسع."
+                            "text": "الشهر السادس."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -1239,7 +1239,7 @@
                         },
                         {
                             "label": "Aroma",
-                            "text": "Strongly aromatic, filled with the scent of wild anise seeds."
+                            "text": "Strongly aromatic, filled with the scent of anise seeds."
                         },
                         {
                             "label": "Origin",
@@ -1247,7 +1247,7 @@
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From June to September."
+                            "text": "June."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -1347,11 +1347,11 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "يتركز إنتاجه بشكل أساسي في محافظتي اللاذقية وطرطوس (المنطقة الساحلية)، وذلك بسبب انتشار البيوت البلاستيكية وبساتين الحمضيات الشاسعة على طول الساحل والسهول الساحلية."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من أواخر الشهر الثالث إلى بداية الشهر الخامس."
+                            "text": "الشهر الرابع."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -1373,11 +1373,11 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Mainly produced in Latakia and Tartus (the coastal region), thanks to the many greenhouses and vast citrus orchards along the coast and coastal plains."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From late March to early May."
+                            "text": "April."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -1477,15 +1477,15 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "يُنتج في المنطقة الساحلية (الجبال الساحلية في اللاذقية وطرطوس)، وبادية الشام، والمناطق الجبلية في ريف دمشق مثل القلمون حيث ينمو الزعتر البري بكثرة."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "يُجنى العسل في الشهر السابع والثامن."
+                            "text": "الشهر السابع."
                         },
                         {
                             "label": "أطيب طريقة",
-                            "text": "فوق اللبن الكثيف مع الجوز، أو رشّة فوق جبنة بيضاء مشوية."
+                            "text": "مع الماء الدافئ."
                         }
                     ],
                     "specs_en": [
@@ -1503,15 +1503,15 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Produced in the coastal region (the coastal mountains of Latakia and Tartus), the Syrian steppe, and the mountainous areas of Rural Damascus such as Qalamoun, where wild thyme grows abundantly."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "Harvested in July and August."
+                            "text": "July."
                         },
                         {
                             "label": "Best way to enjoy",
-                            "text": "Over thick yogurt with walnuts, or drizzled over grilled white cheese."
+                            "text": "With warm water."
                         }
                     ],
                     "sort_order": 12,
@@ -1599,7 +1599,7 @@
                         },
                         {
                             "label": "الطعم",
-                            "text": "طعمه عذب ومتوازن الحلاوة، ويترك نكهة عشبية عطرية رائعة ودائمة في الفم، مع حموضة خفيفة جداً."
+                            "text": "طعمه عذب ومتوازن الحلاوة، ويترك نكهة عشبية عطرية رائعة ودائمة في الفم."
                         },
                         {
                             "label": "الرائحة",
@@ -1607,11 +1607,11 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "يُنتج بشكل أساسي في المناطق الساحلية (اللاذقية وطرطوس) والمرتفعات الجبلية المجاورة لها، بالإضافة إلى ريف حماة وحمص في المناطق التي نجحت فيها مشاريع استزراع اللافندر الاقتصادي مؤخراً."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر السابع إلى الشهر الثامن"
+                            "text": "الشهر السابع."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -1625,7 +1625,7 @@
                         },
                         {
                             "label": "Taste",
-                            "text": "Fresh with balanced sweetness, leaving a wonderful, lasting herbal aroma in the mouth with a very light acidity."
+                            "text": "Fresh with balanced sweetness, leaving a wonderful, lasting herbal aroma in the mouth."
                         },
                         {
                             "label": "Aroma",
@@ -1633,11 +1633,11 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Mainly produced in the coastal regions (Latakia and Tartus) and the nearby highlands, as well as rural Hama and Homs where commercial lavender farming has recently succeeded."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From July to August."
+                            "text": "July."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -1696,10 +1696,6 @@
                     "detail_image_url": "images/honey_14_2.jpg",
                     "benefits_ar": [
                         {
-                            "label": "البواسير",
-                            "text": "معروف شعبياً وطبياً بفوائده الكبيرة في تخفيف آلام البواسير والتهاباتها."
-                        },
-                        {
                             "label": "الروماتيزم",
                             "text": "يسكن آلام العظام الظهرية والمفصلية."
                         },
@@ -1709,10 +1705,6 @@
                         }
                     ],
                     "benefits_en": [
-                        {
-                            "label": "Hemorrhoids",
-                            "text": "Known in folk and medical practice for greatly easing hemorrhoid pain and inflammation."
-                        },
                         {
                             "label": "Rheumatism",
                             "text": "Soothes back and joint bone pain."
@@ -1729,7 +1721,7 @@
                         },
                         {
                             "label": "الطعم",
-                            "text": "طعمه حلو معتدل اللذاذة مع لوعة أو مرارة خفيفة جداً تظهر في نهاية التذوق، وهو مرغوب للذين لا يفضلون العسل شديد السكريات."
+                            "text": "طعمه حلو معتدل اللذاذة مع لوعة أو مرارة خفيفة جداً تظهر في نهاية التذوق، وهو مرغوب للذين لا يفضلون العسل شديد الحلاوة."
                         },
                         {
                             "label": "الرائحة",
@@ -1737,11 +1729,11 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "يُنتج في البادية السورية والمناطق الشرقية مثل دير الزور والرقة والحسكة، بالإضافة إلى بعض السهول الجافة والأراضي شبه الصحراوية في محافظات حلب وحماة وحمص."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر السابع إلى الشهر الثامن"
+                            "text": "الشهر الثامن."
                         },
                         {
                             "label": "أطيب طريقة",
@@ -1755,7 +1747,7 @@
                         },
                         {
                             "label": "Taste",
-                            "text": "Moderately sweet with a very light bitter note at the end; favored by those who prefer less sugary honey."
+                            "text": "Moderately sweet with a very light bitter note at the end; favored by those who prefer less sweet honey."
                         },
                         {
                             "label": "Aroma",
@@ -1763,11 +1755,11 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Produced in the Syrian steppe and eastern regions such as Deir ez-Zor, Raqqa and Hasakah, as well as some dry plains and semi-desert lands in Aleppo, Hama and Homs."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From July to August."
+                            "text": "August."
                         },
                         {
                             "label": "Best way to enjoy",
@@ -1826,8 +1818,8 @@
                     "detail_image_url": "images/honey_15_2.jpg",
                     "benefits_ar": [
                         {
-                            "label": "قليل السكروز",
-                            "text": "نسبة السكروز فيه منخفضة. مرضى السكري يسألون طبيبهم أولاً."
+                            "label": "لمرضى السكري",
+                            "text": "اسأل طبيبك أولاً عن الكمية المناسبة."
                         },
                         {
                             "label": "الكبد والمرارة",
@@ -1840,8 +1832,8 @@
                     ],
                     "benefits_en": [
                         {
-                            "label": "Low sucrose",
-                            "text": "Low in sucrose. People with diabetes should ask their doctor first."
+                            "label": "For people with diabetes",
+                            "text": "Ask your doctor first about a suitable amount."
                         },
                         {
                             "label": "Liver & Gallbladder",
@@ -1867,15 +1859,15 @@
                         },
                         {
                             "label": "مكان الإنتاج",
-                            "text": "يُنتج في مناطق البادية والبراري الجافة مثل سهول حوران (درعا) والمناطق شبه الصحراوية."
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر الخامس إلى الشهر السادس"
+                            "text": "الشهر الخامس."
                         },
                         {
                             "label": "أطيب طريقة",
-                            "text": "كمية قليلة مع جبنة قديمة مالحة، فلسعة المرارة تتوازن مع الملوحة بطعم مميز."
+                            "text": "ملعقة في كوب ماء دافئ."
                         }
                     ],
                     "specs_en": [
@@ -1893,15 +1885,15 @@
                         },
                         {
                             "label": "Origin",
-                            "text": "Produced in the steppe and dry wilderness areas such as the Hauran plains (Daraa) and semi-desert regions."
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From May to June."
+                            "text": "May."
                         },
                         {
                             "label": "Best way to enjoy",
-                            "text": "A little with aged salty cheese; the bitter bite balances the saltiness beautifully."
+                            "text": "A spoon in a cup of warm water."
                         }
                     ],
                     "sort_order": 15,
@@ -2000,8 +1992,8 @@
                             "text": "ثقيل جداً ولزج، ويتميز بأنه لا يتبلور (لا يتجمد) بسهولة خلال فصل الشتاء مثل باقي أنواع العسل."
                         },
                         {
-                            "label": "أماكن الإنتاج في سوريا",
-                            "text": "ينتج هذا العسل في المناطق الجبلية والبيئات الغابوية الكثيفة التي تنتشر فيها أشجار السنديان المعمرة، ومنها الساحل السوري: جبال غابات اللاذقية وطرطوس ومناطق جبل صنمين ومحيطها، والمنطقة الوسطى والغربية، والمنطقة الجنوبية."
+                            "label": "مكان الإنتاج",
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
@@ -2030,8 +2022,8 @@
                             "text": "Very thick and sticky; unlike other honeys, it does not easily crystallize (set) in winter."
                         },
                         {
-                            "label": "Origin in Syria",
-                            "text": "Produced in mountainous areas and dense forests where old oak trees grow, including the Syrian coast (the forest mountains of Latakia and Tartus), the Jabal Sanamayn area and its surroundings, and the central, western and southern regions."
+                            "label": "Origin",
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
@@ -2138,16 +2130,16 @@
                             "text": "ناعم وكثيف جداً (كريمي)، ويعد من أسرع أنواع العسل تبلوراً وتجمداً بسبب طبيعة سكريات زهرة الجرجير."
                         },
                         {
-                            "label": "أماكن الإنتاج في سوريا",
-                            "text": "يزدهر إنتاج عسل الجرجير في المناطق التي تعتمد على الزراعات المروية والمساحات الحقلية الواسعة، وأبرزها غوطة دمشق وريفها: حيث تنتشر زراعة الخضروات الورقية والجرجير."
+                            "label": "مكان الإنتاج",
+                            "text": "سورية."
                         },
                         {
                             "label": "وقت الإنتاج",
-                            "text": "من الشهر الرابع إلى الشهر الخامس"
+                            "text": "الشهر الرابع."
                         },
                         {
                             "label": "أطيب طريقة",
-                            "text": "مع اللبنة وزيت الزيتون على الفطور، فلسعته الحارة تعطي الطبق طعماً مميزاً."
+                            "text": "ملعقة مباشرة."
                         }
                     ],
                     "specs_en": [
@@ -2168,16 +2160,16 @@
                             "text": "Smooth and very thick (creamy); one of the fastest honeys to crystallize and set due to the nature of arugula blossom sugars."
                         },
                         {
-                            "label": "Origin in Syria",
-                            "text": "Thrives in areas relying on irrigated farming and wide fields, most notably the Damascus Ghouta and its countryside, where leafy greens and arugula are widely grown."
+                            "label": "Origin",
+                            "text": "Syria."
                         },
                         {
                             "label": "Harvest Season",
-                            "text": "From April to May."
+                            "text": "April."
                         },
                         {
                             "label": "Best way to enjoy",
-                            "text": "With labneh and olive oil at breakfast; its peppery bite gives the plate character."
+                            "text": "A spoonful, straight from the jar."
                         }
                     ],
                     "sort_order": 17,
@@ -2273,11 +2265,7 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "كمية صغيرة بحجم رأس ملعقة صغيرة تحت اللسان أو مع ملعقة عسل، صباحاً."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "مو للأطفال أو الحوامل، ولا مع حساسية النحل."
+                            "text": "كمية بحجم حبة حمص صغيرة تحت اللسان صباحاً، أو يُخلط بالعسل بمقادير مدروسة."
                         }
                     ],
                     "specs_en": [
@@ -2287,11 +2275,7 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "A small amount the size of a teaspoon tip under the tongue or with a spoon of honey, in the morning."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "Not for children, during pregnancy or with a bee allergy."
+                            "text": "A small chickpea-sized amount under the tongue in the morning, or mixed with honey in measured amounts."
                         }
                     ],
                     "sort_order": 1,
@@ -2349,11 +2333,7 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "ربع ملعقة صغيرة يومياً مع ملعقة عسل أو كوب حليب."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "مو للحوامل، ولا مع حساسية حبوب اللقاح."
+                            "text": "مخلوط بالعسل."
                         }
                     ],
                     "specs_en": [
@@ -2363,11 +2343,7 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "A quarter teaspoon daily with a spoon of honey or a glass of milk."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "Not during pregnancy or with a pollen allergy."
+                            "text": "Mixed with honey."
                         }
                     ],
                     "sort_order": 2,
@@ -2425,11 +2401,7 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "حبة صغيرة تُمضغ ببطء، أو تُذاب في ماء دافئ مع العسل."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "مو مع مميّعات الدم أو حساسية النحل."
+                            "text": "حبة صغيرة تُمضغ أو تُبلع."
                         }
                     ],
                     "specs_en": [
@@ -2439,11 +2411,7 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "Chew a small piece slowly, or dissolve it in warm water with honey."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "Not with blood thinners or a bee allergy."
+                            "text": "Chew or swallow a small piece."
                         }
                     ],
                     "sort_order": 3,
@@ -2502,10 +2470,6 @@
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ملعقة صغيرة مرة أو مرتين يومياً، أو يُدهن على الحلق والفم."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "لعمر السنة وفوق، ومو مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
@@ -2516,10 +2480,6 @@
                         {
                             "label": "How to use",
                             "text": "One teaspoon once or twice a day, or apply to the throat and mouth."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "For ages one and up; not with a bee allergy."
                         }
                     ],
                     "sort_order": 4,
@@ -2577,11 +2537,7 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "ملعقة كبيرة في كوب ماء صباحاً، أو مع السلطة."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "أطيب وألطف عالأسنان لما ينشرب مخفّف."
+                            "text": "ملعقة كبيرة في كوب ماء صباحاً، أو مع السلطة. لمشاكل القولون: قبل الطعام بربع ساعة."
                         }
                     ],
                     "specs_en": [
@@ -2591,11 +2547,7 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "One tablespoon in a glass of water in the morning, or with salad."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "Tastier and kinder to your teeth when diluted."
+                            "text": "One tablespoon in a glass of water in the morning, or with salad. For colon troubles: a quarter of an hour before eating."
                         }
                     ],
                     "sort_order": 5,
@@ -2621,7 +2573,7 @@
                     "benefits_ar": [
                         {
                             "label": "تغذية متكاملة",
-                            "text": "بروتينات وأحماض أمينية وفيتامينات وإنزيمات."
+                            "text": "بروتينات وإنزيمات وبكتيريا حية وأحماض أمينية وفيتامينات."
                         },
                         {
                             "label": "طاقة ونشاط",
@@ -2635,7 +2587,7 @@
                     "benefits_en": [
                         {
                             "label": "Complete nutrition",
-                            "text": "Proteins, amino acids, vitamins and enzymes."
+                            "text": "Proteins, enzymes, live bacteria, amino acids and vitamins."
                         },
                         {
                             "label": "Energy & activity",
@@ -2654,10 +2606,6 @@
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ملعقة صغيرة يومياً، لوحده أو مع الزبادي أو العسل، مع البدء بكمية قليلة."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "مو مع حساسية حبوب اللقاح."
                         }
                     ],
                     "specs_en": [
@@ -2668,10 +2616,6 @@
                         {
                             "label": "How to use",
                             "text": "One teaspoon daily, on its own or with yogurt or honey — start with a small amount."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "Not with a pollen allergy."
                         }
                     ],
                     "sort_order": 6,
@@ -2811,29 +2755,21 @@
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "نَفَس مرتاح: تركيبة تجمع العكبر مع نخبة من منتجات الخلية."
+                            "text": "نَفَس مرتاح: العكبر مع الشمرة والقسط الهندي."
                         },
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ملعقة صغيرة 2–3 مرات يومياً، لوحدها أو في مشروب دافئ."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "لعمر السنة وفوق، ومو مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "Breathe easy: a blend of propolis with a selection of hive products."
+                            "text": "Breathe easy: propolis with fennel and Indian costus."
                         },
                         {
                             "label": "How to use",
                             "text": "One teaspoon 2–3 times a day, on its own or in a warm drink."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "For ages one and up; not with a bee allergy."
                         }
                     ],
                     "sort_order": 8,
@@ -2887,29 +2823,21 @@
                     "specs_ar": [
                         {
                             "label": "ما هو",
-                            "text": "عسل طبيعي ومكسرات مختارة: قرمشة بتشبع وبتنشّط."
+                            "text": "عسل طبيعي ومكسرات مختارة: قرمشة تُشعرك بالشبع وتنشّطك."
                         },
                         {
                             "label": "طريقة الاستعمال",
                             "text": "ملعقة كبيرة مع الفطور أو الزبادي أو الخبز."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "لعمر السنة وفوق، ومو مع حساسية المكسرات."
                         }
                     ],
                     "specs_en": [
                         {
                             "label": "What it is",
-                            "text": "Natural honey and selected nuts: a crunch that fills and energizes."
+                            "text": "Natural honey and selected nuts: a crunch that leaves you full and energized."
                         },
                         {
                             "label": "How to use",
                             "text": "One tablespoon with breakfast, yogurt or bread."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "For ages one and up; not with a nut allergy."
                         }
                     ],
                     "sort_order": 9,
@@ -2969,11 +2897,11 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "تُدهن كمية قليلة على المكان وتُدلّك مرة أو مرتين يومياً."
+                            "text": "تُدهن على شكل طبقة بدون تدليك، وعدد المرات حسب الحاجة."
                         },
                         {
                             "label": "تنبيه",
-                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل أو عالجروح."
+                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل."
                         }
                     ],
                     "specs_en": [
@@ -2983,11 +2911,11 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "Apply a small amount to the area and massage once or twice a day."
+                            "text": "Apply as a layer without massaging, as often as needed."
                         },
                         {
                             "label": "Note",
-                            "text": "Try it on a small area first. Not with a bee allergy or on wounds."
+                            "text": "Try it on a small area first. Not with a bee allergy."
                         }
                     ],
                     "sort_order": 10,
@@ -3041,7 +2969,7 @@
                         },
                         {
                             "label": "تنبيه",
-                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل."
+                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية سم النحل."
                         }
                     ],
                     "specs_en": [
@@ -3055,7 +2983,7 @@
                         },
                         {
                             "label": "Note",
-                            "text": "Try it on a small area first. Not with a bee allergy."
+                            "text": "Try it on a small area first. Not with a bee venom allergy."
                         }
                     ],
                     "sort_order": 11,
@@ -3105,11 +3033,11 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "طبقة رقيقة على البشرة النظيفة مرة يومياً."
+                            "text": "حسب الحاجة."
                         },
                         {
                             "label": "تنبيه",
-                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية النحل أو عالجروح."
+                            "text": "جرّبه أول على مساحة صغيرة. مو مع حساسية سم النحل."
                         }
                     ],
                     "specs_en": [
@@ -3119,11 +3047,11 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "A thin layer on clean skin once a day."
+                            "text": "As needed."
                         },
                         {
                             "label": "Note",
-                            "text": "Try it on a small area first. Not with a bee allergy or on wounds."
+                            "text": "Try it on a small area first. Not with a bee venom allergy."
                         }
                     ],
                     "sort_order": 12,
@@ -3181,11 +3109,7 @@
                         },
                         {
                             "label": "طريقة الاستعمال",
-                            "text": "قطعة صغيرة تُمضغ، ويُبلع الشمع بكمية قليلة أو يُرمى. رائع مع الجبنة والخبز."
-                        },
-                        {
-                            "label": "تنبيه",
-                            "text": "لعمر السنة وفوق، ومرضى السكري يسألون طبيبهم."
+                            "text": "تناول مباشر."
                         }
                     ],
                     "specs_en": [
@@ -3195,11 +3119,7 @@
                         },
                         {
                             "label": "How to use",
-                            "text": "Chew a small piece; swallow a little wax or discard it. Lovely with cheese and bread."
-                        },
-                        {
-                            "label": "Note",
-                            "text": "For ages one and up; with diabetes, ask your doctor."
+                            "text": "Enjoy it as it is."
                         }
                     ],
                     "sort_order": 13,

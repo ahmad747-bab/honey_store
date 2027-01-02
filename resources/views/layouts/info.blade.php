@@ -13,7 +13,7 @@
     $isPolicy = request()->is(array_column($policies, 'path'));
     $infoPages = $isPolicy ? $policies : [
         ['url' => url('/about'), 'path' => 'about', 'icon' => '🏛️', 'ar' => 'من نحن', 'en' => 'About'],
-        ['url' => url('/vision'), 'path' => 'vision', 'icon' => '👁️', 'ar' => 'رؤيتنا', 'en' => 'Vision'],
+        ['url' => url('/vision'), 'path' => 'vision', 'icon' => '👀', 'ar' => 'رؤيتنا', 'en' => 'Vision'],
         ['url' => url('/mission'), 'path' => 'mission', 'icon' => '🌸', 'ar' => 'رسالتنا', 'en' => 'Mission'],
         ['url' => url('/goals'), 'path' => 'goals', 'icon' => '🎯', 'ar' => 'أهدافنا', 'en' => 'Goals'],
         ['url' => url('/why'), 'path' => 'why', 'icon' => '⭐', 'ar' => 'لماذا نحن', 'en' => 'Why Us'],
