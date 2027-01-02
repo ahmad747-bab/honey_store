@@ -38,7 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ApiLocale::class,
         ]);
 
-        $middleware->prepend([\App\Http\Middleware\HideErrorDetails::class, \App\Http\Middleware\AnswerFirst::class, \App\Http\Middleware\CompressPages::class, \App\Http\Middleware\CleanText::class]);
+        $middleware->prepend([\App\Http\Middleware\SecurityHeaders::class, \App\Http\Middleware\HideErrorDetails::class, \App\Http\Middleware\AnswerFirst::class, \App\Http\Middleware\CompressPages::class, \App\Http\Middleware\CleanText::class]);
 
         $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class, 'unpaid' => \App\Http\Middleware\CancelUnpaidOrders::class]);
 
