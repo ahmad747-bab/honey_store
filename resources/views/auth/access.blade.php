@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" x-data="royalAuthPage()" :lang="lang" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" x-data="royalAuthPage()" :lang="lang" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,52 +7,20 @@
         الدخول وإنشاء الحساب — عسل إسراء الملكي
     </title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <style>
-        [x-cloak] {
-            display: none !important;
-        }
-
-        body {
-            background: radial-gradient(circle at top right, #fef3c7 0%, #fffbeb 48%, #fef9ec 100%);
-        }
-
-        .honeycomb-bg {
-            background-image: radial-gradient(rgba(217, 119, 6, 0.14) 1.25px, transparent 1.25px);
-            background-size: 22px 22px;
-        }
-    </style>
+    @include('partials.head-assets')
+    @include('partials.site-css')
 </head>
-<body class="min-h-screen flex flex-col text-amber-950 antialiased selection:bg-amber-200 selection:text-amber-950">
+<body class="min-h-screen flex flex-col text-amber-950">
 
-    <!-- شريط علوي موحّد متوافق مع باقي الصفحات -->
-    <header class="w-full bg-white/95 backdrop-blur border-b border-amber-200/80 shadow-sm sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-            <a href="{{ url('/') }}" class="flex items-center gap-3 group">
-                <img src="{{ asset('images/logo.jpg') }}"
-                     alt="عسل إسراء الملكي"
-                     class="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-amber-400 shadow-sm group-hover:scale-105 transition">
-                <div>
-                    <span class="block text-base sm:text-lg font-extrabold text-amber-950 leading-tight"
-                          x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'"></span>
-                    <span class="block text-[11px] sm:text-xs text-amber-700 font-medium"
-                          x-text="lang === 'ar' ? 'بوابة الدخول والعضويات' : 'Access & Membership Portal'"></span>
-                </div>
-            </a>
-
-            @include('partials.auth-header-actions')
-        </div>
-    </header>
+    @include('partials.site-header', ['subtitleAr' => 'بوابة الدخول والعضويات', 'subtitleEn' => 'Access & Membership Portal'])
 
     <!-- المحتوى الرئيسي بملء الصفحة -->
     <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex items-stretch">
-        <div class="w-full bg-white rounded-3xl border border-amber-200/90 shadow-xl shadow-amber-950/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div class="w-full bg-white/90 backdrop-blur rounded-[2rem] border border-honey-200 shadow-2xl shadow-honey-900/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12" data-no-reveal>
 
             <!-- العمود الجانبي: هوية العلامة التجارية ومزايا الحساب -->
-            <aside class="lg:col-span-5 bg-gradient-to-br from-amber-950 via-amber-900 to-amber-800 text-amber-50 p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
-                <div class="honeycomb-bg absolute inset-0 opacity-35 pointer-events-none"></div>
+            <aside class="lg:col-span-5 honey-banner text-amber-50 p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+                @include('partials.bees')
 
                 <div class="relative z-10 space-y-6">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-300/30 text-amber-200 text-xs font-bold">
@@ -65,7 +33,7 @@
                              alt="شعار عسل إسراء الملكي"
                              class="w-16 h-16 rounded-2xl object-cover ring-2 ring-amber-300/70 shadow-lg bg-white">
                         <div>
-                            <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-snug"
+                            <h1 class="font-display text-2xl sm:text-3xl font-bold honey-text leading-snug"
                                 x-text="lang === 'ar' ? 'عسل إسراء الملكي' : 'Esraa Royal Honey'"></h1>
                             <p class="text-amber-200/90 text-xs sm:text-sm font-medium mt-0.5"
                                x-text="lang === 'ar' ? 'نقاء المناحل وثقة الشركاء' : 'Apiary Purity & Partner Trust'">text</p>
@@ -103,7 +71,7 @@
                 <div class="relative z-10 pt-8 mt-8 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200/80">
                     <span x-text="lang === 'ar' ? 'تفضل استكشاف المنتجات أولاً؟' : 'Want to browse products first?'"></span>
                     <a href="{{ url('/') }}"
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold transition shadow">
+                       class="btn-honey !py-2 !px-4 text-xs">
                         <span x-text="lang === 'ar' ? 'المتابعة كضيف' : 'Continue as Guest'"></span>
                         <span>←</span>
                     </a>
@@ -119,7 +87,7 @@
                         <button type="button"
                                 @click="switchTab('login')"
                                 :class="activeTab === 'login'
-                                    ? 'bg-amber-600 text-white shadow-sm'
+                                    ? 'bg-gradient-to-br from-honey-400 to-honey-600 text-white shadow-md'
                                     : 'text-amber-900 hover:bg-amber-100/70'"
                                 class="py-3 px-4 rounded-xl text-sm font-extrabold transition cursor-pointer">
                             <span x-text="lang === 'ar' ? 'تسجيل الدخول' : 'Sign In'"></span>
@@ -128,7 +96,7 @@
                         <button type="button"
                                 @click="switchTab('register')"
                                 :class="activeTab === 'register'
-                                    ? 'bg-amber-600 text-white shadow-sm'
+                                    ? 'bg-gradient-to-br from-honey-400 to-honey-600 text-white shadow-md'
                                     : 'text-amber-900 hover:bg-amber-100/70'"
                                 class="py-3 px-4 rounded-xl text-sm font-extrabold transition cursor-pointer">
                             <span x-text="lang === 'ar' ? 'إنشاء حساب جديد' : 'Create Account'"></span>
@@ -221,10 +189,15 @@
                                        class="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500">
                                 <span x-text="lang === 'ar' ? 'تذكرني على هذا الجهاز' : 'Remember me on this device'"></span>
                             </label>
+                            @if (config('store.auth_codes.enabled'))
+                                <a href="{{ route('password.request') }}"
+                                   class="text-sm font-bold text-amber-700 hover:text-amber-900 transition"
+                                   x-text="lang === 'ar' ? 'نسيت كلمة المرور؟' : 'Forgot password?'">نسيت كلمة المرور؟</a>
+                            @endif
                         </div>
 
                         <button type="submit"
-                                class="w-full py-3.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md shadow-amber-600/20 transition cursor-pointer">
+                                class="btn-honey w-full !rounded-xl !py-3.5 text-sm sm:text-base cursor-pointer">
                             <span x-text="lang === 'ar' ? 'دخول إلى الحساب' : 'Sign In'"></span>
                         </button>
                     </form>
@@ -263,7 +236,7 @@
                                        value="{{ old('first_name') }}"
                                        x-model="reg.firstName"
                                        required
-                                       placeholder="مثال: أحمد"
+                                       :placeholder="lang === 'ar' ? 'مثال: أحمد' : 'e.g. Ahmad'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
 
@@ -278,7 +251,7 @@
                                        value="{{ old('last_name') }}"
                                        x-model="reg.lastName"
                                        required
-                                       placeholder="مثال: المحمد"
+                                       :placeholder="lang === 'ar' ? 'مثال: المحمد' : 'e.g. Al-Mohammad'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
                         </div>
@@ -417,9 +390,11 @@
                                     <input id="commercial_register"
                                            type="text"
                                            name="commercial_register"
+                                           maxlength="60"
+                                           :required="reg.accountCategory === 'business' && reg.businessRole === 'merchant'"
                                            value="{{ old('commercial_register') }}"
                                            x-model="reg.commercialRegister"
-                                           placeholder="مثال: 123456 أو CR-98765"
+                                           :placeholder="lang === 'ar' ? 'مثال: 123456 أو CR-98765' : 'e.g. 123456 or CR-98765'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                     <p class="mt-1 text-xs text-amber-800/80"
                                        x-text="lang === 'ar' ? 'سيتم حفظ رقم السجل التجاري ليقوم مسؤول النظام بالتحقق منه واعتماد الحساب.' : 'The commercial register number will be stored for admin verification and approval.'"></p>
@@ -436,9 +411,11 @@
                                     <input id="syndicate_id"
                                            type="text"
                                            name="syndicate_id"
+                                           maxlength="60"
+                                           :required="reg.accountCategory === 'business' && reg.businessRole === 'pharmacist'"
                                            value="{{ old('syndicate_id') }}"
                                            x-model="reg.syndicateId"
-                                           placeholder="مثال: PH-2026-4410"
+                                           :placeholder="lang === 'ar' ? 'مثال: PH-2026-4410' : 'e.g. PH-2026-4410'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                     <p class="mt-1 text-xs text-amber-800/80"
                                        x-text="lang === 'ar' ? 'يُحفظ رقم نقابة الصيادلة في قاعدة البيانات لمطابقته واعتماد صفة الصيدلي من قِبل الإدارة.' : 'Saved in the database for admin verification of pharmacist status.'"></p>
@@ -455,9 +432,11 @@
                                     <input id="other_activity"
                                            type="text"
                                            name="other_activity"
+                                           maxlength="150"
+                                           :required="reg.accountCategory === 'business' && reg.businessRole === 'other_business'"
                                            value="{{ old('other_activity') }}"
                                            x-model="reg.otherActivity"
-                                           placeholder="مثال: عطار، مركز تغذية، متجر منتجات طبيعية"
+                                           :placeholder="lang === 'ar' ? 'مثال: عطار، مركز تغذية، متجر منتجات طبيعية' : 'e.g. herbalist, nutrition center, natural products shop'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                 </div>
 
@@ -468,9 +447,10 @@
                                     <input id="other_reference_code"
                                            type="text"
                                            name="other_reference_code"
+                                           maxlength="60"
                                            value="{{ old('other_reference_code') }}"
                                            x-model="reg.otherReferenceCode"
-                                           placeholder="إن وجد"
+                                           :placeholder="lang === 'ar' ? 'إن وجد' : 'If any'"
                                            class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
                                 </div>
                             </div>
@@ -485,8 +465,38 @@
                                        name="business_name"
                                        value="{{ old('business_name') }}"
                                        x-model="reg.businessName"
-                                       placeholder="مثال: صيدلية الشفاء أو مؤسسة العسل الملكي"
+                                       :placeholder="lang === 'ar' ? 'مثال: صيدلية الشفاء أو مؤسسة العسل الملكي' : 'e.g. Al-Shifa Pharmacy or Royal Honey Co.'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200">
+                            </div>
+                        </div>
+
+                        <!-- عنوان التوصيل (اختياري): إن أُدخل يظهر جاهزاً في أول طلب -->
+                        <div x-data="{ withAddress: @js((bool) old('address_city_code')) }" class="rounded-2xl border border-amber-200 bg-amber-50/40">
+                            <button type="button" @click="withAddress = !withAddress"
+                                    class="w-full flex items-center justify-between gap-3 px-4 py-3 text-start cursor-pointer">
+                                <span>
+                                    <span class="block text-sm font-extrabold text-amber-950">
+                                        📍 <span x-text="lang === 'ar' ? 'عنوان التوصيل' : 'Delivery address'"></span>
+                                        <span class="text-xs font-semibold text-amber-700" x-text="lang === 'ar' ? '(اختياري)' : '(optional)'"></span>
+                                    </span>
+                                    <span class="block text-xs text-amber-800/80 mt-0.5"
+                                          x-text="lang === 'ar' ? 'أضفه الآن ليظهر جاهزاً عند أول طلب، ويمكنك تغييره وقت الطلب.' : 'Add it now so it is ready for your first order. You can change it at checkout.'"></span>
+                                </span>
+                                <svg class="w-4 h-4 text-amber-700 transition-transform shrink-0" :class="withAddress ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+                            <div x-show="withAddress" x-cloak x-transition class="px-4 pb-4">
+                                        @include('partials.address-fields', [
+                                            'prefix' => 'address_',
+                                            'idp' => 'reg-addr',
+                                            'values' => [
+                                                'city_code' => old('address_city_code'),
+                                                'area' => old('address_area'),
+                                                'street_address' => old('address_street_address'),
+                                                'details' => old('address_details'),
+                                                'latitude' => old('address_latitude'),
+                                                'longitude' => old('address_longitude'),
+                                            ],
+                                        ])
                             </div>
                         </div>
 
@@ -502,7 +512,7 @@
                                        name="password"
                                        x-model="reg.password"
                                        required
-                                       placeholder="8 أحرف على الأقل"
+                                       :placeholder="lang === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
 
@@ -516,7 +526,7 @@
                                        name="password_confirmation"
                                        x-model="reg.passwordConfirmation"
                                        required
-                                       placeholder="أعد إدخال كلمة المرور"
+                                       :placeholder="lang === 'ar' ? 'أعد إدخال كلمة المرور' : 'Re-enter the password'"
                                        class="w-full px-4 py-3 rounded-xl border border-amber-200 text-sm bg-amber-50/30 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition">
                             </div>
                         </div>
@@ -531,15 +541,23 @@
                         </div>
 
                         <button type="submit"
-                                class="w-full py-3.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md shadow-amber-600/20 transition cursor-pointer">
+                                class="btn-honey w-full !rounded-xl !py-3.5 text-sm sm:text-base cursor-pointer">
                             <span x-text="lang === 'ar' ? 'إنشاء الحساب والمتابعة' : 'Create Account & Continue'"></span>
                         </button>
+                        <p class="text-[11px] leading-relaxed text-gray-500 text-center" data-policy-note>
+                            <x-t ar="بإنشاء الحساب أنت توافق على" en="By creating an account you agree to the" />
+                            <a href="{{ route('terms') }}" target="_blank" class="font-bold underline"><x-t ar="الشروط" en="terms" /></a>
+                            <x-t ar="و" en="and the" />
+                            <a href="{{ route('privacy') }}" target="_blank" class="font-bold underline"><x-t ar="سياسة الخصوصية" en="privacy policy" /></a>
+                        </p>
                     </form>
                 </div>
             </section>
         </div>
     </main>
 
+    @include('partials.site-footer')
+    @include('partials.cart-drawer')
     @include('partials.chatbot-widget')
 
     <script>

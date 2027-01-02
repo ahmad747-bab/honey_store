@@ -1,0 +1,7 @@
+@extends('errors.layout')
+@section('code', '403')
+@section('icon', '🔒')
+@section('title_ar', 'غير مسموح بالوصول')
+@section('title_en', 'Access denied')
+@section('message_ar', 'لا تملك صلاحية لعرض هذه الصفحة. إذا كنت تظن أن هذا خطأ فتواصل معنا.')
+@section('message_en', "You don't have permission to view this page. Contact us if you think this is a mistake.")

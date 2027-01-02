@@ -18,8 +18,38 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
+    # App scripts and fonts (public/m), the site styles and the libraries have a ready .gz next to each one
+    RewriteCond %{HTTP:Accept-Encoding} gzip
+    RewriteCond %{REQUEST_FILENAME}.gz -f
+    RewriteRule ^(m/(?:_expo/.+\.js|assets/.+\.ttf)|css/site\.css|vendor/.+\.(?:js|css))$ $1.gz [E=APP_GZIP:1,L]
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+<FilesMatch "\.js\.gz$">
+    ForceType text/javascript
+</FilesMatch>
+<FilesMatch "\.css\.gz$">
+    ForceType text/css
+</FilesMatch>
+<FilesMatch "\.ttf\.gz$">
+    ForceType font/ttf
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set Content-Encoding gzip env=APP_GZIP
+    Header set Content-Encoding gzip env=REDIRECT_APP_GZIP
+    # Their names change with their content, so a phone keeps them
+    <FilesMatch "[.-][0-9a-f]{32}\.(js|ttf|png|jpg)(\.gz)?$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+        Header append Vary Accept-Encoding
+    </FilesMatch>
+    # The page asks for it with ?v=, which changes with the file
+    <FilesMatch "^site\.css(\.gz)?$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+        Header append Vary Accept-Encoding
+    </FilesMatch>
 </IfModule>

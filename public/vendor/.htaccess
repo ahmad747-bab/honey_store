@@ -1,0 +1,5 @@
+# أسماء هذه الملفات تحمل رقم إصدارها، فيحفظها المتصفح ولا يطلبها كل مرة. النسخة المضغوطة (.gz) يختارها public/.htaccess
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header append Vary Accept-Encoding
+</IfModule>

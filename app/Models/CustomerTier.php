@@ -3,29 +3,28 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CustomerTier extends Model
 {
-    protected $table = 'customer_tiers';
-
+    // جدول customer_tiers بدون أعمدة توقيت
     public $timestamps = false;
 
+    protected $table = 'customer_tiers';
+
     protected $fillable = [
-        'name',
-        'description',
-        'discount_percentage',
-        'is_wholesale',
-        'created_at',
+        'name_ar',
+        'name_en',
+        'slug',
     ];
 
-    protected $casts = [
-        'discount_percentage' => 'decimal:2',
-        'is_wholesale'        => 'boolean',
-        'created_at'          => 'datetime',
-    ];
-
-    public function tierPrices()
+    public function users(): HasMany
     {
-        return $this->hasMany(TierPrice::class, 'tier_id');
+        return $this->hasMany(User::class, 'tier_id');
+    }
+
+    public function getNameAttribute(): string
+    {
+        return app()->getLocale() === 'en' ? $this->name_en : $this->name_ar;
     }
 }

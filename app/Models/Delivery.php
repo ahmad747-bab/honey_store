@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class Delivery extends Model
 {
-    protected $table = 'deliveries';
-
+    // جدول deliveries بدون أعمدة توقيت created_at/updated_at
     public $timestamps = false;
+
+    protected $table = 'deliveries';
 
     protected $fillable = [
         'order_id',
@@ -18,20 +21,33 @@ class Delivery extends Model
         'assigned_at',
         'delivered_at',
         'delivery_notes',
+        'failed_at',
+        'failed_reason',
+        'failed_note',
     ];
 
-    protected $casts = [
-        'assigned_at'  => 'datetime',
-        'delivered_at' => 'datetime',
-    ];
-
-    public function courier()
+    /** رابط التتبّع الذي يصل الزبون بواتساب */
+    protected static function booted(): void
     {
-        return $this->belongsTo(User::class, 'courier_id');
+        static::creating(fn (Delivery $delivery) => $delivery->track_token ??= Str::random(24));
     }
 
-    public function assignedBy()
+    protected function casts(): array
     {
-        return $this->belongsTo(User::class, 'assigned_by');
+        return [
+            'assigned_at'  => 'datetime',
+            'delivered_at' => 'datetime',
+            'failed_at'    => 'datetime',
+        ];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'order_id');
+    }
+
+    public function courier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'courier_id');
     }
 }

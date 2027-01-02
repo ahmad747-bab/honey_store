@@ -2,113 +2,71 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BusinessProfile;
-use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\ProductVariant;
+use App\Services\Store\Contracts\OrderService;
+use App\Services\Store\PriceChanged;
+use App\Support\OrderRules;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Cache;
 
+/**
+ * إنشاء طلب من السلة. الكونترولر يتحقق من شكل البيانات فقط،
+ * والمنطق (المخزون، الأسعار، العنوان، الدفع، التوصيل) في OrderService.
+ */
 class OrderController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function __construct(private readonly OrderService $orders)
     {
-        $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'address_id' => ['required', 'integer', 'exists:addresses,id'],
-            'quote_id' => ['nullable', 'integer', 'exists:wholesale_quotes,id'],
-            'payment_method' => [
-                'nullable',
-                'string',
-                Rule::in(['cash_on_delivery', 'online_gateway', 'bank_transfer']),
-            ],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.product_variant_id' => ['required', 'integer', 'exists:product_variants,id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
-        ]);
+    }
 
-        // تحديد شريحة المستخدم: تاجر، صيدلي، أو زبون عادي
-        $businessProfile = BusinessProfile::where('user_id', $validated['user_id'])->first();
-        $segment = $businessProfile?->business_type ?? 'regular'; // 'merchant' | 'pharmacist' | 'regular'
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        // المستخدم دائماً من الجلسة، وليس من بيانات الطلب
+        $user = $request->user();
 
-        $segmentLabel = match ($segment) {
-            'merchant' => 'تاجر',
-            'pharmacist' => 'صيدلي',
-            default => 'زبون عادي',
-        };
+        // عند تفعيل رموز التحقق: لا طلبات قبل تأكيد البريد
+        if (config('store.auth_codes.enabled') && ! $user->email_verified_at) {
+            $message = __('يرجى تأكيد بريدك الإلكتروني أولاً من صفحة رمز التحقق، ثم أعد إرسال الطلب.');
 
-        $order = DB::transaction(function () use ($validated, $segment) {
-            $totalItems = 0;
-            $totalPrice = 0;
-            $preparedItems = [];
+            return $request->expectsJson()
+                ? response()->json(['message' => $message, 'verify_url' => route('verification.notice')], 403)
+                : redirect()->route('verification.notice')->withErrors(['code' => $message]);
+        }
 
-            foreach ($validated['items'] as $item) {
-                $variant = ProductVariant::with('product')->findOrFail($item['product_variant_id']);
-                $qty = (int) $item['quantity'];
+        $validated = $request->validate(OrderRules::rules(), OrderRules::messages());
 
-                $unitPrice = (float) ($variant->price ?? $variant->unit_price ?? 0);
+        try {
+            $order = $this->placeOnce($user, $validated);
+        } catch (PriceChanged $change) {
+            $message = __('تغيّر السعر بعد أن فتحت السلة، والمجموع الآن :total ليرة جديدة. إن كان يناسبك أكّد الطلب مرة ثانية.', ['total' => number_format($change->total)]);
 
-                if ($segment === 'pharmacist') {
-                    $unitPrice = round($unitPrice * 0.90, 2);
-                } elseif ($segment === 'merchant') {
-                    $unitPrice = round($unitPrice * 0.85, 2);
-                }
+            return $request->expectsJson()
+                ? response()->json(['code' => 'PRICE_CHANGED', 'message' => $message, 'total' => $change->total, 'prices' => $change->prices, 'delivery_fee' => $change->deliveryFee], 409)
+                : back()->withErrors(['items' => $message]);
+        }
 
-                $lineSubtotal = round($unitPrice * $qty, 2);
+        if (! $request->expectsJson()) {
+            return redirect()->away($order['whatsapp_url']);
+        }
 
-                $totalItems += $qty;
-                $totalPrice += $lineSubtotal;
+        return response()->json(['order' => $order], 201);
+    }
 
-                $preparedItems[] = [
-                    'product_variant_id' => $variant->id,
-                    'quantity' => $qty,
-                    'unit_price' => $unitPrice,
-                    'subtotal' => $lineSubtotal,
-                    'product_name' => $variant->product->name ?? ('Variant #' . $variant->id),
-                ];
-            }
+    /** نفس المحاولة وصلت مرتين (نت ضعيف): ترجع الطلب الأول ولا تنشئ ثانياً. التطبيق: AppOrders::place */
+    private function placeOnce(Authenticatable $user, array $data): array
+    {
+        if (empty($data['request_key'])) {
+            return $this->orders->place($user, $data);
+        }
+        $key = "site-order:{$user->getAuthIdentifier()}:" . sha1($data['request_key']);
 
-            $order = Order::create([
-                'user_id' => $validated['user_id'],
-                'address_id' => $validated['address_id'],
-                'quote_id' => $validated['quote_id'] ?? null,
-                'total_items' => $totalItems,
-                'total_price' => round($totalPrice, 2),
-                'payment_method' => $validated['payment_method'] ?? 'cash_on_delivery',
-                'order_status' => 'pending',
-            ]);
-
-            foreach ($preparedItems as $prepared) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_variant_id' => $prepared['product_variant_id'],
-                    'quantity' => $prepared['quantity'],
-                    'unit_price' => $prepared['unit_price'],
-                    'subtotal' => $prepared['subtotal'],
-                ]);
-            }
-
-            $order->setAttribute('prepared_summary_items', $preparedItems);
+        return Cache::lock("{$key}:lock", 30)->block(20, function () use ($user, $data, $key) {
+            $order = Cache::get($key) ?? $this->orders->place($user, $data);
+            Cache::put($key, $order, now()->addHour());
 
             return $order;
         });
-
-        $whatsappNumber = config('services.whatsapp.phone', '963900000000');
-        $lines = [
-            "طلب جديد رقم: #{$order->id}",
-            "نوع الزبون: {$segmentLabel}",
-            "عدد القطع: {$order->total_items}",
-            "الإجمالي: {$order->total_price}",
-        ];
-
-        foreach ($order->getAttribute('prepared_summary_items') ?? [] as $row) {
-            $lines[] = "- {$row['product_name']} × {$row['quantity']} (الإجمالي الفرعي: {$row['subtotal']})";
-        }
-
-        $whatsappUrl = 'https://wa.me/' . $whatsappNumber . '?text=' . urlencode(implode("\n", $lines));
-
-        return redirect()->away($whatsappUrl);
     }
 }
